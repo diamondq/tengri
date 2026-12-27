@@ -1,22 +1,151 @@
-# The plugin shim interface of EO-D10, written in the interface schema (ES-D10).
-# A shim holds the code that talks to a plugin through one transport (embedded, an executable, HTTP and so on).
-# Leasing of heavy resources is not in the first version.
+# The plugin shim interface: the cornerstone interface of tengri. EO-D10 sets what a shim is, EO-D14 and EO-D15 (P-C5)
+# set its operations, and ES-D13 sets how a plugin reports its capability values. It is written in the interface
+# schema (ES-D10).
+#
+# A shim holds the code that talks to plugins through one transport (embedded, an executable, HTTP and so on). It works
+# on two kinds of thing, kept apart on purpose (EO-D14):
+#   - a plugin (PluginRef): something the shim can run, found by discover and described by describe;
+#   - an instance of a plugin (PluginInstance): one running copy, made by start. Starting a plugin twice gives two
+#     instances, and every later operation names an instance, not the plugin.
+#
+# The order of use is:
+#   1. describeShim tells what the shim needs, and configShim gives it. Until configShim has been called, every other
+#      method raises ShimNotConfigured (EO-D15).
+#   2. discover finds the plugins, and describe tells what one plugin needs and what it offers.
+#   3. start makes an instance, and stop, restart, reconfigure and running manage the instances.
+#
+# The interface has no capabilities of its own (EO-D15 point 5, ES-D13): the shim is chosen by the host, not selected
+# by a filter. The capabilities of a plugin are reported as values in PluginDescription.
+#
+# Every method may also raise the built-in error of ES-D4 for an invalid call or an unknown method.
+# Leasing of heavy resources and asynchronous start are not in this version (EO-D14 point 7).
 interface: PluginShim
 types:
+  # A kind of value that a config entry holds. These are the types of a capability (ES-D5): a boolean, an integer, text
+  # and a list of text. The settings of a config travel as text (see PluginConfig), and the kind says how that text is
+  # read: flag is "true" or "false", number is a whole number, text is the text itself, and texts is a list of text
+  # that the shim reads from the text of the setting in the way it documents.
+  ConfigEntryKind:
+    enum: [flag, number, text, texts]
+
+  # A plugin that a shim can run, which is not yet running (EO-D14 point 1). A plugin implements one interface; a shim
+  # that finds an object with several interfaces presents one PluginRef for each.
   PluginRef:
     record:
+      # The id of the plugin, as its descriptor names it (ES-D6). It is unique for the shim.
       pluginId: text
-      # Settings that the shim needs to run the plugin (image, ports, volumes, environment, entry point).
-      settings: "{text: text}?"
+      # The id of the interface that the plugin implements (ES-D6), which is what the host matches to the interface it
+      # wants.
+      interfaceId: text
+
+  # One running copy of a plugin, made by start (EO-D14 point 2).
+  PluginInstance:
+    record:
+      # Identifies the instance, and by itself: every operation on an instance needs nothing else. The shim makes it up,
+      # and it stays the same across restart and reconfigure.
+      instanceId: text
+      # The plugin that the instance runs.
+      plugin: PluginRef
+
+  # The values for the config entries of a plugin, given to start and reconfigure (EO-D15 point 4). Which entries a
+  # plugin has is told by describe. It is required, because no shim is assumed to keep long-term storage (EO-D14 point
+  # 3): the host keeps the config and gives it again at every start.
+  PluginConfig:
+    record:
+      # The values by entry name, all as text. An entry that is left out takes its default, and a required entry with no
+      # default that is left out raises ConfigInvalid.
+      settings: "{text: text}"
+
+  # The values for the config entries of the shim itself, given to configShim (EO-D15 point 1). Which entries the shim
+  # has is told by describeShim.
+  PluginShimConfig:
+    record:
+      # The values by entry name, all as text, as in PluginConfig.
+      settings: "{text: text}"
+
+  # One config entry, of the shim or of a plugin (EO-D15 point 4).
+  ConfigEntryDescription:
+    record:
+      # The name of the entry, which is the key of its value in the settings. ConfigInvalid names it.
+      name: text
+      # What the entry is for, in words that a person can read in a form.
+      description: text
+      # How the text of the value is read.
+      kind: ConfigEntryKind
+      # True if the config must have a value for the entry, or the entry must have a default.
+      required: bool
+      # True if the value is a secret (a password or a token). A host shows it masked and does not log it.
+      secret: bool
+      # The value that is used when the config has none, as text. Absent if the entry has no default. The schema has no
+      # default values (ES-D7), so the default is data here.
+      defaultValue: text?
+
+  # What the shim needs to be configured, the answer of describeShim (EO-D15 point 1).
+  PluginShimConfigDescription:
+    record:
+      # The config entries of the shim. An empty list means the shim needs no config, but configShim must still be
+      # called.
+      entries: "[ConfigEntryDescription]"
+
+  # One capability value of a plugin (ES-D13). The schema has no unions (ES-D2), so this is a record of four optional
+  # fields, of which exactly one is set; the one that is set is the type of the value (ES-D5). The receiver checks the
+  # value against the interface of the plugin.
+  CapabilityValue:
+    record:
+      # A boolean value.
+      flag: bool?
+      # An integer value.
+      number: int?
+      # A text value.
+      text: text?
+      # A list of text value.
+      texts: "[text]?"
+
+  # What a plugin needs and what it offers, the answer of describe (EO-D15 point 3).
+  PluginDescription:
+    record:
+      # The plugin that is described.
+      plugin: PluginRef
+      # The config entries that start needs for this plugin.
+      entries: "[ConfigEntryDescription]"
+      # The capability values of the plugin by capability name: those of its descriptor (ES-D6, ES-D13). The names and
+      # types are declared by the interface of the plugin (ES-D5), not here. The placement of a plugin is not reported,
+      # because it stays hidden from the host (EO-D3).
+      capabilities: "{text: CapabilityValue}"
+
+  # The answer of discover (EO-D15 point 2).
+  DiscoverResult:
+    record:
+      # A token for the next call: pass it to discover to get only what changed after this result. The shim decides what
+      # it holds, and the caller does not read it.
+      seed: text
+      # The plugins found. In a full result, all of them. In a result that follows a seed, only those that are new or
+      # changed since the seed.
+      plugins: "[PluginRef]"
+      # The plugins that were in the result of the seed and are gone. Always empty in a full result.
+      removed: "[PluginRef]"
+      # True if this is a full result, which is the answer to a call with no seed or with a seed that is unknown or
+      # stale. False if it holds only the changes since the seed.
+      full: bool
+
 errors:
+  # The shim does not know the plugin, in describe or start.
   PluginNotFound:
     checked: true
     message: "The shim does not know the plugin"
     fields:
       pluginId: text
+  # No instance has this id: it was never made, or it is gone. stop does not raise it (EO-D14 point 4).
+  PluginInstanceNotFound:
+    checked: true
+    message: "The shim does not know the plugin instance"
+    fields:
+      instanceId: text
+  # The plugin did not start, restart or reconfigure, or the shim could not do so. After a failed reconfigure the
+  # instance keeps its old config (EO-D14 point 4).
   PluginFailed:
     checked: true
-    message: "The plugin did not start, stop or restart"
+    message: "The plugin did not start, stop, restart or reconfigure"
     fields:
       pluginId: text
       reason: text
@@ -26,30 +155,84 @@ errors:
     message: "The shim could not authenticate to the plugin"
     fields:
       pluginId: text
-capabilities:
-  placement: text
-  scansPlugins: bool
+  # configShim has not been called yet (EO-D15 point 1). Every method but describeShim and configShim may raise it.
+  ShimNotConfigured:
+    checked: false
+    message: "The shim has not been configured"
+  # A value in a config is not valid for its entry, or a required entry has none (EO-D15 point 4). It names the entry.
+  ConfigInvalid:
+    checked: true
+    message: "A config value is not valid"
+    fields:
+      # The name of the entry (ConfigEntryDescription.name).
+      entry: text
+      # Why the value is not valid.
+      reason: text
+
 methods:
+  # What the shim needs to be configured (EO-D15 point 1). Callable before configShim.
+  describeShim:
+    returns: PluginShimConfigDescription
+
+  # Sets the config of the shim, and must be the first call (EO-D15 point 1). Until it succeeds, every other method
+  # raises ShimNotConfigured. A later call replaces the shim config for starts after it; what happens to the instances
+  # that already run is the shim's decision, which it documents. A shim does its own shim-level start on its first
+  # instance and its shim-level stop on its last (EO-D14 point 6), so this call starts nothing.
+  configShim:
+    params:
+      - {name: config, type: PluginShimConfig}
+    errors: [ConfigInvalid]
+
+  # Finds the plugins of the shim (EO-D15 point 2). Called with no seed, or with a seed that is unknown or stale, it
+  # returns every plugin and has full true. Called with the seed of an earlier result, it returns the changes since then:
+  # the new or changed plugins in plugins and the gone ones in removed. A shim that does not scan returns the same
+  # plugins every time.
+  discover:
+    params:
+      # The seed of an earlier result, or absent for the first call.
+      - {name: seed, type: text, optional: true}
+    returns: DiscoverResult
+    errors: [ShimNotConfigured, AuthenticationFailed]
+
+  # What a plugin needs to start and what it offers (EO-D15 point 3).
+  describe:
+    params:
+      - {name: plugin, type: PluginRef}
+    returns: PluginDescription
+    errors: [ShimNotConfigured, PluginNotFound, AuthenticationFailed]
+
+  # Starts a new instance of a plugin (EO-D14 points 3 and 7). Starting a plugin twice gives two instances. It returns
+  # when the instance is usable, or it fails: there is no operation to ask whether it is ready, and no asynchronous
+  # start.
   start:
     params:
       - {name: plugin, type: PluginRef}
-    errors: [PluginNotFound, PluginFailed, AuthenticationFailed]
+      # Required, because no shim keeps long-term storage.
+      - {name: config, type: PluginConfig}
+    returns: PluginInstance
+    errors: [ShimNotConfigured, PluginNotFound, PluginFailed, AuthenticationFailed, ConfigInvalid]
+
+  # Stops an instance (EO-D14 point 4). An instance that is gone is not an error, so stop can be repeated safely.
   stop:
     params:
-      - {name: plugin, type: PluginRef}
-    errors: [PluginNotFound, PluginFailed, AuthenticationFailed]
-  isReady:
-    params:
-      - {name: plugin, type: PluginRef}
-    returns: bool
-    errors: [PluginNotFound, AuthenticationFailed]
+      - {name: instance, type: PluginInstance}
+    errors: [ShimNotConfigured, PluginFailed, AuthenticationFailed]
+
+  # Stops and starts an instance again, with the same instance id and the same config (EO-D14 points 4 and 7). It
+  # returns when the instance is usable, or it fails.
   restart:
     params:
-      - {name: plugin, type: PluginRef}
-    errors: [PluginNotFound, PluginFailed, AuthenticationFailed]
-  # Hand the plugin to another shim, which then runs it.
-  handOver:
+      - {name: instance, type: PluginInstance}
+    errors: [ShimNotConfigured, PluginInstanceNotFound, PluginFailed, AuthenticationFailed]
+
+  # Gives a running instance a new config (EO-D14 point 4). If it fails, the instance keeps the old config.
+  reconfigure:
     params:
-      - {name: plugin, type: PluginRef}
-      - {name: shimId, type: text}
-    errors: [PluginNotFound, PluginFailed]
+      - {name: instance, type: PluginInstance}
+      - {name: config, type: PluginConfig}
+    errors: [ShimNotConfigured, PluginInstanceNotFound, PluginFailed, AuthenticationFailed, ConfigInvalid]
+
+  # The instances that run now, including any that the shim started itself (EO-D14 point 5).
+  running:
+    returns: "[PluginInstance]"
+    errors: [ShimNotConfigured, AuthenticationFailed]

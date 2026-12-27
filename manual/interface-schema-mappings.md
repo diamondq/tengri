@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, ES-D10, JH-D15 -->
+<!-- covers: JH-I12, JH-I16, ES-D10, ES-D13, EO-D14, EO-D15, JH-D15 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by two interfaces (ES-D10): the plugin shim interface (EO-D10) and
@@ -36,44 +36,64 @@ that adds streaming later adds a stream marker to the method, which maps to `str
 
 ## PluginShim
 
-Schema: `PluginShim.yaml`. Its types are `PluginRef`, its errors are `PluginNotFound`, `PluginFailed` and
-`AuthenticationFailed`, its capabilities are `placement` and `scansPlugins`, and its methods are `start`, `stop`,
-`isReady`, `restart` and `handOver`.
+Schema: `PluginShim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ConfigEntryKind`, `PluginRef`, `PluginInstance`,
+`PluginConfig`, `PluginShimConfig`, `ConfigEntryDescription`, `PluginShimConfigDescription`, `CapabilityValue`,
+`PluginDescription` and `DiscoverResult`. Its errors are `PluginNotFound`, `PluginInstanceNotFound`, `PluginFailed`,
+`AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
+`describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`.
 
 ### Types
 
-- `PluginRef` is a record of `pluginId` (`text`) and `settings` (`{text: text}?`).
-  - OpenAPI: the schema `PluginRef`, an object whose property `pluginId` is a `string` and is required, and whose
-    property `settings` is an object with `additionalProperties` of `string` and is not required.
-  - Protobuf: `message PluginRef { string pluginId = 1; map<string, string> settings = 2; }`. A map cannot be
-    `optional` in proto3, so the absence of `settings` is an empty map, and a shim that must tell the two apart wraps
-    it in a message of its own.
+The rules above apply to each: a record is an OpenAPI object schema in `components/schemas` and a Protobuf `message`,
+and a field of the form `T?` is not in `required` in OpenAPI and is `optional` in Protobuf.
+
+| Type | OpenAPI | Protobuf |
+|---|---|---|
+| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; }` |
+| `PluginRef` (`pluginId`, `interfaceId`, both `text`) | object, both properties `string` and required | `message PluginRef { string pluginId = 1; string interfaceId = 2; }` |
+| `PluginInstance` (`instanceId` `text`, `plugin` `PluginRef`) | object, `instanceId` a `string` and `plugin` a `$ref` to `PluginRef`, both required | `message PluginInstance { string instanceId = 1; PluginRef plugin = 2; }` |
+| `PluginConfig` (`settings`, `{text: text}`) | object, `settings` an object with `additionalProperties` of `string`, required | `message PluginConfig { map<string, string> settings = 1; }` |
+| `PluginShimConfig` (`settings`, `{text: text}`) | the same as `PluginConfig` | `message PluginShimConfig { map<string, string> settings = 1; }` |
+| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue`) | object, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, `defaultValue` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; }` |
+| `PluginShimConfigDescription` (`entries`, `[ConfigEntryDescription]`) | object, `entries` an `array` of `$ref` `ConfigEntryDescription`, required | `message PluginShimConfigDescription { repeated ConfigEntryDescription entries = 1; }` |
+| `CapabilityValue` (`flag`, `number`, `text`, `texts`, all optional, exactly one set, ES-D13) | object with four properties (`boolean`, `integer`, `string`, `array` of `string`), none required, and `minProperties: 1`, `maxProperties: 1` to state that one is set | `message CapabilityValue { optional bool flag = 1; optional int64 number = 2; optional string text = 3; optional TextList texts = 4; }` with `message TextList { repeated string values = 1; }`, because an `optional` list is not possible in proto3; a `oneof` is not used so that the wire form stays the same as the schema |
+| `PluginDescription` (`plugin`, `entries`, `capabilities`) | object, `plugin` a `$ref` to `PluginRef`, `entries` an `array` of `$ref` `ConfigEntryDescription`, `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required | `message PluginDescription { PluginRef plugin = 1; repeated ConfigEntryDescription entries = 2; map<string, CapabilityValue> capabilities = 3; }` |
+| `DiscoverResult` (`seed`, `plugins`, `removed`, `full`) | object, `seed` a `string`, `plugins` and `removed` an `array` of `$ref` `PluginRef`, `full` a `boolean`, all required | `message DiscoverResult { string seed = 1; repeated PluginRef plugins = 2; repeated PluginRef removed = 3; bool full = 4; }` |
 
 ### Methods
 
-Every method takes `plugin` (a `PluginRef`), and `handOver` also takes `shimId` (`text`).
-
 | Method | OpenAPI | Protobuf |
 |---|---|---|
-| `start` | `POST /PluginShim/start`, body `{plugin}`, response `204` | `rpc Start(StartRequest) returns (StartResponse)`, the response is empty |
-| `stop` | `POST /PluginShim/stop`, body `{plugin}`, response `204` | `rpc Stop(StopRequest) returns (StopResponse)`, the response is empty |
-| `isReady` | `POST /PluginShim/isReady`, body `{plugin}`, response `200` with `{result}` a `boolean` | `rpc IsReady(IsReadyRequest) returns (IsReadyResponse)`, the response is `bool result = 1;` |
-| `restart` | `POST /PluginShim/restart`, body `{plugin}`, response `204` | `rpc Restart(RestartRequest) returns (RestartResponse)`, the response is empty |
-| `handOver` | `POST /PluginShim/handOver`, body `{plugin, shimId}` both required, response `204` | `rpc HandOver(HandOverRequest) returns (HandOverResponse)`, the request has `PluginRef plugin = 1; string shimId = 2;`, the response is empty |
+| `describeShim` | `POST /PluginShim/describeShim`, no body properties, response `200` with `{result}` a `$ref` to `PluginShimConfigDescription` | `rpc DescribeShim(DescribeShimRequest) returns (DescribeShimResponse)`, the request is empty, the response is `PluginShimConfigDescription result = 1;` |
+| `configShim` | `POST /PluginShim/configShim`, body `{config}` a `PluginShimConfig`, response `204` | `rpc ConfigShim(ConfigShimRequest) returns (ConfigShimResponse)`, the request is `PluginShimConfig config = 1;`, the response is empty |
+| `discover` | `POST /PluginShim/discover`, body `{seed}` a `string` that is not required, response `200` with `{result}` a `DiscoverResult` | `rpc Discover(DiscoverRequest) returns (DiscoverResponse)`, the request is `optional string seed = 1;`, the response is `DiscoverResult result = 1;` |
+| `describe` | `POST /PluginShim/describe`, body `{plugin}` a `PluginRef`, response `200` with `{result}` a `PluginDescription` | `rpc Describe(DescribeRequest) returns (DescribeResponse)`, the request is `PluginRef plugin = 1;`, the response is `PluginDescription result = 1;` |
+| `start` | `POST /PluginShim/start`, body `{plugin, config}` a `PluginRef` and a `PluginConfig`, both required, response `200` with `{result}` a `PluginInstance` | `rpc Start(StartRequest) returns (StartResponse)`, the request is `PluginRef plugin = 1; PluginConfig config = 2;`, the response is `PluginInstance result = 1;` |
+| `stop` | `POST /PluginShim/stop`, body `{instance}` a `PluginInstance`, response `204`, also for an instance that is gone | `rpc Stop(StopRequest) returns (StopResponse)`, the request is `PluginInstance instance = 1;`, the response is empty |
+| `restart` | `POST /PluginShim/restart`, body `{instance}`, response `204` | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `PluginInstance instance = 1;`, the response is empty |
+| `reconfigure` | `POST /PluginShim/reconfigure`, body `{instance, config}`, response `204` | `rpc Reconfigure(ReconfigureRequest) returns (ReconfigureResponse)`, the request is `PluginInstance instance = 1; PluginConfig config = 2;`, the response is empty |
+| `running` | `POST /PluginShim/running`, no body properties, response `200` with `{result}` an `array` of `$ref` `PluginInstance` | `rpc Running(RunningRequest) returns (RunningResponse)`, the request is empty, the response is `repeated PluginInstance result = 1;` |
+
+The calls that need the shim to be configured raise `ShimNotConfigured` until `configShim` has been called (EO-D15), and
+a transport carries that error like any other. `start` and `restart` answer only when the instance is usable, so the
+HTTP request or the `rpc` stays open until then (EO-D14); asynchronous start is not in this version.
 
 ### Errors
 
 | Error | Checked | Raised by | OpenAPI | Protobuf |
 |---|---|---|---|---|
-| `PluginNotFound` | yes | `start`, `stop`, `isReady`, `restart`, `handOver` | status 409, `Error` with the field `pluginId` | `message PluginNotFound { string pluginId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `PluginFailed` | yes | `start`, `stop`, `restart`, `handOver` | status 409, `Error` with the fields `pluginId` and `reason` | `message PluginFailed { string pluginId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `AuthenticationFailed` | no | `start`, `stop`, `isReady`, `restart` | status 401, `Error` with the field `pluginId` | `message AuthenticationFailed { string pluginId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
+| `PluginNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `pluginId` | `message PluginNotFound { string pluginId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `PluginInstanceNotFound` | yes | `restart`, `reconfigure` (not `stop`) | status 409, `Error` with the field `instanceId` | `message PluginInstanceNotFound { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `PluginFailed` | yes | `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `pluginId` and `reason` | `message PluginFailed { string pluginId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `AuthenticationFailed` | no | every method but `describeShim` and `configShim` | status 401, `Error` with the field `pluginId` | `message AuthenticationFailed { string pluginId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
+| `ShimNotConfigured` | no | every method but `describeShim` and `configShim` | status 409, `Error` with no field | `message ShimNotConfigured {}` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `ConfigInvalid` | yes | `configShim`, `start`, `reconfigure` | status 409, `Error` with the fields `entry` (the name of the config entry) and `reason` | `message ConfigInvalid { string entry = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 
 ### Capabilities
 
-- `placement` is a `text` and `scansPlugins` is a `bool` (ES-D5). Neither is a call. Both are written in the descriptor
-  of the shim (ES-D6), where the capability filter of ES-D11 reads them without starting the shim. An OpenAPI document
-  lists them in `x-tengri-capabilities` as `{placement: string, scansPlugins: boolean}`.
+The interface has none (EO-D15). The capability values of a plugin are data, in the `capabilities` map of
+`PluginDescription` (ES-D13), and are mapped as that type above; the names and types of those capabilities are declared
+by the interface of the plugin and are written in its descriptor (ES-D6), not in this interface.
 
 ## TengriProvider
 
@@ -81,7 +101,7 @@ Schema: `TengriProvider.yaml`. It has no declared type, its error is `SelectionF
 one method is `find`. The schema has no generics (ES-D2), so `find` returns the ids of the matching plugins as
 `[text]`, and each language turns them into its own list of instances (EO-D9; in Java `List<T>`, JH-D14), which is a
 rule of the language binding and is not in the schema or in either mapping. The schema names the method `find` and the
-shim operation `handOver`, because `select` and `delegate` are reserved words of other languages (ES-D3, ES-D12); the Java
+shim operation `handOver` of the first version, because `select` and `delegate` are reserved words of other languages (ES-D3, ES-D12); the Java
 `TengriProvider<T>` of JH-D14 has the same method, `List<T> find(String criteria)`.
 
 ### Methods

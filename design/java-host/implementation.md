@@ -254,7 +254,7 @@ Summary: JH-I15 Status: done Blocked By: Desc: The Java form of the plugin shim 
 
 ### JH-I16 The reworked plugin shim schema
 
-Summary: JH-I16 Status: todo Blocked By: Desc: The schema of the plugin shim interface rewritten for plugin instances, discovery and configuration, with its proof and its written mappings.
+Summary: JH-I16 Status: done Blocked By: Desc: The schema of the plugin shim interface rewritten for plugin instances, discovery and configuration, with its proof and its written mappings.
 
 - *Covers:* `EO-D14`, `EO-D15`, `ES-D13`
 - *Deliverables:*
@@ -263,12 +263,14 @@ Summary: JH-I16 Status: todo Blocked By: Desc: The schema of the plugin shim int
   - Manual: `manual/interface-schema-mappings.md`, the plugin shim part rewritten for the new methods, types and errors, to OpenAPI and to Protobuf
   - Comments: `PluginShim.yaml` has good comments on every piece (interface, types, fields, methods and errors), as it is the cornerstone interface of the project
 - *Done when:*
-  - the new schema is generated from `tengri-interfaces`, and the written mappings cover every method, type and error of it- *Implementation Item Dependencies:* `JH-I12`
+  - the new schema is generated from `tengri-interfaces`, and the written mappings cover every method, type and error of it
+- *Implementation Item Dependencies:* `JH-I12`
 - *Builds On:* `P-C5`
+- *Evidence:* `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` rewritten with the nine methods, ten types and six errors, no capabilities, and comments on every piece; `FirstVersionProofTest` in `java/tengri-java-schema-generator` (`es_d10_*` updated to use the fixture `src/test/resources/fixtures/CapabilityProbe.yaml` for generated capabilities, `eo_d14_*`, `eo_d15_*`, `es_d13_*`) passed with `./mvnw.cmd -q install`; the PluginShim part of `manual/interface-schema-mappings.md` rewritten for OpenAPI and Protobuf and checked by `es_d10_the_mappings_cover_every_method_type_and_error_of_both`
 
 ### JH-I17 The reworked Java plugin shim interface
 
-Summary: JH-I17 Status: blocked Blocked By: JH-I16 Desc: The Java form of the reworked plugin shim interface in the core API, with a fake shim that runs plugin instances.
+Summary: JH-I17 Status: todo Blocked By: Desc: The Java form of the reworked plugin shim interface in the core API, with a fake shim that runs plugin instances.
 
 - *Covers:* `EO-D14`, `EO-D15`
 - *Deliverables:*
