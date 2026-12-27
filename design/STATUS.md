@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 25 | 1 | · | · | · | 7 | · | 3 | 4 | · | 50% |
+| **P: All of tengri** |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | 7 | · | 4 | 3 | · | 50% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | · | · | · | · | · | no items |
-| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | 1 | · | · | · | 7 | · | 3 | 4 | · | 50% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | 1 | · | · | · | 7 | · | 3 | 3 | · | 54% |
+| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | 7 | · | 4 | 3 | · | 50% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 7 | · | 4 | 2 | · | 54% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | 1 | · | 0% |
 
@@ -26,11 +26,10 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Blocked items
 
-<details><summary>Host (<code>JH-</code>): 3 blocked</summary>
+<details><summary>Host (<code>JH-</code>): 2 blocked</summary>
 
 - `JH-I2` waits on `P-C2` (other), `P-C3` (other): The builder that makes a Tengri object, the `TengriProvider` that it gives for a plugin interface, and tengri's own unchecked errors, with no choice of module system.
-- `JH-I10` waits on `JH-D13` (proposed decision): The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
-- `JH-I12` waits on `P-C2` (other), `JH-I8` (item (todo)), `JH-I9` (item (todo)), `JH-I10` (item (blocked)): The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+- `JH-I12` waits on `P-C2` (other), `JH-I8` (item (todo)), `JH-I9` (item (todo)), `JH-I10` (item (todo)): The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
 </details>
 
@@ -42,17 +41,11 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-<details><summary>Proposed decisions: Host (<code>JH-</code>): 1</summary>
-
-- `JH-D13` (`design/java-host/design.md:67`) The file reference type in a schema and in Java.
-
-</details>
+Nothing is waiting on a person.
 
 ## Decide next: what blocks the most implementation items
 
-| Blocker | Kind | Blocks | Items | Defined at |
-|---|---|---:|---|---|
-| `JH-D13` | proposed decision | 1 | `JH-I10` | `design/java-host/design.md:67` |
+Nothing blocked waits on a person.
 
 ### Other things implementation items wait on
 
@@ -60,7 +53,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---:|---|---|
 | `P-C2` | other | 3 | `JH-I2`, `JH-I12`, `JT-I1` |  |
 | `P-C3` | other | 2 | `JH-I2`, `JT-I1` |  |
-| `JH-I10` | item (blocked) | 1 | `JH-I12` |  |
+| `JH-I10` | item (todo) | 1 | `JH-I12` |  |
 | `JH-I2` | item (blocked) | 1 | `JT-I1` |  |
 | `JH-I8` | item (todo) | 1 | `JH-I12` |  |
 | `JH-I9` | item (todo) | 1 | `JH-I12` |  |

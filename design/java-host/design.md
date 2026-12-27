@@ -64,7 +64,7 @@
      refused. A declared enum or record may not be named like a primitive.
   4. A union (`A | B`) and a generic (`Name<T>`) are refused with a message that names the type and its position.
 
-- **JH-D13** *(proposed)* **The file reference type in a schema and in Java.**
+- **JH-D13** *(approved)* **The file reference type in a schema and in Java.**
   This adds a primitive to the list of `JH-D12` point 1, for the file reference of `ES-D8`. It is written `file` in a
   schema, it is a Java `java.nio.file.Path` (the boxed type is the same, as `Path` is a class), and it is distinct from
   `bytes` (`byte[]`): the two are never interchangeable. A declared enum or record may not be named `file`. It follows

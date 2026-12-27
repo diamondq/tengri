@@ -154,7 +154,7 @@ Summary: JH-I9 Status: todo Blocked By: Desc: The schema generator declares name
 
 ### JH-I10 The file reference
 
-Summary: JH-I10 Status: blocked Blocked By: JH-D13 Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
+Summary: JH-I10 Status: todo Blocked By: Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
 
 - *Covers:* `ES-D8`, `JH-D13`
 - *Deliverables:*
