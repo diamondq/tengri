@@ -24,7 +24,7 @@ Summary: JH-I1 Status: done Blocked By: Desc: A DiamondQ multi-module Maven buil
 
 ### JH-I2 The Java host API
 
-Summary: JH-I2 Status: todo Blocked By: Desc: The builder that makes a Tengri object, the `TengriProvider` that it gives for a plugin interface, and tengri's own unchecked errors, with no choice of module system.
+Summary: JH-I2 Status: done Blocked By: Desc: The builder that makes a Tengri object, the `TengriProvider` that it gives for a plugin interface, and tengri's own unchecked errors, with no choice of module system.
 
 - *Covers:* `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JH-D14`, `EO-D3`, `EO-D9`
 - *Deliverables:*
@@ -35,7 +35,7 @@ Summary: JH-I2 Status: todo Blocked By: Desc: The builder that makes a Tengri ob
   - a host builds a Tengri object and asks it for the provider of an interface, with a fake shim that supplies the plugin
 - *Implementation Item Dependencies:* `JH-I1`
 - *Builds On:* `P-C4`
-- *Evidence:*
+- *Evidence:* in `tengri-java-core`, `Tengri` (the builder, `Tengri.builder().source(...).build()`, and `provider(Class)`), `TengriProvider<T>` with `List<T> find(String criteria)`, `TengriPluginSource` (what a shim supplies), and the unchecked `TengriException`, `TengriInvalidCallException` and `TengriUnknownMethodException`; `TengriHostApiTest` (`jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`, 8 tests, with a fake shim) passed with `./mvnw.cmd -q install`
 
 ### JH-I3 The schema reader
 
@@ -236,7 +236,7 @@ Summary: JH-I14 Status: todo Blocked By: Desc: The parser and evaluator of the O
 
 ### JH-I15 The Java plugin shim interface
 
-Summary: JH-I15 Status: blocked Blocked By: JH-I2 Desc: The Java form of the plugin shim interface (start, stop, ready, restart, handOver), and the error for a failed authentication, in the core API.
+Summary: JH-I15 Status: todo Blocked By: Desc: The Java form of the plugin shim interface (start, stop, ready, restart, handOver), and the error for a failed authentication, in the core API.
 
 - *Covers:* `EO-D10`, `EO-D12`
 - *Deliverables:*

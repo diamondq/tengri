@@ -8,7 +8,7 @@
 
 ### JT-I1 The Tengri JAR shim
 
-Summary: JT-I1 Status: blocked Blocked By: JH-I2 Desc: The always-available shim that loads the plugin JARs of a folder, reading what it needs from their `MANIFEST.MF`, so that plugins and further shims can be installed dynamically.
+Summary: JT-I1 Status: todo Blocked By: Desc: The always-available shim that loads the plugin JARs of a folder, reading what it needs from their `MANIFEST.MF`, so that plugins and further shims can be installed dynamically.
 
 - *Covers:* `JT-D1`
 - *Deliverables:*
