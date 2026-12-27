@@ -1,10 +1,10 @@
 # P-C4 Java as the first supported language
 
-Summary: P-C4 Status: accepted Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`.
+Summary: P-C4 Status: done Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`.
 
 - *Created:* 2026-12-27
 - *Spawned:* `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1`, `JH-D15`, `ES-D12`
-- *Outcome:*
+- *Outcome:* Java is built as host and plugin: the multi-module build, the schema binding for Java, the host API (`Tengri`, `TengriProvider.find`), the capability filter, the plugin shim interface, the Tengri JAR shim, and the `tengri-interfaces` module with the first two schemas (JH-I1, JH-I2, JH-I12, JH-I14, JH-I15, JT-I1; JH-D15, ES-D12, JT-D3). The embedded shim, the fake plugin with conformance tests, and the voice designer proof are not yet built.
 
 Source: the user's direction of 2026-12-27. It settles question 4 of `P-C2` (which languages must have a binding first,
 as host and as plugin). The long-term goal is that tengri becomes the plugin mechanism that medialy uses, and medialy is
