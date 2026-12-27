@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* in progress (as of 2026-12-27)
+*Status:* done (as of 2026-12-27)
 
 ## Items
 
@@ -239,7 +239,7 @@ Summary: JH-I14 Status: done Blocked By: Desc: The parser and evaluator of the O
 
 ### JH-I15 The Java plugin shim interface
 
-Summary: JH-I15 Status: todo Blocked By: Desc: The Java form of the plugin shim interface (start, stop, ready, restart, handOver), and the error for a failed authentication, in the core API.
+Summary: JH-I15 Status: done Blocked By: Desc: The Java form of the plugin shim interface (start, stop, ready, restart, handOver), and the error for a failed authentication, in the core API.
 
 - *Covers:* `EO-D10`, `EO-D12`
 - *Deliverables:*
@@ -250,7 +250,7 @@ Summary: JH-I15 Status: todo Blocked By: Desc: The Java form of the plugin shim 
   - a fake shim that implements the interface runs a fake plugin through all five operations, and reports an authentication failure
 - *Implementation Item Dependencies:* `JH-I2`, `JH-I12`
 - *Builds On:* `P-C4`
-- *Evidence:*
+- *Evidence:* the package `com.diamondq.tengri.shim` of `tengri-java-core` (`PluginShim`, `PluginRef`, `PluginShimCapabilities`, `PluginNotFoundException`, `PluginFailedException`, `AuthenticationFailedException`), generated from `PluginShim.yaml` with the generator CLI and committed, so the core API does not depend on the generator; `PluginShimTest` (`eo_d10_*`, 4 tests, and `eo_d12_*`, 1 test) passed with `./mvnw.cmd -q install`
 
 ## Coverage
 
