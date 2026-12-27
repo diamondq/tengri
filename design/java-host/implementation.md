@@ -26,10 +26,10 @@ Summary: JH-I1 Status: done Blocked By: Desc: A DiamondQ multi-module Maven buil
 
 Summary: JH-I2 Status: blocked Blocked By: P-C2, P-C3 Desc: The builder that makes a Tengri object, the `TengriProvider` that it gives for a plugin interface, and tengri's own unchecked errors, with no choice of module system.
 
-- *Covers:* `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`
+- *Covers:* `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JH-D14`
 - *Deliverables:*
-  - Code: in the core API module, the builder, the Tengri object that holds no global state, the `TengriProvider` and its `select(criteria)`, and the `RuntimeException` family for an invalid call and an unknown method; no use of `ServiceLoader` or a scan of the class path in the host part
-  - Unit tests: a provider is got from a Tengri object made by a builder, two Tengri objects do not share state, an invalid call and an unknown method raise an unchecked error at once, and the host part names no module system (`jh_d4_*`, `jh_d5_*`, `jh_d6_*`, `jh_d7_*`)
+  - Code: in the core API module, the builder, the Tengri object that holds no global state, the generic `TengriProvider<T>` and its `List<T> select(String criteria)`, and the `RuntimeException` family for an invalid call and an unknown method; no use of `ServiceLoader` or a scan of the class path in the host part
+  - Unit tests: a provider is got from a Tengri object made by a builder, two Tengri objects do not share state, an invalid call and an unknown method raise an unchecked error at once, and the host part names no module system (`jh_d4_*`, `jh_d5_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`)
   - Manual: none: the guide for a Java plugin author is made with the shims
 - *Done when:*
   - a host builds a Tengri object and asks it for the provider of an interface, with a fake shim that supplies the plugin
@@ -233,6 +233,7 @@ Summary: JH-I13 Status: done Blocked By: Desc: A command line that reads an inte
 | `JH-D5` | `JH-I2` | `jh_d5_*` |
 | `JH-D6` | `JH-I2` | `jh_d6_*` |
 | `JH-D7` | `JH-I2` | `jh_d7_*` |
+| `JH-D14` | `JH-I2` | `jh_d14_*` |
 | `ES-D1` | `JH-I3` | `es_d1_*` |
 | `ES-D2` | `JH-I4` | `es_d2_*` |
 | `ES-D3` | `JH-I5` | `es_d3_*` |

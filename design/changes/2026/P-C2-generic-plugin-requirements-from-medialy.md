@@ -1,9 +1,9 @@
 # P-C2 Generic plugin requirements from medialy
 
-Summary: P-C2 Status: blocked; by P-C3 Scope: project Desc: The requirements that medialy's plugin-like APIs (speech engine, voice designer, translator, audio check, model manager) place on a plugin mechanism, boiled down to a generic set for tengri.
+Summary: P-C2 Status: accepted Scope: project Desc: The requirements that medialy's plugin-like APIs (speech engine, voice designer, translator, audio check, model manager) place on a plugin mechanism, boiled down to a generic set for tengri.
 
 - *Created:* 2026-12-27
-- *Spawned:*
+- *Spawned:* `ES-D11`, `EO-D3`, `EO-D9`, `EO-D10`, `EO-D11`, `EO-D12`, `EO-D13`, `JH-D14`
 - *Outcome:*
 
 Source: the design of `C:\DQGitHub\medialy`, read on 2026-12-27: the speech engine API (`medialy-VS-D5`, `medialy-VS-D7`,
@@ -168,28 +168,28 @@ medialy solved these for Java and for HTTP on one computer only. tengri has to a
 
 ## Questions to settle when accepted
 
-1. How is an interface described in a language-neutral way? The user decided on 2026-12-27 that tengri has an interface
+1. *(done; by ES-D1)* How is an interface described in a language-neutral way? The user decided on 2026-12-27 that tengri has an interface
    model of its own, kept generic so that it maps to OpenAPI for HTTP shims and to Protobuf for distributed shims. Its
-   first version is `P-C3`, which this change waits for.
-2. Moved to `P-C3` (questions 2 and 3): the rules for the names of methods, the types of parameters and the types of
+   first version is `P-C3`, whose schema is built; its last item, `JH-I12`, waits for this change.
+2. *(done; by ES-D2)* Moved to `P-C3` (questions 2 and 3): the rules for the names of methods, the types of parameters and the types of
    results (requirement 2), which types are allowed, and whether the read-only data types are a fixed set of shapes.
-3. How is a capability expressed and a filter written (requirement 4): in what language, is it close to the OSGi
+3. *(done; by ES-D11)* How is a capability expressed and a filter written (requirement 4): in what language, is it close to the OSGi
    filter, and where is the descriptor kept for a plugin that is not started? (`P-C3` answers what a descriptor lists
    and where it is kept; the filter is left to this change.)
-4. Which languages must have a binding first, as host and as plugin? The user decided on 2026-12-27 that Java is the
+4. *(done; by JH-D6)* Which languages must have a binding first, as host and as plugin? The user decided on 2026-12-27 that Java is the
    first, as host and as plugin (`P-C4`).
-5. Not a question for tengri. The user decided on 2026-12-27 that the wire form and the transport are an implementation
+5. *(done; by EO-D12)* Not a question for tengri. The user decided on 2026-12-27 that the wire form and the transport are an implementation
    detail of a specific shim (there might be a Protobuf shim and also a WIT shim). What stays here is only that a shim
    must be able to carry large binary payloads and the shared path of requirement 15.
-6. Which shims come first (requirement 9)? What does the interface of a shim contain (starting, stopping, readiness,
+6. *(done; by EO-D10)* Which shims come first (requirement 9)? What does the interface of a shim contain (starting, stopping, readiness,
    restarting, leasing, delegating to another shim)?
-7. How is the placement of a plugin decided, if the host code does not decide it (requirement 8)?
-8. What is the built-in shim of each language, and what form of dynamic shim loading does it have, with what metadata?
+7. *(done; by EO-D3)* How is the placement of a plugin decided, if the host code does not decide it (requirement 8)?
+8. *(done; by JT-D1)* What is the built-in shim of each language, and what form of dynamic shim loading does it have, with what metadata?
    (For Java: JAR files in a folder, with the metadata in `MANIFEST.MF`.)
-9. What do the `criteria` of `select` look like (requirement 4), and what does `select` return in each language? Does
+9. *(done; by EO-D9, JH-D14)* What do the `criteria` of `select` look like (requirement 4), and what does `select` return in each language? Does
    the provider also report plugin instances that come and go while the host runs?
-10. How is the API of an interface versioned, and how does a host learn that a plugin implements a different version?
-11. What are the security needs of a plugin on another computer (authentication, encryption, trust of a plugin's
+10. *(done; by EO-D11)* How is the API of an interface versioned, and how does a host learn that a plugin implements a different version?
+11. *(done; by EO-D12)* What are the security needs of a plugin on another computer (authentication, encryption, trust of a plugin's
     output)?
-12. Does a call need streaming (a partial result, progress) in addition to a call and one result?
-13. Which requirements are decisions for tengri (and in which subsystem), and which are left to the host or to a shim?
+12. *(done; by ES-D9)* Does a call need streaming (a partial result, progress) in addition to a call and one result?
+13. *(done; by EO-D13)* Which requirements are decisions for tengri (and in which subsystem), and which are left to the host or to a shim?

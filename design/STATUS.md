@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | 11 | · | · | 3 | · | 79% |
-| &nbsp;&nbsp;Project-scoped |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | · | · | · | · | · | no items |
-| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | 11 | · | · | 3 | · | 79% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 11 | · | · | 2 | · | 85% |
+| **P: All of tengri** |  | 1 | 3 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | 8 | · | · | · | 11 | · | · | 3 | · | 79% |
+| &nbsp;&nbsp;Project-scoped |  | 1 | 3 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | 7 | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | 6 | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | 1 | · | · | · | · | · | · | · | · | no items |
+| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | 1 | · | · | · | 11 | · | · | 3 | · | 79% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | 1 | · | · | · | 11 | · | · | 2 | · | 85% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | 1 | · | 0% |
 
@@ -21,6 +21,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
+| [P-C2 Generic plugin requirements from medialy](changes/2026/P-C2-generic-plugin-requirements-from-medialy.md) | accepted | project | `ES-D11`, `EO-D3`, `EO-D9`, `EO-D10`, `EO-D11`, `EO-D12`, `EO-D13`, `JH-D14` | The requirements that medialy's plugin-like APIs (speech engine, voice designer, translator, audio check, model manager) place on a plugin mechanism, boiled down to a generic set for tengri. |
 | [P-C3 First version of the interface schema](changes/2026/P-C3-first-version-of-the-interface-schema.md) | accepted | project | 19 not-pending, `JH-I12` | Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims. |
 | [P-C4 Java as the first supported language](changes/2026/P-C4-java-as-the-first-supported-language.md) | accepted | project | 10 not-pending, `JH-I2`, `JT-I1` | Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`. |
 
@@ -41,7 +42,28 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-Nothing is waiting on a person.
+<details><summary>Proposed decisions: Overview (<code>EO-</code>): 6</summary>
+
+- `EO-D3` (`design/overview/design.md:16`) The shim decides the placement.
+- `EO-D9` (`design/overview/design.md:21`) A provider selects instances of an interface.
+- `EO-D10` (`design/overview/design.md:27`) The first shims and the shim interface.
+- `EO-D11` (`design/overview/design.md:38`) Versioning is not in the first version.
+- `EO-D12` (`design/overview/design.md:42`) Security belongs to the shim.
+- `EO-D13` (`design/overview/design.md:47`) What this change leaves to later changes.
+
+</details>
+
+<details><summary>Proposed decisions: Interface Schema (<code>ES-</code>): 1</summary>
+
+- `ES-D11` (`design/schema/design.md:53`) The capability filter.
+
+</details>
+
+<details><summary>Proposed decisions: Host (<code>JH-</code>): 1</summary>
+
+- `JH-D14` (`design/java-host/design.md:73`) The Java TengriProvider is generic in the plugin interface.
+
+</details>
 
 ## Decide next: what blocks the most implementation items
 

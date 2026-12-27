@@ -50,4 +50,10 @@
   The plugin shim interface and the `TengriProvider` of `P-C2` are written in the schema. Each is shown, on paper, to
   map to OpenAPI and to Protobuf.
 
+- **ES-D11** *(proposed; settles P-C2 question 3)* **The capability filter.**
+  The criteria of `select` are a string in the style of an OSGi service filter, such as
+  `(&(gpu=true)(version>=2))`, that is parsed in the same way in every language. It compares the capabilities of a
+  descriptor (`ES-D5`) with the operators `=`, `>=` and `<=`, and combines them with `&`, `|` and `!`. The filter reads
+  only the descriptor, so it does not need the plugin to be started.
+
 ## Questions
