@@ -6,15 +6,15 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 1 | 2 | · | · | · | · | · | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 15 | · | 1 | · | · | 94% |
+| **P: All of tengri** |  | 1 | 1 | 2 | · | · | · | · | · | · | · | · | · | · | · | · | · | 37 | · | · | · | · | 15 | · | 1 | · | · | 94% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 2 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 20 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 8 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | · | · | · | · | · | no items |
-| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 16 | · | · | · | · | 15 | · | 1 | · | · | 94% |
+| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 15 | · | 1 | · | · | 94% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | 15 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 1 | · | · | 0% |
+| &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | 1 | · | · | 0% |
 
 ## Changes: open and accepted
 

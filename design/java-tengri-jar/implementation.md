@@ -10,7 +10,7 @@
 
 Summary: JT-I1 Status: todo Blocked By: Desc: The always-available shim that loads the plugin JARs of a folder, reading what it needs from their `MANIFEST.MF`, so that plugins and further shims can be installed dynamically.
 
-- *Covers:* `JT-D1`
+- *Covers:* `JT-D1`, `JT-D3`
 - *Deliverables:*
   - Code: in the Tengri JAR shim module, the loading of the JAR files of a configured folder, the reading of the `MANIFEST.MF` headers (the interfaces, the implementations of each, their entry classes and capabilities, with several implementations in one JAR), and the registration of the plugins with the host
   - Unit tests: a JAR with one implementation, a JAR with several implementations of one interface, a JAR with implementations of different interfaces, and a JAR with a missing or malformed header (`jt_d1_*`)
@@ -26,3 +26,4 @@ Summary: JT-I1 Status: todo Blocked By: Desc: The always-available shim that loa
 | Decision | Item | Test names |
 |---|---|---|
 | `JT-D1` | `JT-I1` | `jt_d1_*` |
+| `JT-D3` | `JT-I1` | `jt_d3_*` |
