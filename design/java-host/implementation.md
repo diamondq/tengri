@@ -87,7 +87,7 @@ Summary: JH-I5 Status: done Blocked By: Desc: The schema generator checks the na
 
 ### JH-I6 The errors
 
-Summary: JH-I6 Status: todo Blocked By: Desc: The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
+Summary: JH-I6 Status: done Blocked By: Desc: The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
 
 - *Covers:* `ES-D4`
 - *Deliverables:*
@@ -98,7 +98,12 @@ Summary: JH-I6 Status: todo Blocked By: Desc: The schema generator declares erro
   - a schema with checked and unchecked errors generates compiling exceptions and methods that declare them
 - *Implementation Item Dependencies:* `JH-I4`, `JH-I5`
 - *Builds On:* `P-C3`, `JH-D7`
-- *Evidence:*
+- *Evidence:* `Errors` (check, exception generation, `throwsClause`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/errors/`, called by `JavaGenerator.generate`, which adds one `<Name>Exception.java` per declared error (`Exception` when checked, `RuntimeException` when unchecked); `ErrorsTest` (`es_d4_*`, 10 tests, which compile the generated exceptions and an interface with the `throws` clause) passed with `./mvnw.cmd -q install`
+- *Known gaps:*
+  - ES-D4 and ES-D3 do not say how an error name is written or how its exception is named; an error name is upper camel case like a type, is declared once, is not `TengriError`, and the class is `<Name>Exception`, which may not be the name of a declared type or of the interface [accepted: a later decision may change the style]
+  - ES-D4 does not say what a message may contain; the message is a fixed text with no placeholders for the fields, and a field accessor is named like the field, so a field named like a method of Throwable or Object is refused [accepted: a later decision may add placeholders]
+  - the built-in error is named `TengriError` in a schema, needs no declaration, and maps to `java.lang.RuntimeException` until `JH-I2` makes tengri's own unchecked class in the core API module (the generator does not depend on the core API, `JH-D2`) [accepted: `JH-I2` may change the mapped class]
+  - no Java interface of the methods is generated yet, as the signatures with their parameters belong to `JH-I9`; `Errors.throwsClause` gives the `throws` clause (the declared errors that a method lists, without the built-in one) for it to use, and the tests compile an interface that uses it [accepted: `JH-I9` calls it]
 
 ### JH-I7 The capabilities
 
@@ -179,7 +184,7 @@ Summary: JH-I11 Status: done Blocked By: Desc: The schema generator refuses a st
 
 ### JH-I12 The proof of the first version
 
-Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I6, JH-I8, JH-I9, JH-I10 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I8, JH-I9, JH-I10 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
 - *Covers:* `ES-D10`
 - *Deliverables:*
