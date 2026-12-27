@@ -10,6 +10,10 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;Project-scoped |  | 3 | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | no items |
+| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Host](java-host/design.md) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 
 ## Changes: open and accepted
 
@@ -17,7 +21,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C3 First version of the interface schema](changes/2026/P-C3-first-version-of-the-interface-schema.md) | open | project |  | Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims. |
-| [P-C4 Java as the first supported language](changes/2026/P-C4-java-as-the-first-supported-language.md) | open | project |  | Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the built-in shim and the `TengriProvider`. |
+| [P-C4 Java as the first supported language](changes/2026/P-C4-java-as-the-first-supported-language.md) | open | project |  | Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`. |
 
 ## Blocked items
 

@@ -9,3 +9,22 @@ The plugin ecosystem as a whole: what tengri is, the concepts that every other p
 | Prefix | Name | Folder |
 |---|---|---|
 | `EO-` | Overview | `overview/` |
+
+## Languages
+
+Each language that tengri supports is represented by a layer of its own, after the layer `E` that it builds on. The
+layer has a subsystem for the host implementation in that language, and a subsystem for each shim of that language.
+The subsystem of a shim also holds the details of how a plugin is implemented under that shim.
+
+## J: Java
+
+The first supported language (`P-C4`): the Java host and the shims of Java. Two shims are always available. `JT-` is the
+Tengri JAR shim: a shim for plugins that are JARs in a folder, whose `MANIFEST.MF` headers hold what is needed to load
+the plugin dynamically, so it can load further shims. `JE-` is the embedded shim, which loads only embedded plugins and
+so cannot have new shims added dynamically.
+
+| Prefix | Name | Folder |
+|---|---|---|
+| `JH-` | Host | `java-host/` |
+| `JE-` | Embedded Shim | `java-embedded-shim/` |
+| `JT-` | Tengri JAR | `java-tengri-jar/` |

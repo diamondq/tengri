@@ -1,6 +1,6 @@
 # P-C4 Java as the first supported language
 
-Summary: P-C4 Status: open Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the built-in shim and the `TengriProvider`.
+Summary: P-C4 Status: open Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`.
 
 - *Created:* 2026-12-27
 - *Spawned:*
@@ -28,9 +28,12 @@ Java interfaces with records and exceptions today.
   (`P-C2` requirement 3), as a Java exception.
 - **The Java plugin side.** How a plugin written in Java implements an interface and is packaged as a module of its own
   that depends only on the core API (`P-C2` requirement 7).
-- **The built-in Java shim.** The shim that is always available (`P-C2` requirement 9) and loads plugins that are in
-  Java, embedded in the host. For Java it might go through the JAR files in a given folder and load them, taking the
-  metadata from the `MANIFEST.MF`. It is also the shim that loads further shims.
+- **The two always-available Java shims** (`P-C2` requirement 9):
+  - **The Tengri JAR shim** (`JT-`). It goes through the JAR files in a given folder and loads them as plugins, taking
+    what it needs from specific `MANIFEST.MF` headers. It is the built-in shim that can load further shims, so that more
+    shims can be installed dynamically.
+  - **The embedded shim** (`JE-`). It also is always available, but it only loads plugins that are embedded in the
+    host, so it cannot have new shims added dynamically and does not meet that requirement on its own.
 - **The build and the publication** of the Java artifacts of tengri.
 - **A Java fake plugin and the conformance tests** (`P-C2` requirement 18), and a guide for a Java plugin author
   (`P-C2` requirement 19).
@@ -49,13 +52,13 @@ Java interfaces with records and exceptions today.
 
 1. Which Java version is the minimum, given that the schema produces records (Java 16 or later)? Are virtual threads
    used for the concurrency of `P-C2` requirement 13?
-2. What is the build tool and the layout of the modules (core API, the built-in shim, the schema generator, the test
-   support)? Does it follow the DiamondQ multi-module Maven layout?
-3. Do the Java artifacts use the Java module system (JPMS), OSGi, or the plain class path? The built-in shim loads
+2. What is the build tool and the layout of the modules (core API, the Tengri JAR shim, the embedded shim, the schema
+   generator, the test support)? Does it follow the DiamondQ multi-module Maven layout?
+3. Do the Java artifacts use the Java module system (JPMS), OSGi, or the plain class path? The Tengri JAR shim loads
    JARs from a folder, so which loader isolation does it need?
 4. How does a Java host get a `TengriProvider`: a static factory, a builder, or an injected object? The registry of
    medialy refuses `ServiceLoader` and class-path scanning (`medialy-VC-D15`): does tengri keep that rule for the
-   built-in shim, or does the shim's folder of JARs replace it?
+   Tengri JAR shim, or does its folder of JARs replace it?
 5. Which metadata does a plugin JAR carry in its `MANIFEST.MF` (the interface it implements, its capabilities, its
    entry class), and may a plugin carry its capability descriptor as a resource instead (`P-C2` requirement 4)?
 6. Are tengri errors that the interface does not declare checked or unchecked exceptions in Java? Are the errors that
