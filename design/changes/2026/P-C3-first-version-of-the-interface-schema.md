@@ -65,7 +65,9 @@ read-only records in each language and must not tie an interface to one transpor
    the rules of compliance of `P-C2` requirement 2, and a call that breaks them is the error that tengri raises
    immediately (`P-C2` requirement 3).
 4. How is an error declared: a name, a message and some fields? Does a method list the errors it may raise, and is there
-   one tengri error type that every language maps?
+   one tengri error type that every language maps? The user decided on 2026-12-27 (`P-C4` question 6) that a declared
+   error carries an attribute that says whether it is checked or unchecked, which a language that does not make the
+   distinction ignores.
 5. How is a capability declared: a name and a value, or a typed set? What types may a value have, so that a filter can
    compare them?
 6. Where is the descriptor kept, and how does it name the interface and the plugin, for a plugin that is not started?

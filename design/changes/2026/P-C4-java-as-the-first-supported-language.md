@@ -1,9 +1,9 @@
 # P-C4 Java as the first supported language
 
-Summary: P-C4 Status: open Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`.
+Summary: P-C4 Status: accepted Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`.
 
 - *Created:* 2026-12-27
-- *Spawned:*
+- *Spawned:* `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JT-I1`
 - *Outcome:*
 
 Source: the user's direction of 2026-12-27. It settles question 4 of `P-C2` (which languages must have a binding first,
@@ -50,19 +50,23 @@ Java interfaces with records and exceptions today.
 
 ## Questions to settle when accepted
 
-1. Which Java version is the minimum, given that the schema produces records (Java 16 or later)? Are virtual threads
-   used for the concurrency of `P-C2` requirement 13?
-2. What is the build tool and the layout of the modules (core API, the Tengri JAR shim, the embedded shim, the schema
-   generator, the test support)? Does it follow the DiamondQ multi-module Maven layout?
-3. Do the Java artifacts use the Java module system (JPMS), OSGi, or the plain class path? The Tengri JAR shim loads
-   JARs from a folder, so which loader isolation does it need?
-4. How does a Java host get a `TengriProvider`: a static factory, a builder, or an injected object? The registry of
-   medialy refuses `ServiceLoader` and class-path scanning (`medialy-VC-D15`): does tengri keep that rule for the
-   Tengri JAR shim, or does its folder of JARs replace it?
-5. Which metadata does a plugin JAR carry in its `MANIFEST.MF` (the interface it implements, its capabilities, its
-   entry class), and may a plugin carry its capability descriptor as a resource instead (`P-C2` requirement 4)?
-6. Are tengri errors that the interface does not declare checked or unchecked exceptions in Java? Are the errors that
-   the interface declares checked?
-7. Which package and module names does Java use (`com.diamondq.tengri...`)?
-8. Does the Java binding need to be compatible with how medialy has built its APIs so far, so that moving medialy is a
-   small change, or does medialy adapt to tengri?
+1. *(done; by JH-D1)* Which Java version is the minimum, given that the schema produces records (Java 16 or later)?
+   Are virtual threads used for the concurrency of `P-C2` requirement 13? Java 21, and virtual threads are allowed.
+2. *(done; by JH-D2)* What is the build tool and the layout of the modules (core API, the Tengri JAR shim, the embedded
+   shim, the schema generator, the test support)? Does it follow the DiamondQ multi-module Maven layout? Yes.
+3. *(done; by JH-D4)* Do the Java artifacts use the Java module system (JPMS), OSGi, or the plain class path? The
+   Tengri JAR shim loads JARs from a folder, so which loader isolation does it need? It depends on the shim, and the
+   host part is as agnostic as possible.
+4. *(done; by JH-D5, JH-D6)* How does a Java host get a `TengriProvider`: a static factory, a builder, or an injected
+   object? The registry of medialy refuses `ServiceLoader` and class-path scanning (`medialy-VC-D15`): does tengri keep
+   that rule for the Tengri JAR shim, or does its folder of JARs replace it? A builder that makes an object to pass
+   around, and the rule is dropped because discovery is provided by the shims.
+5. *(done; by JT-D1)* Which metadata does a plugin JAR carry in its `MANIFEST.MF` (the interface it implements, its
+   capabilities, its entry class), and may a plugin carry its capability descriptor as a resource instead (`P-C2`
+   requirement 4)? A JAR may define several implementations, and for now everything is in the `MANIFEST.MF`.
+6. *(done; by JH-D7)* Are tengri errors that the interface does not declare checked or unchecked exceptions in Java?
+   Are the errors that the interface declares checked? Tengri's own errors are unchecked. Whether a declared error is
+   checked is an attribute of the error in the schema (`P-C3`), which a language that does not distinguish ignores.
+7. *(done; by JH-D3)* Which package and module names does Java use (`com.diamondq.tengri...`)? `com.diamondq.tengri.*`.
+8. *(done; by EO-D2)* Does the Java binding need to be compatible with how medialy has built its APIs so far, so that
+   moving medialy is a small change, or does medialy adapt to tengri? medialy adapts to tengri.
