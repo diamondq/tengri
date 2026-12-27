@@ -69,7 +69,7 @@ Summary: JH-I4 Status: blocked Blocked By: JH-D12 Desc: The model and the Java g
 
 ### JH-I5 The names
 
-Summary: JH-I5 Status: todo Blocked By: Desc: The schema generator checks the names of methods, parameters, fields and types, and converts them to Java style.
+Summary: JH-I5 Status: done Blocked By: Desc: The schema generator checks the names of methods, parameters, fields and types, and converts them to Java style.
 
 - *Covers:* `ES-D3`
 - *Deliverables:*
@@ -80,11 +80,14 @@ Summary: JH-I5 Status: todo Blocked By: Desc: The schema generator checks the na
   - a schema with a bad name is refused, and a good one generates Java names
 - *Implementation Item Dependencies:* `JH-I3`
 - *Builds On:* `P-C3`, `JH-D7`
-- *Evidence:*
+- *Evidence:* `Names` (check and Java conversion) and `ReservedWords` in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/names/`; `NamesTest` (`es_d3_*`, 27 tests) passed with `./mvnw.cmd -q install`
+- *Known gaps:*
+  - ES-D3 does not list the major languages; `ReservedWords` lists Java, Python, JavaScript (and so TypeScript), C, C++, C#, Go, Rust, Kotlin and Swift as the implementer's choice [accepted: a language added to the list makes the check stricter]
+  - the names of errors, capabilities and enum constants are not checked, as ES-D3 names only methods, parameters, fields and types [accepted: `JH-I6` and `JH-I7` decide them]
 
 ### JH-I6 The errors
 
-Summary: JH-I6 Status: blocked Blocked By: JH-I4, JH-I5 Desc: The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
+Summary: JH-I6 Status: blocked Blocked By: JH-I4 Desc: The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
 
 - *Covers:* `ES-D4`
 - *Deliverables:*
@@ -129,7 +132,7 @@ Summary: JH-I8 Status: blocked Blocked By: JH-I7 Desc: The schema generator read
 
 ### JH-I9 The parameters
 
-Summary: JH-I9 Status: blocked Blocked By: JH-I4, JH-I5 Desc: The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
+Summary: JH-I9 Status: blocked Blocked By: JH-I4 Desc: The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
 
 - *Covers:* `ES-D7`
 - *Deliverables:*
