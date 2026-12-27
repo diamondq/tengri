@@ -124,7 +124,7 @@ Summary: JH-I7 Status: done Blocked By: Desc: The schema generator declares capa
 
 ### JH-I8 The descriptor
 
-Summary: JH-I8 Status: todo Blocked By: Desc: The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
+Summary: JH-I8 Status: done Blocked By: Desc: The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
 
 - *Covers:* `ES-D6`
 - *Deliverables:*
@@ -135,7 +135,11 @@ Summary: JH-I8 Status: todo Blocked By: Desc: The schema generator reads and wri
   - a descriptor for a plugin that is not started is read, checked against its interface and used without loading the plugin
 - *Implementation Item Dependencies:* `JH-I7`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* `Descriptor` (the record, and `check` against the schema), `DescriptorFile` (`read` and `write` of a YAML file, text or reader) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/descriptor/`; `DescriptorTest` (`es_d6_*`, 11 tests: written and read back, read from a file without the plugin, a missing or blank id, an unknown key, bad YAML, a capability of the wrong type, an undeclared, a missing and a wrong interface) passed with `./mvnw.cmd -q install` (91 tests in `tengri-java-schema-generator`)
+- *Known gaps:*
+  - ES-D6 does not fix the format or the name of the file; the descriptor is YAML like the schema (`ES-D1`), with the keys `plugin`, `interface` and `capabilities`, and each shim says how it finds the file and what it is called [accepted: a later decision may change the format]
+  - ES-D6 does not say how the interface id relates to the schema; it is the name of the interface in the schema (`interface:`) [accepted: a later decision may name the interface by another id]
+  - the check refuses a descriptor that leaves out a capability that the interface declares, because the typed form has one component per capability [accepted: ES-D5 does not say whether a value may be absent]
 
 ### JH-I9 The parameters
 
@@ -187,7 +191,7 @@ Summary: JH-I11 Status: done Blocked By: Desc: The schema generator refuses a st
 
 ### JH-I12 The proof of the first version
 
-Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I8 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+Summary: JH-I12 Status: blocked Blocked By: P-C2 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
 - *Covers:* `ES-D10`
 - *Deliverables:*
