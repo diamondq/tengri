@@ -16,6 +16,8 @@ instruction-file = "CLAUDE.md"
 hooks = "yes"
 agent-hooks = "yes"
 
+[projects.medialy]
+
 [output]
 html = "design-output/design-overview.html"
 json = "design-output/design-overview.json"

@@ -6,8 +6,16 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (1)
+### open (3)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
+| [P-C3](changes/2026/P-C3-first-version-of-the-interface-schema.md) | First version of the interface schema | project | 2026-12-27 |  |  |
+| [P-C4](changes/2026/P-C4-java-as-the-first-supported-language.md) | Java as the first supported language | project | 2026-12-27 |  |  |
+
+### blocked (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C2](changes/2026/P-C2-generic-plugin-requirements-from-medialy.md) | Generic plugin requirements from medialy | project | 2026-12-27 |  |  |

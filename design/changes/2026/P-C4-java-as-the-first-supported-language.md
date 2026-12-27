@@ -1,0 +1,65 @@
+# P-C4 Java as the first supported language
+
+Summary: P-C4 Status: open Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the built-in shim and the `TengriProvider`.
+
+- *Created:* 2026-12-27
+- *Spawned:*
+- *Outcome:*
+
+Source: the user's direction of 2026-12-27. It settles question 4 of `P-C2` (which languages must have a binding first,
+as host and as plugin). The long-term goal is that tengri becomes the plugin mechanism that medialy uses, and medialy is
+a Java application, so Java comes first. `EO-D1` still holds: the model and the public functionality stay
+language-neutral, and Java is the first binding of them, not the centre of them.
+
+## Why
+
+tengri has to be used from every major language (`EO-D1`), but a mechanism that is designed for many languages and
+built for none proves nothing. One language has to be built end to end first, to show that the interface schema
+(`P-C3`), the shim interface, the built-in shim and the provider (`P-C2`) work together. Java is the language of the
+first consumer, medialy, whose plugin-like interfaces (the speech engine, the voice designer and others, `P-C2`) are
+Java interfaces with records and exceptions today.
+
+## Scope
+
+- **The Java binding of the interface schema** (`P-C3`): the Java interface, the read-only records (Java records) and
+  the exceptions that are generated from a schema, with tengri's compliance rules for names and types.
+- **The Java host side.** The Java way to get a `TengriProvider` for a plugin interface and to call `select(criteria)`
+  (`P-C2` requirement 5), and the error that tengri raises at once for an invalid call or an unknown method
+  (`P-C2` requirement 3), as a Java exception.
+- **The Java plugin side.** How a plugin written in Java implements an interface and is packaged as a module of its own
+  that depends only on the core API (`P-C2` requirement 7).
+- **The built-in Java shim.** The shim that is always available (`P-C2` requirement 9) and loads plugins that are in
+  Java, embedded in the host. For Java it might go through the JAR files in a given folder and load them, taking the
+  metadata from the `MANIFEST.MF`. It is also the shim that loads further shims.
+- **The build and the publication** of the Java artifacts of tengri.
+- **A Java fake plugin and the conformance tests** (`P-C2` requirement 18), and a guide for a Java plugin author
+  (`P-C2` requirement 19).
+- **The first Java interface through it**: one of medialy's interfaces (the voice designer, the smallest), as the test
+  that the Java binding carries a real one. Moving medialy itself is not part of this change.
+
+## Not in this change
+
+- The interface schema and its generic mappings (`P-C3`), and the shims for plugins that are not embedded, whose wire
+  form and transport are each shim's own (`P-C2` question 5). A Java plugin that runs in another process needs such a
+  shim, and that is a later change.
+- Any other language: the next ones are decided in their own changes.
+- Moving medialy to tengri, the long-term goal, once tengri can carry its interfaces.
+
+## Questions to settle when accepted
+
+1. Which Java version is the minimum, given that the schema produces records (Java 16 or later)? Are virtual threads
+   used for the concurrency of `P-C2` requirement 13?
+2. What is the build tool and the layout of the modules (core API, the built-in shim, the schema generator, the test
+   support)? Does it follow the DiamondQ multi-module Maven layout?
+3. Do the Java artifacts use the Java module system (JPMS), OSGi, or the plain class path? The built-in shim loads
+   JARs from a folder, so which loader isolation does it need?
+4. How does a Java host get a `TengriProvider`: a static factory, a builder, or an injected object? The registry of
+   medialy refuses `ServiceLoader` and class-path scanning (`medialy-VC-D15`): does tengri keep that rule for the
+   built-in shim, or does the shim's folder of JARs replace it?
+5. Which metadata does a plugin JAR carry in its `MANIFEST.MF` (the interface it implements, its capabilities, its
+   entry class), and may a plugin carry its capability descriptor as a resource instead (`P-C2` requirement 4)?
+6. Are tengri errors that the interface does not declare checked or unchecked exceptions in Java? Are the errors that
+   the interface declares checked?
+7. Which package and module names does Java use (`com.diamondq.tengri...`)?
+8. Does the Java binding need to be compatible with how medialy has built its APIs so far, so that moving medialy is a
+   small change, or does medialy adapt to tengri?
