@@ -9,6 +9,7 @@ The plugin ecosystem as a whole: what tengri is, the concepts that every other p
 | Prefix | Name | Folder |
 |---|---|---|
 | `EO-` | Overview | `overview/` |
+| `ES-` | Interface Schema | `schema/` |
 
 ## Languages
 

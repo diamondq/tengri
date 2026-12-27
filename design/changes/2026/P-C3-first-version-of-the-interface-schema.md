@@ -1,9 +1,9 @@
 # P-C3 First version of the interface schema
 
-Summary: P-C3 Status: open Scope: project Desc: Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims.
+Summary: P-C3 Status: accepted Scope: project Desc: Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims.
 
 - *Created:* 2026-12-27
-- *Spawned:*
+- *Spawned:* `ES-D1`, `ES-D2`, `ES-D3`, `ES-D4`, `ES-D5`, `ES-D6`, `ES-D7`, `ES-D8`, `ES-D9`, `ES-D10`
 - *Outcome:*
 
 Source: the user's direction of 2026-12-27, when question 1 of `P-C2` (how an interface is described in a language-neutral
@@ -43,37 +43,35 @@ read-only records in each language and must not tie an interface to one transpor
 - **The syntax** in which a schema is written, and the file that holds it.
 - **The mappings** that show the model can become OpenAPI and Protobuf: not the generators, but the rules, checked on
   two or three example interfaces.
-- **The first interfaces written in it**: the plugin shim interface and the `TengriProvider` of `P-C2`, and one of
-  medialy's interfaces (the voice designer is the smallest) as a test that the model carries a real one.
+- **The first interfaces written in it**: the plugin shim interface and the `TengriProvider` of `P-C2`.
 - **The design**: decisions for the schema, in the subsystem that the design needs.
 
 ## Not in this change
 
 - The generators for each language and the language bindings (a change for each, once the model is settled).
-- The wire form, the transport and the shims (`P-C2`).
 - Versioning of an interface and security (`P-C2` questions 10 and 11), except that the model must not prevent them.
 - The expression of the capability filter, beyond what the descriptor lists (`P-C2` question 9).
 
 ## Questions to settle when accepted
 
-1. In what syntax is a schema written (a text format of its own, or a standard one such as YAML, JSON or TOML with a
+1. *(done; by ES-D1)* In what syntax is a schema written (a text format of its own, or a standard one such as YAML, JSON or TOML with a
    defined shape)?
-2. Which value types does the first version allow: the primitives, text, bytes, lists, maps, optional values, enums and
+2. *(done; by ES-D2)* Which value types does the first version allow: the primitives, text, bytes, lists, maps, optional values, enums and
    records? Are unions (one of several shapes) allowed? Are generics? Are the read-only data types a fixed set of shapes,
    or may an interface declare any record, enum or union built from the allowed types?
-3. What are the rules for names (methods, parameters, fields, types), so that they fit every major language? These are
+3. *(done; by ES-D3)* What are the rules for names (methods, parameters, fields, types), so that they fit every major language? These are
    the rules of compliance of `P-C2` requirement 2, and a call that breaks them is the error that tengri raises
    immediately (`P-C2` requirement 3).
-4. How is an error declared: a name, a message and some fields? Does a method list the errors it may raise, and is there
+4. *(done; by ES-D4)* How is an error declared: a name, a message and some fields? Does a method list the errors it may raise, and is there
    one tengri error type that every language maps? The user decided on 2026-12-27 (`P-C4` question 6) that a declared
    error carries an attribute that says whether it is checked or unchecked, which a language that does not make the
    distinction ignores.
-5. How is a capability declared: a name and a value, or a typed set? What types may a value have, so that a filter can
+5. *(done; by ES-D5)* How is a capability declared: a name and a value, or a typed set? What types may a value have, so that a filter can
    compare them?
-6. Where is the descriptor kept, and how does it name the interface and the plugin, for a plugin that is not started?
-7. Does a method take positional or named parameters, and may a parameter be optional with a default?
-8. How is a large input passed by a shared path expressed in the schema (a type of its own, or a hint on a bytes
+6. *(done; by ES-D6)* Where is the descriptor kept, and how does it name the interface and the plugin, for a plugin that is not started?
+7. *(done; by ES-D7)* Does a method take positional or named parameters, and may a parameter be optional with a default?
+8. *(done; by ES-D8)* How is a large input passed by a shared path expressed in the schema (a type of its own, or a hint on a bytes
    parameter)?
-9. Is a method allowed to stream (a partial result or progress), or is that left out of the first version
+9. *(done; by ES-D9)* Is a method allowed to stream (a partial result or progress), or is that left out of the first version
    (`P-C2` question 12)?
-10. Which example interfaces prove the first version, and what mapping to OpenAPI and Protobuf must they pass?
+10. *(done; by ES-D10)* Which example interfaces prove the first version, and what mapping to OpenAPI and Protobuf must they pass?

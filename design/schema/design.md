@@ -1,0 +1,53 @@
+# Interface Schema
+
+*Depends on:* Overview.
+*Used by:* nothing.
+
+## Decisions
+
+- **ES-D1** *(approved; settles P-C3 question 1)* **YAML syntax.**
+  A schema is written in YAML with a shape that tengri defines. It is not a text format of tengri's own.
+
+- **ES-D2** *(approved; settles P-C3 question 2)* **Allowed value types.**
+  The value types of the first version are:
+  1. the primitives, text and bytes;
+  2. lists and maps;
+  3. optional values;
+  4. enums and records, which an interface declares itself from the other types.
+
+  Unions and generics are not allowed.
+
+- **ES-D3** *(approved; settles P-C3 question 3)* **Names.**
+  Methods, parameters and fields are written in lower camelCase, and types in UpperCamelCase. A name is ASCII letters
+  and digits and starts with a letter, and is not a reserved word of any major language. A call that breaks these rules
+  is the error that tengri raises for an invalid call. Each language's generator converts a name to that language's
+  style.
+
+- **ES-D4** *(approved; settles P-C3 question 4)* **Errors.**
+  An error has a name, a message and optional fields of the allowed value types. A method lists the errors it may
+  raise. Tengri has one built-in error, which every language maps, for an invalid call or an unknown method. A declared
+  error says whether it is checked or unchecked, as decided in `P-C4` question 6.
+
+- **ES-D5** *(approved; settles P-C3 question 5)* **Capabilities.**
+  A capability is a name with a single value, which is a boolean, an integer, text or a list of text. The interface
+  fixes the type of each capability name.
+
+- **ES-D6** *(approved; settles P-C3 question 6)* **Descriptor file.**
+  The descriptor of a plugin is a file of its own, kept next to the plugin. It names the plugin id, the interface id and
+  the capabilities, so that it can be read for a plugin that is not started. Each shim says how it finds the file.
+
+- **ES-D7** *(approved; settles P-C3 question 7)* **Parameters.**
+  A method has named parameters in a fixed order. A parameter may be optional, and is then null when absent. The schema
+  has no default values.
+
+- **ES-D8** *(approved; settles P-C3 question 8)* **File reference.**
+  A large input that is passed by a shared path has a type of its own, the file reference, alongside bytes.
+
+- **ES-D9** *(approved; settles P-C3 question 9)* **No streaming yet.**
+  A method does not stream in the first version. The model must not prevent adding streaming later.
+
+- **ES-D10** *(approved; settles P-C3 question 10)* **Proof of the first version.**
+  The plugin shim interface and the `TengriProvider` of `P-C2` are written in the schema. Each is shown, on paper, to
+  map to OpenAPI and to Protobuf.
+
+## Questions
