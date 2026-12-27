@@ -37,6 +37,171 @@ Summary: JH-I2 Status: blocked Blocked By: P-C2, P-C3 Desc: The builder that mak
 - *Builds On:* `P-C4`
 - *Evidence:*
 
+### JH-I3 The schema reader
+
+Summary: JH-I3 Status: todo Blocked By: Desc: The schema generator reads an interface schema written in YAML into a model of its own, and reports a malformed one with its position.
+
+- *Covers:* `ES-D1`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the reader for the YAML shape that tengri defines (interfaces, methods, types, errors, capabilities) and the in-memory model it fills, in packages under `com.diamondq.tengri`
+  - Unit tests: a valid schema is read into the model, and a schema that is not YAML or breaks the shape is refused with the line of the fault (`es_d1_*`)
+  - Manual: none: the guide for a schema author is written when the first version of the schema is finished
+- *Done when:*
+  - a schema file is read into the model, and a bad one is refused with a clear message
+- *Implementation Item Dependencies:* `JH-I1`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I4 The value types
+
+Summary: JH-I4 Status: blocked Blocked By: JH-I3 Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
+
+- *Covers:* `ES-D2`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the primitives, text, bytes, lists, maps and optional values; the enums and records that an interface declares, generated as Java enums and records; the refusal of a union or a generic
+  - Unit tests: each allowed type is read and generated as the Java type, a declared record or enum is generated, and a union or a generic is refused (`es_d2_*`)
+  - Manual: none
+- *Done when:*
+  - a schema that uses every allowed type generates compiling Java source
+- *Implementation Item Dependencies:* `JH-I3`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I5 The names
+
+Summary: JH-I5 Status: blocked Blocked By: JH-I3 Desc: The schema generator checks the names of methods, parameters, fields and types, and converts them to Java style.
+
+- *Covers:* `ES-D3`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the check of the case style, the character set and the list of reserved words of the major languages, and the conversion of a name to Java style
+  - Unit tests: a name that breaks a rule is refused with the rule it breaks, a reserved word of any listed language is refused, and a good name is generated in Java style (`es_d3_*`)
+  - Manual: none
+- *Done when:*
+  - a schema with a bad name is refused, and a good one generates Java names
+- *Implementation Item Dependencies:* `JH-I3`
+- *Builds On:* `P-C3`, `JH-D7`
+- *Evidence:*
+
+### JH-I6 The errors
+
+Summary: JH-I6 Status: blocked Blocked By: JH-I4, JH-I5 Desc: The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
+
+- *Covers:* `ES-D4`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the error declaration (a name, a message and optional fields), the list of errors of a method, the checked or unchecked attribute, and the generated exceptions, with the built-in tengri error for an invalid call or an unknown method mapped to the unchecked family of `JH-D7`
+  - Unit tests: a declared error generates an exception with its fields, the attribute chooses a checked or unchecked exception, a method that lists an unknown error is refused, and a method declares the errors it lists (`es_d4_*`)
+  - Manual: none
+- *Done when:*
+  - a schema with checked and unchecked errors generates compiling exceptions and methods that declare them
+- *Implementation Item Dependencies:* `JH-I4`, `JH-I5`
+- *Builds On:* `P-C3`, `JH-D7`
+- *Evidence:*
+
+### JH-I7 The capabilities
+
+Summary: JH-I7 Status: blocked Blocked By: JH-I4 Desc: The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
+
+- *Covers:* `ES-D5`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the capability declaration (a name with a boolean, an integer, text or a list of text), and the generated typed form that a filter can compare
+  - Unit tests: each of the four types is read and generated, and a capability of another type is refused (`es_d5_*`)
+  - Manual: none
+- *Done when:*
+  - a schema that declares capabilities of every allowed type generates their typed form
+- *Implementation Item Dependencies:* `JH-I4`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I8 The descriptor
+
+Summary: JH-I8 Status: blocked Blocked By: JH-I7 Desc: The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
+
+- *Covers:* `ES-D6`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the descriptor model and its reader and writer, with the check that its capabilities match the types that the interface declares
+  - Unit tests: a descriptor is written and read back, a descriptor with a missing id is refused, and a capability of the wrong type is refused (`es_d6_*`)
+  - Manual: none: how a shim finds the file is written with each shim
+- *Done when:*
+  - a descriptor for a plugin that is not started is read, checked against its interface and used without loading the plugin
+- *Implementation Item Dependencies:* `JH-I7`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I9 The parameters
+
+Summary: JH-I9 Status: blocked Blocked By: JH-I4, JH-I5 Desc: The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
+
+- *Covers:* `ES-D7`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the parameters of a method in order, the optional parameter (null when absent), the refusal of a default value, and the generated Java method signature
+  - Unit tests: the order is kept, an optional parameter is generated as optional, and a default value is refused (`es_d7_*`)
+  - Manual: none
+- *Done when:*
+  - a schema with required and optional parameters generates the method signatures in the declared order
+- *Implementation Item Dependencies:* `JH-I4`, `JH-I5`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I10 The file reference
+
+Summary: JH-I10 Status: blocked Blocked By: JH-I4 Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
+
+- *Covers:* `ES-D8`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the file reference type in the model and its generated Java form, distinct from bytes
+  - Unit tests: a file reference is read, generated as its own type and kept distinct from bytes (`es_d8_*`)
+  - Manual: none
+- *Done when:*
+  - a schema that uses a file reference parameter generates a compiling method
+- *Implementation Item Dependencies:* `JH-I4`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I11 No streaming
+
+Summary: JH-I11 Status: blocked Blocked By: JH-I3 Desc: The schema generator refuses a streaming method, and its model leaves room to add streaming later.
+
+- *Covers:* `ES-D9`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the refusal of a method that declares a stream, with a message that says streaming is not in this version, and a model of a method that does not assume a single result in its public shape
+  - Unit tests: a streaming method is refused with that message, and a plain method is read as before (`es_d9_*`)
+  - Manual: none
+- *Done when:*
+  - a schema with a streaming method is refused with a clear message
+- *Implementation Item Dependencies:* `JH-I3`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I12 The proof of the first version
+
+Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I6, JH-I8, JH-I9, JH-I10, JH-I11 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+
+- *Covers:* `ES-D10`
+- *Deliverables:*
+  - Code: the two schema files, in `tengri-java-schema-generator`'s test resources, and a test that generates them
+  - Unit tests: both schemas are read and generate compiling Java (`es_d10_*`)
+  - Manual: manual/interface-schema-mappings.md: for each of the two interfaces, how it maps to OpenAPI and to Protobuf
+- *Done when:*
+  - both interfaces are generated, and the written mappings to OpenAPI and Protobuf cover every method, type and error of both
+- *Implementation Item Dependencies:* `JH-I6`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I11`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
+### JH-I13 The schema generator command line
+
+Summary: JH-I13 Status: blocked Blocked By: JH-I3, JH-I4 Desc: A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
+
+- *Covers:* `JH-D11`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, a main class that takes the schema file, the root folder and the package name, runs the generator and writes the source under the root in the package's folders; the module builds a JAR that can be run with `java -jar`
+  - Unit tests: a schema is generated into a temporary root under the right package folders, a missing argument or an unknown file is refused with a usage message, and a refused schema gives a non-zero exit code and a message that names the fault (`jh_d11_*`)
+  - Manual: manual/schema-generator-cli.md: the arguments and an example
+- *Done when:*
+  - the command, run on a schema file, writes compiling Java source under the root folder
+- *Implementation Item Dependencies:* `JH-I3`, `JH-I4`
+- *Builds On:* `P-C3`
+- *Evidence:*
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -51,3 +216,14 @@ Summary: JH-I2 Status: blocked Blocked By: P-C2, P-C3 Desc: The builder that mak
 | `JH-D5` | `JH-I2` | `jh_d5_*` |
 | `JH-D6` | `JH-I2` | `jh_d6_*` |
 | `JH-D7` | `JH-I2` | `jh_d7_*` |
+| `ES-D1` | `JH-I3` | `es_d1_*` |
+| `ES-D2` | `JH-I4` | `es_d2_*` |
+| `ES-D3` | `JH-I5` | `es_d3_*` |
+| `ES-D4` | `JH-I6` | `es_d4_*` |
+| `ES-D5` | `JH-I7` | `es_d5_*` |
+| `ES-D6` | `JH-I8` | `es_d6_*` |
+| `ES-D7` | `JH-I9` | `es_d7_*` |
+| `ES-D8` | `JH-I10` | `es_d8_*` |
+| `ES-D9` | `JH-I11` | `es_d9_*` |
+| `ES-D10` | `JH-I12` | `es_d10_*` |
+| `JH-D11` | `JH-I13` | `jh_d11_*` |

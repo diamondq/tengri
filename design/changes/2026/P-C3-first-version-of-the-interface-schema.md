@@ -3,7 +3,7 @@
 Summary: P-C3 Status: accepted Scope: project Desc: Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims.
 
 - *Created:* 2026-12-27
-- *Spawned:* `ES-D1`, `ES-D2`, `ES-D3`, `ES-D4`, `ES-D5`, `ES-D6`, `ES-D7`, `ES-D8`, `ES-D9`, `ES-D10`
+- *Spawned:* `ES-D1`, `ES-D2`, `ES-D3`, `ES-D4`, `ES-D5`, `ES-D6`, `ES-D7`, `ES-D8`, `ES-D9`, `ES-D10`, `JH-I3`, `JH-I4`, `JH-I5`, `JH-I6`, `JH-I7`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I11`, `JH-I12`
 - *Outcome:*
 
 Source: the user's direction of 2026-12-27, when question 1 of `P-C2` (how an interface is described in a language-neutral

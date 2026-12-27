@@ -47,4 +47,10 @@
   of the Java tree are in `java/`, and the shims are in `java/shims/`: `java/tengri-java-core`,
   `java/shims/tengri-java-shim-jar` and `java/shims/tengri-java-shim-embedded`.
 
+- **JH-D11** *(approved)* **A command line for the schema generator.**
+  The schema generator module can be run from the command line. It takes the interface schema file (YAML, `ES-D1`), the
+  root folder of the output and the Java package name, and writes the generated Java source under the root, in the
+  folders of the package. A schema that is refused makes the command fail with a non-zero exit code and a message
+  that names the fault.
+
 ## Questions
