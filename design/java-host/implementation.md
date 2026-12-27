@@ -231,7 +231,7 @@ Summary: JH-I14 Status: todo Blocked By: Desc: The parser and evaluator of the O
 - *Done when:*
   - a filter string selects the right descriptors from a list of descriptors of every capability type
 - *Implementation Item Dependencies:* `JH-I1`, `JH-I7`
-- *Builds On:* `P-C2`
+- *Builds On:* `P-C4`
 - *Evidence:*
 
 ### JH-I15 The Java plugin shim interface
@@ -246,7 +246,7 @@ Summary: JH-I15 Status: blocked Blocked By: JH-I12 Desc: The Java form of the pl
 - *Done when:*
   - a fake shim that implements the interface runs a fake plugin through all five operations, and reports an authentication failure
 - *Implementation Item Dependencies:* `JH-I2`, `JH-I12`
-- *Builds On:* `P-C2`
+- *Builds On:* `P-C4`
 - *Evidence:*
 
 ## Coverage
