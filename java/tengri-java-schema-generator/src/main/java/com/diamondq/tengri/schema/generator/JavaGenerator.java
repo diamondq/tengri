@@ -1,0 +1,116 @@
+package com.diamondq.tengri.schema.generator;
+
+import com.diamondq.tengri.schema.generator.model.EnumDecl;
+import com.diamondq.tengri.schema.generator.model.FieldDecl;
+import com.diamondq.tengri.schema.generator.model.Position;
+import com.diamondq.tengri.schema.generator.model.RecordDecl;
+import com.diamondq.tengri.schema.generator.model.Schema;
+import com.diamondq.tengri.schema.generator.model.TypeDecl;
+import com.diamondq.tengri.schema.generator.model.TypeExpr;
+import com.diamondq.tengri.schema.generator.names.Names;
+import com.diamondq.tengri.schema.generator.reader.SchemaException;
+import com.diamondq.tengri.schema.generator.types.TypeChecker;
+import com.diamondq.tengri.schema.generator.types.TypeParser;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import javax.lang.model.SourceVersion;
+
+/**
+ * The generator of Java source from a schema (P-C3). It generates the enums and records that the interface declares
+ * (ES-D2) with the Java types of JH-D12: <code>bool</code> is <code>boolean</code>, <code>int</code> is
+ * <code>long</code>, <code>float</code> is <code>double</code>, <code>text</code> is <code>String</code>,
+ * <code>bytes</code> is <code>byte[]</code>, <code>[T]</code> is <code>List&lt;T&gt;</code>, <code>{text: T}</code> is
+ * <code>Map&lt;String, T&gt;</code> and <code>T?</code> is the Java type of <code>T</code>. In a list, a map or an
+ * optional value the boxed type is used. The generated code names every library type in full, so a declared type
+ * cannot clash with one.
+ */
+public final class JavaGenerator {
+
+  /** Object methods that a record component may not be named like. */
+  private static final Set<String> FORBIDDEN_COMPONENTS = Set.of("clone", "finalize", "getClass", "hashCode", "notify",
+    "notifyAll", "toString", "wait");
+
+  private JavaGenerator() {
+  }
+
+  /**
+   * Checks the schema (the names of ES-D3, then the types of ES-D2 and JH-D12) and generates one source file per
+   * declared enum or record.
+   *
+   * @param schema the schema
+   * @param javaPackage the Java package of the generated types, such as <code>com.acme.store</code>
+   * @return the source files
+   * @throws SchemaException if the schema breaks a rule, with the position of the fault
+   * @throws IllegalArgumentException if the package is not a legal Java package name
+   */
+  public static List<GeneratedFile> generate(Schema schema, String javaPackage) {
+    if (!SourceVersion.isName(javaPackage))
+      throw new IllegalArgumentException("'" + javaPackage + "' is not a legal Java package name");
+    Names.check(schema);
+    TypeChecker.check(schema);
+    List<GeneratedFile> files = new ArrayList<>();
+    for (TypeDecl type : schema.types()) {
+      String body = switch (type) {
+        case EnumDecl e -> enumSource(e);
+        case RecordDecl r -> recordSource(r);
+      };
+      String source = "package " + javaPackage + ";\n\n" + body;
+      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + type.name() + ".java", source));
+    }
+    return files;
+  }
+
+  /**
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @return the Java type, as it is written for a record component
+   * @throws SchemaException if the type is not allowed
+   */
+  public static String javaType(String type, Position position) {
+    return javaType(TypeParser.parse(type, position), false);
+  }
+
+  private static String javaType(TypeExpr expr, boolean boxed) {
+    return switch (expr) {
+      case TypeExpr.Primitive p -> switch (p.kind()) {
+        case BOOL -> boxed ? "java.lang.Boolean" : "boolean";
+        case INT -> boxed ? "java.lang.Long" : "long";
+        case FLOAT -> boxed ? "java.lang.Double" : "double";
+        case TEXT -> "java.lang.String";
+        case BYTES -> "byte[]";
+      };
+      case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true) + ">";
+      case TypeExpr.MapOf m -> "java.util.Map<java.lang.String, " + javaType(m.value(), true) + ">";
+      case TypeExpr.Optional o -> javaType(o.inner(), true);
+      case TypeExpr.Reference r -> r.name();
+    };
+  }
+
+  private static String enumSource(EnumDecl type) {
+    Set<String> seen = new HashSet<>();
+    for (String value : type.values()) {
+      if (!SourceVersion.isIdentifier(value) || SourceVersion.isKeyword(value))
+        throw new SchemaException(type.position(),
+          "The value '" + value + "' of the enum '" + type.name() + "' is not a legal Java identifier");
+      if (!seen.add(value))
+        throw new SchemaException(type.position(),
+          "The value '" + value + "' is repeated in the enum '" + type.name() + "'");
+    }
+    return "/**\n * The enum " + type.name() + " (ES-D2, JH-D12).\n */\npublic enum " + type.name() + " {\n  "
+      + String.join(",\n  ", type.values()) + "\n}\n";
+  }
+
+  private static String recordSource(RecordDecl type) {
+    List<String> components = new ArrayList<>();
+    for (FieldDecl field : type.fields()) {
+      if (FORBIDDEN_COMPONENTS.contains(field.name()))
+        throw new SchemaException(field.position(), "The field name '" + field.name() + "' of the record '"
+          + type.name() + "' cannot be a Java record component, because it is a method of Object");
+      components.add(javaType(TypeParser.parse(field.type(), field.position()), false) + " " + field.name());
+    }
+    return "/**\n * The record " + type.name() + " (ES-D2, JH-D12).\n */\npublic record " + type.name() + "("
+      + String.join(", ", components) + ") {\n}\n";
+  }
+}

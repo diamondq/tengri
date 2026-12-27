@@ -54,7 +54,7 @@ Summary: JH-I3 Status: done Blocked By: Desc: The schema generator reads an inte
 
 ### JH-I4 The value types
 
-Summary: JH-I4 Status: todo Blocked By: Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
+Summary: JH-I4 Status: done Blocked By: Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
 
 - *Covers:* `ES-D2`, `JH-D12`
 - *Deliverables:*
@@ -65,7 +65,7 @@ Summary: JH-I4 Status: todo Blocked By: Desc: The model and the Java generator s
   - a schema that uses every allowed type generates compiling Java source
 - *Implementation Item Dependencies:* `JH-I3`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* `TypeExpr` in `model`, `TypeParser` and `TypeChecker` in `types`, and `JavaGenerator.generate(Schema, String)` returning `GeneratedFile` (path, content) values, all in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `JavaGeneratorTest` (`es_d2_*`, `jh_d12_*`, 15 tests, which compile the generated source with `javax.tools.JavaCompiler`) passed with `./mvnw.cmd -q install`
 
 ### JH-I5 The names
 
@@ -87,7 +87,7 @@ Summary: JH-I5 Status: done Blocked By: Desc: The schema generator checks the na
 
 ### JH-I6 The errors
 
-Summary: JH-I6 Status: blocked Blocked By: JH-I4 Desc: The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
+Summary: JH-I6 Status: todo Blocked By: Desc: The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
 
 - *Covers:* `ES-D4`
 - *Deliverables:*
@@ -102,7 +102,7 @@ Summary: JH-I6 Status: blocked Blocked By: JH-I4 Desc: The schema generator decl
 
 ### JH-I7 The capabilities
 
-Summary: JH-I7 Status: blocked Blocked By: JH-I4 Desc: The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
+Summary: JH-I7 Status: todo Blocked By: Desc: The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
 
 - *Covers:* `ES-D5`
 - *Deliverables:*
@@ -132,7 +132,7 @@ Summary: JH-I8 Status: blocked Blocked By: JH-I7 Desc: The schema generator read
 
 ### JH-I9 The parameters
 
-Summary: JH-I9 Status: blocked Blocked By: JH-I4 Desc: The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
+Summary: JH-I9 Status: todo Blocked By: Desc: The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
 
 - *Covers:* `ES-D7`
 - *Deliverables:*
@@ -147,7 +147,7 @@ Summary: JH-I9 Status: blocked Blocked By: JH-I4 Desc: The schema generator decl
 
 ### JH-I10 The file reference
 
-Summary: JH-I10 Status: blocked Blocked By: JH-I4 Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
+Summary: JH-I10 Status: todo Blocked By: Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
 
 - *Covers:* `ES-D8`
 - *Deliverables:*
@@ -192,7 +192,7 @@ Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I6, JH-I8, JH-I9, JH-I10 De
 
 ### JH-I13 The schema generator command line
 
-Summary: JH-I13 Status: blocked Blocked By: JH-I4 Desc: A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
+Summary: JH-I13 Status: todo Blocked By: Desc: A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
 
 - *Covers:* `JH-D11`
 - *Deliverables:*

@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 25 | · | · | · | · | 4 | · | 1 | 9 | · | 29% |
+| **P: All of tengri** |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 25 | · | · | · | · | 5 | · | 5 | 4 | · | 36% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | · | · | · | · | · | no items |
-| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 4 | · | 1 | 9 | · | 29% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 4 | · | 1 | 8 | · | 31% |
+| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 5 | · | 5 | 4 | · | 36% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 5 | · | 5 | 3 | · | 38% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | 1 | · | 0% |
 
@@ -21,21 +21,16 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
-| [P-C3 First version of the interface schema](changes/2026/P-C3-first-version-of-the-interface-schema.md) | accepted | project | 13 not-pending, `JH-I4`, `JH-I6`, `JH-I7`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I12` | Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims. |
+| [P-C3 First version of the interface schema](changes/2026/P-C3-first-version-of-the-interface-schema.md) | accepted | project | 14 not-pending, `JH-I6`, `JH-I7`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I12` | Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims. |
 | [P-C4 Java as the first supported language](changes/2026/P-C4-java-as-the-first-supported-language.md) | accepted | project | 10 not-pending, `JH-I2`, `JT-I1` | Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`. |
 
 ## Blocked items
 
-<details><summary>Host (<code>JH-</code>): 8 blocked</summary>
+<details><summary>Host (<code>JH-</code>): 3 blocked</summary>
 
 - `JH-I2` waits on `P-C2` (other), `P-C3` (other): The builder that makes a Tengri object, the `TengriProvider` that it gives for a plugin interface, and tengri's own unchecked errors, with no choice of module system.
-- `JH-I6` waits on `JH-I4` (item (todo)): The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
-- `JH-I7` waits on `JH-I4` (item (todo)): The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
-- `JH-I8` waits on `JH-I7` (item (blocked)): The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
-- `JH-I9` waits on `JH-I4` (item (todo)): The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
-- `JH-I10` waits on `JH-I4` (item (todo)): The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
-- `JH-I12` waits on `P-C2` (other), `JH-I6` (item (blocked)), `JH-I8` (item (blocked)), `JH-I9` (item (blocked)), `JH-I10` (item (blocked)): The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
-- `JH-I13` waits on `JH-I4` (item (todo)): A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
+- `JH-I8` waits on `JH-I7` (item (todo)): The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
+- `JH-I12` waits on `P-C2` (other), `JH-I6` (item (todo)), `JH-I8` (item (blocked)), `JH-I9` (item (todo)), `JH-I10` (item (todo)): The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
 </details>
 
@@ -57,15 +52,14 @@ Nothing blocked waits on a person.
 
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
-| `JH-I4` | item (todo) | 5 | `JH-I6`, `JH-I7`, `JH-I9`, `JH-I10`, `JH-I13` |  |
 | `P-C2` | other | 3 | `JH-I2`, `JH-I12`, `JT-I1` |  |
 | `P-C3` | other | 2 | `JH-I2`, `JT-I1` |  |
-| `JH-I10` | item (blocked) | 1 | `JH-I12` |  |
+| `JH-I10` | item (todo) | 1 | `JH-I12` |  |
 | `JH-I2` | item (blocked) | 1 | `JT-I1` |  |
-| `JH-I6` | item (blocked) | 1 | `JH-I12` |  |
-| `JH-I7` | item (blocked) | 1 | `JH-I8` |  |
+| `JH-I6` | item (todo) | 1 | `JH-I12` |  |
+| `JH-I7` | item (todo) | 1 | `JH-I8` |  |
 | `JH-I8` | item (blocked) | 1 | `JH-I12` |  |
-| `JH-I9` | item (blocked) | 1 | `JH-I12` |  |
+| `JH-I9` | item (todo) | 1 | `JH-I12` |  |
 
 ## Build order
 
@@ -73,7 +67,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 4 / 13 |
+| 1 | `JH` | nothing | 5 / 13 |
 | 2 | `JT` | `JH` | 0 / 1 |
 
 ## Dependency view: completion by subsystem
