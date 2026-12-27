@@ -221,7 +221,7 @@ Summary: JH-I13 Status: done Blocked By: Desc: A command line that reads an inte
 
 ### JH-I14 The capability filter
 
-Summary: JH-I14 Status: todo Blocked By: Desc: The parser and evaluator of the OSGi-style filter string, in the core API, which compares the capabilities of a descriptor.
+Summary: JH-I14 Status: done Blocked By: Desc: The parser and evaluator of the OSGi-style filter string, in the core API, which compares the capabilities of a descriptor.
 
 - *Covers:* `ES-D11`
 - *Deliverables:*
@@ -232,7 +232,10 @@ Summary: JH-I14 Status: todo Blocked By: Desc: The parser and evaluator of the O
   - a filter string selects the right descriptors from a list of descriptors of every capability type
 - *Implementation Item Dependencies:* `JH-I1`, `JH-I7`
 - *Builds On:* `P-C4`
-- *Evidence:*
+- *Evidence:* `CapabilityFilter` (`parse` and `matches(Map<String, ?>)`) and `CapabilityFilterException` (a `TengriInvalidCallException` with `getPosition()`) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `CapabilityFilterTest` (`es_d11_*`, 10 tests) passed with `./mvnw.cmd -q install`; the page is `manual/capability-filter.md`
+- *Known gaps:*
+  - ES-D11 does not say how a comparison behaves for an unknown name, a value of the wrong type, a list, or a boolean with `>=`; a comparison is false for an unknown name or a value that cannot be read as the capability's type, true for a list when true for any element, and false for `>=` or `<=` on a boolean, as an OSGi filter does; there is no `*` wildcard and a backslash escapes a character [accepted: a later decision may change these rules]
+  - the filter compares a map of capability values, and not yet the generated `<Interface>Capabilities` record of `JH-I7`, which belongs to the schema generator and not to the core API; a caller builds the map from the record [accepted: the items that read descriptors (`JH-I8`, `JH-I12`) join the two]
 
 ### JH-I15 The Java plugin shim interface
 
