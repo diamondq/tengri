@@ -54,7 +54,7 @@ Summary: JH-I3 Status: done Blocked By: Desc: The schema generator reads an inte
 
 ### JH-I4 The value types
 
-Summary: JH-I4 Status: blocked Blocked By: JH-D12 Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
+Summary: JH-I4 Status: todo Blocked By: Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
 
 - *Covers:* `ES-D2`, `JH-D12`
 - *Deliverables:*

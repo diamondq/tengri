@@ -53,7 +53,7 @@
   folders of the package. A schema that is refused makes the command fail with a non-zero exit code and a message
   that names the fault.
 
-- **JH-D12** *(proposed)* **The type expressions of the schema and their Java types.**
+- **JH-D12** *(approved)* **The type expressions of the schema and their Java types.**
   A type is written in a schema as a string (`ES-D2`). The names are case-sensitive.
   1. The primitives are `bool` (Java `boolean`), `int` (a 64-bit integer, Java `long`) and `float` (a 64-bit float,
      Java `double`); `text` is a Java `String` and `bytes` is a Java `byte[]`. In a list, a map or an optional value
