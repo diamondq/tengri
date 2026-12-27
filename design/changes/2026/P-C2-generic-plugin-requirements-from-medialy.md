@@ -1,10 +1,10 @@
 # P-C2 Generic plugin requirements from medialy
 
-Summary: P-C2 Status: accepted Scope: project Desc: The requirements that medialy's plugin-like APIs (speech engine, voice designer, translator, audio check, model manager) place on a plugin mechanism, boiled down to a generic set for tengri.
+Summary: P-C2 Status: done Scope: project Desc: The requirements that medialy's plugin-like APIs (speech engine, voice designer, translator, audio check, model manager) place on a plugin mechanism, boiled down to a generic set for tengri.
 
 - *Created:* 2026-12-27
 - *Spawned:* `ES-D11`, `EO-D3`, `EO-D9`, `EO-D10`, `EO-D11`, `EO-D12`, `EO-D13`, `JH-D14`
-- *Outcome:*
+- *Outcome:* The requirements are settled as decisions in ES, EO and JH (ES-D11, EO-D3, EO-D9 to EO-D13, JH-D14), and the items that carry them are recorded under P-C3 and P-C4.
 
 Source: the design of `C:\DQGitHub\medialy`, read on 2026-12-27: the speech engine API (`medialy-VS-D5`, `medialy-VS-D7`,
 `medialy-VS-D8`, `medialy-VS-D13` to `medialy-VS-D22`, `medialy-P-C109`), the voice designer API (`medialy-VC-D12`,
