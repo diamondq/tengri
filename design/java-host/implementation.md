@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* in progress (as of 2026-12-27)
+*Status:* done (as of 2026-12-27)
 
 ## Items
 
@@ -270,7 +270,7 @@ Summary: JH-I16 Status: done Blocked By: Desc: The schema of the plugin shim int
 
 ### JH-I17 The reworked Java plugin shim interface
 
-Summary: JH-I17 Status: todo Blocked By: Desc: The Java form of the reworked plugin shim interface in the core API, with a fake shim that runs plugin instances.
+Summary: JH-I17 Status: done Blocked By: Desc: The Java form of the reworked plugin shim interface in the core API, with a fake shim that runs plugin instances.
 
 - *Covers:* `EO-D14`, `EO-D15`
 - *Deliverables:*
@@ -281,6 +281,7 @@ Summary: JH-I17 Status: todo Blocked By: Desc: The Java form of the reworked plu
   - a fake shim that implements the interface runs two instances of a fake plugin through every operation, and reports an authentication failure
 - *Implementation Item Dependencies:* `JH-I15`, `JH-I16`
 - *Builds On:* `P-C5`
+- *Evidence:* the package `com.diamondq.tengri.shim` in `java/tengri-java-core` generated again from `PluginShim.yaml` with the generator CLI (`PluginShimCapabilities` removed; new `PluginInstance`, `PluginConfig`, `DiscoverResult`, `PluginDescription`, `ConfigInvalidException` and the other generated files); `PluginShimTest` rewritten with a fake shim that discovers (seed, stale seed, removed), describes, runs two instances through start, reconfigure, restart, stop and running, and raises `ShimNotConfigured`, `PluginInstanceNotFound`, `ConfigInvalid` and `AuthenticationFailed` (`eo_d10_*`, `eo_d12_*`, `eo_d14_*`, `eo_d15_*`); passed with `./mvnw.cmd -q install`
 
 ## Coverage
 

@@ -18,7 +18,7 @@ public final class PluginFailedException extends java.lang.Exception {
    * @param reason the field of the same name
    */
   public PluginFailedException(java.lang.String pluginId, java.lang.String reason) {
-    super("The plugin did not start, stop or restart");
+    super("The plugin did not start, stop, restart or reconfigure");
     this.pluginId = pluginId;
     this.reason = reason;
   }

@@ -6,39 +6,68 @@ package com.diamondq.tengri.shim;
 public interface PluginShim {
 
   /**
-   * The method start.
-   *
-   * @param plugin required
+   * The method describeShim.
+   * @return the result
    */
-  void start(PluginRef plugin) throws com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
+  PluginShimConfigDescription describeShim();
 
   /**
-   * The method stop.
+   * The method configShim.
    *
-   * @param plugin required
+   * @param config required
    */
-  void stop(PluginRef plugin) throws com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
+  void configShim(PluginShimConfig config) throws com.diamondq.tengri.shim.ConfigInvalidException;
 
   /**
-   * The method isReady.
+   * The method discover.
+   *
+   * @param seed optional, null when absent
+   * @return the result
+   */
+  DiscoverResult discover(java.lang.String seed) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.AuthenticationFailedException;
+
+  /**
+   * The method describe.
    *
    * @param plugin required
    * @return the result
    */
-  boolean isReady(PluginRef plugin) throws com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.AuthenticationFailedException;
+  PluginDescription describe(PluginRef plugin) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.AuthenticationFailedException;
+
+  /**
+   * The method start.
+   *
+   * @param plugin required
+   * @param config required
+   * @return the result
+   */
+  PluginInstance start(PluginRef plugin, PluginConfig config) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
+
+  /**
+   * The method stop.
+   *
+   * @param instance required
+   */
+  void stop(PluginInstance instance) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
 
   /**
    * The method restart.
    *
-   * @param plugin required
+   * @param instance required
    */
-  void restart(PluginRef plugin) throws com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
+  void restart(PluginInstance instance) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginInstanceNotFoundException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
 
   /**
-   * The method handOver.
+   * The method reconfigure.
    *
-   * @param plugin required
-   * @param shimId required
+   * @param instance required
+   * @param config required
    */
-  void handOver(PluginRef plugin, java.lang.String shimId) throws com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.PluginFailedException;
+  void reconfigure(PluginInstance instance, PluginConfig config) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginInstanceNotFoundException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
+
+  /**
+   * The method running.
+   * @return the result
+   */
+  java.util.List<PluginInstance> running() throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.AuthenticationFailedException;
 }
