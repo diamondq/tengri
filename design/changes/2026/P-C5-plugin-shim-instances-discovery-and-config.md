@@ -1,9 +1,10 @@
 # P-C5 Plugin shim: instances, discovery and configuration
 
-Summary: P-C5 Status: accepted Scope: project Desc: Rework the plugin shim interface (`EO-D10`) so that a plugin is separate from its running instances, plugins are discovered, and the shim and each plugin are configured through described config entries, with capability values taken from the plugin's own interface.
+Summary: P-C5 Status: done Scope: project Desc: Rework the plugin shim interface (`EO-D10`) so that a plugin is separate from its running instances, plugins are discovered, and the shim and each plugin are configured through described config entries, with capability values taken from the plugin's own interface.
 
 - *Created:* 2026-12-27
 - *Spawned:* `EO-D14`, `EO-D15`, `ES-D13`, `JH-I16`, `JH-I17`
+- *Outcome:* The plugin shim interface separates plugins from their instances and has discovery, two tiers of described configuration and capability values from the plugin's own interface (EO-D14, EO-D15, ES-D13). `PluginShim.yaml` is rewritten and commented (JH-I16), and the Java form with a fake-shim test is generated into the core API (JH-I17).
 
 Source: the user's review of `PluginShim.yaml` (`tengri-interfaces/src/main/resources/schemas/PluginShim.yaml`) on
 2026-12-27, which found that the first version of the shim interface (`EO-D10`, `JH-I12`, `JH-I15`) lacks discovery,

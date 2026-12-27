@@ -6,8 +6,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 1 | 3 | · | · | · | · | · | · | · | · | · | · | · | · | · | 40 | · | · | · | · | 18 | · | · | · | · | 100% |
-| &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 3 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **P: All of tengri** |  | 1 | · | 4 | · | · | · | · | · | · | · | · | · | · | · | · | · | 40 | · | · | · | · | 18 | · | · | · | · | 100% |
+| &nbsp;&nbsp;Project-scoped |  | 1 | · | 4 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 23 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
@@ -21,7 +21,6 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
-| [P-C5 Plugin shim: instances, discovery and configuration](changes/2026/P-C5-plugin-shim-instances-discovery-and-config.md) | accepted | project | 5 not-pending | Rework the plugin shim interface (`EO-D10`) so that a plugin is separate from its running instances, plugins are discovered, and the shim and each plugin are configured through described config entries, with capability values taken from the plugin's own interface. |
 
 ## Blocked items
 
