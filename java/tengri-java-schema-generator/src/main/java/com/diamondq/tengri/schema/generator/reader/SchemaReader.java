@@ -245,7 +245,13 @@ public final class SchemaReader {
   }
 
   private static ParameterDecl readParameter(String method, Node node) {
-    Map<String, Node> keys = mapping(node, "a parameter of the method '" + method + "'", Set.of("name", "type", "optional"));
+    // ES-D7: the schema has no default values, so a parameter that gives one is refused (before the generic unknown key).
+    Map<String, Node> keys = mapping(node, "a parameter of the method '" + method + "'",
+      Set.of("name", "type", "optional", "default"));
+    if (keys.containsKey("default")) {
+      throw new SchemaException(position(mappingKey(node, "default")), "a parameter of the method '" + method
+        + "' gives a default value, but the schema has no default values (ES-D7); declare it optional, and it is null when absent");
+    }
     Node name = keys.get("name");
     if (name == null) {
       throw fault(node, "a parameter of the method '" + method + "' has no 'name'");

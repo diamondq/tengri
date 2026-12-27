@@ -118,9 +118,8 @@ class ErrorsTest {
     assertEquals(" throws com.acme.store.NotFoundException, com.acme.store.BusyException",
       Errors.throwsClause(schema, find, "com.acme.store"));
     assertEquals("", Errors.throwsClause(schema, ping, "com.acme.store"));
-    String source = "package com.acme.store;\npublic interface Store {\n  void find()"
-      + Errors.throwsClause(schema, find, "com.acme.store") + ";\n  void ping();\n}\n";
-    compile(files, List.of(unit("com/acme/store/Store.java", source)), out);
+    // The generated interface Store (ES-D7) carries the throws clause.
+    compile(files, List.of(), out);
     try (URLClassLoader loader = new URLClassLoader(new URL[] {out.toUri().toURL()})) {
       Method method = loader.loadClass("com.acme.store.Store").getMethod("find");
       assertEquals(List.of("com.acme.store.NotFoundException", "com.acme.store.BusyException"),
@@ -147,7 +146,9 @@ class ErrorsTest {
     assertEquals("java.lang.RuntimeException", Errors.BUILT_IN_JAVA_TYPE);
     assertTrue(RuntimeException.class.getName().equals(Errors.BUILT_IN_JAVA_TYPE));
     Schema schema = SchemaReader.read("interface: Store\nmethods:\n  find:\n    errors: [TengriError]\n");
-    assertEquals(List.of(), JavaGenerator.generate(schema, "com.acme"));
+    // Only the generated interface Store (ES-D7): the built-in error has no class and adds no throws clause.
+    assertEquals(1, JavaGenerator.generate(schema, "com.acme").size());
+    assertTrue(JavaGenerator.generate(schema, "com.acme").get(0).content().contains("void find();"));
     assertEquals("", Errors.throwsClause(schema, schema.methods().get(0), "com.acme"));
   }
 

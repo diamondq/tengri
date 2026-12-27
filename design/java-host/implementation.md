@@ -103,7 +103,7 @@ Summary: JH-I6 Status: done Blocked By: Desc: The schema generator declares erro
   - ES-D4 and ES-D3 do not say how an error name is written or how its exception is named; an error name is upper camel case like a type, is declared once, is not `TengriError`, and the class is `<Name>Exception`, which may not be the name of a declared type or of the interface [accepted: a later decision may change the style]
   - ES-D4 does not say what a message may contain; the message is a fixed text with no placeholders for the fields, and a field accessor is named like the field, so a field named like a method of Throwable or Object is refused [accepted: a later decision may add placeholders]
   - the built-in error is named `TengriError` in a schema, needs no declaration, and maps to `java.lang.RuntimeException` until `JH-I2` makes tengri's own unchecked class in the core API module (the generator does not depend on the core API, `JH-D2`) [accepted: `JH-I2` may change the mapped class]
-  - no Java interface of the methods is generated yet, as the signatures with their parameters belong to `JH-I9`; `Errors.throwsClause` gives the `throws` clause (the declared errors that a method lists, without the built-in one) for it to use, and the tests compile an interface that uses it [accepted: `JH-I9` calls it]
+  - `Errors.throwsClause` gives the `throws` clause (the declared errors that a method lists, without the built-in one); `JH-I9` calls it when it generates the Java interface of the methods [accepted: closed by `JH-I9`]
 
 ### JH-I7 The capabilities
 
@@ -139,7 +139,7 @@ Summary: JH-I8 Status: todo Blocked By: Desc: The schema generator reads and wri
 
 ### JH-I9 The parameters
 
-Summary: JH-I9 Status: todo Blocked By: Desc: The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
+Summary: JH-I9 Status: done Blocked By: Desc: The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
 
 - *Covers:* `ES-D7`
 - *Deliverables:*
@@ -150,7 +150,10 @@ Summary: JH-I9 Status: todo Blocked By: Desc: The schema generator declares name
   - a schema with required and optional parameters generates the method signatures in the declared order
 - *Implementation Item Dependencies:* `JH-I4`, `JH-I5`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* `Parameters` (check, `signature`, and the generation of the Java interface) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/parameters/`, called by `JavaGenerator.generate`, which adds `<Interface>.java` with one method per declared method (parameters in the declared order, an optional parameter with the boxed type so it is null when absent, `void` or the output type, and `Errors.throwsClause`); `SchemaReader` refuses a `default` key on a parameter with a message that cites `ES-D7`; `ParametersTest` (`es_d7_*`, 8 tests, one of which compiles the generated interface and reflects on the boxed types) and the adjusted `ErrorsTest` passed with `./mvnw.cmd -q install` (80 tests in `tengri-java-schema-generator`)
+- *Known gaps:*
+  - ES-D7 does not say how a method is generated or named in Java; the interface is named like the schema interface, is generated only when it declares a method, and a method named like a method of Object, a repeated parameter name, or a declared type named like the interface is refused [accepted: a later decision may change the style, and `JH-I12` uses this interface]
+  - an optional parameter is the boxed Java type, so a parameter written `int?` without `optional: true` has the same Java type as an optional `int`; the two are not told apart in Java [accepted: ES-D7 gives no other meaning to `T?` on a parameter]
 
 ### JH-I10 The file reference
 
@@ -184,7 +187,7 @@ Summary: JH-I11 Status: done Blocked By: Desc: The schema generator refuses a st
 
 ### JH-I12 The proof of the first version
 
-Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I8, JH-I9 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I8 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
 - *Covers:* `ES-D10`
 - *Deliverables:*

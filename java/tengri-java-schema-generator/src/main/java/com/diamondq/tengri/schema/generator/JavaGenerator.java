@@ -10,6 +10,7 @@ import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.model.TypeExpr;
 import com.diamondq.tengri.schema.generator.names.Names;
+import com.diamondq.tengri.schema.generator.parameters.Parameters;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import com.diamondq.tengri.schema.generator.types.TypeChecker;
 import com.diamondq.tengri.schema.generator.types.TypeParser;
@@ -55,6 +56,7 @@ public final class JavaGenerator {
     Capabilities.check(schema);
     TypeChecker.check(schema);
     Errors.check(schema);
+    Parameters.check(schema);
     List<GeneratedFile> files = new ArrayList<>();
     for (TypeDecl type : schema.types()) {
       String body = switch (type) {
@@ -65,6 +67,9 @@ public final class JavaGenerator {
       files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + type.name() + ".java", source));
     }
     files.addAll(Errors.generate(schema, javaPackage));
+    GeneratedFile methods = Parameters.generate(schema, javaPackage);
+    if (methods != null)
+      files.add(methods);
     GeneratedFile capabilities = Capabilities.generate(schema, javaPackage);
     if (capabilities != null)
       files.add(capabilities);
@@ -79,6 +84,16 @@ public final class JavaGenerator {
    */
   public static String javaType(String type, Position position) {
     return javaType(TypeParser.parse(type, position), false);
+  }
+
+  /**
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @return the Java type with the primitives boxed, as it is written for a value that can be null (ES-D7)
+   * @throws SchemaException if the type is not allowed
+   */
+  public static String boxedJavaType(String type, Position position) {
+    return javaType(TypeParser.parse(type, position), true);
   }
 
   private static String javaType(TypeExpr expr, boolean boxed) {
