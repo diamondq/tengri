@@ -149,9 +149,9 @@ Summary: JH-I9 Status: todo Blocked By: Desc: The schema generator declares name
 
 ### JH-I10 The file reference
 
-Summary: JH-I10 Status: todo Blocked By: Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
+Summary: JH-I10 Status: blocked Blocked By: JH-D13 Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
 
-- *Covers:* `ES-D8`
+- *Covers:* `ES-D8`, `JH-D13`
 - *Deliverables:*
   - Code: in `tengri-java-schema-generator`, the file reference type in the model and its generated Java form, distinct from bytes
   - Unit tests: a file reference is read, generated as its own type and kept distinct from bytes (`es_d8_*`)
@@ -233,3 +233,4 @@ Summary: JH-I13 Status: todo Blocked By: Desc: A command line that reads an inte
 | `ES-D10` | `JH-I12` | `es_d10_*` |
 | `JH-D11` | `JH-I13` | `jh_d11_*` |
 | `JH-D12` | `JH-I4` | `jh_d12_*` |
+| `JH-D13` | `JH-I10` | `jh_d13_*` |
