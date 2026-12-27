@@ -53,4 +53,15 @@
   folders of the package. A schema that is refused makes the command fail with a non-zero exit code and a message
   that names the fault.
 
+- **JH-D12** *(proposed)* **The type expressions of the schema and their Java types.**
+  A type is written in a schema as a string (`ES-D2`). The names are case-sensitive.
+  1. The primitives are `bool` (Java `boolean`), `int` (a 64-bit integer, Java `long`) and `float` (a 64-bit float,
+     Java `double`); `text` is a Java `String` and `bytes` is a Java `byte[]`. In a list, a map or an optional value
+     the boxed type is used.
+  2. A list is `[T]` (Java `List<T>`), a map is `{text: T}` (Java `Map<String, T>`; the key is always text) and an
+     optional value is `T?` (the Java type of `T`, null when absent). They nest, so `[{text: Color?}]` is valid.
+  3. A name in UpperCamelCase is a reference to an enum or record that the schema declares; an unknown name is
+     refused. A declared enum or record may not be named like a primitive.
+  4. A union (`A | B`) and a generic (`Name<T>`) are refused with a message that names the type and its position.
+
 ## Questions

@@ -54,9 +54,9 @@ Summary: JH-I3 Status: done Blocked By: Desc: The schema generator reads an inte
 
 ### JH-I4 The value types
 
-Summary: JH-I4 Status: todo Blocked By: Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
+Summary: JH-I4 Status: blocked Blocked By: JH-D12 Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
 
-- *Covers:* `ES-D2`
+- *Covers:* `ES-D2`, `JH-D12`
 - *Deliverables:*
   - Code: in `tengri-java-schema-generator`, the primitives, text, bytes, lists, maps and optional values; the enums and records that an interface declares, generated as Java enums and records; the refusal of a union or a generic
   - Unit tests: each allowed type is read and generated as the Java type, a declared record or enum is generated, and a union or a generic is refused (`es_d2_*`)
@@ -227,3 +227,4 @@ Summary: JH-I13 Status: blocked Blocked By: JH-I4 Desc: A command line that read
 | `ES-D9` | `JH-I11` | `es_d9_*` |
 | `ES-D10` | `JH-I12` | `es_d10_*` |
 | `JH-D11` | `JH-I13` | `jh_d11_*` |
+| `JH-D12` | `JH-I4` | `jh_d12_*` |

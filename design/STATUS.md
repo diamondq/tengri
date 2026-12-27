@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | 2 | · | 3 | 9 | · | 14% |
+| **P: All of tengri** |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 24 | 1 | · | · | · | 2 | · | 2 | 10 | · | 14% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | · | · | · | · | · | no items |
-| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 2 | · | 3 | 9 | · | 14% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 2 | · | 3 | 8 | · | 15% |
+| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | 1 | · | · | · | 2 | · | 2 | 10 | · | 14% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | 1 | · | · | · | 2 | · | 2 | 9 | · | 15% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | 1 | · | 0% |
 
@@ -26,16 +26,17 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Blocked items
 
-<details><summary>Host (<code>JH-</code>): 8 blocked</summary>
+<details><summary>Host (<code>JH-</code>): 9 blocked</summary>
 
 - `JH-I2` waits on `P-C2` (other), `P-C3` (other): The builder that makes a Tengri object, the `TengriProvider` that it gives for a plugin interface, and tengri's own unchecked errors, with no choice of module system.
-- `JH-I6` waits on `JH-I4` (item (todo)), `JH-I5` (item (todo)): The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
-- `JH-I7` waits on `JH-I4` (item (todo)): The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
+- `JH-I4` waits on `JH-D12` (proposed decision): The model and the Java generator support the allowed value types, and refuse a union or a generic.
+- `JH-I6` waits on `JH-I4` (item (blocked)), `JH-I5` (item (todo)): The schema generator declares errors with fields, lists the errors of each method, and generates them as checked or unchecked Java exceptions.
+- `JH-I7` waits on `JH-I4` (item (blocked)): The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
 - `JH-I8` waits on `JH-I7` (item (blocked)): The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
-- `JH-I9` waits on `JH-I4` (item (todo)), `JH-I5` (item (todo)): The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
-- `JH-I10` waits on `JH-I4` (item (todo)): The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
+- `JH-I9` waits on `JH-I4` (item (blocked)), `JH-I5` (item (todo)): The schema generator declares named parameters in a fixed order, with optional ones and no defaults.
+- `JH-I10` waits on `JH-I4` (item (blocked)): The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
 - `JH-I12` waits on `P-C2` (other), `JH-I6` (item (blocked)), `JH-I8` (item (blocked)), `JH-I9` (item (blocked)), `JH-I10` (item (blocked)), `JH-I11` (item (todo)): The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
-- `JH-I13` waits on `JH-I4` (item (todo)): A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
+- `JH-I13` waits on `JH-I4` (item (blocked)): A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
 
 </details>
 
@@ -47,17 +48,23 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-Nothing is waiting on a person.
+<details><summary>Proposed decisions: Host (<code>JH-</code>): 1</summary>
+
+- `JH-D12` (`design/java-host/design.md:56`) The type expressions of the schema and their Java types.
+
+</details>
 
 ## Decide next: what blocks the most implementation items
 
-Nothing blocked waits on a person.
+| Blocker | Kind | Blocks | Items | Defined at |
+|---|---|---:|---|---|
+| `JH-D12` | proposed decision | 1 | `JH-I4` | `design/java-host/design.md:56` |
 
 ### Other things implementation items wait on
 
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
-| `JH-I4` | item (todo) | 5 | `JH-I6`, `JH-I7`, `JH-I9`, `JH-I10`, `JH-I13` |  |
+| `JH-I4` | item (blocked) | 5 | `JH-I6`, `JH-I7`, `JH-I9`, `JH-I10`, `JH-I13` |  |
 | `P-C2` | other | 3 | `JH-I2`, `JH-I12`, `JT-I1` |  |
 | `JH-I5` | item (todo) | 2 | `JH-I6`, `JH-I9` |  |
 | `P-C3` | other | 2 | `JH-I2`, `JT-I1` |  |
