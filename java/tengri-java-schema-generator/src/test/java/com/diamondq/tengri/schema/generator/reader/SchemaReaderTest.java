@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.MethodDecl;
+import com.diamondq.tengri.schema.generator.model.MethodOutput;
 import com.diamondq.tengri.schema.generator.model.RecordDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -55,9 +55,24 @@ class SchemaReaderTest {
     MethodDecl find = schema.methods().get(0);
     assertEquals(2, find.parameters().size());
     assertTrue(find.parameters().get(1).optional());
-    assertEquals(Optional.of("Point"), find.returns());
+    assertEquals(new MethodOutput.SingleOutput("Point"), find.output());
     assertEquals(java.util.List.of("NotFound"), find.errors());
-    assertEquals(Optional.empty(), schema.methods().get(1).returns());
+    assertEquals(new MethodOutput.NoOutput(), schema.methods().get(1).output());
+  }
+
+  @Test
+  void es_d9_streaming_method_is_refused_with_its_position() {
+    SchemaException e = assertThrows(SchemaException.class,
+      () -> SchemaReader.read("interface: A\nmethods:\n  watch:\n    returns: int\n    stream: int\n"));
+    assertTrue(e.getMessage().contains("streaming is not in this version"), e.getMessage());
+    assertEquals(5, e.position().line());
+  }
+
+  @Test
+  void es_d9_plain_method_is_read_as_before() {
+    Schema schema = SchemaReader.read("interface: A\nmethods:\n  get: {returns: int}\n  ping: {}\n");
+    assertEquals(new MethodOutput.SingleOutput("int"), schema.methods().get(0).output());
+    assertEquals(new MethodOutput.NoOutput(), schema.methods().get(1).output());
   }
 
   @Test

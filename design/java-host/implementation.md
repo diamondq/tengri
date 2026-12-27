@@ -162,7 +162,7 @@ Summary: JH-I10 Status: blocked Blocked By: JH-I4 Desc: The schema generator sup
 
 ### JH-I11 No streaming
 
-Summary: JH-I11 Status: todo Blocked By: Desc: The schema generator refuses a streaming method, and its model leaves room to add streaming later.
+Summary: JH-I11 Status: done Blocked By: Desc: The schema generator refuses a streaming method, and its model leaves room to add streaming later.
 
 - *Covers:* `ES-D9`
 - *Deliverables:*
@@ -173,11 +173,11 @@ Summary: JH-I11 Status: todo Blocked By: Desc: The schema generator refuses a st
   - a schema with a streaming method is refused with a clear message
 - *Implementation Item Dependencies:* `JH-I3`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* `SchemaReader` refuses the method key `stream` with the position of the key, and `MethodDecl` holds a sealed `MethodOutput` (`NoOutput`, `SingleOutput`) in place of `returns()`, in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/` (`reader`, `model`); `SchemaReaderTest` (`es_d9_*`, 2 tests, and the updated `es_d1_*`) passed with `./mvnw.cmd -q install`
 
 ### JH-I12 The proof of the first version
 
-Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I6, JH-I8, JH-I9, JH-I10, JH-I11 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I6, JH-I8, JH-I9, JH-I10 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
 - *Covers:* `ES-D10`
 - *Deliverables:*

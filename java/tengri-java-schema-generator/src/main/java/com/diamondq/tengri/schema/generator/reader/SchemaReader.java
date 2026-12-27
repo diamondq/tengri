@@ -5,6 +5,7 @@ import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.ErrorDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
 import com.diamondq.tengri.schema.generator.model.MethodDecl;
+import com.diamondq.tengri.schema.generator.model.MethodOutput;
 import com.diamondq.tengri.schema.generator.model.ParameterDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.RecordDecl;
@@ -20,7 +21,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -202,7 +202,12 @@ public final class SchemaReader {
   }
 
   private static MethodDecl readMethod(String name, Node node) {
-    Map<String, Node> keys = mapping(node, "the method '" + name + "'", Set.of("params", "returns", "errors"));
+    Map<String, Node> keys = mapping(node, "the method '" + name + "'", Set.of("params", "returns", "errors", "stream"));
+    // ES-D9: a method does not stream in this version, so a declared stream is refused.
+    if (keys.containsKey("stream")) {
+      throw new SchemaException(position(mappingKey(node, "stream")), "the method '" + name
+        + "' declares a stream, but streaming is not in this version");
+    }
     List<ParameterDecl> parameters = new ArrayList<>();
     if (keys.containsKey("params")) {
       Node params = keys.get("params");
@@ -213,8 +218,9 @@ public final class SchemaReader {
         parameters.add(readParameter(name, param));
       }
     }
-    Optional<String> returns = keys.containsKey("returns")
-      ? Optional.of(scalar(keys.get("returns"), "'returns' of the method '" + name + "'")) : Optional.empty();
+    MethodOutput output = keys.containsKey("returns")
+      ? new MethodOutput.SingleOutput(scalar(keys.get("returns"), "'returns' of the method '" + name + "'"))
+      : new MethodOutput.NoOutput();
     List<String> errors = new ArrayList<>();
     if (keys.containsKey("errors")) {
       Node list = keys.get("errors");
@@ -225,7 +231,17 @@ public final class SchemaReader {
         errors.add(scalar(error, "an error name of the method '" + name + "'"));
       }
     }
-    return new MethodDecl(name, parameters, returns, errors, position(node));
+    return new MethodDecl(name, parameters, output, errors, position(node));
+  }
+
+  /** The key node of a key in a mapping that is known to have it. */
+  private static Node mappingKey(Node node, String key) {
+    for (NodeTuple tuple : ((MappingNode) node).getValue()) {
+      if (((ScalarNode) tuple.getKeyNode()).getValue().equals(key)) {
+        return tuple.getKeyNode();
+      }
+    }
+    return node;
   }
 
   private static ParameterDecl readParameter(String method, Node node) {

@@ -1,18 +1,17 @@
 package com.diamondq.tengri.schema.generator.model;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * A method of an interface (ES-D7).
  *
  * @param name the name as written
  * @param parameters the parameters in a fixed order
- * @param returns the type of the result as written, or empty for a method with no result
+ * @param output what the method gives back; it does not assume a single result (ES-D9)
  * @param errors the names of the declared errors it may raise
  * @param position where it was read
  */
-public record MethodDecl(String name, List<ParameterDecl> parameters, Optional<String> returns, List<String> errors,
+public record MethodDecl(String name, List<ParameterDecl> parameters, MethodOutput output, List<String> errors,
   Position position) {
 
   public MethodDecl {
