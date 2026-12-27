@@ -2,13 +2,13 @@
 
 *Subsystem `JT` (Tengri JAR). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* not started
+*Status:* complete
 
 ## Items
 
 ### JT-I1 The Tengri JAR shim
 
-Summary: JT-I1 Status: todo Blocked By: Desc: The always-available shim that loads the plugin JARs of a folder, reading what it needs from their `MANIFEST.MF`, so that plugins and further shims can be installed dynamically.
+Summary: JT-I1 Status: done Blocked By: Desc: The always-available shim that loads the plugin JARs of a folder, reading what it needs from their `MANIFEST.MF`, so that plugins and further shims can be installed dynamically.
 
 - *Covers:* `JT-D1`, `JT-D3`
 - *Deliverables:*
@@ -19,7 +19,7 @@ Summary: JT-I1 Status: todo Blocked By: Desc: The always-available shim that loa
   - a host with a folder holding such JARs gets the plugins from its provider, selected by their capabilities
 - *Implementation Item Dependencies:* `JH-I1`, `JH-I2`
 - *Builds On:* `P-C4`, `JH-D4`, `JH-D5`
-- *Evidence:*
+- *Evidence:* `JarPluginSource` (a `TengriPluginSource`, `AutoCloseable`) in `java/shims/tengri-java-shim-jar/src/main/java/com/diamondq/tengri/shim/jar/`; `JarPluginSourceTest` (`jt_d1_*`, `jt_d3_*`, 9 tests) passed with `./mvnw.cmd -q install`; the page is `manual/jar-plugins.md`
 
 ## Coverage
 
