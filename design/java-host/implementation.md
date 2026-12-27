@@ -26,10 +26,10 @@ Summary: JH-I1 Status: done Blocked By: Desc: A DiamondQ multi-module Maven buil
 
 Summary: JH-I2 Status: blocked Blocked By: P-C2, P-C3 Desc: The builder that makes a Tengri object, the `TengriProvider` that it gives for a plugin interface, and tengri's own unchecked errors, with no choice of module system.
 
-- *Covers:* `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JH-D14`
+- *Covers:* `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JH-D14`, `EO-D3`, `EO-D9`
 - *Deliverables:*
   - Code: in the core API module, the builder, the Tengri object that holds no global state, the generic `TengriProvider<T>` and its `List<T> select(String criteria)`, and the `RuntimeException` family for an invalid call and an unknown method; no use of `ServiceLoader` or a scan of the class path in the host part
-  - Unit tests: a provider is got from a Tengri object made by a builder, two Tengri objects do not share state, an invalid call and an unknown method raise an unchecked error at once, and the host part names no module system (`jh_d4_*`, `jh_d5_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`)
+  - Unit tests: a provider is got from a Tengri object made by a builder, two Tengri objects do not share state, an invalid call and an unknown method raise an unchecked error at once, and the host part names no module system (`jh_d4_*`, `jh_d5_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`; the host API has no way to name a placement, and a second `select` call sees a changed list)
   - Manual: none: the guide for a Java plugin author is made with the shims
 - *Done when:*
   - a host builds a Tengri object and asks it for the provider of an interface, with a fake shim that supplies the plugin
@@ -219,6 +219,36 @@ Summary: JH-I13 Status: done Blocked By: Desc: A command line that reads an inte
 - *Builds On:* `P-C3`
 - *Evidence:* `Main` (`run(String[], PrintStream, PrintStream)` and `main`; exit codes 0 written, 1 schema refused or output not writable, 2 wrong arguments) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/cli/`, and the shaded JAR `tengri-java-schema-generator-1.0.0-cli.jar` (`maven-shade-plugin` 3.6.2, attached with the classifier `cli`, `Main-Class` set); `MainTest` (`jh_d11_*`, 7 tests) and the module (98 tests) passed with `./mvnw.cmd -q install`; `java -jar` on a sample schema wrote `Color.java` and `Point.java` under the package folders, and `javac` compiled them; the page is `manual/schema-generator-cli.md`
 
+### JH-I14 The capability filter
+
+Summary: JH-I14 Status: todo Blocked By: Desc: The parser and evaluator of the OSGi-style filter string, in the core API, which compares the capabilities of a descriptor.
+
+- *Covers:* `ES-D11`
+- *Deliverables:*
+  - Code: in the core API module, a parser for the filter string (`=`, `>=`, `<=`, `&`, `|`, `!`, and nesting) that refuses a malformed filter with the position of the fault, and an evaluator that compares it with the capabilities of a descriptor (boolean, integer, text, list of text) and needs no started plugin
+  - Unit tests: each operator and each capability type, nesting, a malformed filter, a filter on an unknown capability name, and the same results for the same string in every call (`es_d11_*`)
+  - Manual: manual/capability-filter.md (the syntax and examples)
+- *Done when:*
+  - a filter string selects the right descriptors from a list of descriptors of every capability type
+- *Implementation Item Dependencies:* `JH-I1`, `JH-I7`
+- *Builds On:* `P-C2`
+- *Evidence:*
+
+### JH-I15 The Java plugin shim interface
+
+Summary: JH-I15 Status: blocked Blocked By: JH-I12 Desc: The Java form of the plugin shim interface (start, stop, ready, restart, delegate), and the error for a failed authentication, in the core API.
+
+- *Covers:* `EO-D10`, `EO-D12`
+- *Deliverables:*
+  - Code: in the core API module, the Java shim interface generated from the schema of `JH-I12` (start a plugin, stop a plugin, report whether it is ready, restart it, delegate to another shim), and an error that a shim raises for a failure to authenticate; no leasing
+  - Unit tests: a fake shim implements the interface and a host starts, checks, restarts and stops a plugin through it, a shim delegates to another shim, and an authentication failure is raised as that error (`eo_d10_*`, `eo_d12_*`)
+  - Manual: none: the guide for a Java plugin author is made with the shims
+- *Done when:*
+  - a fake shim that implements the interface runs a fake plugin through all five operations, and reports an authentication failure
+- *Implementation Item Dependencies:* `JH-I2`, `JH-I12`
+- *Builds On:* `P-C2`
+- *Evidence:*
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -234,6 +264,11 @@ Summary: JH-I13 Status: done Blocked By: Desc: A command line that reads an inte
 | `JH-D6` | `JH-I2` | `jh_d6_*` |
 | `JH-D7` | `JH-I2` | `jh_d7_*` |
 | `JH-D14` | `JH-I2` | `jh_d14_*` |
+| `EO-D3` | `JH-I2` | `eo_d3_*` |
+| `EO-D9` | `JH-I2` | `eo_d9_*` |
+| `ES-D11` | `JH-I14` | `es_d11_*` |
+| `EO-D10` | `JH-I15` | `eo_d10_*` |
+| `EO-D12` | `JH-I15` | `eo_d12_*` |
 | `ES-D1` | `JH-I3` | `es_d1_*` |
 | `ES-D2` | `JH-I4` | `es_d2_*` |
 | `ES-D3` | `JH-I5` | `es_d3_*` |

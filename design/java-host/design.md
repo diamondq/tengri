@@ -70,7 +70,7 @@
   `bytes` (`byte[]`): the two are never interchangeable. A declared enum or record may not be named `file`. It follows
   the other rules of `JH-D12`: it may be listed, held in a map value or made optional (`file?`).
 
-- **JH-D14** *(proposed; settles P-C2 question 9)* **The Java TengriProvider is generic in the plugin interface.**
+- **JH-D14** *(approved; settles P-C2 question 9)* **The Java TengriProvider is generic in the plugin interface.**
   In Java the provider is `interface TengriProvider<T>`, where `T` is the plugin interface, and its method is
   `List<T> select(String criteria)` (`EO-D9`, `ES-D11`). The host gets a provider for an interface from the Tengri
   object (`JH-D6`) by naming the interface class.
