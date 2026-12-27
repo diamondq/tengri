@@ -13,4 +13,11 @@
   <artifactId>tengri-java-schema-generator</artifactId>
   <name>DiamondQ: Tengri: Schema Generator</name>
   <description>The generator of Java code from a tengri interface schema (P-C3)</description>
+  <dependencies>
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+      <version>2.6</version>
+    </dependency>
+  </dependencies>
 </project>

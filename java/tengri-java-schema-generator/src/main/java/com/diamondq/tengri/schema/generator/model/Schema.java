@@ -1,0 +1,24 @@
+package com.diamondq.tengri.schema.generator.model;
+
+import java.util.List;
+
+/**
+ * An interface schema as read from YAML (ES-D1).
+ *
+ * @param name the interface name as written
+ * @param types the declared enums and records
+ * @param errors the declared errors
+ * @param capabilities the declared capabilities
+ * @param methods the methods
+ * @param position where it was read
+ */
+public record Schema(String name, List<TypeDecl> types, List<ErrorDecl> errors, List<CapabilityDecl> capabilities,
+  List<MethodDecl> methods, Position position) {
+
+  public Schema {
+    types = List.copyOf(types);
+    errors = List.copyOf(errors);
+    capabilities = List.copyOf(capabilities);
+    methods = List.copyOf(methods);
+  }
+}

@@ -1,0 +1,298 @@
+package com.diamondq.tengri.schema.generator.reader;
+
+import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
+import com.diamondq.tengri.schema.generator.model.EnumDecl;
+import com.diamondq.tengri.schema.generator.model.ErrorDecl;
+import com.diamondq.tengri.schema.generator.model.FieldDecl;
+import com.diamondq.tengri.schema.generator.model.MethodDecl;
+import com.diamondq.tengri.schema.generator.model.ParameterDecl;
+import com.diamondq.tengri.schema.generator.model.Position;
+import com.diamondq.tengri.schema.generator.model.RecordDecl;
+import com.diamondq.tengri.schema.generator.model.Schema;
+import com.diamondq.tengri.schema.generator.model.TypeDecl;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.Mark;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
+import org.yaml.snakeyaml.error.YAMLException;
+import org.yaml.snakeyaml.nodes.MappingNode;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.NodeTuple;
+import org.yaml.snakeyaml.nodes.ScalarNode;
+import org.yaml.snakeyaml.nodes.SequenceNode;
+import org.yaml.snakeyaml.nodes.Tag;
+
+/**
+ * Reads an interface schema written in YAML into the model (ES-D1).
+ *
+ * <p>
+ * The shape is:
+ * </p>
+ *
+ * <pre>
+ * interface: Name
+ * types:
+ *   Color: {enum: [red, green]}
+ *   Point: {record: {x: int, y: int}}
+ * errors:
+ *   NotFound: {checked: true, message: "text", fields: {id: text}}
+ * capabilities:
+ *   maxItems: int
+ * methods:
+ *   find:
+ *     params: [{name: id, type: text, optional: false}]
+ *     returns: Point
+ *     errors: [NotFound]
+ * </pre>
+ *
+ * <p>
+ * The reader checks the shape only. The names, the value types and the references between elements are checked by the
+ * stages that own them.
+ * </p>
+ */
+public final class SchemaReader {
+
+  private SchemaReader() {
+  }
+
+  /**
+   * Reads a schema file.
+   *
+   * @param file the file, in UTF-8
+   * @return the schema
+   * @throws SchemaException the file is not YAML or breaks the shape
+   * @throws IOException the file cannot be read
+   */
+  public static Schema read(Path file) throws IOException {
+    return read(Files.readString(file, StandardCharsets.UTF_8));
+  }
+
+  /**
+   * Reads a schema from text.
+   *
+   * @param yaml the YAML text
+   * @return the schema
+   * @throws SchemaException the text is not YAML or breaks the shape
+   */
+  public static Schema read(String yaml) {
+    return read(new StringReader(yaml));
+  }
+
+  /**
+   * Reads a schema from a reader.
+   *
+   * @param reader the YAML text
+   * @return the schema
+   * @throws SchemaException the text is not YAML or breaks the shape
+   */
+  public static Schema read(Reader reader) {
+    Node root;
+    try {
+      LoaderOptions options = new LoaderOptions();
+      options.setAllowDuplicateKeys(false);
+      options.setProcessComments(false);
+      root = new Yaml(options).compose(reader);
+    }
+    catch (MarkedYAMLException e) {
+      Mark mark = e.getProblemMark() != null ? e.getProblemMark() : e.getContextMark();
+      String problem = e.getProblem() != null ? e.getProblem() : e.getMessage();
+      throw new SchemaException(mark != null ? position(mark) : new Position(1, 1), "not valid YAML: " + problem);
+    }
+    catch (YAMLException e) {
+      throw new SchemaException(new Position(1, 1), "not valid YAML: " + e.getMessage());
+    }
+    if (root == null) {
+      throw new SchemaException(new Position(1, 1), "the schema is empty");
+    }
+    return readSchema(root);
+  }
+
+  private static Position position(Mark mark) {
+    return new Position(mark.getLine() + 1, mark.getColumn() + 1);
+  }
+
+  private static Position position(Node node) {
+    return position(node.getStartMark());
+  }
+
+  private static SchemaException fault(Node node, String problem) {
+    return new SchemaException(position(node), problem);
+  }
+
+  private static Schema readSchema(Node root) {
+    Map<String, Node> keys = mapping(root, "the schema", Set.of("interface", "types", "errors", "capabilities", "methods"));
+    Node nameNode = keys.get("interface");
+    if (nameNode == null) {
+      throw fault(root, "the schema has no 'interface' (the name of the interface)");
+    }
+    String name = scalar(nameNode, "'interface'");
+    List<TypeDecl> types = new ArrayList<>();
+    List<ErrorDecl> errors = new ArrayList<>();
+    List<CapabilityDecl> capabilities = new ArrayList<>();
+    List<MethodDecl> methods = new ArrayList<>();
+    if (keys.containsKey("types")) {
+      for (Map.Entry<String, Node> entry : entries(keys.get("types"), "'types'").entrySet()) {
+        types.add(readType(entry.getKey(), entry.getValue()));
+      }
+    }
+    if (keys.containsKey("errors")) {
+      for (Map.Entry<String, Node> entry : entries(keys.get("errors"), "'errors'").entrySet()) {
+        errors.add(readError(entry.getKey(), entry.getValue()));
+      }
+    }
+    if (keys.containsKey("capabilities")) {
+      for (Map.Entry<String, Node> entry : entries(keys.get("capabilities"), "'capabilities'").entrySet()) {
+        capabilities.add(new CapabilityDecl(entry.getKey(), scalar(entry.getValue(), "the type of a capability"),
+          position(entry.getValue())));
+      }
+    }
+    if (keys.containsKey("methods")) {
+      for (Map.Entry<String, Node> entry : entries(keys.get("methods"), "'methods'").entrySet()) {
+        methods.add(readMethod(entry.getKey(), entry.getValue()));
+      }
+    }
+    return new Schema(name, types, errors, capabilities, methods, position(root));
+  }
+
+  private static TypeDecl readType(String name, Node node) {
+    Map<String, Node> keys = mapping(node, "the type '" + name + "'", Set.of("enum", "record"));
+    if (keys.containsKey("enum") == keys.containsKey("record")) {
+      throw fault(node, "the type '" + name + "' must have exactly one of 'enum' and 'record'");
+    }
+    if (keys.containsKey("enum")) {
+      Node values = keys.get("enum");
+      if (!(values instanceof SequenceNode sequence)) {
+        throw fault(values, "'enum' of the type '" + name + "' must be a list of constants");
+      }
+      List<String> constants = new ArrayList<>();
+      for (Node value : sequence.getValue()) {
+        constants.add(scalar(value, "a constant of the enum '" + name + "'"));
+      }
+      return new EnumDecl(name, constants, position(node));
+    }
+    return new RecordDecl(name, fields(keys.get("record"), "'record' of the type '" + name + "'"), position(node));
+  }
+
+  private static ErrorDecl readError(String name, Node node) {
+    Map<String, Node> keys = mapping(node, "the error '" + name + "'", Set.of("checked", "message", "fields"));
+    Node checked = keys.get("checked");
+    if (checked == null) {
+      throw fault(node, "the error '" + name + "' must say whether it is 'checked' (true or false)");
+    }
+    Node message = keys.get("message");
+    if (message == null) {
+      throw fault(node, "the error '" + name + "' has no 'message'");
+    }
+    List<FieldDecl> fields = keys.containsKey("fields") ? fields(keys.get("fields"), "'fields' of the error '" + name + "'")
+      : List.of();
+    return new ErrorDecl(name, bool(checked, "'checked' of the error '" + name + "'"),
+      scalar(message, "'message' of the error '" + name + "'"), fields, position(node));
+  }
+
+  private static MethodDecl readMethod(String name, Node node) {
+    Map<String, Node> keys = mapping(node, "the method '" + name + "'", Set.of("params", "returns", "errors"));
+    List<ParameterDecl> parameters = new ArrayList<>();
+    if (keys.containsKey("params")) {
+      Node params = keys.get("params");
+      if (!(params instanceof SequenceNode sequence)) {
+        throw fault(params, "'params' of the method '" + name + "' must be a list");
+      }
+      for (Node param : sequence.getValue()) {
+        parameters.add(readParameter(name, param));
+      }
+    }
+    Optional<String> returns = keys.containsKey("returns")
+      ? Optional.of(scalar(keys.get("returns"), "'returns' of the method '" + name + "'")) : Optional.empty();
+    List<String> errors = new ArrayList<>();
+    if (keys.containsKey("errors")) {
+      Node list = keys.get("errors");
+      if (!(list instanceof SequenceNode sequence)) {
+        throw fault(list, "'errors' of the method '" + name + "' must be a list of error names");
+      }
+      for (Node error : sequence.getValue()) {
+        errors.add(scalar(error, "an error name of the method '" + name + "'"));
+      }
+    }
+    return new MethodDecl(name, parameters, returns, errors, position(node));
+  }
+
+  private static ParameterDecl readParameter(String method, Node node) {
+    Map<String, Node> keys = mapping(node, "a parameter of the method '" + method + "'", Set.of("name", "type", "optional"));
+    Node name = keys.get("name");
+    if (name == null) {
+      throw fault(node, "a parameter of the method '" + method + "' has no 'name'");
+    }
+    Node type = keys.get("type");
+    if (type == null) {
+      throw fault(node, "a parameter of the method '" + method + "' has no 'type'");
+    }
+    boolean optional = keys.containsKey("optional") && bool(keys.get("optional"), "'optional' of a parameter");
+    return new ParameterDecl(scalar(name, "'name' of a parameter"), scalar(type, "'type' of a parameter"), optional,
+      position(node));
+  }
+
+  private static List<FieldDecl> fields(Node node, String what) {
+    List<FieldDecl> fields = new ArrayList<>();
+    for (Map.Entry<String, Node> entry : entries(node, what).entrySet()) {
+      fields.add(new FieldDecl(entry.getKey(), scalar(entry.getValue(), "the type of the field '" + entry.getKey() + "'"),
+        position(entry.getValue())));
+    }
+    return fields;
+  }
+
+  /** A mapping whose keys are all in the allowed set. */
+  private static Map<String, Node> mapping(Node node, String what, Set<String> allowed) {
+    Map<String, Node> entries = entries(node, what);
+    for (NodeTuple tuple : ((MappingNode) node).getValue()) {
+      String key = ((ScalarNode) tuple.getKeyNode()).getValue();
+      if (!allowed.contains(key)) {
+        throw fault(tuple.getKeyNode(), "unknown key '" + key + "' in " + what + " (allowed: " + String.join(", ", allowed.stream().sorted().toList()) + ")");
+      }
+    }
+    return entries;
+  }
+
+  /** The entries of a mapping with scalar keys, in the order written. */
+  private static Map<String, Node> entries(Node node, String what) {
+    if (!(node instanceof MappingNode mapping)) {
+      throw fault(node, what + " must be a mapping");
+    }
+    Map<String, Node> entries = new LinkedHashMap<>();
+    for (NodeTuple tuple : mapping.getValue()) {
+      if (!(tuple.getKeyNode() instanceof ScalarNode key)) {
+        throw fault(tuple.getKeyNode(), "a key in " + what + " must be a name");
+      }
+      if (entries.put(key.getValue(), tuple.getValueNode()) != null) {
+        throw fault(key, "duplicate key '" + key.getValue() + "' in " + what);
+      }
+    }
+    return entries;
+  }
+
+  private static String scalar(Node node, String what) {
+    if (!(node instanceof ScalarNode scalar)) {
+      throw fault(node, what + " must be a single text value");
+    }
+    return scalar.getValue();
+  }
+
+  private static boolean bool(Node node, String what) {
+    if (node instanceof ScalarNode scalar && Tag.BOOL.equals(scalar.getTag())
+      && (scalar.getValue().equals("true") || scalar.getValue().equals("false"))) {
+      return Boolean.parseBoolean(scalar.getValue());
+    }
+    throw fault(node, what + " must be true or false");
+  }
+}

@@ -39,7 +39,7 @@ Summary: JH-I2 Status: blocked Blocked By: P-C2, P-C3 Desc: The builder that mak
 
 ### JH-I3 The schema reader
 
-Summary: JH-I3 Status: todo Blocked By: Desc: The schema generator reads an interface schema written in YAML into a model of its own, and reports a malformed one with its position.
+Summary: JH-I3 Status: done Blocked By: Desc: The schema generator reads an interface schema written in YAML into a model of its own, and reports a malformed one with its position.
 
 - *Covers:* `ES-D1`
 - *Deliverables:*
@@ -50,11 +50,11 @@ Summary: JH-I3 Status: todo Blocked By: Desc: The schema generator reads an inte
   - a schema file is read into the model, and a bad one is refused with a clear message
 - *Implementation Item Dependencies:* `JH-I1`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* `SchemaReader` and the model records in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/` (`reader`, `model`), on SnakeYAML 2.6; `SchemaReaderTest` (`es_d1_*`, 6 tests) passed with `./mvnw.cmd -q install`
 
 ### JH-I4 The value types
 
-Summary: JH-I4 Status: blocked Blocked By: JH-I3 Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
+Summary: JH-I4 Status: todo Blocked By: Desc: The model and the Java generator support the allowed value types, and refuse a union or a generic.
 
 - *Covers:* `ES-D2`
 - *Deliverables:*
@@ -69,7 +69,7 @@ Summary: JH-I4 Status: blocked Blocked By: JH-I3 Desc: The model and the Java ge
 
 ### JH-I5 The names
 
-Summary: JH-I5 Status: blocked Blocked By: JH-I3 Desc: The schema generator checks the names of methods, parameters, fields and types, and converts them to Java style.
+Summary: JH-I5 Status: todo Blocked By: Desc: The schema generator checks the names of methods, parameters, fields and types, and converts them to Java style.
 
 - *Covers:* `ES-D3`
 - *Deliverables:*
@@ -159,7 +159,7 @@ Summary: JH-I10 Status: blocked Blocked By: JH-I4 Desc: The schema generator sup
 
 ### JH-I11 No streaming
 
-Summary: JH-I11 Status: blocked Blocked By: JH-I3 Desc: The schema generator refuses a streaming method, and its model leaves room to add streaming later.
+Summary: JH-I11 Status: todo Blocked By: Desc: The schema generator refuses a streaming method, and its model leaves room to add streaming later.
 
 - *Covers:* `ES-D9`
 - *Deliverables:*
@@ -189,7 +189,7 @@ Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I6, JH-I8, JH-I9, JH-I10, J
 
 ### JH-I13 The schema generator command line
 
-Summary: JH-I13 Status: blocked Blocked By: JH-I3, JH-I4 Desc: A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
+Summary: JH-I13 Status: blocked Blocked By: JH-I4 Desc: A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
 
 - *Covers:* `JH-D11`
 - *Deliverables:*
