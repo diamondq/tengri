@@ -3,7 +3,7 @@
 Summary: P-C4 Status: accepted Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`.
 
 - *Created:* 2026-12-27
-- *Spawned:* `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1`
+- *Spawned:* `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1`, `JH-D15`
 - *Outcome:*
 
 Source: the user's direction of 2026-12-27. It settles question 4 of `P-C2` (which languages must have a binding first,

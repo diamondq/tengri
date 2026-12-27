@@ -193,13 +193,13 @@ Summary: JH-I11 Status: done Blocked By: Desc: The schema generator refuses a st
 
 Summary: JH-I12 Status: todo Blocked By: Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
-- *Covers:* `ES-D10`
+- *Covers:* `ES-D10`, `JH-D15`
 - *Deliverables:*
-  - Code: the two schema files, in `tengri-java-schema-generator`'s test resources, and a test that generates them
-  - Unit tests: both schemas are read and generate compiling Java (`es_d10_*`)
+  - Code: the new module `tengri-interfaces` at the root (added to the reactor and to the bom, a jar with no code), with the two schema files (the plugin shim interface and the `TengriProvider`) as YAML in its `src/main/resources`; and, in `tengri-java-schema-generator`, a test-scope dependency on it and a test that reads the two files from the class path and generates them
+  - Unit tests: both schemas are read and generate compiling Java (`es_d10_*`), and the module holds the two files and no code (`jh_d15_*`)
   - Manual: manual/interface-schema-mappings.md: for each of the two interfaces, how it maps to OpenAPI and to Protobuf
 - *Done when:*
-  - both interfaces are generated, and the written mappings to OpenAPI and Protobuf cover every method, type and error of both
+  - both interfaces are generated from the files of `tengri-interfaces`, and the written mappings to OpenAPI and Protobuf cover every method, type and error of both
 - *Implementation Item Dependencies:* `JH-I6`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I11`
 - *Builds On:* `P-C3`
 - *Evidence:*
@@ -282,3 +282,4 @@ Summary: JH-I15 Status: blocked Blocked By: JH-I12 Desc: The Java form of the pl
 | `JH-D11` | `JH-I13` | `jh_d11_*` |
 | `JH-D12` | `JH-I4` | `jh_d12_*` |
 | `JH-D13` | `JH-I10` | `jh_d13_*` |
+| `JH-D15` | `JH-I12` | `jh_d15_*` |

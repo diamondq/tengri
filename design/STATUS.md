@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 34 | · | · | · | · | 11 | · | 2 | 3 | · | 69% |
+| **P: All of tengri** |  | 1 | 2 | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 35 | 1 | · | · | · | 11 | · | 2 | 3 | · | 69% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 19 | · | · | · | · | · | · | · | · | · | no items |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 19 | 1 | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 8 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | · | · | · | · | · | · | no items |
-| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | 11 | · | 2 | 3 | · | 69% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | 11 | · | 2 | 2 | · | 73% |
+| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | 1 | · | · | · | · | · | · | · | · | no items |
+| **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 16 | · | · | · | · | 11 | · | 2 | 3 | · | 69% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | 11 | · | 2 | 2 | · | 73% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | 1 | · | 0% |
 
@@ -22,7 +22,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C3 First version of the interface schema](changes/2026/P-C3-first-version-of-the-interface-schema.md) | accepted | project | 19 not-pending, `JH-I12` | Tengri's own, language-neutral model for describing a plugin interface (methods, read-only data types, errors, capabilities), kept generic enough to map to OpenAPI for HTTP shims and to Protobuf for distributed shims. |
-| [P-C4 Java as the first supported language](changes/2026/P-C4-java-as-the-first-supported-language.md) | accepted | project | 10 not-pending, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1` | Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`. |
+| [P-C4 Java as the first supported language](changes/2026/P-C4-java-as-the-first-supported-language.md) | accepted | project | 11 not-pending, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1` | Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`. |
 
 ## Blocked items
 
@@ -41,7 +41,11 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-Nothing is waiting on a person.
+<details><summary>Proposed decisions: Interface Schema (<code>ES-</code>): 1</summary>
+
+- `ES-D12` (`design/schema/design.md:59`) The first interfaces avoid reserved words in their schema names.
+
+</details>
 
 ## Decide next: what blocks the most implementation items
 

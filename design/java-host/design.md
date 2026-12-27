@@ -8,7 +8,7 @@
 - **JH-D1** *(approved; settles P-C4 question 1)* **Java 21 or later, virtual threads allowed.**
   The minimum Java version of tengri is 21. The concurrency of plugin calls may use virtual threads.
 
-- **JH-D2** *(approved; settles P-C4 question 2; modified by JH-D8, JH-D9, JH-D10)* **A DiamondQ multi-module Maven build.**
+- **JH-D2** *(approved; settles P-C4 question 2; modified by JH-D8, JH-D9, JH-D10, JH-D15)* **A DiamondQ multi-module Maven build.**
   The Java artifacts are built as a DiamondQ multi-module Maven reactor: a master parent, a parent and a bom, with a
   module for each part (the core API, the Tengri JAR shim, the embedded shim, the schema generator and the test
   support). The core API does not depend on a shim.
@@ -74,5 +74,12 @@
   In Java the provider is `interface TengriProvider<T>`, where `T` is the plugin interface, and its method is
   `List<T> select(String criteria)` (`EO-D9`, `ES-D11`). The host gets a provider for an interface from the Tengri
   object (`JH-D6`) by naming the interface class.
+
+- **JH-D15** *(approved; modifies JH-D2)* **The interface schemas of tengri are in a module of their own.**
+  This modifies `JH-D2`. The reactor has one more module, `tengri-interfaces`, in the folder `tengri-interfaces` at the
+  root of the repository, with the group id `com.diamondq.tengri`. It is not part of the Java tree, so its artifact id
+  does not start with `tengri-java` (`JH-D9`). It holds the interface schemas that tengri itself defines (the plugin
+  shim interface and the `TengriProvider`, `ES-D10`) as YAML files (`ES-D1`) in `src/main/resources`, so that a
+  language binding, a test or a tool reads them from the class path, and it holds no code.
 
 ## Questions
