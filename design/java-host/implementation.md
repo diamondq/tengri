@@ -206,18 +206,18 @@ Summary: JH-I12 Status: blocked Blocked By: P-C2 Desc: The plugin shim interface
 
 ### JH-I13 The schema generator command line
 
-Summary: JH-I13 Status: todo Blocked By: Desc: A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
+Summary: JH-I13 Status: done Blocked By: Desc: A command line that reads an interface schema and writes the generated Java source under a root folder, in a package.
 
 - *Covers:* `JH-D11`
 - *Deliverables:*
   - Code: in `tengri-java-schema-generator`, a main class that takes the schema file, the root folder and the package name, runs the generator and writes the source under the root in the package's folders; the module builds a JAR that can be run with `java -jar`
   - Unit tests: a schema is generated into a temporary root under the right package folders, a missing argument or an unknown file is refused with a usage message, and a refused schema gives a non-zero exit code and a message that names the fault (`jh_d11_*`)
-  - Manual: manual/schema-generator-cli.md: the arguments and an example
+  - Manual: manual/schema-generator-cli.md (the arguments and an example)
 - *Done when:*
   - the command, run on a schema file, writes compiling Java source under the root folder
 - *Implementation Item Dependencies:* `JH-I3`, `JH-I4`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* `Main` (`run(String[], PrintStream, PrintStream)` and `main`; exit codes 0 written, 1 schema refused or output not writable, 2 wrong arguments) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/cli/`, and the shaded JAR `tengri-java-schema-generator-1.0.0-cli.jar` (`maven-shade-plugin` 3.6.2, attached with the classifier `cli`, `Main-Class` set); `MainTest` (`jh_d11_*`, 7 tests) and the module (98 tests) passed with `./mvnw.cmd -q install`; `java -jar` on a sample schema wrote `Color.java` and `Point.java` under the package folders, and `javac` compiled them; the page is `manual/schema-generator-cli.md`
 
 ## Coverage
 

@@ -1,0 +1,107 @@
+package com.diamondq.tengri.schema.generator.cli;
+
+import com.diamondq.tengri.schema.generator.GeneratedFile;
+import com.diamondq.tengri.schema.generator.JavaGenerator;
+import com.diamondq.tengri.schema.generator.model.Schema;
+import com.diamondq.tengri.schema.generator.reader.SchemaException;
+import com.diamondq.tengri.schema.generator.reader.SchemaReader;
+
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * The command line of the schema generator (JH-D11). It takes the interface schema file, the root folder of the output
+ * and the Java package name, and writes the generated Java source under the root, in the folders of the package.
+ * <p>
+ * The exit code is 0 when the source is written, 1 when the schema is refused or the output cannot be written, and 2
+ * when the arguments are wrong.
+ * </p>
+ */
+public final class Main {
+
+  /** The exit code of a run that wrote the source. */
+  public static final int EXIT_OK = 0;
+
+  /** The exit code of a schema that is refused or an output that cannot be written. */
+  public static final int EXIT_FAILED = 1;
+
+  /** The exit code of wrong arguments. */
+  public static final int EXIT_USAGE = 2;
+
+  static final String USAGE = "Usage: java -jar tengri-java-schema-generator-cli.jar <schema-file> <root-folder> <package>";
+
+  private Main() {
+  }
+
+  /**
+   * @param args the schema file, the root folder and the package name
+   */
+  public static void main(String[] args) {
+    int code = run(args, System.out, System.err);
+    if (code != EXIT_OK)
+      System.exit(code);
+  }
+
+  /**
+   * Runs the command (JH-D11).
+   *
+   * @param args the schema file, the root folder and the package name
+   * @param out where the report goes
+   * @param err where a message about a fault goes
+   * @return the exit code
+   */
+  public static int run(String[] args, PrintStream out, PrintStream err) {
+    if (args.length != 3) {
+      err.println("Expected 3 arguments but got " + args.length + ".");
+      err.println(USAGE);
+      return EXIT_USAGE;
+    }
+    Path schemaFile = Path.of(args[0]);
+    Path root = Path.of(args[1]);
+    String javaPackage = args[2];
+    if (!Files.isRegularFile(schemaFile)) {
+      err.println("The schema file '" + schemaFile + "' does not exist or is not a file.");
+      err.println(USAGE);
+      return EXIT_USAGE;
+    }
+    if (Files.exists(root) && !Files.isDirectory(root)) {
+      err.println("The root folder '" + root + "' exists and is not a folder.");
+      err.println(USAGE);
+      return EXIT_USAGE;
+    }
+    List<GeneratedFile> files;
+    try {
+      Schema schema = SchemaReader.read(schemaFile);
+      files = JavaGenerator.generate(schema, javaPackage);
+    }
+    catch (SchemaException e) {
+      err.println(schemaFile + ": " + e.getMessage());
+      return EXIT_FAILED;
+    }
+    catch (IllegalArgumentException e) {
+      err.println(e.getMessage());
+      return EXIT_USAGE;
+    }
+    catch (IOException e) {
+      err.println("Cannot read the schema file '" + schemaFile + "': " + e.getMessage());
+      return EXIT_FAILED;
+    }
+    try {
+      for (GeneratedFile file : files) {
+        Path target = root.resolve(file.path());
+        Files.createDirectories(target.getParent());
+        Files.writeString(target, file.content(), StandardCharsets.UTF_8);
+        out.println("Wrote " + target);
+      }
+    }
+    catch (IOException e) {
+      err.println("Cannot write under '" + root + "': " + e.getMessage());
+      return EXIT_FAILED;
+    }
+    return EXIT_OK;
+  }
+}
