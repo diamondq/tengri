@@ -131,7 +131,8 @@ public final class Names {
   /**
    * Checks every name that ES-D3 covers in a schema: the interface, the declared enums and records, the methods and
    * their parameters, and the fields of the records and the errors. Enum constants, error names and capability names
-   * are not covered by ES-D3's wording and are left to their own decisions.
+   * are not covered by ES-D3's wording and are left to their own decisions (capability names are checked by
+   * <code>Capabilities</code>, ES-D5).
    *
    * @param schema the schema
    * @throws SchemaException for the first name that breaks a rule

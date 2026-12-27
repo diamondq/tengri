@@ -102,7 +102,7 @@ Summary: JH-I6 Status: todo Blocked By: Desc: The schema generator declares erro
 
 ### JH-I7 The capabilities
 
-Summary: JH-I7 Status: todo Blocked By: Desc: The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
+Summary: JH-I7 Status: done Blocked By: Desc: The schema generator declares capabilities as a name with one typed value, and generates a typed description of them.
 
 - *Covers:* `ES-D5`
 - *Deliverables:*
@@ -113,11 +113,13 @@ Summary: JH-I7 Status: todo Blocked By: Desc: The schema generator declares capa
   - a schema that declares capabilities of every allowed type generates their typed form
 - *Implementation Item Dependencies:* `JH-I4`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* `Capabilities` (check and typed form) and `CapabilityType` in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/capabilities/`, called by `JavaGenerator.generate`, which adds `<Interface>Capabilities.java`, a record with one component per capability (`boolean`, `long`, `String`, `List<String>`); `CapabilitiesTest` (`es_d5_*`, 7 tests, which compile the typed form and compare two values) passed with `./mvnw.cmd -q install`
+- *Known gaps:*
+  - ES-D5 does not say how a capability name is written or how the typed form is named; a name is lower camel case like a field (`ES-D3`) and not a method of Object, and the form is the record `<Interface>Capabilities`, generated only when the interface declares a capability [accepted: a later decision may change the style, and `JH-I8` and `JH-I12` use this form]
 
 ### JH-I8 The descriptor
 
-Summary: JH-I8 Status: blocked Blocked By: JH-I7 Desc: The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
+Summary: JH-I8 Status: todo Blocked By: Desc: The schema generator reads and writes the descriptor file of a plugin, which names the plugin id, the interface id and the capabilities.
 
 - *Covers:* `ES-D6`
 - *Deliverables:*

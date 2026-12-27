@@ -1,5 +1,6 @@
 package com.diamondq.tengri.schema.generator;
 
+import com.diamondq.tengri.schema.generator.capabilities.Capabilities;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
@@ -49,6 +50,7 @@ public final class JavaGenerator {
     if (!SourceVersion.isName(javaPackage))
       throw new IllegalArgumentException("'" + javaPackage + "' is not a legal Java package name");
     Names.check(schema);
+    Capabilities.check(schema);
     TypeChecker.check(schema);
     List<GeneratedFile> files = new ArrayList<>();
     for (TypeDecl type : schema.types()) {
@@ -59,6 +61,9 @@ public final class JavaGenerator {
       String source = "package " + javaPackage + ";\n\n" + body;
       files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + type.name() + ".java", source));
     }
+    GeneratedFile capabilities = Capabilities.generate(schema, javaPackage);
+    if (capabilities != null)
+      files.add(capabilities);
     return files;
   }
 
