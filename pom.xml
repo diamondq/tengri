@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.diamondq.tengri</groupId>
+    <artifactId>tengri-masterparent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>tengri-masterparent</relativePath>
+  </parent>
+  <artifactId>tengri-root</artifactId>
+  <packaging>pom</packaging>
+  <name>DiamondQ: Tengri: Root</name>
+  <modules>
+    <module>tengri-bom</module>
+    <module>tengri-parent</module>
+    <module>tengri-masterparent</module>
+    <module>java/tengri-java-core</module>
+    <module>java/shims/tengri-java-shim-jar</module>
+    <module>java/shims/tengri-java-shim-embedded</module>
+    <module>java/tengri-java-schema-generator</module>
+    <module>java/tengri-java-test-support</module>
+  </modules>
+</project>

@@ -1,0 +1,42 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.diamondq.tengri</groupId>
+    <artifactId>tengri-masterparent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../tengri-masterparent</relativePath>
+  </parent>
+  <artifactId>tengri-bom</artifactId>
+  <packaging>pom</packaging>
+  <name>DiamondQ: Tengri: BOM</name>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.diamondq.tengri.java</groupId>
+        <artifactId>tengri-java-core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.diamondq.tengri.java.shims</groupId>
+        <artifactId>tengri-java-shim-jar</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.diamondq.tengri.java.shims</groupId>
+        <artifactId>tengri-java-shim-embedded</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.diamondq.tengri.java</groupId>
+        <artifactId>tengri-java-schema-generator</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.diamondq.tengri.java</groupId>
+        <artifactId>tengri-java-test-support</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>

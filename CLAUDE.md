@@ -4,7 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## State of the repository
 
-`tengri` is at its start: it holds only the Apache 2.0 `LICENSE`, `requirements.txt`, `.gitignore` and a local `.venv/`. There is no source code, build, lint or test setup yet, so add the commands here once they exist.
+`tengri` is at its start. It holds the Apache 2.0 `LICENSE`, the design in `design/`, a Maven build for Java (`JH-I1`) whose modules hold no code yet beyond `package-info.java` files and one test, and a local `.venv/` for `dq-design`. There is no lint setup yet.
+
+## Java build
+
+- The build is a DiamondQ multi-module Maven reactor (`JH-D2`), made on the layout of `medialy`: `pom.xml` (the root), `tengri-masterparent`, `tengri-parent`, `tengri-bom`, and the modules `tengri-java-core` in `java/tengri-java-core` (the core API, which depends on no shim), `tengri-java-shim-jar` in `java/shims/tengri-java-shim-jar` (the Tengri JAR shim), `tengri-java-shim-embedded` in `java/shims/tengri-java-shim-embedded` (the embedded shim), `tengri-java-schema-generator` in `java/tengri-java-schema-generator` and `tengri-java-test-support` in `java/tengri-java-test-support`. The group is `com.diamondq.tengri` (`com.diamondq.tengri.java` for the core API and `com.diamondq.tengri.java.shims` for the shims, `JH-D8`; the artifact ids of the Java tree start with `tengri-java-`, `JH-D9`), the version `1.0.0`, and the packages are under `com.diamondq.tengri` (`JH-D3`).
+- Java 21 is the minimum (`JH-D1`). The build needs a Maven toolchain for JDK 21 in `~/.m2/toolchains.xml` (here `C:/Users/me/.jdks/corretto-21.0.13`), and the shared `com.diamondq:master-parent` 7.0.59, which is resolved from a repository and not from a sibling checkout.
+- Build and test everything with `./mvnw.cmd -q install` (or `./mvnw -q install` in a POSIX shell) from the repository root. A module is built by the profiles of `maven-profile-activator` from the marker files in its `profiles/` folder: `type-java-21` and, for a module with tests, `junit5`. A module that is only an aggregator has `type-pom`.
+- The test `CoreApiDependencyTest` in `java/tengri-java-core` (`jh_d2_*`) fails if the core API module declares a dependency on a shim or has one on its class path.
 
 ## Environment
 

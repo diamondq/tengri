@@ -8,7 +8,7 @@
 - **JH-D1** *(approved; settles P-C4 question 1)* **Java 21 or later, virtual threads allowed.**
   The minimum Java version of tengri is 21. The concurrency of plugin calls may use virtual threads.
 
-- **JH-D2** *(approved; settles P-C4 question 2)* **A DiamondQ multi-module Maven build.**
+- **JH-D2** *(approved; settles P-C4 question 2; modified by JH-D8, JH-D9, JH-D10)* **A DiamondQ multi-module Maven build.**
   The Java artifacts are built as a DiamondQ multi-module Maven reactor: a master parent, a parent and a bom, with a
   module for each part (the core API, the Tengri JAR shim, the embedded shim, the schema generator and the test
   support). The core API does not depend on a shim.
@@ -31,5 +31,20 @@
 - **JH-D7** *(approved; settles P-C4 question 6)* **Tengri's own errors are unchecked in Java.**
   An error that tengri itself raises (an invalid call, an unknown method) is a `RuntimeException`. Whether the errors
   that an interface declares are checked is set by the schema (`P-C3`), and Java honours it.
+
+- **JH-D8** *(approved; modifies JH-D2)* **Maven group ids follow the folders.**
+  This modifies `JH-D2`. The core API module is in `java/` and has the group id `com.diamondq.tengri.java`. The shim
+  modules are in `java/shims/` and have the group id `com.diamondq.tengri.java.shims`. The other modules and the poms
+  of the reactor keep the group id `com.diamondq.tengri`. The Java packages are not changed (`JH-D3`).
+
+- **JH-D9** *(approved; modifies JH-D2)* **Java artifact ids start with tengri-java.**
+  This modifies `JH-D2`. The artifact id of each module of the Java tree (`java/`) is `tengri-java-<rest>`: the core API
+  is `tengri-java-core`, and the shims are `tengri-java-shim-jar` and `tengri-java-shim-embedded`. The artifact ids of
+  the poms of the reactor and of the modules outside the Java tree do not change.
+
+- **JH-D10** *(approved; modifies JH-D2)* **A module folder is named for its artifact id.**
+  This modifies `JH-D2`. The folder of a Maven module has the same name as the artifact id of the module. The modules
+  of the Java tree are in `java/`, and the shims are in `java/shims/`: `java/tengri-java-core`,
+  `java/shims/tengri-java-shim-jar` and `java/shims/tengri-java-shim-embedded`.
 
 ## Questions

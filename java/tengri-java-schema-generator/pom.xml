@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.diamondq.tengri</groupId>
+    <artifactId>tengri-parent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../../tengri-parent</relativePath>
+  </parent>
+  <groupId>com.diamondq.tengri.java</groupId>
+  <artifactId>tengri-java-schema-generator</artifactId>
+  <name>DiamondQ: Tengri: Schema Generator</name>
+  <description>The generator of Java code from a tengri interface schema (P-C3)</description>
+</project>
