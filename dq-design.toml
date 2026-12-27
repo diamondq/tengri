@@ -1,0 +1,21 @@
+schema = 1
+
+[project]
+name = "tengri"
+docs = "design"
+
+[init]
+name = "tengri"
+docs = "design"
+layer = "E"
+layer-name = "Ecosystem"
+subsystem = "EO"
+subsystem-name = "Overview"
+install-for = "claude"
+instruction-file = "CLAUDE.md"
+hooks = "yes"
+agent-hooks = "yes"
+
+[output]
+html = "design-output/design-overview.html"
+json = "design-output/design-overview.json"

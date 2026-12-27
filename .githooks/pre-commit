@@ -1,0 +1,19 @@
+#!/bin/sh
+# dq-design pre-commit hook, written by `dq-design init --hooks`. Enable it once per clone with:
+#   git config core.hooksPath .githooks
+# Generated from dq-design.toml: docs folder design, baseline design/design-baseline.txt.
+# After moving either, delete this file and run `dq-design init --hooks` again.
+if ! git diff --cached --name-only | grep -q -e '^design/' -e '^dq-design\.toml$'; then
+    exit 0
+fi
+root=$(git rev-parse --show-toplevel) && cd "$root" || exit 1
+py=
+for candidate in .venv/bin/python .venv/Scripts/python; do
+    if [ -x "$candidate" ]; then py=$candidate; break; fi
+done
+if [ -z "$py" ]; then py=$(command -v python || command -v python3); fi
+if [ -z "$py" ] || ! "$py" -c "import dq_design" 2>/dev/null; then
+    echo "dq-design is not installed; install it with: python -m pip install dq-design" >&2
+    exit 1
+fi
+exec "$py" -m dq_design check --strict
