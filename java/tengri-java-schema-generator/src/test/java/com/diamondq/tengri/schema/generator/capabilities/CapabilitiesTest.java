@@ -95,7 +95,7 @@ class CapabilitiesTest {
 
   @Test
   void es_d5_capability_of_another_type_is_refused() {
-    for (String type : List.of("float", "bytes", "\"[int]\"", "\"text?\"", "\"{text: text}\"", "\"[[text]]\"", "Color",
+    for (String type : List.of("float", "bytes", "file", "\"[int]\"", "\"text?\"", "\"{text: text}\"", "\"[[text]]\"", "Color",
       "\"int | text\"", "\"Box<int>\"", "boolean", "string")) {
       SchemaException e = refused("interface: Store\ncapabilities:\n  maxItems: " + type + "\n");
       assertTrue(e.getMessage().contains("ES-D5"), type + ": " + e.getMessage());

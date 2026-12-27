@@ -23,7 +23,8 @@ import javax.lang.model.SourceVersion;
  * The generator of Java source from a schema (P-C3). It generates the enums and records that the interface declares
  * (ES-D2) with the Java types of JH-D12: <code>bool</code> is <code>boolean</code>, <code>int</code> is
  * <code>long</code>, <code>float</code> is <code>double</code>, <code>text</code> is <code>String</code>,
- * <code>bytes</code> is <code>byte[]</code>, <code>[T]</code> is <code>List&lt;T&gt;</code>, <code>{text: T}</code> is
+ * <code>bytes</code> is <code>byte[]</code>, <code>file</code> is <code>java.nio.file.Path</code> (ES-D8, JH-D13),
+ * <code>[T]</code> is <code>List&lt;T&gt;</code>, <code>{text: T}</code> is
  * <code>Map&lt;String, T&gt;</code> and <code>T?</code> is the Java type of <code>T</code>. In a list, a map or an
  * optional value the boxed type is used. The generated code names every library type in full, so a declared type
  * cannot clash with one.
@@ -88,6 +89,8 @@ public final class JavaGenerator {
         case FLOAT -> boxed ? "java.lang.Double" : "double";
         case TEXT -> "java.lang.String";
         case BYTES -> "byte[]";
+        // ES-D8, JH-D13: the file reference is a Path (a class, so the boxed type is the same), never byte[].
+        case FILE -> "java.nio.file.Path";
       };
       case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true) + ">";
       case TypeExpr.MapOf m -> "java.util.Map<java.lang.String, " + javaType(m.value(), true) + ">";

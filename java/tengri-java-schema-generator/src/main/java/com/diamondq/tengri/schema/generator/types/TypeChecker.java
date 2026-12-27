@@ -31,7 +31,7 @@ public final class TypeChecker {
     for (TypeDecl type : schema.types()) {
       if (TypeExpr.Kind.of(type.name()) != null)
         throw new SchemaException(type.position(),
-          "The type name '" + type.name() + "' is the name of a primitive (JH-D12)");
+          "The type name '" + type.name() + "' is the name of a primitive (JH-D12, and JH-D13 for file)");
       declared.add(type.name());
     }
     for (TypeDecl type : schema.types())

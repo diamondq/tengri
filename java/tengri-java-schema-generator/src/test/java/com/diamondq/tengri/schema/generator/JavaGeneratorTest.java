@@ -1,6 +1,7 @@
 package com.diamondq.tengri.schema.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -196,6 +197,74 @@ class JavaGeneratorTest {
     SchemaException generic = assertThrows(SchemaException.class, () -> JavaGenerator.generate(
       SchemaReader.read("interface: Store\ntypes:\n  R:\n    record:\n      v: \"Box<int>\"\n"), "com.acme"));
     assertTrue(generic.getMessage().contains("generic"), generic.getMessage());
+  }
+
+  private static final String FILE_SCHEMA = """
+    interface: Store
+    types:
+      Upload:
+        record:
+          name: text
+          content: file
+          copy: "file?"
+          parts: "[file]"
+          byName: "{text: file}"
+          raw: bytes
+    methods:
+      ingest:
+        params:
+          - {name: input, type: file}
+          - {name: extra, type: "[file]"}
+          - {name: maybe, type: "file?"}
+          - {name: data, type: bytes}
+        returns: file
+    """;
+
+  @Test
+  void es_d8_jh_d13_file_is_read_and_is_not_bytes() {
+    assertEquals(new TypeExpr.Primitive(TypeExpr.Kind.FILE), TypeParser.parse("file", POS));
+    assertNotEquals(TypeParser.parse("bytes", POS), TypeParser.parse("file", POS));
+    assertEquals(new TypeExpr.ListOf(new TypeExpr.Primitive(TypeExpr.Kind.FILE)), TypeParser.parse("[file]", POS));
+    assertEquals(new TypeExpr.Optional(new TypeExpr.Primitive(TypeExpr.Kind.FILE)), TypeParser.parse("file?", POS));
+    assertEquals(new TypeExpr.Reference("File"), TypeParser.parse("File", POS));
+  }
+
+  @Test
+  void es_d8_jh_d13_file_is_a_path_and_bytes_stays_byte_array() {
+    assertEquals("java.nio.file.Path", JavaGenerator.javaType("file", POS));
+    assertEquals("byte[]", JavaGenerator.javaType("bytes", POS));
+    assertEquals("java.nio.file.Path", JavaGenerator.javaType("file?", POS));
+    assertEquals("java.util.List<java.nio.file.Path>", JavaGenerator.javaType("[file]", POS));
+    assertEquals("java.util.Map<java.lang.String, java.nio.file.Path>", JavaGenerator.javaType("{text: file}", POS));
+    assertEquals("java.util.List<java.util.Map<java.lang.String, java.nio.file.Path>>",
+      JavaGenerator.javaType("[{text: file?}]", POS));
+  }
+
+  @Test
+  void jh_d13_declared_type_may_not_be_named_file() {
+    SchemaException e = assertThrows(SchemaException.class, () -> JavaGenerator
+      .generate(SchemaReader.read("interface: Store\ntypes:\n  file: {enum: [a]}\n"), "com.acme"));
+    assertTrue(e.getMessage().contains("'file'"), e.getMessage());
+    assertThrows(SchemaException.class, () -> JavaGenerator
+      .generate(SchemaReader.read("interface: Store\ntypes:\n  file:\n    record:\n      a: int\n"), "com.acme"));
+  }
+
+  @Test
+  void es_d8_jh_d13_record_with_file_components_is_generated_and_distinct_from_bytes() {
+    List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(FILE_SCHEMA), "com.acme.store");
+    String content = files.get(0).content();
+    assertTrue(content.contains("java.nio.file.Path content"), content);
+    assertTrue(content.contains("java.nio.file.Path copy"), content);
+    assertTrue(content.contains("java.util.List<java.nio.file.Path> parts"), content);
+    assertTrue(content.contains("java.util.Map<java.lang.String, java.nio.file.Path> byName"), content);
+    assertTrue(content.contains("byte[] raw"), content);
+  }
+
+  @Test
+  void es_d8_jh_d13_schema_with_file_generates_compiling_source(@TempDir Path classes) {
+    List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(FILE_SCHEMA), "com.acme.store");
+    List<String> errors = compile(files, classes);
+    assertTrue(errors.isEmpty(), String.join("\n", errors));
   }
 
   @Test

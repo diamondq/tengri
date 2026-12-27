@@ -13,7 +13,7 @@ import com.diamondq.tengri.schema.generator.reader.SchemaException;
  * </pre>
  *
  * A name is a primitive (<code>bool</code>, <code>int</code>, <code>float</code>, <code>text</code>,
- * <code>bytes</code>) or the name of a declared enum or record, which is only checked later by {@link TypeChecker}.
+ * <code>bytes</code>, <code>file</code> of ES-D8 and JH-D13) or the name of a declared enum or record, which is only checked later by {@link TypeChecker}.
  * Spaces between the tokens are ignored. A union and a generic are refused, and so is anything else that does not fit
  * the grammar, with a {@link SchemaException} at the position of the declaration and the character of the fault.
  */

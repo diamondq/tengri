@@ -154,7 +154,7 @@ Summary: JH-I9 Status: todo Blocked By: Desc: The schema generator declares name
 
 ### JH-I10 The file reference
 
-Summary: JH-I10 Status: todo Blocked By: Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
+Summary: JH-I10 Status: done Blocked By: Desc: The schema generator supports the file reference type, for a large input passed by a shared path, alongside bytes.
 
 - *Covers:* `ES-D8`, `JH-D13`
 - *Deliverables:*
@@ -165,7 +165,7 @@ Summary: JH-I10 Status: todo Blocked By: Desc: The schema generator supports the
   - a schema that uses a file reference parameter generates a compiling method
 - *Implementation Item Dependencies:* `JH-I4`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* the kind `FILE` (`file`) in `TypeExpr.Kind`, mapped to `java.nio.file.Path` by `JavaGenerator` (list, map value and optional use the same type) and refused as a declared type name by `TypeChecker`, in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `JavaGeneratorTest` (`es_d8_*`, `jh_d13_*`, 5 new tests of its 20, one of which compiles a record and a method with `file`, `[file]`, `file?` and `bytes`) and `CapabilitiesTest` (`es_d5_*`, which refuses a `file` capability) passed with `./mvnw.cmd -q install`
 
 ### JH-I11 No streaming
 
@@ -184,7 +184,7 @@ Summary: JH-I11 Status: done Blocked By: Desc: The schema generator refuses a st
 
 ### JH-I12 The proof of the first version
 
-Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I8, JH-I9, JH-I10 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+Summary: JH-I12 Status: blocked Blocked By: P-C2, JH-I8, JH-I9 Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
 - *Covers:* `ES-D10`
 - *Deliverables:*

@@ -20,7 +20,9 @@ public sealed interface TypeExpr
     /** Java String. */
     TEXT("text"),
     /** Java byte[]. */
-    BYTES("bytes");
+    BYTES("bytes"),
+    /** A file reference (ES-D8, JH-D13), Java java.nio.file.Path; distinct from bytes. */
+    FILE("file");
 
     private final String spelling;
 
