@@ -6,10 +6,10 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 2 | 1 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 12 | 1 | · | · | · | 1 | · | · | 2 | · | 33% |
+| **P: All of tengri** |  | 2 | 1 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 1 | · | · | 2 | · | 33% |
 | &nbsp;&nbsp;Project-scoped |  | 2 | 1 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | 1 | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 1 | 1 | · | · | · | · | · | · | · | · | no items |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | · | no items |
 | **J: Java** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 1 | · | · | 2 | · | 33% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 1 | · | · | 1 | · | 50% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
@@ -39,11 +39,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-<details><summary>Proposed decisions: Overview (<code>EO-</code>): 1</summary>
-
-- `EO-D1` (`design/overview/design.md:8`) Language-neutral public functionality.
-
-</details>
+Nothing is waiting on a person.
 
 ## Decide next: what blocks the most implementation items
 
