@@ -18,7 +18,7 @@
   define it. The user chooses a placement by installing or configuring the shim. There is no separate placement
   policy.
 
-- **EO-D9** *(approved; settles P-C2 question 9)* **A provider selects instances of an interface.**
+- **EO-D9** *(approved; settles P-C2 question 9; modified by ES-D12)* **A provider selects instances of an interface.**
   A provider is for one plugin interface. Its `select` takes the criteria (`ES-D11`) and returns the language's list of
   the available instances of that interface, not a tengri type. The list is a snapshot of what is available when `select` is called.
   The provider does not report instances that come and go, and a host calls `select` again to see changes. A listener

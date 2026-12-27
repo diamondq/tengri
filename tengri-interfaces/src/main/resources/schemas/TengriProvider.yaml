@@ -1,0 +1,18 @@
+# The TengriProvider of P-C2, written in the interface schema (ES-D10).
+# The schema has no generics (ES-D2), so this is the language-neutral form: find returns the ids of the plugins that
+# match, and each language binding turns them into its own list of instances (EO-D9; in Java, List<T>, JH-D14).
+interface: TengriProvider
+errors:
+  SelectionFailed:
+    checked: false
+    message: "The provider could not answer the selection"
+    fields:
+      criteria: text
+      reason: text
+methods:
+  # criteria is the capability filter of ES-D11, such as (&(gpu=true)(version>=2)).
+  find:
+    params:
+      - {name: criteria, type: text}
+    returns: "[text]"
+    errors: [SelectionFailed]

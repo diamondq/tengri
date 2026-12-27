@@ -28,8 +28,8 @@ Summary: JH-I2 Status: blocked Blocked By: P-C3 Desc: The builder that makes a T
 
 - *Covers:* `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JH-D14`, `EO-D3`, `EO-D9`
 - *Deliverables:*
-  - Code: in the core API module, the builder, the Tengri object that holds no global state, the generic `TengriProvider<T>` and its `List<T> select(String criteria)`, and the `RuntimeException` family for an invalid call and an unknown method; no use of `ServiceLoader` or a scan of the class path in the host part
-  - Unit tests: a provider is got from a Tengri object made by a builder, two Tengri objects do not share state, an invalid call and an unknown method raise an unchecked error at once, and the host part names no module system (`jh_d4_*`, `jh_d5_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`; the host API has no way to name a placement, and a second `select` call sees a changed list)
+  - Code: in the core API module, the builder, the Tengri object that holds no global state, the generic `TengriProvider<T>` and its `List<T> find(String criteria)`, and the `RuntimeException` family for an invalid call and an unknown method; no use of `ServiceLoader` or a scan of the class path in the host part
+  - Unit tests: a provider is got from a Tengri object made by a builder, two Tengri objects do not share state, an invalid call and an unknown method raise an unchecked error at once, and the host part names no module system (`jh_d4_*`, `jh_d5_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`; the host API has no way to name a placement, and a second `find` call sees a changed list)
   - Manual: none: the guide for a Java plugin author is made with the shims
 - *Done when:*
   - a host builds a Tengri object and asks it for the provider of an interface, with a fake shim that supplies the plugin
@@ -191,18 +191,18 @@ Summary: JH-I11 Status: done Blocked By: Desc: The schema generator refuses a st
 
 ### JH-I12 The proof of the first version
 
-Summary: JH-I12 Status: todo Blocked By: Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
+Summary: JH-I12 Status: done Blocked By: Desc: The plugin shim interface and the TengriProvider are written in the schema, generated in Java, and shown on paper to map to OpenAPI and Protobuf.
 
-- *Covers:* `ES-D10`, `JH-D15`
+- *Covers:* `ES-D10`, `ES-D12`, `JH-D15`
 - *Deliverables:*
   - Code: the new module `tengri-interfaces` at the root (added to the reactor and to the bom, a jar with no code), with the two schema files (the plugin shim interface and the `TengriProvider`) as YAML in its `src/main/resources`; and, in `tengri-java-schema-generator`, a test-scope dependency on it and a test that reads the two files from the class path and generates them
   - Unit tests: both schemas are read and generate compiling Java (`es_d10_*`), and the module holds the two files and no code (`jh_d15_*`)
-  - Manual: manual/interface-schema-mappings.md: for each of the two interfaces, how it maps to OpenAPI and to Protobuf
+  - Manual: `manual/interface-schema-mappings.md`, for each of the two interfaces, on how it maps to OpenAPI and to Protobuf
 - *Done when:*
   - both interfaces are generated from the files of `tengri-interfaces`, and the written mappings to OpenAPI and Protobuf cover every method, type and error of both
 - *Implementation Item Dependencies:* `JH-I6`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I11`
 - *Builds On:* `P-C3`
-- *Evidence:*
+- *Evidence:* the module `tengri-interfaces` (`tengri-interfaces/pom.xml`, in the root `pom.xml` and in `tengri-bom`) with `src/main/resources/schemas/PluginShim.yaml` and `TengriProvider.yaml`; `InterfacesModuleTest` (`jh_d15_*`, 2 tests) and `FirstVersionProofTest` in `tengri-java-schema-generator` (`es_d10_*`, 4 tests, which generate both files from the class path and compile the Java, and check that the page covers every method, type, error and capability) passed with `./mvnw.cmd -q install`; the page `manual/interface-schema-mappings.md`; `FirstVersionProofTest` also has `es_d12_*` (1 test: no method is named `select` or `delegate`), and the schema names `find` and `handOver` follow the approved `ES-D12`
 
 ### JH-I13 The schema generator command line
 
@@ -236,11 +236,11 @@ Summary: JH-I14 Status: todo Blocked By: Desc: The parser and evaluator of the O
 
 ### JH-I15 The Java plugin shim interface
 
-Summary: JH-I15 Status: blocked Blocked By: JH-I12 Desc: The Java form of the plugin shim interface (start, stop, ready, restart, delegate), and the error for a failed authentication, in the core API.
+Summary: JH-I15 Status: blocked Blocked By: JH-I2 Desc: The Java form of the plugin shim interface (start, stop, ready, restart, handOver), and the error for a failed authentication, in the core API.
 
 - *Covers:* `EO-D10`, `EO-D12`
 - *Deliverables:*
-  - Code: in the core API module, the Java shim interface generated from the schema of `JH-I12` (start a plugin, stop a plugin, report whether it is ready, restart it, delegate to another shim), and an error that a shim raises for a failure to authenticate; no leasing
+  - Code: in the core API module, the Java shim interface generated from the schema of `JH-I12` (start a plugin, stop a plugin, report whether it is ready, restart it, hand over to another shim), and an error that a shim raises for a failure to authenticate; no leasing
   - Unit tests: a fake shim implements the interface and a host starts, checks, restarts and stops a plugin through it, a shim delegates to another shim, and an authentication failure is raised as that error (`eo_d10_*`, `eo_d12_*`)
   - Manual: none: the guide for a Java plugin author is made with the shims
 - *Done when:*
@@ -282,4 +282,5 @@ Summary: JH-I15 Status: blocked Blocked By: JH-I12 Desc: The Java form of the pl
 | `JH-D11` | `JH-I13` | `jh_d11_*` |
 | `JH-D12` | `JH-I4` | `jh_d12_*` |
 | `JH-D13` | `JH-I10` | `jh_d13_*` |
+| `ES-D12` | `JH-I12` | `es_d12_*` |
 | `JH-D15` | `JH-I12` | `jh_d15_*` |

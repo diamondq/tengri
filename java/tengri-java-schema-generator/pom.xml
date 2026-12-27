@@ -19,6 +19,12 @@
       <artifactId>snakeyaml</artifactId>
       <version>2.6</version>
     </dependency>
+    <!-- JH-D15: the two interface schemas that the first-version proof (ES-D10) generates -->
+    <dependency>
+      <groupId>com.diamondq.tengri</groupId>
+      <artifactId>tengri-interfaces</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>

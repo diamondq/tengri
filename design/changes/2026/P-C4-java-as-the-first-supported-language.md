@@ -3,7 +3,7 @@
 Summary: P-C4 Status: accepted Scope: project Desc: Java is the first language that tengri supports, as a host and as a plugin, with the Java binding of the interface schema, the two always-available shims and the `TengriProvider`.
 
 - *Created:* 2026-12-27
-- *Spawned:* `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1`, `JH-D15`
+- *Spawned:* `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1`, `JH-D15`, `ES-D12`
 - *Outcome:*
 
 Source: the user's direction of 2026-12-27. It settles question 4 of `P-C2` (which languages must have a binding first,
@@ -23,7 +23,7 @@ Java interfaces with records and exceptions today.
 
 - **The Java binding of the interface schema** (`P-C3`): the Java interface, the read-only records (Java records) and
   the exceptions that are generated from a schema, with tengri's compliance rules for names and types.
-- **The Java host side.** The Java way to get a `TengriProvider` for a plugin interface and to call `select(criteria)`
+- **The Java host side.** The Java way to get a `TengriProvider` for a plugin interface and to call `find(criteria)`
   (`P-C2` requirement 5), and the error that tengri raises at once for an invalid call or an unknown method
   (`P-C2` requirement 3), as a Java exception.
 - **The Java plugin side.** How a plugin written in Java implements an interface and is packaged as a module of its own

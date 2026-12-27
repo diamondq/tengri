@@ -1,0 +1,55 @@
+# The plugin shim interface of EO-D10, written in the interface schema (ES-D10).
+# A shim holds the code that talks to a plugin through one transport (embedded, an executable, HTTP and so on).
+# Leasing of heavy resources is not in the first version.
+interface: PluginShim
+types:
+  PluginRef:
+    record:
+      pluginId: text
+      # Settings that the shim needs to run the plugin (image, ports, volumes, environment, entry point).
+      settings: "{text: text}?"
+errors:
+  PluginNotFound:
+    checked: true
+    message: "The shim does not know the plugin"
+    fields:
+      pluginId: text
+  PluginFailed:
+    checked: true
+    message: "The plugin did not start, stop or restart"
+    fields:
+      pluginId: text
+      reason: text
+  # EO-D12: a shim reports a failure to authenticate as an error.
+  AuthenticationFailed:
+    checked: false
+    message: "The shim could not authenticate to the plugin"
+    fields:
+      pluginId: text
+capabilities:
+  placement: text
+  scansPlugins: bool
+methods:
+  start:
+    params:
+      - {name: plugin, type: PluginRef}
+    errors: [PluginNotFound, PluginFailed, AuthenticationFailed]
+  stop:
+    params:
+      - {name: plugin, type: PluginRef}
+    errors: [PluginNotFound, PluginFailed, AuthenticationFailed]
+  isReady:
+    params:
+      - {name: plugin, type: PluginRef}
+    returns: bool
+    errors: [PluginNotFound, AuthenticationFailed]
+  restart:
+    params:
+      - {name: plugin, type: PluginRef}
+    errors: [PluginNotFound, PluginFailed, AuthenticationFailed]
+  # Hand the plugin to another shim, which then runs it.
+  handOver:
+    params:
+      - {name: plugin, type: PluginRef}
+      - {name: shimId, type: text}
+    errors: [PluginNotFound, PluginFailed]

@@ -50,10 +50,18 @@
   The plugin shim interface and the `TengriProvider` of `P-C2` are written in the schema. Each is shown, on paper, to
   map to OpenAPI and to Protobuf.
 
-- **ES-D11** *(approved; settles P-C2 question 3)* **The capability filter.**
+- **ES-D11** *(approved; settles P-C2 question 3; modified by ES-D12)* **The capability filter.**
   The criteria of `select` are a string in the style of an OSGi service filter, such as
   `(&(gpu=true)(version>=2))`, that is parsed in the same way in every language. It compares the capabilities of a
   descriptor (`ES-D5`) with the operators `=`, `>=` and `<=`, and combines them with `&`, `|` and `!`. The filter reads
   only the descriptor, so it does not need the plugin to be started.
+
+- **ES-D12** *(approved; modifies EO-D9, ES-D11, JH-D14)* **The first interfaces avoid reserved words in their names.**
+  The rule of `ES-D3` applies to the two interfaces of `ES-D10`, and `select` (Go) and `delegate` (C#) are reserved
+  words of a major language. This modifies `EO-D9`, `ES-D11` and `JH-D14`: the method of the `TengriProvider` that
+  they call `select` is called `find` everywhere, in the schema and in every language binding including the Java
+  `TengriProvider<T>`, whose method is `List<T> find(String criteria)`. The operation of the plugin shim interface
+  (`EO-D10`) that delegates to another shim is called `handOver`. The behaviour of the method stays as `EO-D9` and
+  `ES-D11` say.
 
 ## Questions

@@ -13,6 +13,11 @@
   <dependencyManagement>
     <dependencies>
       <dependency>
+        <groupId>com.diamondq.tengri</groupId>
+        <artifactId>tengri-interfaces</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>com.diamondq.tengri.java</groupId>
         <artifactId>tengri-java-core</artifactId>
         <version>${project.version}</version>
