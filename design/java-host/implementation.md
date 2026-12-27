@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* done (as of 2026-12-27)
+*Status:* in progress (as of 2026-12-27)
 
 ## Items
 
@@ -252,6 +252,34 @@ Summary: JH-I15 Status: done Blocked By: Desc: The Java form of the plugin shim 
 - *Builds On:* `P-C4`
 - *Evidence:* the package `com.diamondq.tengri.shim` of `tengri-java-core` (`PluginShim`, `PluginRef`, `PluginShimCapabilities`, `PluginNotFoundException`, `PluginFailedException`, `AuthenticationFailedException`), generated from `PluginShim.yaml` with the generator CLI and committed, so the core API does not depend on the generator; `PluginShimTest` (`eo_d10_*`, 4 tests, and `eo_d12_*`, 1 test) passed with `./mvnw.cmd -q install`
 
+### JH-I16 The reworked plugin shim schema
+
+Summary: JH-I16 Status: todo Blocked By: Desc: The schema of the plugin shim interface rewritten for plugin instances, discovery and configuration, with its proof and its written mappings.
+
+- *Covers:* `EO-D14`, `EO-D15`, `ES-D13`
+- *Deliverables:*
+  - Code: `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` rewritten with the methods `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`, no capabilities and no `handOver` or `isReady`; the types `PluginRef`, `PluginInstance`, `PluginConfig`, `PluginShimConfig`, `ConfigEntryDescription`, `PluginShimConfigDescription`, `PluginDescription`, `CapabilityValue` and `DiscoverResult`; the errors `PluginNotFound`, `PluginInstanceNotFound`, `PluginFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`
+  - Unit tests: the schema is read and generates compiling Java (`es_d10_*`, updated, with an interface of the test fixtures that has capabilities in place of the plugin shim for the proof of generated capabilities), and the shim schema has the methods, types and errors above and no capabilities (`eo_d14_*`, `eo_d15_*`, `es_d13_*`)
+  - Manual: `manual/interface-schema-mappings.md`, the plugin shim part rewritten for the new methods, types and errors, to OpenAPI and to Protobuf
+  - Comments: `PluginShim.yaml` has good comments on every piece (interface, types, fields, methods and errors), as it is the cornerstone interface of the project
+- *Done when:*
+  - the new schema is generated from `tengri-interfaces`, and the written mappings cover every method, type and error of it- *Implementation Item Dependencies:* `JH-I12`
+- *Builds On:* `P-C5`
+
+### JH-I17 The reworked Java plugin shim interface
+
+Summary: JH-I17 Status: blocked Blocked By: JH-I16 Desc: The Java form of the reworked plugin shim interface in the core API, with a fake shim that runs plugin instances.
+
+- *Covers:* `EO-D14`, `EO-D15`
+- *Deliverables:*
+  - Code: in the core API module, the Java interface, records and errors of the package `com.diamondq.tengri.shim` generated again from the schema of `JH-I16` with the generator CLI and committed, with `PluginShimCapabilities` removed
+  - Unit tests: a fake shim is configured, discovers plugins (with a seed, a stale seed and a removed plugin), describes a plugin, starts two instances of one plugin, lists them with `running`, reconfigures, restarts and stops them, and raises `ShimNotConfigured`, `PluginInstanceNotFound` and `ConfigInvalid` where they apply (`eo_d14_*`, `eo_d15_*`); the `eo_d10_*` and `eo_d12_*` tests are updated to the new methods
+  - Manual: none: the guide for a Java plugin author is made with the shims
+- *Done when:*
+  - a fake shim that implements the interface runs two instances of a fake plugin through every operation, and reports an authentication failure
+- *Implementation Item Dependencies:* `JH-I15`, `JH-I16`
+- *Builds On:* `P-C5`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -272,6 +300,9 @@ Summary: JH-I15 Status: done Blocked By: Desc: The Java form of the plugin shim 
 | `ES-D11` | `JH-I14` | `es_d11_*` |
 | `EO-D10` | `JH-I15` | `eo_d10_*` |
 | `EO-D12` | `JH-I15` | `eo_d12_*` |
+| `EO-D14` | `JH-I16`, `JH-I17` | `eo_d14_*` |
+| `EO-D15` | `JH-I16`, `JH-I17` | `eo_d15_*` |
+| `ES-D13` | `JH-I16` | `es_d13_*` |
 | `ES-D1` | `JH-I3` | `es_d1_*` |
 | `ES-D2` | `JH-I4` | `es_d2_*` |
 | `ES-D3` | `JH-I5` | `es_d3_*` |

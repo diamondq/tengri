@@ -24,7 +24,7 @@
   The provider does not report instances that come and go, and a host calls `select` again to see changes. A listener
   may be added later without changing `select`.
 
-- **EO-D10** *(approved; settles P-C2 question 6)* **The first shims and the shim interface.**
+- **EO-D10** *(approved; settles P-C2 question 6; modified by EO-D14, EO-D15)* **The first shims and the shim interface.**
   The first shims are the Tengri JAR shim and the embedded shim (`P-C4`). The plugin shim interface has these
   operations:
   1. start a plugin;
@@ -49,5 +49,36 @@
   restarting of a plugin that does not answer, concurrency, cancellation and progress, repeatable calls, plugins that
   use other plugins, fake plugins and conformance tests, and guides for plugin authors) are left to the shims and to
   later changes, which record their decisions when they are taken on.
+
+- **EO-D14** *(approved; modifies EO-D10, ES-D12)* **A plugin is separate from its running instances.**
+  The plugin shim interface (`EO-D10`) works on plugins and on their instances (`P-C5`):
+  1. A `PluginRef` is a `pluginId` and an `interfaceId`, the interface that the plugin implements (`ES-D6`). A plugin
+     implements one interface; a shim that finds an object with several presents separate plugins.
+  2. A `PluginInstance` is an `instanceId` and its `PluginRef`; the `instanceId` alone identifies it.
+  3. `start(plugin, config)` returns a new instance, and starting a plugin twice gives two instances. The config is
+     required, because no shim is assumed to keep long-term storage.
+  4. `stop(instance)`, `restart(instance)` and `reconfigure(instance, config)` take an instance. `stop` of an instance
+     that is gone raises no error. `restart` keeps the instance id and the config. A failed `reconfigure` keeps the
+     old config.
+  5. `running()` returns the instances that run now, including any that the shim started itself.
+  6. A shim does its own shim-level start on its first instance and its shim-level stop on its last.
+  7. `start` and `restart` return when the plugin is usable, or fail. The operation that reports whether a plugin is
+     ready is dropped, and waiting and asynchronous start are left to a later change.
+  8. The operation that delegates to another shim (`handOver`, `ES-D12`) is dropped: a shim asks the
+     `TengriProvider` for the other shim and calls it in the normal way.
+
+- **EO-D15** *(approved; modifies EO-D10)* **Discovery and configuration of the shim and of a plugin.**
+  The plugin shim interface (`EO-D10`) also has these operations (`P-C5`):
+  1. `describeShim()` returns the config entries that the shim needs, and `configShim(config)` sets them. Every other
+     operation raises `ShimNotConfigured` until `configShim` has been called. A later `configShim` replaces the shim
+     config for later starts, and the shim decides what happens to running instances.
+  2. `discover(seed?)` returns a `seed`, the `plugins` found, the `removed` plugins and `full`. A call with the seed of
+     an earlier result returns only the changes since then; an unknown or stale seed gives a full result, with `full`
+     true. A shim that does not scan returns the same plugins every time.
+  3. `describe(plugin)` returns the config entries that the plugin needs and its capability values (`ES-D13`).
+  4. A config entry has a name, a description, a type (one of the types of `ES-D5`), whether it is required, whether it
+     is secret and a default. The values are passed as text in the `settings` of a `PluginShimConfig` or a
+     `PluginConfig`. A bad value raises `ConfigInvalid`, which names the entry.
+  5. An instance that is not found raises `PluginInstanceNotFound`. The shim interface has no capabilities.
 
 ## Questions

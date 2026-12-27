@@ -12,6 +12,12 @@ Every change, by the year of its `Created:` date and then by status. The id link
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 
+### accepted (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C5](changes/2026/P-C5-plugin-shim-instances-discovery-and-config.md) | Plugin shim: instances, discovery and configuration | project | 2026-12-27 |  | `EO-D14`, `EO-D15`, `ES-D13`, `JH-I16`, `JH-I17` |
+
 ### done (3)
 
 | Change | Title | Scope | Created | Source | Spawned |

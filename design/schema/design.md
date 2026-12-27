@@ -56,12 +56,20 @@
   descriptor (`ES-D5`) with the operators `=`, `>=` and `<=`, and combines them with `&`, `|` and `!`. The filter reads
   only the descriptor, so it does not need the plugin to be started.
 
-- **ES-D12** *(approved; modifies EO-D9, ES-D11, JH-D14)* **The first interfaces avoid reserved words in their names.**
+- **ES-D12** *(approved; modifies EO-D9, ES-D11, JH-D14; modified by EO-D14)* **The first interfaces avoid reserved words in their names.**
   The rule of `ES-D3` applies to the two interfaces of `ES-D10`, and `select` (Go) and `delegate` (C#) are reserved
   words of a major language. This modifies `EO-D9`, `ES-D11` and `JH-D14`: the method of the `TengriProvider` that
   they call `select` is called `find` everywhere, in the schema and in every language binding including the Java
   `TengriProvider<T>`, whose method is `List<T> find(String criteria)`. The operation of the plugin shim interface
   (`EO-D10`) that delegates to another shim is called `handOver`. The behaviour of the method stays as `EO-D9` and
   `ES-D11` say.
+
+- **ES-D13** *(approved)* **Capability values travel as a record.**
+  The interface of a plugin declares its capability names and types (`ES-D5`), and the plugin shim interface declares
+  none (`P-C5`). A shim reports the values of a plugin, which are those of its descriptor (`ES-D6`), as
+  `{text: CapabilityValue}` in the plugin description of `EO-D15`. A `CapabilityValue` has four optional fields, `flag`,
+  `number`, `text` and `texts`, of which exactly one is set, because the schema has no unions (`ES-D2`). The receiver
+  checks each value against the interface of the plugin. The placement of a plugin stays hidden from the host
+  (`EO-D3`).
 
 ## Questions
