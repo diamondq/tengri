@@ -10,6 +10,9 @@ import java.lang.reflect.Method;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.util.Optional;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -76,8 +79,9 @@ final class ProcessProxy
         default -> throw new UnsupportedOperationException(method.getName());
       };
     }
-    if (!(mMethods.get(method.getName()) instanceof Map<?, ?> binding)) throw new TengriException(
-      "The binding of the plugin '" + mPluginId + "' has no method '" + method.getName() + "'");
+    String schemaName = BindingCheck.schemaName(method);
+    if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
+      "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
     Map<String, Object> params = parameters(method, args);
     ProcessPluginShim.Effective state = mState.get();
     Path temp = null;
@@ -191,15 +195,23 @@ final class ProcessProxy
 
   // ---- the parameters and the placeholders ----
 
-  /** The parameters by their Java names (JP-D8 point 1). */
-  private static Map<String, Object> parameters(Method method, Object[] args) {
+  /**
+   * The parameters by their Java names (JP-D8 point 1). A parameter whose type holds an {@code any} is already the JSON
+   * with its envelopes (JX-D9 point 3), and an {@code Optional} is its value, or null when it is empty (JX-D9 point 1).
+   */
+  private Map<String, Object> parameters(Method method, Object[] args) {
     Map<String, Object> values = new HashMap<>();
     Parameter[] parameters = method.getParameters();
     for (int i = 0; i < parameters.length; i++) {
       if (!parameters[i].isNamePresent()) throw new TengriInvalidCallException("The interface "
         + method.getDeclaringClass().getName() + " was not compiled with -parameters, so the parameter " + i
         + " of the method '" + method.getName() + "' has no name");
-      values.put(parameters[i].getName(), args == null ? null : args[i]);
+      Object value = args == null ? null : args[i];
+      Type type = method.getGenericParameterTypes()[i];
+      if (value != null && Values.holdsAny(type)) value = Values.toJson(value, type, mInterface, parameters[i]
+        .getName());
+      if (value instanceof Optional<?> o) value = o.orElse(null);
+      values.put(parameters[i].getName(), value);
     }
     return values;
   }
@@ -467,6 +479,8 @@ final class ProcessProxy
     String encoding = "none";
     if (resultBinding instanceof Map<?, ?> r) encoding = (String) r.get("encoding");
     if (encoding.equals("none")) {
+      // an Optional result with nothing to give is empty (JX-D9 point 1)
+      if (method.getReturnType() == Optional.class) return Optional.empty();
       if (method.getReturnType().isPrimitive() && method.getReturnType() != void.class) throw new TengriException(
         "The method '" + method.getName() + "' returns " + method.getReturnType().getName() + " but its result is none");
       return null;
@@ -531,14 +545,19 @@ final class ProcessProxy
 
   private Object convert(Method method, String encoding, byte[] data, String path, CommandRunner.Output out) {
     Class<?> returnType = method.getReturnType();
+    // an Optional<T> result holds the T that the encoding gives (JX-D9 point 1)
+    boolean optional = returnType == Optional.class;
+    if (optional && method.getGenericReturnType() instanceof ParameterizedType p && p
+      .getActualTypeArguments()[0] instanceof Class<?> inner) returnType = inner;
     switch (encoding) {
       case "text" -> {
         if (returnType != String.class) throw mismatch(method, "text");
-        return new String(data, StandardCharsets.UTF_8);
+        String text = new String(data, StandardCharsets.UTF_8);
+        return optional ? Optional.of(text) : text;
       }
       case "bytes" -> {
         if (returnType != byte[].class) throw mismatch(method, "bytes");
-        return data;
+        return optional ? Optional.of(data) : data;
       }
       case "json" -> {
         try {
@@ -549,7 +568,7 @@ final class ProcessProxy
               tree = map.get(step);
             }
           }
-          return Values.fromJson(tree, method.getGenericReturnType());
+          return Values.fromJson(tree, method.getGenericReturnType(), mInterface);
         }
         catch (IllegalArgumentException ex) {
           throw new ProcessShimFailureException("The output of '" + method.getName() + "' does not fit " + method

@@ -1,11 +1,13 @@
 package com.diamondq.tengri.shim.process;
 
+import com.diamondq.tengri.TengriMethod;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -221,11 +223,22 @@ final class BindingCheck {
     }
   }
 
-  /** The parameters (name to type) of the method of that name, or null when it is missing, overloaded or unnamed. */
+  /**
+   * The name of a method in the schema: its {@code @TengriMethod}, or its Java name (JX-D9 point 4, JH-D30).
+   *
+   * @param method a method of a plugin interface
+   * @return the name that the binding uses
+   */
+  static String schemaName(Method method) {
+    TengriMethod annotation = method.getAnnotation(TengriMethod.class);
+    return annotation == null ? method.getName() : annotation.value();
+  }
+
+  /** The parameters (name to type) of the method of that schema name, or null when it is missing, overloaded or unnamed. */
   private static Map<String, Class<?>> parametersOf(Class<?> iface, String name) {
     Method found = null;
     for (Method m : iface.getMethods()) {
-      if (!m.getName().equals(name)) continue;
+      if (!schemaName(m).equals(name)) continue;
       if (found != null) return null;
       found = m;
     }
@@ -244,7 +257,7 @@ final class BindingCheck {
     if (parameters != null) {
       for (Map.Entry<String, Class<?>> p : parameters.entrySet()) {
         Class<?> t = p.getValue();
-        if (t == Long.class || t == Double.class || t == Boolean.class) optional.add(p.getKey());
+        if (t == Long.class || t == Double.class || t == Boolean.class || t == Optional.class) optional.add(p.getKey());
       }
     }
     Object args = method.get("args");

@@ -96,7 +96,7 @@ Summary: JX-I6 Status: done Blocked By: Desc: The `service` binding in the Java 
 
 ### JX-I7 Optional, enum keys, any and overloads in the process shim
 
-Summary: JX-I7 Status: todo Blocked By: Desc: `Values` and `ProcessProxy` of the process shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
+Summary: JX-I7 Status: done Blocked By: Desc: `Values` and `ProcessProxy` of the process shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
 
 - *Covers:* `JX-D9`
 - *Deliverables:*
@@ -106,6 +106,7 @@ Summary: JX-I7 Status: todo Blocked By: Desc: `Values` and `ProcessProxy` of the
 - *Done when:*
   - a call between a host generated with `optional` and a program generated without it gives the same results as two in one mode
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I38`, `JH-I40`
+- *Evidence:* `Values` (its own copy: `toJson` and `fromJson` by the declared type, the any envelope through `TengriAny`, the records and enums of the interface taken from its package and its nested classes), `ProcessProxy` (the binding found by `@TengriMethod` through `BindingCheck.schemaName`, an `Optional<T>` parameter given as its value or absent, an `Optional<T>` result), `ServiceProxy` and `BindingCheck` (the parameters of an overload by its schema name, an `Optional` parameter counted as optional) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimValuesTest` (`jx_d9_*`, 13 tests, with `OptionalApi` and `NullableApi` as the two modes against the `cat` and `args` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; bytes and a file reference in an `any` are refused with `TengriInvalidCallException`, because JSON carries neither
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ### JX-I8 Errors with a message, a cause and a family in the process shim
@@ -124,7 +125,7 @@ Summary: JX-I8 Status: todo Blocked By: Desc: `ProcessProxy` makes a declared er
 
 ### JX-I9 The process shim asks an instance for its capabilities
 
-Summary: JX-I9 Status: blocked Blocked By: JX-I7 Desc: After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
+Summary: JX-I9 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JX-D11`
 - *Deliverables:*
@@ -138,7 +139,7 @@ Summary: JX-I9 Status: blocked Blocked By: JX-I7 Desc: After `start`, `restart` 
 
 ### JX-I10 A returned plugin as a handle in the process shim
 
-Summary: JX-I10 Status: blocked Blocked By: JX-I7, JX-I9 Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
+Summary: JX-I10 Status: blocked Blocked By: JX-I9 Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
 
 - *Covers:* `EX-D11`, `EO-D25`, `JX-D11`
 - *Deliverables:*

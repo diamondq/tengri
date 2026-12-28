@@ -42,7 +42,7 @@ final class ServiceProxy
         default -> throw new UnsupportedOperationException(method.getName());
       };
     }
-    if (!method.getName().equals("endpoints") || method.getParameterCount() != 0) throw new TengriException(
+    if (!BindingCheck.schemaName(method).equals("endpoints") || method.getParameterCount() != 0) throw new TengriException(
       "The service plugin '" + mPluginId + "' has no method '" + method.getName() + "'");
     return new LinkedHashMap<>(mProcess.get().endpoints());
   }

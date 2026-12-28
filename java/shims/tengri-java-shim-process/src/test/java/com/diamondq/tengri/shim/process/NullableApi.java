@@ -1,0 +1,57 @@
+package com.diamondq.tengri.shim.process;
+
+import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.TengriMethod;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The plugin interface of the tests of JX-D9, as the schema generator writes it with {@code --optional=null} (JH-D26,
+ * the default): the same interface as {@link OptionalApi}, with a null for an absent value.
+ */
+@TengriInterface("ModeApi")
+public interface NullableApi {
+
+  /** An enum. */
+  enum Kind {
+    RED, BLUE
+  }
+
+  /** A record with nullable components. */
+  record Item(String id, String note, Long count) {
+  }
+
+  Item echoItem(Item item);
+
+  String sendItem(Item item);
+
+  Item parseItem(String raw);
+
+  Item echoMaybe(Item item);
+
+  String maybeText();
+
+  String maybeNone();
+
+  String flagged(String note);
+
+  Map<Kind, Long> echoKinds(Map<Kind, Long> kinds);
+
+  String sendKinds(Map<Kind, Long> kinds);
+
+  Map<Kind, Long> parseKinds(String raw);
+
+  Object echoAny(Object value);
+
+  String sendAny(Object value);
+
+  Object parseAny(String raw);
+
+  List<Object> echoAnyList(List<Object> values);
+
+  @TengriMethod("renderText")
+  String render(String text);
+
+  @TengriMethod("renderCount")
+  String render(long count);
+}
