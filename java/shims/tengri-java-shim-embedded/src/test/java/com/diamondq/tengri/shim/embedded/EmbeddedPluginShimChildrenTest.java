@@ -17,6 +17,7 @@ import com.diamondq.tengri.TengriProvider;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
+import com.diamondq.tengri.shim.PluginFailedException;
 import com.diamondq.tengri.shim.PluginInstance;
 import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
@@ -43,7 +44,7 @@ class EmbeddedPluginShimChildrenTest {
   static final List<String> EVENTS = new ArrayList<>();
 
   /** A plugin object whose {@code withModel} returns a new object, itself, or an object that the test gives it. */
-  static final class Node
+  static class Node
     implements HandleApi, AutoCloseable {
 
     final String name;
@@ -195,6 +196,76 @@ class EmbeddedPluginShimChildrenTest {
     assertThrows(IllegalStateException.class, first::name);
     assertThrows(IllegalStateException.class, second::name);
     assertThrows(IllegalStateException.class, parentObject::name);
+  }
+
+  /** A factory that fails when the config has the setting {@code fail}. */
+  private static Object failing(PluginConfig config) {
+    if (config.settings().containsKey("fail")) throw new IllegalStateException("no object");
+    return new Node("p");
+  }
+
+  @Test
+  void eo_d28_a_restart_stops_the_children_deepest_first_and_the_parent_makes_a_new_child() throws Exception {
+    EmbeddedPluginShim shim = shim(plugin("p", EmbeddedPluginShimChildrenTest::failing));
+    PluginInstance parent = start(shim, "p");
+    HandleApi parentObject = (HandleApi) shim.resolve(parent);
+    HandleApi child = parentObject.withModel("a");
+    HandleApi grandchild = child.withModel("b");
+    assertEquals(2, children(shim).size());
+    shim.restart(parent);
+    assertEquals(List.of("close child-b", "close child-a", "close p"), EVENTS);
+    assertTrue(children(shim).isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertThrows(IllegalStateException.class, grandchild::name);
+    // the parent stays, with its id, and makes a new child
+    assertEquals(1, shim.running().size());
+    HandleApi again = ((HandleApi) shim.resolve(parent)).withModel("a");
+    assertEquals("child-a", again.name());
+    assertEquals(1, children(shim).size());
+  }
+
+  @Test
+  void eo_d28_a_reconfigure_stops_the_children() throws Exception {
+    EmbeddedPluginShim shim = shim(plugin("p", EmbeddedPluginShimChildrenTest::failing));
+    PluginInstance parent = start(shim, "p");
+    HandleApi child = ((HandleApi) shim.resolve(parent)).withModel("a");
+    shim.reconfigure(parent, new PluginConfig(Map.of("x", "y")));
+    assertEquals(List.of("close child-a", "close p"), EVENTS);
+    assertTrue(children(shim).isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertEquals("child-b", ((HandleApi) shim.resolve(parent)).withModel("b").name());
+  }
+
+  @Test
+  void eo_d28_a_failed_restart_or_reconfigure_leaves_the_children_running() throws Exception {
+    EmbeddedPluginShim shim = shim(plugin("p", EmbeddedPluginShimChildrenTest::failing));
+    PluginInstance parent = start(shim, "p");
+    HandleApi parentObject = (HandleApi) shim.resolve(parent);
+    HandleApi child = parentObject.withModel("a");
+    assertThrows(PluginFailedException.class, () -> shim.reconfigure(parent, new PluginConfig(Map.of("fail", "1"))));
+    assertEquals(List.of(), EVENTS);
+    assertEquals(1, children(shim).size());
+    assertEquals("child-a", child.name());
+    assertSame(parentObject, shim.resolve(parent));
+    assertEquals("p", parentObject.name());
+  }
+
+  @Test
+  void eo_d28_a_failed_capabilities_call_on_restart_leaves_the_children_running() throws Exception {
+    boolean[] fail = new boolean[1];
+    EmbeddedPluginShim shim = shim(plugin("p", c -> fail[0] ? new Node("p") {
+      @Override
+      public HandleApi.HandleApiCapabilities capabilities(HandleApi.HandleApiCapabilities described) {
+        throw new IllegalStateException("no capabilities");
+      }
+    } : new Node("p")));
+    PluginInstance parent = start(shim, "p");
+    HandleApi child = ((HandleApi) shim.resolve(parent)).withModel("a");
+    fail[0] = true;
+    assertThrows(PluginFailedException.class, () -> shim.restart(parent));
+    assertEquals(List.of("close p"), EVENTS);
+    assertEquals(1, children(shim).size());
+    assertEquals("child-a", child.name());
   }
 
   @Test

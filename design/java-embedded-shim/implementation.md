@@ -69,7 +69,7 @@ Summary: JE-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 
 ### JE-I5 A restart or reconfigure of the embedded shim stops the children
 
-Summary: JE-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
+Summary: JE-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -79,6 +79,7 @@ Summary: JE-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfi
 - *Done when:*
   - a restart of an embedded parent stops the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JE-I4`
+- *Evidence:* `EmbeddedPluginShim.replace` in `java/shims/tengri-java-shim-embedded` (once the new object is made and has answered `capabilities`, it calls `PluginChildren.stopChildrenOf` for the instance, deepest first, before it swaps the object; a failed factory, config or `capabilities` call throws before that, so the old object, config and children stay); `EmbeddedPluginShimChildrenTest` (`eo_d28_*`) and the section "A plugin that returns plugins" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ### JE-I6 The embedded shim checks the tag of an any in a call

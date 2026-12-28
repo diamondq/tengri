@@ -517,6 +517,8 @@ public final class EmbeddedPluginShim
       if (made != inst.target) closeObject(inst.plugin, made, inst.id);
       throw ex;
     }
+    // EO-D28: the new object is made and answered, so the children of the instance stop (deepest first) before it serves
+    mChildren.stopChildrenOf(inst.id);
     Object old = inst.target;
     inst.target = made;
     inst.object = present(inst, made);

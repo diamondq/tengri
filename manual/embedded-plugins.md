@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, JH-I44 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44 -->
 # Embedded plugins
 
 An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -162,6 +162,11 @@ around that object. A plugin whose interface is not marked gets the real object,
   `ownsObject`, and a call on the stopped child raises `IllegalStateException`. The stop of a parent, the removal of its
   plugin and the close of the host stop its children first.
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `get` skip it.
+- A successful `restart` or `reconfigure` of a parent stops its children, deepest first, once the new object is made and
+  has answered `capabilities`, and before it serves a call (EO-D28). A call on a stopped child raises
+  `IllegalStateException`, and the caller makes a new child by calling the method again. A `restart` or `reconfigure`
+  that fails (a factory error, a bad config, a failed `capabilities` call) leaves the old object, its config and its
+  children as they were.
 
 ```java
 HandleApi translator = provider.get("(pluginId=translator)", StartPolicy.IF_NONE).orElseThrow().plugin();
