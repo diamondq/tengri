@@ -147,4 +147,16 @@
   2. The embedded shim comes first, so `find` lists the embedded instances first. A plugin id that is in both shims is
      no clash, because the instance id carries the name of the shim (`JH-D19` point 3).
 
+- **JH-D23** *(approved)* **Deploying and starting a release.**
+  This settles how the process of `EO-D22` deploys (`P-C12`):
+  1. A leaf project does not inherit `distributionManagement` from `master-parent`. The root POM declares it: the
+     release repository `https://nexus.diamondq.com/repository/maven-public-releases/` (server id `dq-release`) and
+     the snapshot repository `https://nexus.diamondq.com/repository/maven-public-snapshots/`. The deploy uses the plain
+     `maven-deploy-plugin`: there is no `profiles/nexus-deploy` marker and no staging plugin.
+  2. The workflows read these GitHub repository secrets: `NEXUS_USERNAME` and `NEXUS_PASSWORD` for the Nexus servers,
+     and `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` for signing. The workflow writes a `settings.xml` and imports the key
+     at run time. The repository owner sets the secrets.
+  3. A release is started by hand (`workflow_dispatch`) with the version as input. The tag `vX.Y.Z` is made only after
+     the deploy succeeded.
+
 ## Questions

@@ -145,4 +145,15 @@
   3. `get(criteria, startPolicy, config)` with such a criteria applies its start policy as `EO-D18` says, to the
      first running instance (`NEVER`, `IF_NONE`) or the first plugin (`ALWAYS`, or `IF_NONE` with none running).
 
+- **EO-D22** *(approved)* **The release process.**
+  1. One lockstep version: every module and the schema have the same version. The first release is `1.0.0`. Between
+     releases `main` carries the next `-SNAPSHOT`.
+  2. A release is made by GitHub Actions, not on a developer machine. It builds and tests, runs
+     `dq-design build --strict`, signs, deploys to the DiamondQ Nexus release repository, tags `vX.Y.Z`, and moves
+     `main` to the next `-SNAPSHOT`. A merge to `main` deploys the snapshot to the Nexus snapshot repository.
+  3. A released version is never overwritten. A failed release is replaced by the next number.
+  4. The schema is consumed outside Java as the `zip` artifact of `tengri-interfaces` (the YAML in
+     `src/main/resources/schemas`), on Nexus under the same version as every other module. A copy is attached to the
+     GitHub release.
+
 ## Questions

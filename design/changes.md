@@ -13,12 +13,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C10](changes/2026/P-C10-http-shim-requires-a-service.md) | The HTTP shim uses a service that the process shim launched | JP | 2026-12-28 |  |  |
 
-### accepted (2)
+### accepted (3)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C8](changes/2026/P-C8-configuration-store-interface.md) | A Configuration store interface in tengri-interfaces | project | 2026-12-27 |  | `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24` |
 | [P-C9](changes/2026/P-C9-java-process-shim-for-local-executables.md) | A Java shim for plugins that are local executables | project | 2026-12-27 |  | `EX-D1`, `EX-D2`, `EX-D3`, `EX-D4`, `EX-D5`, `EX-D6`, `EX-D7`, `EX-D8`, `JX-D1`, `JX-D2`, `JX-D3`, `JX-D4`, `EX-Q1`, `EX-R1`, `JX-I1`, `JX-I2`, `JX-I3`, `JX-I4`, `JX-I5`, `JX-I6`, `EX-I1`, `P-C10` |
+| [P-C12](changes/2026/P-C12-release-process.md) | The release process | E | 2026-12-28 |  | `EO-D22`, `JH-D23`, `JH-I29`, `JH-I30` |
 
 ### done (7)
 

@@ -432,6 +432,37 @@ Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java prov
 - *Builds On:* `ES-D11`
 - *Manual:* `manual/capability-filter.md`
 
+### JH-I29 The lockstep version and the schema artifact
+
+Summary: JH-I29 Status: todo Blocked By: Desc: One `${revision}` for every module, the `1.0.0-SNAPSHOT` version on `main`, and the `zip` artifact of the schema in `tengri-interfaces`.
+
+- *Covers:* `EO-D22`, `JH-D23`
+- *Deliverables:*
+  - Build: `distributionManagement` in the root POM for the Nexus release repository (server id `dq-release`) and snapshot repository (`JH-D23` point 1)
+  - Build: the version of the root, parent, bom and every module is `${revision}` with `revision` set once in the root POM to `1.0.0-SNAPSHOT`, the POMs flattened as `master-parent` does; a build with `-Drevision=1.0.0` gives every module `1.0.0`
+  - Build: `tengri-interfaces` attaches the YAML of `src/main/resources/schemas` as a `zip` artifact (an assembly), deployed under the same version
+  - Unit tests: a build test that the zip holds every schema file and the version of the modules is the one of `revision` (`eo_d22_*`)
+- *Done when:*
+  - `./mvnw -q install -Drevision=1.0.0` installs every module and the schema zip at `1.0.0`
+- *Implementation Item Dependencies:* `JH-I1`
+- *Manual:* none: no user documentation describes the build yet
+
+### JH-I30 The GitHub Actions release workflow
+
+Summary: JH-I30 Status: blocked Blocked By: JH-I29 Desc: The workflows that build and test every change, deploy the snapshot from `main` and make a release to the DiamondQ Nexus repository.
+
+- *Covers:* `EO-D22`, `JH-D23`
+- *Deliverables:*
+  - CI: `.github/workflows/build.yml` runs `./mvnw -q install` and `dq-design build --strict` on every push and pull request, with the JDK 21 toolchain
+  - CI: a snapshot deploy from `main` to the Nexus snapshot repository
+  - CI: the workflows write a `settings.xml` from the secrets `NEXUS_USERNAME` and `NEXUS_PASSWORD` and import `GPG_PRIVATE_KEY` with `GPG_PASSPHRASE` (`JH-D23` point 2)
+  - CI: `.github/workflows/release.yml` (started by hand with the version, `workflow_dispatch`, `JH-D23` point 3) sets `revision`, builds, signs (the workflow sets the property `jenkins=true` that `master-parent` uses for its signing profile), deploys to the Nexus release repository, tags `vX.Y.Z`, attaches the schema zip to the GitHub release, and sets `revision` on `main` to the next `-SNAPSHOT`
+  - Documentation: the secrets that the workflows need, in the repository README or a manual page
+- *Done when:*
+  - A release run from a test version deploys signed artifacts and the schema zip, and tags the commit
+- *Implementation Item Dependencies:* `JH-I29`
+- *Manual:* none: the process is for the maintainers, described in the workflow files
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -486,3 +517,5 @@ Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java prov
 | `EO-D19` | `JH-I24` | `eo_d19_*` |
 | `JH-D21` | `JH-I24` | `jh_d21_*` |
 | `EO-D20` | `JH-I25` | `eo_d20_*` |
+| `EO-D22` | `JH-I29`, `JH-I30` | `eo_d22_*` |
+| `JH-D23` | `JH-I29`, `JH-I30` | `jh_d23_*` |
