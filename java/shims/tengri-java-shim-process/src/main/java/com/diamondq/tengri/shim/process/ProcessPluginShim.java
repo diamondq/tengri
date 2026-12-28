@@ -1,6 +1,9 @@
 package com.diamondq.tengri.shim.process;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.PluginChildren;
+import com.diamondq.tengri.Tengri;
+import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInterface;
 import com.diamondq.tengri.shim.CapabilityValue;
@@ -8,6 +11,7 @@ import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
+import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
 import com.diamondq.tengri.shim.PluginDescription;
 import com.diamondq.tengri.shim.PluginFailedException;
@@ -35,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -66,7 +71,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * The class has a public constructor without parameters, because the Tengri object loads it by name (JH-D19).
  */
 public final class ProcessPluginShim
-  implements JavaPluginShim {
+  implements JavaPluginShim, TengriAware, AutoCloseable {
 
   /** The name of the one config entry of the shim (JX-D1). */
   public static final String ENTRY_FOLDERS = "folders";
@@ -707,6 +712,9 @@ public final class ProcessPluginShim
     /** The Java object that {@code resolve} gave, or null. */
     Object object;
 
+    /** The real plugin object, which {@link #object} wraps for an interface that returns plugins (JH-D31). */
+    Object target;
+
     /** True once the instance is stopped: a call through its proxy fails (JX-D3 point 3). */
     boolean stopped;
 
@@ -726,6 +734,17 @@ public final class ProcessPluginShim
 
   /** The instances, by instance id, in the order of their start. */
   private final Map<String, Instance> mInstances = new LinkedHashMap<>();
+
+  private volatile Tengri mTengri;
+
+  /** The child instances: the plugins that a method returned as a handle (EO-D25, EX-D11, JX-D11). */
+  private final PluginChildren mChildren = new PluginChildren(() -> mTengri, () -> UUID.randomUUID().toString(),
+    this::childCapabilities);
+
+  @Override
+  public void attach(Tengri tengri) {
+    mTengri = tengri;
+  }
 
   private Instance instance(PluginInstance instance)
     throws PluginInstanceNotFoundException {
@@ -785,8 +804,8 @@ public final class ProcessPluginShim
     Object object;
     try {
       synchronized (mLock) {
-        if (instance.object == null) instance.object = makeObject(instance);
-        object = instance.object;
+        ensureObject(instance);
+        object = instance.target;
       }
     }
     catch (TengriException ex) {
@@ -794,33 +813,76 @@ public final class ProcessPluginShim
       LOG.log(Level.FINE, "Plugin " + def.id + " has no Java object to ask for its capabilities", ex);
       return;
     }
+    Map<String, CapabilityValue> result = ask(object, def.id, def.capabilities);
+    if (result == null) return;
+    synchronized (mLock) {
+      instance.capabilities.clear();
+      instance.capabilities.putAll(result);
+    }
+  }
+
+  /**
+   * Calls {@code capabilities(described)} on a plugin object whose interface has {@code instanceCapabilities}.
+   *
+   * @param object the real plugin object, not the proxy of its interface
+   * @param pluginId the plugin id, for an error
+   * @param described the values that are given as the described ones
+   * @return the answer, or null when there is none: the interface has no such method, the binding does not map it, or
+   *   the answer is empty
+   * @throws PluginFailedException when the described values do not fit the typed record, or the call fails
+   */
+  private static Map<String, CapabilityValue> ask(Object object, String pluginId, Map<String, CapabilityValue> described)
+    throws PluginFailedException {
     java.lang.reflect.Method method = null;
     for (java.lang.reflect.Method m : object.getClass().getMethods())
       if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
         .getParameterTypes()[0])) method = m;
-    if (method == null) return;
-    if (Proxy.isProxyClass(object.getClass()) && !(def.binding.get(KEY_METHODS) instanceof Map<?, ?> methods
-      && methods.containsKey("capabilities"))) return;
+    if (method == null) return null;
+    if (Proxy.isProxyClass(object.getClass()) && !(Proxy.getInvocationHandler(object) instanceof ProcessProxy handler
+      && handler.maps("capabilities"))) return null;
     try {
-      Object described = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-        def.capabilities));
-      Object answer = method.invoke(object, described);
+      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
+        described));
+      Object answer = method.invoke(object, typed);
       if (answer instanceof java.util.Optional<?> o) answer = o.orElse(null);
-      if (answer == null) return;
+      if (answer == null) return null;
       Object values = answer.getClass().getMethod("toValues").invoke(answer);
       Map<String, CapabilityValue> result = new LinkedHashMap<>();
       for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
         result.put((String) e.getKey(), (CapabilityValue) e.getValue());
-      synchronized (mLock) {
-        instance.capabilities.clear();
-        instance.capabilities.putAll(result);
-      }
+      return result;
     }
     catch (InvocationTargetException ex) {
-      throw new PluginFailedException(def.id, "The capabilities of the instance failed: " + ex.getCause());
+      throw new PluginFailedException(pluginId, "The capabilities of the instance failed: " + ex.getCause());
     }
     catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new PluginFailedException(def.id, "The capabilities of the instance cannot be asked: " + ex);
+      throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
+    }
+  }
+
+  /**
+   * Asks a new child for its capabilities (EO-D25 point 3, JX-D11 point 3), with the values of its parent as the
+   * described ones. When the call fails the child is closed, which runs its {@code release}, and the call that returned
+   * it fails.
+   */
+  private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
+    String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof ProcessProxy
+      ? child.toString() : child.getClass().getName();
+    try {
+      Map<String, CapabilityValue> answer = ask(child, id, parentValues);
+      return answer == null ? parentValues : answer;
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      if (child instanceof AutoCloseable closeable) {
+        try {
+          closeable.close();
+        }
+        catch (Exception closeFailure) {
+          LOG.log(Level.WARNING, "The child " + id + " was not released: " + closeFailure);
+        }
+      }
+      if (ex instanceof RuntimeException runtime) throw runtime;
+      throw new TengriException(ex.getMessage(), ex);
     }
   }
 
@@ -840,8 +902,14 @@ public final class ProcessPluginShim
     ServiceProcess process = null;
     synchronized (mLock) {
       folders();
-      if (instance != null && instance.instanceId() != null) {
-        Instance gone = mInstances.remove(instance.instanceId());
+    }
+    String id = instance == null ? null : instance.instanceId();
+    // EO-D25 point 4: the children of an instance stop first, while its program still runs, and a child stops alone
+    mChildren.stopChildrenOf(id);
+    if (mChildren.stop(id)) return;
+    synchronized (mLock) {
+      if (id != null) {
+        Instance gone = mInstances.remove(id);
         if (gone != null) {
           gone.stopped = true;
           process = gone.process;
@@ -854,7 +922,9 @@ public final class ProcessPluginShim
 
   @Override
   public void restart(PluginInstance instance)
-    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    throws PluginInstanceNotFoundException, NotRestartableException, PluginFailedException, ConfigInvalidException {
+    // EO-D25 point 6, JX-D11 point 2: the shim cannot rebuild a child from a config
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Map<String, String> stored;
     synchronized (mLock) {
@@ -873,7 +943,8 @@ public final class ProcessPluginShim
 
   @Override
   public void reconfigure(PluginInstance instance, PluginConfig config)
-    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    throws PluginInstanceNotFoundException, NotRestartableException, PluginFailedException, ConfigInvalidException {
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Effective effective = effective(found.def, config);
     if (isService(found.def)) moveService(found, effective);
@@ -1074,6 +1145,7 @@ public final class ProcessPluginShim
       List<PluginInstance> result = new ArrayList<>();
       for (Instance i : mInstances.values())
         result.add(i.view());
+      result.addAll(mChildren.running());
       return result;
     }
   }
@@ -1081,11 +1153,41 @@ public final class ProcessPluginShim
   @Override
   public Object resolve(PluginInstance instance)
     throws PluginInstanceNotFoundException {
+    Optional<Object> child = mChildren.resolve(instance == null ? null : instance.instanceId());
+    if (child.isPresent()) return child.get();
     Instance found = instance(instance);
     synchronized (mLock) {
-      if (found.object == null) found.object = makeObject(found);
+      ensureObject(found);
       return found.object;
     }
+  }
+
+  /**
+   * Makes the plugin object of an instance when it has none, and wraps it for an interface that is marked
+   * {@code @TengriReturnsPlugin}, so that a plugin that a method returns becomes a child instance (EO-D25, JH-D31).
+   * Call it with the lock.
+   */
+  private void ensureObject(Instance instance) {
+    if (instance.object != null) return;
+    Object target = makeObject(instance);
+    Class<?> iface = instance.def.javaInterface == null ? null : loadInterface(instance.def,
+      instance.def.javaInterface);
+    instance.target = target;
+    instance.object = iface == null || !iface.isInstance(target) ? target : wrap(iface, target, instance);
+  }
+
+  private <T> Object wrap(Class<T> iface, Object target, Instance instance) {
+    return mChildren.wrap(iface, iface.cast(target), () -> {
+      synchronized (mLock) {
+        return mInstances.get(instance.id) == instance ? instance.view() : null;
+      }
+    });
+  }
+
+  /** Ends the children, which runs their {@code release} commands (EO-D25 point 4). */
+  @Override
+  public void close() {
+    mChildren.closeAll();
   }
 
   /**

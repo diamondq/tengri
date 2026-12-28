@@ -31,7 +31,7 @@ final class BindingCheck {
 
   static final Set<String> STDIN_ENCODINGS = Set.of("none", "bytes", "text", "json");
 
-  static final Set<String> RESULT_ENCODINGS = Set.of("none", "text", "json", "bytes", "file");
+  static final Set<String> RESULT_ENCODINGS = Set.of("none", "text", "json", "bytes", "file", "handle");
 
   static final Set<String> FILE_AS = Set.of("bytes", "text", "json");
 
@@ -67,7 +67,7 @@ final class BindingCheck {
         throw new IllegalArgumentException("the binding of the method '" + name + "' is not a map");
       Map<String, Class<?>> parameters = null;
       if (iface != null) parameters = parametersOf(iface, name);
-      checkMethod(name, method, parameters);
+      checkMethod(name, method, parameters, iface);
     }
   }
 
@@ -251,7 +251,7 @@ final class BindingCheck {
     return result;
   }
 
-  private static void checkMethod(String name, Map<?, ?> method, Map<String, Class<?>> parameters) {
+  private static void checkMethod(String name, Map<?, ?> method, Map<String, Class<?>> parameters, Class<?> iface) {
     String where = "the method '" + name + "'";
     Set<String> optional = new HashSet<>();
     if (parameters != null) {
@@ -310,7 +310,7 @@ final class BindingCheck {
     else if (method.get("cwdFromParameter") != null && !(method.get("cwdFromParameter") instanceof Boolean))
       throw new IllegalArgumentException(where + " has a cwdFromParameter that is not a boolean (JX-D6)");
     checkStdin(where, method.get("stdin"), parameters);
-    checkResult(where, method.get("result"), parameters, optional);
+    checkResult(where, method.get("result"), parameters, optional, iface);
     positive(where, "timeoutSeconds", method.get("timeoutSeconds"));
     positive(where, "maxOutputBytes", method.get("maxOutputBytes"));
     Object stop = method.get("timeoutStop");
@@ -519,12 +519,49 @@ final class BindingCheck {
       + what + " of an unknown parameter '" + s + "'");
   }
 
+  /** The parameters of a command of a child: the handle (EX-D11 point 2). */
+  private static Map<String, Class<?>> handleParameters(Map<String, Class<?>> parameters) {
+    Map<String, Class<?>> result = new LinkedHashMap<>();
+    if (parameters != null) result.putAll(parameters);
+    result.put("handle", String.class);
+    return result;
+  }
+
+  /** Checks the nested {@code methods} and the {@code release} of a {@code handle} result (EX-D11 points 2 and 3). */
+  private static void checkHandle(String where, Map<?, ?> map, Class<?> iface) {
+    Object path = map.get("path");
+    if (path != null && !(path instanceof String)) throw new IllegalArgumentException(where
+      + " has a handle result path that is not text");
+    Object methods = map.get("methods");
+    if (methods != null) {
+      if (!(methods instanceof Map<?, ?> nested)) throw new IllegalArgumentException(where
+        + " has nested methods that are not a map");
+      for (Map.Entry<?, ?> e : nested.entrySet()) {
+        String name = String.valueOf(e.getKey());
+        if (!(e.getValue() instanceof Map<?, ?> method)) throw new IllegalArgumentException(where
+          + " has a nested method '" + name + "' that is not a map");
+        // the child is of the same interface, so its methods have the parameters of its parent, and the handle
+        Map<String, Class<?>> parameters = iface == null ? null : parametersOf(iface, name);
+        checkMethod(name, method, parameters == null ? null : handleParameters(parameters), iface);
+      }
+    }
+    Object release = map.get("release");
+    if (release != null) {
+      if (!(release instanceof Map<?, ?> command)) throw new IllegalArgumentException(where
+        + " has a release that is not a map");
+      checkMethod("release", command, handleParameters(null), null);
+    }
+  }
+
   private static void checkResult(String where, Object result, Map<String, Class<?>> parameters,
-    Set<String> optional) {
+    Set<String> optional, Class<?> iface) {
     if (result == null) return;
     if (!(result instanceof Map<?, ?> map)) throw new IllegalArgumentException(where + " has a result that is not a map");
     if (!(map.get("encoding") instanceof String e) || !RESULT_ENCODINGS.contains(e)) throw new IllegalArgumentException(
-      where + " has a result encoding that is not none, text, json, bytes or file");
+      where + " has a result encoding that is not none, text, json, bytes, file or handle");
+    if (e.equals("handle")) checkHandle(where, map, iface);
+    else if (map.containsKey("methods") || map.containsKey("release")) throw new IllegalArgumentException(where
+      + " has nested methods or a release, which only a handle result has (EX-D11)");
     if (e.equals("json") && map.get("path") != null && !(map.get("path") instanceof String))
       throw new IllegalArgumentException(where + " has a json result path that is not text");
     if (e.equals("file")) {

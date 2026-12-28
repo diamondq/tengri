@@ -25,7 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
+import java.lang.reflect.Proxy;
+import com.diamondq.tengri.TengriProxy;
 import java.util.regex.Matcher;
 
 /**
@@ -51,6 +54,14 @@ final class ProcessProxy
 
   private final Supplier<ProcessPluginShim.Effective> mState;
 
+  /** The handle of a child, which {@code {handle}} stands for in its commands (EX-D11), or null for a plugin. */
+  private final String mHandle;
+
+  /** The {@code release} command of a child (EX-D11 point 3), or null. */
+  private final Map<?, ?> mRelease;
+
+  private final AtomicBoolean mReleased = new AtomicBoolean();
+
   /**
    * @param pluginId the plugin id
    * @param iface the Java interface of the plugin
@@ -61,11 +72,64 @@ final class ProcessProxy
    */
   ProcessProxy(String pluginId, Class<?> iface, Map<?, ?> binding, String instanceId,
     Supplier<ProcessPluginShim.Effective> state) {
+    this(pluginId, iface, binding, instanceId, state, null, null);
+  }
+
+  private ProcessProxy(String pluginId, Class<?> iface, Map<?, ?> binding, String instanceId,
+    Supplier<ProcessPluginShim.Effective> state, String handle, Map<?, ?> release) {
+    mHandle = handle;
+    mRelease = release;
     mPluginId = pluginId;
     mInterface = iface;
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
     mInstanceId = instanceId;
     mState = state;
+  }
+
+  /**
+   * @param schemaName the name of a method in the schema
+   * @return whether the binding maps the method
+   */
+  boolean maps(String schemaName) {
+    return mMethods.get(schemaName) instanceof Map<?, ?>;
+  }
+
+  /**
+   * Runs the {@code release} command of a child (EX-D11 point 3), once. A failure is logged, because the child is gone
+   * for the caller in any case. A plugin, which has no handle, and a binding with no {@code release} run nothing.
+   */
+  private void release() {
+    if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
+    Path temp = null;
+    try {
+      ProcessPluginShim.Effective state = mState.get();
+      Map<String, Object> params = new HashMap<>();
+      params.put("handle", mHandle);
+      boolean ownCwd = mRelease.get("cwd") instanceof String;
+      if ((!ownCwd && state.workDir() == null) || mentions(mRelease, "{tempDir}")) temp = tempDir();
+      Scope scope = new Scope("release", params, state.values(), temp, UUID.randomUUID().toString(), mInstanceId);
+      Path cwd = cwd(mRelease, state, temp, scope);
+      scope.mCwd = cwd;
+      List<String> argv = args(mRelease, scope);
+      Map<String, String> env = env(mRelease, state, scope);
+      byte[] stdin = stdin("release", mRelease.get("stdin"), scope);
+      long timeout = number(mRelease.get("timeoutSeconds"));
+      CommandRunner.Output out = CommandRunner.execute(state.program(), argv, env, cwd, stdin, timeout > 0 ? timeout
+        : STOP_SECONDS, number(mRelease.get("maxOutputBytes")), null);
+      if (out.timedOut() || out.limitPassed() || !okCodes(mRelease.get("exitCodes")).contains(out.exitCode())) LOG.log(
+        Level.WARNING, "The release of the handle of {0} failed with the exit code {1}: {2}", new Object[] {mPluginId,
+          out.exitCode(), out.stderrTail()});
+    }
+    catch (IOException | RuntimeException ex) {
+      LOG.log(Level.WARNING, "The handle of " + mPluginId + " was not released: " + ex);
+    }
+    catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      LOG.log(Level.WARNING, "The release of the handle of " + mPluginId + " was interrupted");
+    }
+    finally {
+      if (temp != null) CommandRunner.deleteTree(temp);
+    }
   }
 
   @Override
@@ -79,21 +143,27 @@ final class ProcessProxy
         default -> throw new UnsupportedOperationException(method.getName());
       };
     }
+    if (mHandle != null && method.getDeclaringClass() == AutoCloseable.class && method.getName().equals("close")) {
+      release();
+      return null;
+    }
     String schemaName = BindingCheck.schemaName(method);
     if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
       "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
     Map<String, Object> params = parameters(method, args);
+    // EX-D11: {handle} is the handle of the child in its commands
+    if (mHandle != null) params.put("handle", mHandle);
     ProcessPluginShim.Effective state = mState.get();
     Path temp = null;
     try {
       boolean ownCwd = binding.get("cwd") instanceof String;
       if ((!ownCwd && state.workDir() == null) || mentions(binding, "{tempDir}")) temp = tempDir();
-      Scope scope = new Scope(method, params, state.values(), temp, UUID.randomUUID().toString(), mInstanceId);
+      Scope scope = new Scope(method.getName(), params, state.values(), temp, UUID.randomUUID().toString(), mInstanceId);
       Path cwd = cwd(binding, state, temp, scope);
       scope.mCwd = cwd;
       List<String> argv = args(binding, scope);
       Map<String, String> env = env(binding, state, scope);
-      byte[] stdin = stdin(method, binding.get("stdin"), scope);
+      byte[] stdin = stdin(method.getName(), binding.get("stdin"), scope);
       long timeout = number(binding.get("timeoutSeconds"));
       long limit = number(binding.get("maxOutputBytes"));
       Runnable beforeKill = null;
@@ -219,7 +289,7 @@ final class ProcessProxy
   /** The values that a call fills a placeholder with (EX-D5 point 2). */
   private static final class Scope {
 
-    private final Method mMethod;
+    private final String mMethod;
 
     private final Map<String, Object> mParams;
 
@@ -234,7 +304,7 @@ final class ProcessProxy
     /** The working directory, once it is known; a file reference parameter that is relative resolves against it. */
     Path mCwd;
 
-    Scope(Method method, Map<String, Object> params, Map<String, String> config, Path temp, String callId,
+    Scope(String method, Map<String, Object> params, Map<String, String> config, Path temp, String callId,
       String instanceId) {
       mMethod = method;
       mParams = params;
@@ -246,14 +316,14 @@ final class ProcessProxy
 
     /** Whether a parameter is present: not null (EX-D5 point 1), and for a flag, true. */
     boolean present(String name) {
-      if (!mParams.containsKey(name)) throw new TengriException("The binding of the method '" + mMethod.getName()
+      if (!mParams.containsKey(name)) throw new TengriException("The binding of the method '" + mMethod
         + "' names '" + name + "', which is no parameter");
       Object v = mParams.get(name);
       return v != null && !Boolean.FALSE.equals(v);
     }
 
     Object param(String name) {
-      if (!mParams.containsKey(name)) throw new TengriException("The binding of the method '" + mMethod.getName()
+      if (!mParams.containsKey(name)) throw new TengriException("The binding of the method '" + mMethod
         + "' has the placeholder '{" + name + "}', which is no parameter");
       return mParams.get(name);
     }
@@ -289,12 +359,12 @@ final class ProcessProxy
         String key = name.substring("config.".length());
         String v = mConfig.get(key);
         if (v == null) throw new ProcessShimFailureException("The config entry '" + key + "' of the binding of '"
-          + mMethod.getName() + "' has no value", null, "");
+          + mMethod + "' has no value", null, "");
         return v;
       }
       Object v = param(name);
       if (v == null) throw new TengriInvalidCallException("The parameter '" + name + "' of the method '" + mMethod
-        .getName() + "' is absent, but the binding uses it outside a group");
+        + "' is absent, but the binding uses it outside a group");
       if (v instanceof Path p) return mCwd == null ? p.toString() : mCwd.resolve(p).toString();
       return Values.text(v, name);
     }
@@ -406,27 +476,27 @@ final class ProcessProxy
 
   // ---- stdin (EX-D6 point 1) ----
 
-  private static byte[] stdin(Method method, Object stdin, Scope scope) {
+  private static byte[] stdin(String name, Object stdin, Scope scope) {
     if (!(stdin instanceof Map<?, ?> map)) return null;
     String encoding = map.get("encoding") == null ? "none" : (String) map.get("encoding");
     switch (encoding) {
       case "bytes" -> {
         Object v = scope.param(((String) map.get("param")).trim());
         if (v == null) return new byte[0];
-        if (!(v instanceof byte[] b)) throw new TengriInvalidCallException("The stdin of '" + method.getName()
+        if (!(v instanceof byte[] b)) throw new TengriInvalidCallException("The stdin of '" + name
           + "' is bytes, but the parameter is a " + v.getClass().getSimpleName());
         return b;
       }
       case "text" -> {
         Object v = scope.param(((String) map.get("param")).trim());
         if (v == null) return new byte[0];
-        if (!(v instanceof String s)) throw new TengriInvalidCallException("The stdin of '" + method.getName()
+        if (!(v instanceof String s)) throw new TengriInvalidCallException("The stdin of '" + name
           + "' is text, but the parameter is a " + v.getClass().getSimpleName());
         return s.getBytes(StandardCharsets.UTF_8);
       }
       case "json" -> {
         Object tree;
-        if (map.get("param") instanceof String name) tree = Values.toJson(scope.param(name.trim()), name.trim());
+        if (map.get("param") instanceof String pName) tree = Values.toJson(scope.param(pName.trim()), pName.trim());
         else tree = jsonValue(map.get("fields"), scope);
         return Json.write(tree).getBytes(StandardCharsets.UTF_8);
       }
@@ -486,6 +556,7 @@ final class ProcessProxy
       return null;
     }
     Map<?, ?> r = (Map<?, ?>) resultBinding;
+    if (encoding.equals("handle")) return handle(method, r, out);
     if (method.getReturnType() == void.class) return null;
     if (!encoding.equals("file")) return convert(method, encoding, out.stdout(), (String) r.get("path"), out);
     Path file = fileOf(method, scope.substitute((String) r.get("path")), cwd, temp, out);
@@ -498,6 +569,58 @@ final class ProcessProxy
         + "' could not be read: " + ex.getMessage(), null, out.stderrTail());
     }
     return convert(method, (String) r.get("as"), data, null, out);
+  }
+
+  /**
+   * Reads the handle of a method whose result is a plugin (EX-D11 points 1 and 2) and makes the child that its commands
+   * run for. The proxy of the interface that wraps the plugin object (JH-D31) makes it an instance (EO-D25).
+   */
+  private Object handle(Method method, Map<?, ?> resultBinding, CommandRunner.Output out) {
+    String name = BindingCheck.schemaName(method);
+    if (!TengriProxy.isMarked(mInterface)) throw new TengriException("The method '" + name + "' returns a handle, but "
+      + mInterface.getName() + " is not marked with @TengriReturnsPlugin");
+    boolean optional = method.getReturnType() == Optional.class;
+    Type type = method.getGenericReturnType();
+    if (optional && type instanceof ParameterizedType p) type = p.getActualTypeArguments()[0];
+    if (type != mInterface) throw mismatch(method, "handle");
+    Object nested = resultBinding.get("methods");
+    if (nested != null && !(nested instanceof Map<?, ?>)) throw new TengriException("The nested methods of the method '"
+      + name + "' are not a map");
+    Object release = resultBinding.get("release");
+    if (release != null && !(release instanceof Map<?, ?>)) throw new TengriException("The release of the method '"
+      + name + "' is not a map");
+    String handle;
+    if (resultBinding.get("path") instanceof String path) {
+      Object tree;
+      try {
+        tree = Json.parse(new String(out.stdout(), StandardCharsets.UTF_8));
+        for (String step : path.split("\\.")) {
+          if (tree == null) break;
+          if (!(tree instanceof Map<?, ?> map)) throw new IllegalArgumentException("the JSON has no '" + path + "'");
+          tree = map.get(step);
+        }
+      }
+      catch (IllegalArgumentException ex) {
+        throw new ProcessShimFailureException("The output of '" + name + "' has no handle: " + ex.getMessage(), null, out
+          .stderrTail());
+      }
+      if (tree instanceof String s) handle = s;
+      else if (tree instanceof Long || tree instanceof Boolean) handle = tree.toString();
+      else if (tree instanceof Double d) handle = d == Math.rint(d) && !Double.isInfinite(d) ? Long.toString(d
+        .longValue()) : d.toString();
+      else handle = null;
+    }
+    else handle = new String(out.stdout(), StandardCharsets.UTF_8).trim();
+    if (handle == null || handle.isBlank()) {
+      if (optional) return Optional.empty();
+      throw new ProcessShimFailureException("The output of '" + name + "' gives no handle", null, out.stderrTail());
+    }
+    ProcessProxy child = new ProcessProxy(mPluginId + "/" + name, mInterface, Map.of("methods", nested == null ? Map.of()
+      : nested), mInstanceId, mState, handle, (Map<?, ?>) release);
+    Class<?>[] interfaces = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
+      : new Class<?>[] {mInterface, AutoCloseable.class};
+    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), interfaces, child);
+    return optional ? Optional.of(object) : object;
   }
 
   /**

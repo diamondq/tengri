@@ -140,7 +140,7 @@ Summary: JX-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 ### JX-I10 A returned plugin as a handle in the process shim
 
-Summary: JX-I10 Status: todo Blocked By: Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
+Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
 
 - *Covers:* `EX-D11`, `EO-D25`, `JX-D11`
 - *Deliverables:*
@@ -150,6 +150,7 @@ Summary: JX-I10 Status: todo Blocked By: Desc: The process shim reads a handle f
 - *Done when:*
   - a `withModel` served by a program returns an engine whose commands carry the model's handle and that is released on stop
 - *Implementation Item Dependencies:* `JH-I44`, `JX-I7`, `JX-I9`
+- *Evidence:* `ProcessProxy` (the result `handle`: the trimmed stdout, or the text at a dotted `path` into the JSON on stdout; the nested `methods` and the `release` command are keys of the `result`, beside `encoding`; `{handle}` is a parameter of every command of the child, in `args`, `env`, `stdin` and `cwd`; the child is a proxy of the same interface that is also `AutoCloseable` and runs `release` once on close, with a time limit of ten seconds when the command gives none, a failed release only logged), `BindingCheck` (the encoding `handle`, the nested `methods` checked against the parameters of the same method of the interface plus `handle`, nested to any depth, and the `release` checked with `handle` as its only parameter; `methods` or `release` on another encoding is an error) and `ProcessPluginShim` (a `PluginChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the plugin object wrapped for an interface marked `@TengriReturnsPlugin`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` run fails is released and not kept; the shim is now `TengriAware` and `AutoCloseable`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimHandleTest` with `HandleApi` (`ex_d11_*`, `eo_d25_*`, `jx_d11_*`, 17 tests, against the `args`, `capture`, `cat`, `env` and `json` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; a method of an interface that is not marked `@TengriReturnsPlugin`, or that does not return the interface itself or an `Optional` of it, fails with `TengriException` on a `handle` result; an empty handle is an empty `Optional` or a `ProcessShimFailureException`
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ## Coverage
