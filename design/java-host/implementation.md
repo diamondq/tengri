@@ -493,7 +493,7 @@ Summary: JH-I32 Status: todo Blocked By: Desc: The `rules:` list of a record in 
 
 ### JH-I33 The options of the generator and its command line
 
-Summary: JH-I33 Status: todo Blocked By: Desc: An options record for `JavaGenerator.generate`, and the CLI flags `--optional` and `--package-info`, with no change to the output when no option is given.
+Summary: JH-I33 Status: done Blocked By: Desc: An options record for `JavaGenerator.generate`, and the CLI flags `--optional` and `--package-info`, with no change to the output when no option is given.
 
 - *Covers:* `JH-D26`
 - *Deliverables:*
@@ -502,11 +502,12 @@ Summary: JH-I33 Status: todo Blocked By: Desc: An options record for `JavaGenera
   - Manual: `manual/schema-generator-cli.md` describes both flags
 - *Done when:*
   - the CLI accepts both flags and `generate` gives the same files as before when no option is given
+- *Evidence:* `GeneratorOptions`, the three-argument `JavaGenerator.generate` and the flags of `cli/Main.java` in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `OptionsTest` (`jh_d26_*`, 6 tests) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/schema-generator-cli.md`
 
 ### JH-I34 The optional mode of the generator
 
-Summary: JH-I34 Status: blocked Blocked By: JH-I33 Desc: With `--optional=optional`, a `T?` is a `java.util.Optional<T>` in the components of a record, the fields of an error and the result of a method.
+Summary: JH-I34 Status: todo Blocked By: Desc: With `--optional=optional`, a `T?` is a `java.util.Optional<T>` in the components of a record, the fields of an error and the result of a method.
 
 - *Covers:* `JH-D26`
 - *Deliverables:*
@@ -520,7 +521,7 @@ Summary: JH-I34 Status: blocked Blocked By: JH-I33 Desc: With `--optional=option
 
 ### JH-I35 JSpecify nullness and the package-info of the generator
 
-Summary: JH-I35 Status: blocked Blocked By: JH-I33, JH-I34 Desc: The JSpecify `@Nullable` on whatever the generated code can leave null, the JSpecify dependency, and the generated `package-info.java` with `@NullMarked`.
+Summary: JH-I35 Status: blocked Blocked By: JH-I34 Desc: The JSpecify `@Nullable` on whatever the generated code can leave null, the JSpecify dependency, and the generated `package-info.java` with `@NullMarked`.
 
 - *Covers:* `JH-D27`
 - *Deliverables:*

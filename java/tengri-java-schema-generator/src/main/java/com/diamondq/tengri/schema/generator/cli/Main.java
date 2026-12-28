@@ -1,6 +1,9 @@
 package com.diamondq.tengri.schema.generator.cli;
 
 import com.diamondq.tengri.schema.generator.GeneratedFile;
+import com.diamondq.tengri.schema.generator.GeneratorOptions;
+import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
+import com.diamondq.tengri.schema.generator.GeneratorOptions.PackageInfo;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
@@ -11,6 +14,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,7 +36,7 @@ public final class Main {
   /** The exit code of wrong arguments. */
   public static final int EXIT_USAGE = 2;
 
-  static final String USAGE = "Usage: java -jar tengri-java-schema-generator-cli.jar <schema-file> <root-folder> <package>";
+  static final String USAGE = "Usage: java -jar tengri-java-schema-generator-cli.jar [--optional=null|optional] [--package-info=auto|never] <schema-file> <root-folder> <package>";
 
   private Main() {
   }
@@ -55,14 +59,38 @@ public final class Main {
    * @return the exit code
    */
   public static int run(String[] args, PrintStream out, PrintStream err) {
-    if (args.length != 3) {
-      err.println("Expected 3 arguments but got " + args.length + ".");
+    OptionalStyle optionalStyle = GeneratorOptions.DEFAULTS.optionalStyle();
+    PackageInfo packageInfo = GeneratorOptions.DEFAULTS.packageInfo();
+    List<String> positional = new ArrayList<>();
+    try {
+      for (String arg : args) {
+        if (arg.startsWith("--optional="))
+          optionalStyle = OptionalStyle.parse(arg.substring("--optional=".length()));
+        else if (arg.startsWith("--package-info="))
+          packageInfo = PackageInfo.parse(arg.substring("--package-info=".length()));
+        else if (arg.startsWith("--")) {
+          err.println("Unknown option '" + arg + "'.");
+          err.println(USAGE);
+          return EXIT_USAGE;
+        }
+        else
+          positional.add(arg);
+      }
+    }
+    catch (IllegalArgumentException e) {
+      err.println(e.getMessage());
       err.println(USAGE);
       return EXIT_USAGE;
     }
-    Path schemaFile = Path.of(args[0]);
-    Path root = Path.of(args[1]);
-    String javaPackage = args[2];
+    if (positional.size() != 3) {
+      err.println("Expected 3 arguments but got " + positional.size() + ".");
+      err.println(USAGE);
+      return EXIT_USAGE;
+    }
+    GeneratorOptions options = new GeneratorOptions(optionalStyle, packageInfo);
+    Path schemaFile = Path.of(positional.get(0));
+    Path root = Path.of(positional.get(1));
+    String javaPackage = positional.get(2);
     if (!Files.isRegularFile(schemaFile)) {
       err.println("The schema file '" + schemaFile + "' does not exist or is not a file.");
       err.println(USAGE);
@@ -76,7 +104,7 @@ public final class Main {
     List<GeneratedFile> files;
     try {
       Schema schema = SchemaReader.read(schemaFile);
-      files = JavaGenerator.generate(schema, javaPackage);
+      files = JavaGenerator.generate(schema, javaPackage, options);
     }
     catch (SchemaException e) {
       err.println(schemaFile + ": " + e.getMessage());

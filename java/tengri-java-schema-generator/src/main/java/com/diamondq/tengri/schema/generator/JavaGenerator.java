@@ -50,6 +50,23 @@ public final class JavaGenerator {
    * @throws IllegalArgumentException if the package is not a legal Java package name
    */
   public static List<GeneratedFile> generate(Schema schema, String javaPackage) {
+    return generate(schema, javaPackage, GeneratorOptions.DEFAULTS);
+  }
+
+  /**
+   * Like {@link #generate(Schema, String)}, with options (JH-D26). The options are accepted here; the optional style
+   * and the package-info policy take effect in the items that implement them (JH-I34, JH-I35), so the output does not
+   * change with them yet.
+   *
+   * @param schema the schema
+   * @param javaPackage the Java package of the generated types, such as <code>com.acme.store</code>
+   * @param options the options
+   * @return the source files
+   * @throws SchemaException if the schema breaks a rule, with the position of the fault
+   * @throws IllegalArgumentException if the package is not a legal Java package name
+   */
+  public static List<GeneratedFile> generate(Schema schema, String javaPackage, GeneratorOptions options) {
+    java.util.Objects.requireNonNull(options, "options");
     if (!SourceVersion.isName(javaPackage))
       throw new IllegalArgumentException("'" + javaPackage + "' is not a legal Java package name");
     Names.check(schema);

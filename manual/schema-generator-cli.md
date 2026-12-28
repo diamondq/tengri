@@ -1,4 +1,4 @@
-<!-- covers: JH-I13 -->
+<!-- covers: JH-I13, JH-I33 -->
 # The schema generator command line
 
 The schema generator reads an interface schema (YAML) and writes the generated Java source (JH-D11).
@@ -8,6 +8,19 @@ The schema generator reads an interface schema (YAML) and writes the generated J
 ```
 java -jar tengri-java-schema-generator-1.0.0-cli.jar <schema-file> <root-folder> <package>
 ```
+
+Two flags may come before the three arguments (JH-D26):
+
+```
+java -jar tengri-java-schema-generator-1.0.0-cli.jar [--optional=null|optional] [--package-info=auto|never] <schema-file> <root-folder> <package>
+```
+
+- `--optional=null|optional`: how an optional value `T?` is written. The default is `null`. With `optional`, a `T?` is a
+  `java.util.Optional<T>` in the components of a record, the fields of an error and the result of a method.
+- `--package-info=auto|never`: whether a `package-info.java` is generated. The default is `auto`; `never` leaves it out.
+
+With no flag the output is the same as before the flags existed. Any other value of a flag, or an unknown flag, is refused
+with exit code 2 and the usage line.
 
 - `schema-file`: the interface schema file, in UTF-8.
 - `root-folder`: the root folder of the output. It is created if it does not exist.
