@@ -8,7 +8,7 @@
 
 ### JP-I1 The plugin files, the folders and discovery
 
-Summary: JP-I1 Status: todo Blocked By: Desc: The new module `tengri-java-shim-http` with `HttpPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
+Summary: JP-I1 Status: done Blocked By: Desc: The new module `tengri-java-shim-http` with `HttpPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
 
 - *Covers:* `EH-D1`, `JP-D1`
 - *Deliverables:*
@@ -18,13 +18,14 @@ Summary: JP-I1 Status: todo Blocked By: Desc: The new module `tengri-java-shim-h
   - a host given a folder of plugin files finds their plugins through `discover`, with their capability values
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I21`
 - *Builds On:* `P-C7`, `JT-I2`
+- *Evidence:* `HttpPluginShim` (a `JavaPluginShim`, `AutoCloseable`, public constructor without parameters) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, with the module in the reactor and the bom; `HttpPluginShimTest` (`jp_d1_*`, `eh_d1_*`, 21 tests) passed with `./mvnw.cmd -q install`; the `folders` text is one folder on each line, as the schema leaves the reading of `texts` to the shim; a file with no `binding` map is not a plugin; the instance operations are stubs until `JP-I2`
 - *Manual:* none: the plugin file is written up by `EH-I1`
 
 ### JP-I2 The instances and the config of an instance
 
-Summary: JP-I2 Status: blocked Blocked By: JP-I1 Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+Summary: JP-I2 Status: done Blocked By: Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
-- *Covers:* `JP-D2`
+- *Covers:* `JP-D2`, `JP-D5`
 - *Deliverables:*
   - Code: `describe` returning `baseUrl`, the entries that the binding names with `{config.name}` (secret when they hold a credential) and their defaults, `start` with the `health` request or the connect check, and the table of instances for `stop`, `restart`, `reconfigure` and `running`, with the capability values of an instance (`EO-D17`)
   - Unit tests: the entries and their secrets and defaults, `start` that succeeds and fails with a health endpoint, `start` with no health endpoint that only connects, two instances of one plugin, and `restart` and a failed `reconfigure` (`jp_d2_*`)
@@ -32,21 +33,36 @@ Summary: JP-I2 Status: blocked Blocked By: JP-I1 Desc: The instances of `HttpPlu
   - a host starts an instance of a plugin with a `baseUrl`, and a wrong `baseUrl` fails the start
 - *Implementation Item Dependencies:* `JP-I1`
 - *Builds On:* `EH-D4`
+- *Evidence:* `HttpPluginShim` (`describe`, the entries and the instance table) and `HttpTransport` (the `HttpClient` with the trust store and the timeout, and the health or connect check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimInstanceTest` (`jp_d2_*`, `jp_d5_*`, 26 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; `resolve` of a live instance throws `UnsupportedOperationException` until `JP-I3`; a config name that is no entry is ignored with a logged warning, `reconfigure` makes the health check with the new config before it keeps it, and a trust store that cannot be read fails `start` with `PluginFailed`
 - *Manual:* none: the config entries are written up by `EH-I1`
 
 ### JP-I3 The calls: the binding, the proxy, the errors and the adapter
 
-Summary: JP-I3 Status: blocked Blocked By: JP-I2 Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
+Summary: JP-I3 Status: done Blocked By: Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
 
-- *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `JP-D3`, `JP-D4`
+- *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `EH-D6`, `JP-D3`, `JP-D4`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`
 - *Deliverables:*
   - Code: the reading of the `binding` part of a plugin file, the placeholders, the request and the response of `EH-D3`, the proxy of `resolve`, `HttpShimUnavailable`, `AuthenticationFailed` and `HttpFailure`, the file reference read and sent as `bytes`, the trust store and timeout, and the `adapter` class
   - Unit tests against a mock HTTP server started in the test (`com.sun.net.httpserver.HttpServer`): the path, query, headers and body of each encoding, each result encoding, a mapped error, a 401, an unmapped status, a refused connection, a timeout and a file reference (`eh_d3_*`, `jp_d3_*`), the adapter and the proxy (`jp_d4_*`), and the example binding of `EH-D3` end to end (`eh_d2_*`)
 - *Done when:*
   - a host calls a method of a test interface through the shim, and the mock server receives the request that the binding describes and the host gets the result or the error
+- *Evidence:* `HttpProxy`, `BindingRequest`, `Values`, `Json`, `HttpTransport`, `HttpShimUnavailableException`, `HttpFailureException` and the `resolve` and adapter code of `HttpPluginShim` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimCallTest` (`eh_d2_*` to `eh_d6_*`, `jp_d3_*` to `jp_d10_*`, 46 tests, against a mock `HttpServer` and an `HttpsServer`) passed with `./mvnw.cmd -q install`; the example binding of `EH-D3` is `src/test/resources/kokoro-tts.yaml`
 - *Implementation Item Dependencies:* `JP-I2`
 - *Builds On:* `EO-D12`
-- *Manual:* `manual/http-binding.md`
+- *Manual:* none: the plugin file and the binding are written up by `EH-I1`
+
+### JP-I4 The tests of the folders text and of a file with no binding map
+
+Summary: JP-I4 Status: done Blocked By: Desc: The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
+
+- *Covers:* `EH-D5`, `JP-D6`
+- *Deliverables:*
+  - Unit tests: a folders text of several lines, with blank and padded lines and a folder name that holds a path separator character (`jp_d6_*`), and a file with no `binding` key and a file whose `binding` is not a map, each skipped with a warning (`eh_d5_*`)
+- *Done when:*
+  - the tests pass and `JP-D6` and `EH-D5` are approved
+- *Evidence:* `HttpPluginShimRulesTest` (`jp_d6_*`, `eh_d5_*`, 6 tests) in `java/shims/tengri-java-shim-http/src/test/java/com/diamondq/tengri/shim/http/` passed with `./mvnw.cmd -q install`
+- *Implementation Item Dependencies:* `JP-I1`
+- *Manual:* none: the plugin file is written up by `EH-I1`
 
 ## Coverage
 
@@ -54,9 +70,16 @@ Summary: JP-I3 Status: blocked Blocked By: JP-I2 Desc: The calls of an instance:
 |---|---|---|
 | `EH-D1` | `JP-I1` | `eh_d1_*` |
 | `JP-D1` | `JP-I1` | `jp_d1_*` |
+| `JP-D6` | `JP-I4` | `jp_d6_*` |
+| `EH-D5` | `JP-I4` | `eh_d5_*` |
 | `JP-D2` | `JP-I2` | `jp_d2_*` |
+| `JP-D5` | `JP-I2` | `jp_d5_*` |
 | `EH-D2` | `JP-I3` | `eh_d2_*` |
 | `EH-D3` | `JP-I3` | `eh_d3_*` |
 | `EH-D4` | `JP-I3` | `eh_d4_*` |
 | `JP-D3` | `JP-I3` | `jp_d3_*` |
 | `JP-D4` | `JP-I3` | `jp_d4_*` |
+| `JP-D7` | `JP-I3` | `jp_d7_*` |
+| `JP-D8` | `JP-I3` | `jp_d8_*` |
+| `JP-D9` | `JP-I3` | `jp_d9_*` |
+| `JP-D10` | `JP-I3` | `jp_d10_*` |

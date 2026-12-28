@@ -6,45 +6,31 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 2 | 2 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 63 | · | · | · | · | 24 | · | 2 | 4 | · | 80% |
-| &nbsp;&nbsp;Project-scoped |  | 2 | 2 | 5 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 32 | · | · | · | · | · | · | · | 1 | · | 0% |
+| **P: All of tengri** |  | 2 | 1 | 6 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 71 | · | · | · | · | 29 | · | 1 | 1 | · | 94% |
+| &nbsp;&nbsp;Project-scoped |  | 2 | 1 | 6 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 34 | · | · | · | · | 1 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | · | · | · | 1 | · | 0% |
-| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 31 | · | · | · | · | 24 | · | 2 | 3 | · | 83% |
+| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 1 | · | · | · | · | 100% |
+| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 37 | · | · | · | · | 28 | · | 1 | 1 | · | 93% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 21 | · | · | · | · | 22 | · | 1 | 1 | · | 92% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 2 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | · | · | 1 | 2 | · | 0% |
+| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 4 | · | · | · | · | 100% |
 
 ## Changes: open and accepted
 
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
-| [P-C7 A Java shim for plugins behind an HTTP(S) server](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | accepted | project | 8 not-pending, `JP-I1`, `JP-I2`, `JP-I3`, `EH-I1` | Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 not-pending, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
 | [P-C9 A Java shim for plugins that are local executables](changes/2026/P-C9-java-process-shim-for-local-executables.md) | open | project |  | Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. |
 
 ## Blocked items
 
-<details><summary>HTTP Binding (<code>EH-</code>): 1 blocked</summary>
-
-- `EH-I1` waits on `JP-I3` (item (blocked)): The manual page that tells an author of a server plugin how to write the plugin file, with the binding of each method and a worked example.
-
-</details>
-
 <details><summary>Host (<code>JH-</code>): 1 blocked</summary>
 
 - `JH-I24` waits on `JH-I23` (item (todo)): The Tengri object queries the available Configuration instances for the entries that a caller left without a value, merges the answers by priority and checks the config after it.
-
-</details>
-
-<details><summary>HTTP Shim (<code>JP-</code>): 2 blocked</summary>
-
-- `JP-I2` waits on `JP-I1` (item (todo)): The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
-- `JP-I3` waits on `JP-I2` (item (blocked)): The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
 
 </details>
 
@@ -61,9 +47,6 @@ Nothing blocked waits on a person.
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
 | `JH-I23` | item (todo) | 1 | `JH-I24` |  |
-| `JP-I1` | item (todo) | 1 | `JP-I2` |  |
-| `JP-I2` | item (blocked) | 1 | `JP-I3` |  |
-| `JP-I3` | item (blocked) | 1 | `EH-I1` |  |
 
 ## Build order
 
@@ -72,9 +55,9 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
 | 1 | `JH` | nothing | 22 / 24 |
-| 2 | `JP` | `JH` | 0 / 3 |
+| 2 | `JP` | `JH` | 4 / 4 |
 | 3 | `JT` | `JH` | 2 / 2 |
-| 4 | `EH` | `JP` | 0 / 1 |
+| 4 | `EH` | `JP` | 1 / 1 |
 
 ## Dependency view: completion by subsystem
 

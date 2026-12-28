@@ -55,4 +55,72 @@ the server by the binding of each plugin (`EH-`).
      path, query, headers and body of each request and returns the response that the test sets. No real server is
      needed.
 
+- **JP-D5** *(approved)* **The config entries of a plugin: defaults, secrets and kinds.**
+  This completes `JP-D2` and `JP-D3`. The entries that `describe` returns are these:
+  1. The plugin file may have a top-level key `defaults`, a map from the name of an entry to its default, a text, a
+     whole number or a boolean, given to the entry as text. It may name `baseUrl`, `trustStore`, `timeoutSeconds` or an
+     entry of the binding. A file whose `defaults` is not a map, or has a value of another type, is malformed
+     (`JP-D1`); a name that is no entry is ignored with a logged warning.
+  2. `baseUrl` is a required text. `trustStore` is an optional text, the path of a trust store file.
+     `timeoutSeconds` is an optional number with the default `30`. Each entry that the binding names with
+     `{config.name}` is a text, required, with no default unless `defaults` gives one. The first three are not secret.
+  3. An entry of the binding is secret when its `{config.name}` appears in a value of a `headers` map of a request
+     (the `health` request included) and in no other place, and not secret otherwise; a placeholder in a `path`, a
+     `query` or a `body` does not make it secret.
+  4. A config for `start` or `reconfigure` is applied over the defaults, and an entry that has no value after that
+     and is required raises `ConfigInvalid` for it. A `timeoutSeconds` that is not a positive whole number, and a
+     `baseUrl` that is not an absolute `http` or `https` URL, raise `ConfigInvalid` for that entry.
+
+- **JP-D6** *(approved)* **The folders text is one folder on each line.**
+  This completes `JP-D1`. The schema gives a config value of kind `texts` as one text and leaves the way a
+  shim reads the list to the shim. The `folders` text is read as one folder on each line: a line is trimmed, a blank
+  line is ignored, and a line is not split at a path separator, because a folder name may hold any other character.
+  The text with no folder left is empty, which `JP-D1` makes `ConfigInvalid` for `folders`.
+
+- **JP-D7** *(approved)* **The Java interface and the adapter of a plugin file.**
+  This completes `JP-D4`. `resolve` has only the instance, so the shim needs the Java interface of the plugin from the
+  file. Two optional top-level keys of a plugin file are only for the Java shim, and another shim ignores them:
+  1. `javaInterface` is the fully qualified name of the Java interface of the plugin. The shim loads it with its own
+     class loader and checks that its `@TengriInterface` value (`JH-D20`) is the `interfaceId` of the file.
+  2. `adapter` is the fully qualified name of the adapter class (`JP-D4` point 3). It has a public constructor with one
+     parameter, the `PluginConfig` that holds the effective config of the instance (`JP-D5` point 4, secrets
+     included), and it implements the interface.
+  3. A file with `adapter` needs no `javaInterface`, and a file with neither has no Java object: `resolve` of its
+     instance raises a `TengriException` (unchecked) with the reason. A class that cannot be loaded or made, or that is
+     not the interface, raises the same.
+  4. A file that has an `adapter` still holds the `binding` map (`EH-D5`), which may be empty.
+
+- **JP-D8** *(approved)* **The proxy: the parameters of a call.**
+  This completes `EH-D3` for the Java proxy of `JP-D4`:
+  1. A parameter is named by its Java parameter name (`Parameter.getName()`), so the interface must be compiled with
+     `-parameters`, as the schema generator output of the DiamondQ build is; a method whose parameter names are
+     missing raises `TengriInvalidCallException`.
+  2. A placeholder in a text takes the text of a parameter: a `String` as it is, a `long`, a `double` or a `boolean` as
+     `String.valueOf`, an enum as its constant name; a list, a map, a record or `bytes` raises
+     `TengriInvalidCallException`. A null (absent optional) parameter leaves out its query entry, header or form field.
+  3. A JSON field whose value is exactly one placeholder (`EH-D3` point 3) keeps the type of the parameter: a number, a
+     boolean or a text, a list as a JSON array, a map as an object, a record as an object of its component names, an
+     enum as its name. A null parameter leaves the field out.
+
+- **JP-D9** *(approved)* **The proxy: the result of a call.**
+  This completes `EH-D4` point 1 for the Java proxy of `JP-D4`:
+  1. A `result` of encoding `json` is read from the body, or from the `path` into it, into the return type. A record
+     is made from the fields of the object by the names of its components, a missing field is null (the zero of a
+     primitive); `long`, `double`, `boolean`, `String`, an enum (by name), `List<T>` and `Map<String, T>` are made from
+     the matching JSON. A body that does not fit the type raises `HttpFailureException` (`JP-D10`).
+  2. The `headers` of a JSON result is a map from a field name of the record to the name of a response header, whose
+     text is that field.
+  3. The result `text` is a `String`, `bytes` a `byte[]`, and `none` a `void` method or a null.
+
+- **JP-D10** *(approved)* **The proxy: the declared errors and the errors of the shim.**
+  This completes `EH-D4` point 2 and `JP-D3` point 3 for the Java proxy of `JP-D4`:
+  1. An error named in `errors` is the generated class `<package of the interface>.<name>Exception`. The shim calls
+     its public constructor and gives each declared field the field of the same name of a JSON body (null, or the zero
+     of a primitive, when it is absent or the body is not JSON). The generated class has a fixed message, so the shim
+     sets as its cause an `HttpFailureException` with the status and the body: the body is the message of the cause.
+     A class that cannot be made raises `HttpFailureException`.
+  2. The errors of the shim are unchecked and in the package of the shim: `HttpShimUnavailableException` and
+     `HttpFailureException` (with `status()` and `body()`) extend `TengriException`. `AuthenticationFailed` is the
+     `AuthenticationFailedException` of the core, with the plugin id.
+
 ## Questions

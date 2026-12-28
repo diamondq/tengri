@@ -63,4 +63,16 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
               result: {encoding: bytes}
               errors: {400: InvalidText}
 
+- **EH-D5** *(approved)* **A file with no binding map is not a plugin.**
+  This completes `EH-D1`. A YAML file is a plugin file only when it has the descriptor of `EH-D1` and a `binding` key
+  that holds a map. A file with no `binding` key, or with a `binding` that is not a map, is malformed: a shim that reads
+  the file skips it with a logged warning (`JP-D1`), as it does a file with no plugin id.
+
+- **EH-D6** *(approved)* **The parts of a multipart body.**
+  This completes `EH-D3` point 3. The `parts` of a `multipart` body is a list, and each entry is a map with exactly two
+  keys: `name`, the name of the form field, and `param`, the name of the parameter that fills it. A `bytes` parameter
+  or a file reference is a file part: its `filename` is the `name`, its `Content-Type` is `application/octet-stream`.
+  Any other parameter is a text part of its text (the rule for a text in a placeholder, `EH-D3` point 1), with no
+  `Content-Type`. A part whose parameter is absent (null) is left out. The parts are sent in the order of the list.
+
 ## Questions
