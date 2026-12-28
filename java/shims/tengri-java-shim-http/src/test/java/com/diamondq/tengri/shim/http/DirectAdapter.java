@@ -44,6 +44,11 @@ public class DirectAdapter
   }
 
   @Override
+  public String clip(String id) {
+    return null;
+  }
+
+  @Override
   public void ping() {
   }
 

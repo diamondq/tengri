@@ -21,7 +21,7 @@ Summary: EH-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 
 ### EH-I2 The manual page for the HTTP binding: errors with a message and a returned plugin
 
-Summary: EH-I2 Status: blocked Blocked By: JP-I8 Desc: The manual page of the HTTP binding gets the object form of an `errors` entry with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
+Summary: EH-I2 Status: todo Blocked By: Desc: The manual page of the HTTP binding gets the object form of an `errors` entry with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
 
 - *Covers:* `EH-D7`, `EH-D8`
 - *Deliverables:*

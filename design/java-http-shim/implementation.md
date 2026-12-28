@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -108,7 +108,7 @@ Summary: JP-I7 Status: done Blocked By: Desc: `Values` and the proxy of the HTTP
 
 ### JP-I8 Errors with a message, a cause and a family in the HTTP shim
 
-Summary: JP-I8 Status: todo Blocked By: Desc: `HttpProxy` makes a declared error from a status with the message of the body or of the `message` path, the failure as the cause, and any member of the family of a listed error.
+Summary: JP-I8 Status: done Blocked By: Desc: `HttpProxy` makes a declared error from a status with the message of the body or of the `message` path, the failure as the cause, and any member of the family of a listed error.
 
 - *Covers:* `EH-D7`, `JP-D16`
 - *Deliverables:*
@@ -118,6 +118,7 @@ Summary: JP-I8 Status: todo Blocked By: Desc: `HttpProxy` makes a declared error
 - *Done when:*
   - a server that answers `{"clipId": "x", "detail": "The clip is silent"}` with `message: detail` raises the error whose `getMessage()` is that sentence
 - *Implementation Item Dependencies:* `JH-I36`
+- *Evidence:* `HttpProxy` (`errorEntry` for a bare name or `{error, message}`, `textAt` for the dotted message path, and `declared`, which picks the public constructor whose last two parameters are a `String` and a `Throwable`, reads the fields from the body, and passes the message and the `HttpFailureException` cause) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; the `eh_d7_*` and `jp_d16_*` tests of `HttpPluginShimCallTest` (with the test errors `ClipSilentException`, `GoneException`, `NotFoundException` and `OldStyleException`) passed with `./mvnw.cmd -q install`; the shim has no separate binding check for `errors`, so a malformed entry (an object without `error`) is a `TengriException` when the status answers; with no `message` path the message is now the body, so the earlier tests that expected the declared message changed
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ### JP-I9 The HTTP shim asks an instance for its capabilities
@@ -174,5 +175,6 @@ Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from
 | `JP-D13` | `JP-I6` | `jp_d13_*` |
 | `JP-D14` | `JP-I6` | `jp_d14_*` |
 | `JP-D15` | `JP-I7` | `jp_d15_*` |
+| `EH-D7` | `JP-I8` | `eh_d7_*` |
 | `JP-D16` | `JP-I8` | `jp_d16_*` |
 | `JP-D17` | `JP-I9`, `JP-I10` | `jp_d17_*` |

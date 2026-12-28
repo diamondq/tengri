@@ -214,7 +214,7 @@ class HttpPluginShimCallTest {
       HttpPluginShim.ENTRY_BASE_URL, m.url(), "token", "s3cret")));
     TextToSpeech tts = (TextToSpeech) mShim.resolve(instance);
     InvalidTextException ex = assertThrows(InvalidTextException.class, () -> tts.synthesize("", "af"));
-    assertEquals("The text is invalid", ex.getMessage());
+    assertEquals("no text", ex.getMessage());
   }
 
   // ---- EH-D3: the request ----
@@ -460,7 +460,7 @@ class HttpPluginShimCallTest {
         response: {result: {encoding: json}, errors: {404: NotFound}}
       """);
     NotFoundException ex = assertThrows(NotFoundException.class, () -> api.info("q"));
-    assertEquals("Not found", ex.getMessage());
+    assertEquals("{\"id\":\"q\",\"code\":7,\"retry\":true}", ex.getMessage());
     assertEquals("q", ex.id());
     assertEquals(7, ex.code());
     assertTrue(ex.retry());
@@ -913,6 +913,114 @@ class HttpPluginShimCallTest {
     assertEquals(0, ex.code());
     assertFalse(ex.retry());
     assertEquals("gone", ex.getCause().getMessage());
+  }
+
+  // ---- EH-D7, JP-D16: the message, the cause and the family of a declared error ----
+
+  private static final String CLIP_BINDING = """
+    clip:
+      request: {verb: GET, path: "/c/{id}"}
+      response: {errors: {422: {error: ClipSilent, message: detail}}}
+    """;
+
+  @Test
+  void eh_d7_a_message_path_gives_the_text_at_the_path() throws Exception {
+    Mock m = mock().reply(422, "{\"clipId\": \"x\", \"detail\": \"The clip is silent\"}");
+    CallApi api = api(m, CLIP_BINDING);
+    ClipSilentException ex = assertThrows(ClipSilentException.class, () -> api.clip("x"));
+    assertEquals("The clip is silent", ex.getMessage());
+    assertEquals("x", ex.clipId());
+    HttpFailureException cause = assertInstanceOf(HttpFailureException.class, ex.getCause());
+    assertEquals(422, cause.status());
+    assertEquals("{\"clipId\": \"x\", \"detail\": \"The clip is silent\"}", cause.body());
+  }
+
+  @Test
+  void eh_d7_a_nested_message_path_is_dotted() throws Exception {
+    Mock m = mock().reply(422, "{\"clipId\": \"x\", \"err\": {\"text\": \"deep\"}}");
+    CallApi api = api(m, """
+      clip:
+        request: {verb: GET, path: "/c/{id}"}
+        response: {errors: {422: {error: ClipSilent, message: err.text}}}
+      """);
+    assertEquals("deep", assertThrows(ClipSilentException.class, () -> api.clip("x")).getMessage());
+  }
+
+  @Test
+  void eh_d7_a_missing_path_gives_the_declared_message() throws Exception {
+    Mock m = mock().reply(422, "{\"clipId\": \"x\"}");
+    CallApi api = api(m, CLIP_BINDING);
+    ClipSilentException ex = assertThrows(ClipSilentException.class, () -> api.clip("x"));
+    assertEquals(ClipSilentException.MESSAGE, ex.getMessage());
+    assertEquals("x", ex.clipId());
+  }
+
+  @Test
+  void eh_d7_a_path_that_leads_to_a_non_text_value_gives_the_declared_message() throws Exception {
+    Mock m = mock().reply(422, "{\"clipId\": \"x\", \"detail\": {\"a\": 1}}");
+    CallApi api = api(m, CLIP_BINDING);
+    assertEquals(ClipSilentException.MESSAGE, assertThrows(ClipSilentException.class, () -> api.clip("x"))
+      .getMessage());
+  }
+
+  @Test
+  void eh_d7_a_body_that_is_not_json_with_a_path_gives_the_declared_message() throws Exception {
+    Mock m = mock().reply(422, "plain words");
+    CallApi api = api(m, CLIP_BINDING);
+    ClipSilentException ex = assertThrows(ClipSilentException.class, () -> api.clip("x"));
+    assertEquals(ClipSilentException.MESSAGE, ex.getMessage());
+    assertNull(ex.clipId());
+    assertEquals("plain words", assertInstanceOf(HttpFailureException.class, ex.getCause()).body());
+  }
+
+  @Test
+  void eh_d7_a_bare_name_gives_the_body_as_the_message() throws Exception {
+    Mock m = mock().reply(422, "plain words");
+    CallApi api = api(m, """
+      clip:
+        request: {verb: GET, path: "/c/{id}"}
+        response: {errors: {422: ClipSilent}}
+      """);
+    assertEquals("plain words", assertThrows(ClipSilentException.class, () -> api.clip("x")).getMessage());
+  }
+
+  @Test
+  void jp_d16_a_subclass_of_a_listed_error_is_accepted() throws Exception {
+    Mock m = mock().reply(410, "{\"id\":\"q\",\"code\":3,\"retry\":false}");
+    CallApi api = api(m, """
+      info:
+        request: {verb: GET, path: "/i/{id}"}
+        response: {errors: {410: Gone}}
+      """);
+    GoneException ex = assertThrows(GoneException.class, () -> api.info("q"));
+    assertEquals("q", ex.id());
+    assertEquals(3, ex.code());
+    assertEquals("{\"id\":\"q\",\"code\":3,\"retry\":false}", ex.getMessage());
+    assertInstanceOf(HttpFailureException.class, ex.getCause());
+  }
+
+  @Test
+  void jp_d16_an_error_without_the_constructor_with_a_cause_is_an_http_failure() throws Exception {
+    Mock m = mock().reply(404, "gone");
+    CallApi api = api(m, """
+      info:
+        request: {verb: GET, path: "/i/{id}"}
+        response: {errors: {404: OldStyle}}
+      """);
+    // a class whose public constructors do not end in a Throwable cannot be made
+    HttpFailureException ex = assertThrows(HttpFailureException.class, () -> api.info("i"));
+    assertEquals(404, ex.status());
+  }
+
+  @Test
+  void jp_d16_an_entry_without_an_error_name_is_a_malformed_binding() throws Exception {
+    Mock m = mock().reply(404, "gone");
+    CallApi api = api(m, """
+      info:
+        request: {verb: GET, path: "/i/{id}"}
+        response: {errors: {404: {message: detail}}}
+      """);
+    assertThrows(TengriException.class, () -> api.info("i"));
   }
 
   @Test

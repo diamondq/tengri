@@ -27,6 +27,8 @@ public interface CallApi {
 
   Info info(String id) throws NotFoundException;
 
+  String clip(String id) throws ClipSilentException;
+
   void ping();
 
   String uploadFile(Path file);

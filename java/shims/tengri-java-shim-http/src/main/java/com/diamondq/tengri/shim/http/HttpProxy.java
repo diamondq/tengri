@@ -198,26 +198,50 @@ final class HttpProxy
         .getMessage());
     }
     if (ok.contains((long) status)) return result(method, binding, response, body);
-    String error = errorName(binding.get("errors"), status);
-    if (error != null) throw declared(method, error, status, body);
+    Object entry = errorEntry(method, binding.get("errors"), status);
+    if (entry != null) {
+      String name = entry instanceof Map<?, ?> m ? String.valueOf(m.get("error")) : String.valueOf(entry);
+      Object path = entry instanceof Map<?, ?> m ? m.get("message") : null;
+      throw declared(method, name, path == null ? null : String.valueOf(path), status, body);
+    }
     if (status == 401 || status == 403) throw new AuthenticationFailedException(mPluginId);
     throw new HttpFailureException("The server answered the status " + status + " to '" + method.getName() + "'",
       status, body);
   }
 
-  private static String errorName(Object errors, int status) {
+  /**
+   * The entry of {@code errors} for a status: a bare error name or an object {@code {error, message}} (EH-D7 point 1).
+   */
+  private static Object errorEntry(Method method, Object errors, int status) {
     if (!(errors instanceof Map<?, ?> map)) return null;
-    for (Map.Entry<?, ?> e : map.entrySet())
-      if (String.valueOf(e.getKey()).equals(String.valueOf(status))) return String.valueOf(e.getValue());
+    for (Map.Entry<?, ?> e : map.entrySet()) {
+      if (!String.valueOf(e.getKey()).equals(String.valueOf(status))) continue;
+      Object value = e.getValue();
+      if (value instanceof Map<?, ?> m && !(m.get("error") instanceof String)) throw new TengriException(
+        "The error of the status " + status + " of the method '" + method.getName() + "' has no error name");
+      return value;
+    }
     return null;
   }
 
+  /** The text at a dotted path of a JSON value, or null when the path does not lead to text (EH-D7 point 2). */
+  private static String textAt(Object json, String path) {
+    Object tree = json;
+    for (String step : path.split("\\.")) {
+      if (!(tree instanceof Map<?, ?> map)) return null;
+      tree = map.get(step);
+    }
+    return tree instanceof String s ? s : null;
+  }
+
   /**
-   * Makes the declared error of a status (JP-D10 point 1).
+   * Makes the declared error of a status (JP-D10 point 1, JP-D16): by the constructor whose last parameter is a
+   * {@code Throwable}, with the fields from the body, the message (the body as text, or the text at the message path,
+   * or the declared message) and the HTTP failure as the cause.
    *
    * @return the exception to throw: the generated one, or an {@link HttpFailureException} when it cannot be made
    */
-  private Throwable declared(Method method, String name, int status, String body) {
+  private Throwable declared(Method method, String name, String messagePath, int status, String body) {
     HttpFailureException cause = new HttpFailureException(body, status, body);
     String className = mInterface.getPackageName() + "." + name + "Exception";
     try {
@@ -228,9 +252,16 @@ final class HttpProxy
         if (t.isAssignableFrom(c)) allowed = true;
       if (!allowed) throw new IllegalArgumentException("the method '" + method.getName() + "' does not declare "
         + className);
-      Constructor<?>[] constructors = c.getConstructors();
-      if (constructors.length != 1) throw new IllegalArgumentException(className + " has no single public constructor");
-      Parameter[] parameters = constructors[0].getParameters();
+      // the constructor whose last parameter is a Throwable (JH-D28 point 6): the fields, a message, the cause
+      Constructor<?> constructor = null;
+      for (Constructor<?> candidate : c.getConstructors()) {
+        int n = candidate.getParameterCount();
+        if (n >= 2 && candidate.getParameterTypes()[n - 1] == Throwable.class && candidate
+          .getParameterTypes()[n - 2] == String.class) constructor = candidate;
+      }
+      if (constructor == null) throw new IllegalArgumentException(className + " has no public constructor with a "
+        + "message and a cause");
+      Parameter[] parameters = constructor.getParameters();
       Object json = null;
       try {
         json = Json.parse(body);
@@ -239,21 +270,24 @@ final class HttpProxy
         // the body is not JSON: the fields are null or zero
       }
       Object[] values = new Object[parameters.length];
-      for (int i = 0; i < parameters.length; i++) {
+      int fields = parameters.length - 2;
+      for (int i = 0; i < fields; i++) {
         if (!parameters[i].isNamePresent()) throw new IllegalArgumentException(className + " was not compiled with "
           + "-parameters");
         Object field = json instanceof Map<?, ?> map ? map.get(parameters[i].getName()) : null;
-        Type type = constructors[0].getGenericParameterTypes()[i];
+        Type type = constructor.getGenericParameterTypes()[i];
         try {
           values[i] = Values.fromJson(field, type, mInterface);
         }
         catch (IllegalArgumentException ex) {
-          values[i] = Values.fromJson(null, constructors[0].getParameterTypes()[i]);
+          values[i] = Values.fromJson(null, constructor.getParameterTypes()[i]);
         }
       }
-      Throwable error = (Throwable) constructors[0].newInstance(values);
-      error.initCause(cause);
-      return error;
+      // the message of EH-D7 point 2: the body, or the text at the path; null (the declared message) when the path
+      // does not lead to text
+      values[fields] = messagePath == null ? body : textAt(json, messagePath);
+      values[fields + 1] = cause;
+      return (Throwable) constructor.newInstance(values);
     }
     catch (InvocationTargetException ex) {
       return new HttpFailureException("The error '" + name + "' cannot be made: " + ex.getCause(), status, body);
