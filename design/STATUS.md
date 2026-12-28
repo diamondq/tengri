@@ -6,12 +6,12 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 68 | · | · | · | · | 28 | · | 1 | · | · | 97% |
+| **P: All of tengri** |  | 1 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 68 | · | · | · | · | 29 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 5 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 32 | · | · | · | · | · | · | 1 | · | · | 0% |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 32 | · | · | · | · | 1 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | · | · | 1 | · | · | 0% |
+| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 1 | · | · | · | · | 100% |
 | **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 28 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 20 | · | · | · | · | 22 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
@@ -23,7 +23,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
-| [P-C7 A Java shim for plugins behind an HTTP(S) server](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | accepted | project | 11 not-pending, `EH-I1` | Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface. |
+| [P-C7 A Java shim for plugins behind an HTTP(S) server](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | accepted | project | 12 not-pending | Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface. |
 
 ## Blocked items
 
@@ -46,7 +46,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | 1 | `JH` | nothing | 22 / 22 |
 | 2 | `JP` | `JH` | 4 / 4 |
 | 3 | `JT` | `JH` | 2 / 2 |
-| 4 | `EH` | `JP` | 0 / 1 |
+| 4 | `EH` | `JP` | 1 / 1 |
 
 ## Dependency view: completion by subsystem
 
