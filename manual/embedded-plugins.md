@@ -1,0 +1,136 @@
+<!-- covers: JE-I2, JE-D1, JE-D2, JE-D3 -->
+# Embedded plugins
+
+An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
+host names each plugin. The embedded shim (`tengri-java-shim-embedded`) holds the registrations and gives them to the
+Tengri object as a plugin shim (`EmbeddedPluginShim`). The Tengri object makes the shim itself, so a host only puts the
+shim JAR on its class path next to `tengri-java-core` and `tengri-java-shim-jar`. The record `EmbeddedPlugin` and the
+interface `EmbeddedPluginRegistry` are in the core API, so a host and a plugin author need no dependency on the shim to
+compile.
+
+## The EmbeddedPlugin record
+
+| Part | Meaning |
+|---|---|
+| `pluginId` | the id of the plugin, unique among the embedded plugins of one Tengri object |
+| `interfaceId` | the id of the YAML interface that the plugin implements |
+| `capabilities` | a map of capability names to `CapabilityValue` (a flag, a number, text or a list of texts); `null` means none |
+| `entries` | the `ConfigEntryDescription`s of the config the plugin takes; `null` means none |
+| `autoStart` | `true` starts one instance with an empty config (see below) |
+| `ownsObject` | `true` closes the plugin object when its instance stops (see below) |
+| `factory` | a `Function<PluginConfig, Object>` that makes the plugin object, which implements the plugin interface |
+
+`EmbeddedPlugin.of(pluginId, Greeter.class, capabilities, entries, autoStart, ownsObject, factory)` takes the
+`interfaceId` from the `@TengriInterface` of the interface class; the canonical constructor takes it as text. An empty
+plugin id or interface id, or a missing factory, is a `TengriInvalidCallException`.
+
+## Registering and removing
+
+The builder takes any number of plugins, and the Tengri object takes and drops them later:
+
+```java
+Tengri tengri = Tengri.builder()
+  .jarShimConfig(new PluginShimConfig(Map.of("folder", pluginFolder.toString())))
+  .embeddedPlugin(friendly)
+  .build();
+
+tengri.embeddedPlugin(german);          // a later registration
+tengri.removeEmbeddedPlugin("german");  // stops its running instances first, then removes it
+```
+
+- A plugin id that is already registered is a `TengriException`: at `build()` for the builder, at the call for a later
+  registration. Removing an id that is not registered does nothing.
+- `build()` makes the shim, calls `register` for each plugin of the builder and then configures the shim. A later
+  registration or removal calls the `EmbeddedPluginRegistry` of the shim. A Tengri object whose class path has no
+  embedded shim raises a `TengriException` that names the missing class when a plugin is registered.
+- The shim keeps a `seed` that changes with each registration or removal, so a `discover` call with the seed of an
+  earlier result returns only the plugins added and removed since then. An unknown seed gives a full result.
+
+## The factory and the config
+
+`start` calls the factory with the `PluginConfig` of the call and makes a new object each time. A host that wants one
+object returns that same object from the factory. `restart` calls the factory again with the config that the instance
+had, and `reconfigure` calls it with the new config under the same instance id; if the factory throws, the instance
+keeps its old object and config and the call fails. An instance keeps the capability values of its registration.
+`describe` returns the entries and the capability values of the registration; the shim itself has no entries, so
+`configShim` of an empty config succeeds.
+
+## Auto start
+
+A plugin with `autoStart` is started once with an empty `PluginConfig`, so the defaults of its entries must be enough:
+when the shim is configured at `build()`, or, for a plugin registered later, when it is registered. The instance is in
+`running()`. A factory that fails is a logged warning, and the plugin stays registered.
+
+## Closing the object
+
+`stop` closes the plugin object only when it implements `AutoCloseable` and the registration has `ownsObject`. A host
+that hands out an object that it owns itself leaves `ownsObject` `false`. Removing a plugin stops its instances, so it
+closes the objects in the same way.
+
+## The order of the shims
+
+The Tengri object has two shims, and the embedded shim comes first, so `find` lists the embedded instances before those
+of the JAR shim. A plugin id that is in both shims is no clash, because the instance id carries the name of the shim.
+
+## Worked example
+
+The interface and the plugin class of the author, which has one config entry and is closed when its instance stops:
+
+```java
+@TengriInterface("Greeter")
+public interface Greeter {
+  String greet();
+}
+
+final class FriendlyGreeter implements Greeter, AutoCloseable {
+  private final String name;
+
+  FriendlyGreeter(PluginConfig config) {
+    this.name = config.settings().getOrDefault("name", "world");
+  }
+
+  public String greet() { return "Hello, " + name; }
+
+  public void close() { /* release what the object holds */ }
+}
+```
+
+The host registers it, starts it and asks for it by capability:
+
+```java
+EmbeddedPlugin friendly = EmbeddedPlugin.of("friendly", Greeter.class,
+  Map.of("language", new CapabilityValue(null, null, "en", null)),
+  List.of(new ConfigEntryDescription("name", "Who to greet", ConfigEntryKind.text, false, false, "world")),
+  false, true, FriendlyGreeter::new);
+
+Tengri tengri = Tengri.builder()
+  .jarShimConfig(new PluginShimConfig(Map.of("folder", pluginFolder.toString())))
+  .embeddedPlugin(friendly)
+  .build();
+
+TengriProvider<Greeter> provider = tengri.provider(Greeter.class);
+Optional<TengriInstance<Greeter>> got = provider.get("(language=en)", StartPolicy.IF_NONE,
+  new PluginConfig(Map.of("name", "Tengri")));
+got.orElseThrow().plugin().greet();     // "Hello, Tengri"
+
+tengri.embeddedPlugin(friendly);        // TengriException: the id is already registered
+
+tengri.embeddedPlugin(EmbeddedPlugin.of("german", Greeter.class,
+  Map.of("language", new CapabilityValue(null, null, "de", null)), null, true, false,
+  config -> (Greeter) () -> "Hallo"));
+provider.find("(language=de)").size();  // 1: the plugin started by itself
+
+tengri.stop(got.get().instance());      // closes the FriendlyGreeter, which the registration owns
+tengri.removeEmbeddedPlugin("german");  // stops its instance, then removes the plugin
+```
+
+The test `EmbeddedPluginManualExampleTest` in `tengri-java-shim-embedded` runs this example.
+
+## Notes for a host and its tests
+
+- `provider.find` and `provider.get` reject a null or blank filter; there is no call that matches everything. A filter
+  that matches every plugin is a negation of a capability that none has, such as `(!(zz=true))`. The capability filter is
+  described in `capability-filter.md`.
+- `Tengri.builder()` always makes the Tengri JAR shim too (`jar-plugins.md`), so `tengri-java-shim-jar` must be on the
+  class path, and `jarShimConfig` needs a `folder` that exists, even when the host has no JAR plugin; the JAR shim's
+  configuration fails otherwise. In a test, use a temporary folder.

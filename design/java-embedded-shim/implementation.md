@@ -23,7 +23,7 @@ Summary: JE-I1 Status: done Blocked By: Desc: `EmbeddedPluginShim` in the shim m
 
 ### JE-I2 The embedded plugins manual page
 
-Summary: JE-I2 Status: todo Blocked By: Desc: The manual page `manual/embedded-plugins.md` on how a host registers an embedded plugin and how an author writes one.
+Summary: JE-I2 Status: done Blocked By: Desc: The manual page `manual/embedded-plugins.md` on how a host registers an embedded plugin and how an author writes one.
 
 - *Covers:* `JE-D1`, `JE-D2`, `JE-D3`
 - *Deliverables:*
@@ -34,12 +34,13 @@ Summary: JE-I2 Status: todo Blocked By: Desc: The manual page `manual/embedded-p
   - the page has a worked example of a host and a plugin that runs in a test
 - *Implementation Item Dependencies:* `JE-I1`
 - *Builds On:* `P-C11`
+- *Evidence:* `manual/embedded-plugins.md` (the record, registering and removing, the factory and the config, auto start, closing the object, the order of the shims, a worked example, and the notes on `Tengri.builder()` needing the JAR shim and an existing `folder`, and on `find` and `get` rejecting a blank filter); `EmbeddedPluginManualExampleTest` (`je_d1_*`) runs the worked example; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
-| `JE-D1` | `JE-I2` | none |
+| `JE-D1` | `JE-I2` | `je_d1_*` |
 | `JE-D2` | `JE-I1`, `JE-I2` | `je_d2_*` |
 | `JE-D3` | `JE-I1`, `JE-I2` | `je_d3_*` |
