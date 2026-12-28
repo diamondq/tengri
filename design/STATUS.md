@@ -6,8 +6,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 60 | · | · | · | · | 24 | · | 1 | 3 | · | 86% |
-| &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 5 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **P: All of tengri** |  | 2 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 60 | · | · | · | · | 24 | · | 1 | 3 | · | 86% |
+| &nbsp;&nbsp;Project-scoped |  | 2 | 1 | 5 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 30 | · | · | · | · | · | · | · | 1 | · | 0% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
@@ -24,6 +24,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C7 A Java shim for plugins behind an HTTP(S) server](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | accepted | project | 8 not-pending, `JP-I1`, `JP-I2`, `JP-I3`, `EH-I1` | Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface. |
+| [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | open | project |  | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
 
 ## Blocked items
 
