@@ -121,7 +121,7 @@ Summary: JP-I8 Status: blocked Blocked By: JH-I36 Desc: `HttpProxy` makes a decl
 
 ### JP-I9 The HTTP shim asks an instance for its capabilities
 
-Summary: JP-I9 Status: blocked Blocked By: JH-I41, JH-I43, JP-I7 Desc: After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
+Summary: JP-I9 Status: blocked Blocked By: JH-I43, JP-I7 Desc: After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JP-D17`
 - *Deliverables:*

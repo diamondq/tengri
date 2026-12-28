@@ -124,7 +124,7 @@ Summary: JX-I8 Status: blocked Blocked By: JH-I36 Desc: `ProcessProxy` makes a d
 
 ### JX-I9 The process shim asks an instance for its capabilities
 
-Summary: JX-I9 Status: blocked Blocked By: JH-I41, JH-I43, JX-I7 Desc: After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
+Summary: JX-I9 Status: blocked Blocked By: JH-I43, JX-I7 Desc: After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JX-D11`
 - *Deliverables:*

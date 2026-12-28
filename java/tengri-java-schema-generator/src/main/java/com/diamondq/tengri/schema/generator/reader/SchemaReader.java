@@ -66,6 +66,9 @@ import org.yaml.snakeyaml.nodes.Tag;
  */
 public final class SchemaReader {
 
+  /** The method name that ES-D18 reserves. */
+  private static final String RESERVED_METHOD = "capabilities";
+
   private SchemaReader() {
   }
 
@@ -134,7 +137,7 @@ public final class SchemaReader {
   }
 
   private static Schema readSchema(Node root) {
-    Map<String, Node> keys = mapping(root, "the schema", Set.of("interface", "types", "errors", "capabilities", "methods"));
+    Map<String, Node> keys = mapping(root, "the schema", Set.of("interface", "types", "errors", "capabilities", "instanceCapabilities", "methods"));
     Node nameNode = keys.get("interface");
     if (nameNode == null) {
       throw fault(root, "the schema has no 'interface' (the name of the interface)");
@@ -165,8 +168,17 @@ public final class SchemaReader {
         methods.add(readMethod(entry.getKey(), entry.getValue()));
       }
     }
+    boolean instanceCapabilities = false;
+    if (keys.containsKey("instanceCapabilities")) {
+      Node flag = keys.get("instanceCapabilities");
+      instanceCapabilities = bool(flag, "'instanceCapabilities'");
+      // ES-D18 point 1: the flag goes with capabilities.
+      if (instanceCapabilities && capabilities.isEmpty()) {
+        throw fault(flag, "'instanceCapabilities' is true, but the interface declares no capabilities (ES-D18)");
+      }
+    }
     checkOverloads(methods);
-    return new Schema(name, types, errors, capabilities, methods, position(root));
+    return new Schema(name, types, errors, capabilities, methods, instanceCapabilities, position(root));
   }
 
   private static TypeDecl readType(String name, Node node) {
@@ -266,11 +278,19 @@ public final class SchemaReader {
         errors.add(scalar(error, "an error name of the method '" + name + "'"));
       }
     }
+    // ES-D18 point 3: the name capabilities is reserved for the method of the capabilities of an instance.
+    if (name.equals(RESERVED_METHOD)) {
+      throw fault(node, "the method name 'capabilities' is reserved for the capabilities of an instance (ES-D18)");
+    }
     // ES-D19 point 2: as follows the naming rule of ES-D3.
     String as = null;
     if (keys.containsKey("as")) {
       Node asNode = keys.get("as");
       as = scalar(asNode, "'as' of the method '" + name + "'");
+      if (as.equals(RESERVED_METHOD)) {
+        throw fault(asNode, "the 'as' 'capabilities' of the method '" + name
+          + "' is reserved for the capabilities of an instance (ES-D18)");
+      }
       Names.check(Names.Kind.MEMBER, "'as' of the method '" + name + "' (ES-D19)", as, position(asNode));
     }
     return new MethodDecl(name, as, parameters, output, errors, position(node));

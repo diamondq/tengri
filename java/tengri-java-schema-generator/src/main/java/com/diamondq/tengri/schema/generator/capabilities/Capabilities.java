@@ -27,7 +27,7 @@ public final class Capabilities {
   public static final String SUFFIX = "Capabilities";
 
   /** Object methods that a record component may not be named like. */
-  private static final Set<String> FORBIDDEN = Set.of("clone", "finalize", "getClass", "hashCode", "notify",
+  private static final Set<String> FORBIDDEN = Set.of("clone", "finalize", "getClass", "hashCode", "notify", "toValues",
     "notifyAll", "toString", "wait");
 
   private Capabilities() {
@@ -127,7 +127,98 @@ public final class Capabilities {
       copies.forEach(source::append);
       source.append("  }\n");
     }
+    source.append(valuesSource(schema, name));
     source.append("}\n");
     return new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source.toString());
+  }
+
+  private static final String VALUE = "com.diamondq.tengri.shim.CapabilityValue";
+  private static final String INVALID = "com.diamondq.tengri.TengriInvalidCallException";
+  private static final String STRING = "java.lang.String";
+
+  /** A Java string literal of a text that holds no quote, backslash or control character. */
+  private static String literal(String text) {
+    return "\"" + text + "\"";
+  }
+
+  /**
+   * The members that turn the typed form into the values of the wire and back (JH-D29 points 2 and 4):
+   * <code>TYPES</code>, <code>toValues()</code> and the static <code>fromValues(...)</code>.
+   */
+  private static String valuesSource(Schema schema, String name) {
+    List<String> types = new ArrayList<>();
+    List<String> puts = new ArrayList<>();
+    List<String> reads = new ArrayList<>();
+    for (CapabilityDecl capability : schema.capabilities()) {
+      CapabilityType type = typeOf(capability);
+      String n = capability.name();
+      types.add(literal(n) + ", " + literal(capability.type().replaceAll("\\s+", "")));
+      String value = switch (type) {
+        case BOOL -> "new " + VALUE + "(" + n + ", null, null, null)";
+        case INT -> "new " + VALUE + "(null, " + n + ", null, null)";
+        case TEXT -> "new " + VALUE + "(null, null, " + n + ", null)";
+        case TEXT_LIST -> "new " + VALUE + "(null, null, null, " + n + ")";
+        case ENUM -> "new " + VALUE + "(null, null, " + n + ".name(), null)";
+        case ENUM_LIST -> "new " + VALUE + "(null, null, null, " + n + ".stream().map(java.lang.Enum::name).toList())";
+      };
+      puts.add("    tengri$map.put(" + literal(n) + ", " + value + ");\n");
+      String enumName = type.isEnum() ? CapabilityType.enumName(capability.type()) : null;
+      reads.add(switch (type) {
+        case BOOL -> "tengri$value(values, " + literal(n) + ", \"bool\").flag()";
+        case INT -> "tengri$value(values, " + literal(n) + ", \"int\").number()";
+        case TEXT -> "tengri$value(values, " + literal(n) + ", \"text\").text()";
+        case TEXT_LIST -> "tengri$texts(values, " + literal(n) + ")";
+        case ENUM -> "tengri$enum(" + enumName + ".class, " + literal(n) + ", tengri$value(values, " + literal(n)
+          + ", \"text\").text())";
+        case ENUM_LIST -> "tengri$enums(" + enumName + ".class, " + literal(n) + ", tengri$texts(values, "
+          + literal(n) + "))";
+      });
+    }
+    StringBuilder s = new StringBuilder();
+    s.append("\n  /** The type of each capability as the schema writes it (JH-D29): <code>bool</code>, <code>int</code>, ")
+      .append("<code>text</code>, <code>[text]</code>, the name of an enum or <code>[Enum]</code>. */\n");
+    s.append("  public static final java.util.Map<").append(STRING).append(", ").append(STRING).append("> TYPES =\n")
+      .append("    java.util.Map.of(").append(String.join(", ", types)).append(");\n");
+    s.append("\n  /**\n   * @return the values of the wire (ES-D13): an enum is the text of its name, and a list of an enum is the texts\n")
+      .append("   */\n  public java.util.Map<").append(STRING).append(", ").append(VALUE).append("> toValues() {\n")
+      .append("    java.util.Map<").append(STRING).append(", ").append(VALUE)
+      .append("> tengri$map = new java.util.LinkedHashMap<>();\n");
+    puts.forEach(s::append);
+    s.append("    return java.util.Collections.unmodifiableMap(tengri$map);\n  }\n");
+    s.append("\n  /**\n   * The reverse of {@link #toValues()}. A name that is in the map and not in the interface is ignored, such as ")
+      .append("<code>pluginId</code>.\n   *\n   * @param values the values of the wire\n   * @return the typed form\n")
+      .append("   * @throws ").append(INVALID).append(" if a capability is missing or its value has the wrong type, or ")
+      .append("a name is not a value of the enum\n   */\n  public static ").append(name)
+      .append(" fromValues(java.util.Map<").append(STRING).append(", ").append(VALUE).append("> values) {\n")
+      .append("    return new ").append(name).append("(").append(String.join(",\n      ", reads)).append(");\n  }\n");
+    s.append("\n  private static ").append(VALUE).append(" tengri$value(java.util.Map<").append(STRING).append(", ")
+      .append(VALUE).append("> values, ").append(STRING).append(" name, ").append(STRING).append(" kind) {\n")
+      .append("    ").append(VALUE).append(" value = values == null ? null : values.get(name);\n")
+      .append("    if (value == null)\n      throw new ").append(INVALID)
+      .append("(\"The capability '\" + name + \"' is missing\");\n")
+      .append("    int set = (value.flag() != null ? 1 : 0) + (value.number() != null ? 1 : 0) + (value.text() != null ? 1 : 0)\n")
+      .append("      + (value.texts() != null ? 1 : 0);\n")
+      .append("    boolean fits = switch (kind) {\n      case \"bool\" -> value.flag() != null;\n")
+      .append("      case \"int\" -> value.number() != null;\n      case \"text\" -> value.text() != null;\n")
+      .append("      default -> value.texts() != null;\n    };\n")
+      .append("    if (set != 1 || !fits)\n      throw new ").append(INVALID)
+      .append("(\"The capability '\" + name + \"' must have a value of the type '\" + kind + \"'\");\n")
+      .append("    return value;\n  }\n");
+    s.append("\n  private static java.util.List<").append(STRING).append("> tengri$texts(java.util.Map<").append(STRING)
+      .append(", ").append(VALUE).append("> values, ").append(STRING).append(" name) {\n")
+      .append("    java.util.List<").append(STRING).append("> texts = tengri$value(values, name, \"texts\").texts();\n")
+      .append("    if (texts.stream().anyMatch(java.util.Objects::isNull))\n      throw new ").append(INVALID)
+      .append("(\"The capability '\" + name + \"' has an element that is not text\");\n    return texts;\n  }\n");
+    s.append("\n  private static <E extends java.lang.Enum<E>> E tengri$enum(java.lang.Class<E> type, ").append(STRING)
+      .append(" name, ").append(STRING).append(" text) {\n    try {\n      return java.lang.Enum.valueOf(type, text);\n    }\n")
+      .append("    catch (java.lang.IllegalArgumentException e) {\n      throw new ").append(INVALID)
+      .append("(\"The value '\" + text + \"' of the capability '\" + name + \"' is not a value of the enum '\"\n")
+      .append("        + type.getSimpleName() + \"'\");\n    }\n  }\n");
+    s.append("\n  private static <E extends java.lang.Enum<E>> java.util.List<E> tengri$enums(java.lang.Class<E> type, ")
+      .append(STRING).append(" name, java.util.List<").append(STRING).append("> texts) {\n")
+      .append("    java.util.List<E> result = new java.util.ArrayList<>();\n")
+      .append("    for (").append(STRING).append(" text : texts)\n      result.add(tengri$enum(type, name, text));\n")
+      .append("    return result;\n  }\n");
+    return s.toString();
   }
 }

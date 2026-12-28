@@ -580,7 +580,7 @@ Summary: JH-I38 Status: done Blocked By: Desc: An enum or a list of an enum as a
 
 ### JH-I39 The filter on an enum
 
-Summary: JH-I39 Status: blocked Blocked By: JH-I41 Desc: `CapabilityFilter` compares an enum by name and, when it has the capability types, `>=` and `<=` are false on an enum.
+Summary: JH-I39 Status: todo Blocked By: Desc: `CapabilityFilter` compares an enum by name and, when it has the capability types, `>=` and `<=` are false on an enum.
 
 - *Covers:* `ES-D21`, `JH-D33`
 - *Deliverables:*
@@ -608,7 +608,7 @@ Summary: JH-I40 Status: todo Blocked By: Desc: The `any` type in the reader, `Te
 
 ### JH-I41 The capabilities method of an instance
 
-Summary: JH-I41 Status: todo Blocked By: Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
+Summary: JH-I41 Status: done Blocked By: Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
 
 - *Covers:* `ES-D18`, `JH-D29`
 - *Deliverables:*
@@ -617,6 +617,7 @@ Summary: JH-I41 Status: todo Blocked By: Desc: The `instanceCapabilities` flag, 
   - Manual: `manual/interface-schema-mappings.md` gets the flag and the method
 - *Done when:*
   - medialy's speech engine generates with a `capabilities(described)` method that a plugin can leave alone
+- *Evidence:* `Schema.instanceCapabilities`, the key and the reserved name in `SchemaReader`, `Parameters` (the `default` method `capabilities(described)` and the check of the reserved name) and `Capabilities` (`TYPES`, `toValues()` and `fromValues(...)` of the typed record), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `InstanceCapabilitiesTest` (`es_d18_*`, `jh_d29_*`, with a schema that has an enum, a list of an enum, a bool, an int, text and a list of text, generated and compiled) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I35`, `JH-I37`, `JH-I38`
 - *Manual:* `manual/interface-schema-mappings.md`
 
@@ -636,7 +637,7 @@ Summary: JH-I42 Status: todo Blocked By: Desc: `parentInstanceId` of `PluginInst
 
 ### JH-I43 The provider checks the criteria again and gives the filter its types
 
-Summary: JH-I43 Status: blocked Blocked By: JH-I39, JH-I41 Desc: After a start, `get` of the provider applies the criteria to the values of the new instance and goes on to the next candidate when they do not match.
+Summary: JH-I43 Status: blocked Blocked By: JH-I39 Desc: After a start, `get` of the provider applies the criteria to the values of the new instance and goes on to the next candidate when they do not match.
 
 - *Covers:* `EO-D23`, `EO-D24`
 - *Deliverables:*
@@ -650,7 +651,7 @@ Summary: JH-I43 Status: blocked Blocked By: JH-I39, JH-I41 Desc: After a start, 
 
 ### JH-I44 A method that returns a plugin, in the host
 
-Summary: JH-I44 Status: blocked Blocked By: JH-I41, JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
+Summary: JH-I44 Status: blocked Blocked By: JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
 
 - *Covers:* `ES-D20`, `EO-D25`, `EO-D26`, `JH-D31`
 - *Deliverables:*

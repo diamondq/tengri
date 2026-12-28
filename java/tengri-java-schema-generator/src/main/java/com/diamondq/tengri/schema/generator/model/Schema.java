@@ -10,15 +10,23 @@ import java.util.List;
  * @param errors the declared errors
  * @param capabilities the declared capabilities
  * @param methods the methods
+ * @param instanceCapabilities true if the interface has <code>instanceCapabilities: true</code>, so that an instance
+ *          answers for its own capabilities (ES-D18)
  * @param position where it was read
  */
 public record Schema(String name, List<TypeDecl> types, List<ErrorDecl> errors, List<CapabilityDecl> capabilities,
-  List<MethodDecl> methods, Position position) {
+  List<MethodDecl> methods, boolean instanceCapabilities, Position position) {
 
   public Schema {
     types = List.copyOf(types);
     errors = List.copyOf(errors);
     capabilities = List.copyOf(capabilities);
     methods = List.copyOf(methods);
+  }
+
+  /** A schema whose instances do not answer for their own capabilities. */
+  public Schema(String name, List<TypeDecl> types, List<ErrorDecl> errors, List<CapabilityDecl> capabilities,
+    List<MethodDecl> methods, Position position) {
+    this(name, types, errors, capabilities, methods, false, position);
   }
 }

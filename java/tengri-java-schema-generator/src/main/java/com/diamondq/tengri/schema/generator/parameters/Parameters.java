@@ -3,6 +3,7 @@ package com.diamondq.tengri.schema.generator.parameters;
 import com.diamondq.tengri.schema.generator.GeneratedFile;
 import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
+import com.diamondq.tengri.schema.generator.capabilities.Capabilities;
 import com.diamondq.tengri.schema.generator.errors.Errors;
 import com.diamondq.tengri.schema.generator.model.MethodDecl;
 import com.diamondq.tengri.schema.generator.model.MethodOutput;
@@ -61,6 +62,14 @@ public final class Parameters {
         throw new SchemaException(method.position(), "The methods '" + first + "' and '" + method.name()
           + "' have the same Java signature '" + signature + "' after erasure (JH-D30, ES-D19)");
     }
+    // ES-D18 point 3: the name capabilities is reserved, also for a schema that was not read from YAML.
+    for (MethodDecl method : schema.methods())
+      if (method.name().equals("capabilities") || method.presentedName().equals("capabilities"))
+        throw new SchemaException(method.position(), "The method name 'capabilities' is reserved for the "
+          + "capabilities of an instance (ES-D18)");
+    if (schema.instanceCapabilities() && schema.capabilities().isEmpty())
+      throw new SchemaException(schema.position(),
+        "'instanceCapabilities' is true, but the interface declares no capabilities (ES-D18)");
     for (MethodDecl method : schema.methods()) {
       if (FORBIDDEN_METHODS.contains(method.presentedName()))
         throw new SchemaException(method.position(), "The method name '" + method.presentedName()
@@ -153,6 +162,22 @@ public final class Parameters {
   }
 
   /**
+   * The <code>capabilities(described)</code> method of an interface with <code>instanceCapabilities</code> (ES-D18,
+   * JH-D29 point 1): a <code>default</code> method that answers null (an empty <code>Optional</code> with the optional
+   * style), which means that the described values stand, so a plugin that has only static values implements nothing.
+   */
+  private static String instanceCapabilitiesMethod(Schema schema, OptionalStyle style) {
+    String record = schema.name() + Capabilities.SUFFIX;
+    boolean optional = style == OptionalStyle.OPTIONAL;
+    return "\n  /**\n   * The capabilities of this instance (ES-D18, JH-D29). The default answers that the described values "
+      + "stand.\n   *\n   * @param described the described values, as the shim adjusted them\n   * @return the values of "
+      + "this instance, which replace the described ones" + (optional ? ", or empty" : ", or null") + " when the "
+      + "described values stand\n   */\n  @com.diamondq.tengri.TengriMethod(\"capabilities\")\n  default "
+      + (optional ? "java.util.Optional<" + record + ">" : JavaGenerator.nullable(record)) + " capabilities(" + record
+      + " described) {\n    return " + (optional ? "java.util.Optional.empty()" : "null") + ";\n  }\n";
+  }
+
+  /**
    * Generates the Java interface with a method for each declared method.
    *
    * @param schema a schema that was checked
@@ -172,7 +197,7 @@ public final class Parameters {
    * @return the source file, or null if the interface declares no method
    */
   public static GeneratedFile generate(Schema schema, String javaPackage, OptionalStyle style) {
-    if (schema.methods().isEmpty())
+    if (schema.methods().isEmpty() && !schema.instanceCapabilities())
       return null;
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
@@ -194,6 +219,8 @@ public final class Parameters {
       source.append("  @com.diamondq.tengri.TengriMethod(\"").append(method.name()).append("\")\n");
       source.append("  ").append(signature(schema, method, javaPackage, style)).append("\n");
     }
+    if (schema.instanceCapabilities())
+      source.append(instanceCapabilitiesMethod(schema, style));
     source.append("}\n");
     return new GeneratedFile(javaPackage.replace('.', '/') + "/" + schema.name() + ".java", source.toString());
   }

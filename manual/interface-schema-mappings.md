@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -133,6 +133,37 @@ types:
   "inRange", expression: "this.value >= 0.0 && this.value <= 1.0"}`. protovalidate writes the fields as `this.value`,
   so the mapping adds the prefix `this.` to each field name; the receiver enforces the rule whether the file carries it
   or not. These two mappings are on paper, as the others of this page.
+
+## The capabilities of an instance
+
+An interface that declares `capabilities:` may say that an instance has values of its own (ES-D18, JH-D29, JH-I41), with
+the key `instanceCapabilities: true` beside `capabilities:`. The flag is refused on an interface with no capabilities.
+
+```yaml
+capabilities:
+  repeatable: Repeatability
+  secure: bool
+instanceCapabilities: true
+```
+
+- **The method.** The interface then has the method `capabilities(described)`. The parameter is the typed record of the
+  described values and the result is the typed record of the instance's own values, or absent, which means that the
+  described values stand. It is not written in `methods:`, and the name `capabilities` is reserved: no method may have
+  it or use it as its `as:` (with the flag or without), and it has no overload.
+- **In Java.** The method is a `default` method of the generated interface with `@TengriMethod("capabilities")`. It
+  returns null (an empty `java.util.Optional` with `--optional=optional`), so a plugin that has only static values
+  implements nothing, and one that has values of its own overrides it.
+- **The typed record.** `<Interface>Capabilities` has `toValues()`, the `{text: CapabilityValue}` of the wire (ES-D13): a
+  `bool` is `flag`, an `int` is `number`, `text` is `text`, `[text]` is `texts`, an enum is the `text` of its name and a
+  list of an enum is `texts` of the names. The static `fromValues(map)` is the reverse. It raises
+  `TengriInvalidCallException` for a capability that is missing, a value of the wrong type (or with more than one field
+  set) and a name that the enum does not have (the name is case sensitive); a name in the map that the interface does
+  not declare, such as `pluginId`, is ignored. `TYPES` is a constant `Map<String, String>` from the name of a capability
+  to its type as the schema writes it (`bool`, `int`, `text`, `[text]`, an enum name or `[Enum]`), which the provider
+  gives the filter (JH-D33).
+- **OpenAPI and Protobuf.** The method is an ordinary method of the interface, `capabilities` with the described
+  values as the body and the answer as the result, and a binding that leaves it unmapped means "no answer". These
+  mappings are on paper, as the others of this page.
 
 Streaming (ES-D9) is not in the first version, so no method maps to a streaming `rpc` or an event stream, and a model
 that adds streaming later adds a stream marker to the method, which maps to `stream` in Protobuf.
