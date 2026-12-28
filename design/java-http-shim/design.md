@@ -123,4 +123,15 @@ the server by the binding of each plugin (`EH-`).
      `HttpFailureException` (with `status()` and `body()`) extend `TengriException`. `AuthenticationFailed` is the
      `AuthenticationFailedException` of the core, with the plugin id.
 
+- **JP-D11** *(proposed)* **The trust store has an optional password entry.**
+  This completes `JP-D3` point 1. The config entries of a plugin include `trustStorePassword`, an optional secret text
+  (`EO-D15`) that is the password of the `trustStore` file. With no password the shim reads the store with none, as
+  before. A store that the password does not open, or that holds no certificate, makes `start` and `reconfigure`
+  raise `ConfigInvalid` for `trustStore`, so that a PKCS12 store made with `keytool` is not read as an empty one.
+
+- **JP-D12** *(proposed)* **A 401 or 403 on the health request is AuthenticationFailed.**
+  This completes `JP-D2` and `JP-D3` point 3. When the `health` request of `start`, `restart` or `reconfigure` gets a
+  status of 401 or 403 that the binding does not map to a declared error, it raises `AuthenticationFailed` with the
+  plugin id, as a call does, and not `PluginFailed`. Any other status that is not the `ok` status stays `PluginFailed`.
+
 ## Questions

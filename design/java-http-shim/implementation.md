@@ -64,6 +64,19 @@ Summary: JP-I4 Status: done Blocked By: Desc: The tests that name the proposed r
 - *Implementation Item Dependencies:* `JP-I1`
 - *Manual:* none: the plugin file is written up by `EH-I1`
 
+### JP-I5 The trust store password and the authentication failure of the health request
+
+Summary: JP-I5 Status: blocked Blocked By: JP-D11, JP-D12 Desc: The `trustStorePassword` entry and the `AuthenticationFailed` of a 401 or 403 on the health request, once the user approves the two proposed decisions.
+
+- *Covers:* `JP-D11`, `JP-D12`
+- *Deliverables:*
+  - The `trustStorePassword` config entry and the `ConfigInvalid` for a store that does not open or holds no certificate, with tests (`jp_d11_*`)
+  - `AuthenticationFailed` for a 401 or 403 on the health request, with tests (`jp_d12_*`)
+- *Done when:*
+  - the tests pass and `JP-D11` and `JP-D12` are approved
+- *Implementation Item Dependencies:* `JP-I2`
+- *Manual:* `manual/http-binding.md` names the new entry
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -83,3 +96,5 @@ Summary: JP-I4 Status: done Blocked By: Desc: The tests that name the proposed r
 | `JP-D8` | `JP-I3` | `jp_d8_*` |
 | `JP-D9` | `JP-I3` | `jp_d9_*` |
 | `JP-D10` | `JP-I3` | `jp_d10_*` |
+| `JP-D11` | `JP-I5` | `jp_d11_*` |
+| `JP-D12` | `JP-I5` | `jp_d12_*` |
