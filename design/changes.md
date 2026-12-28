@@ -6,12 +6,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (2)
+### open (3)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C10](changes/2026/P-C10-http-shim-requires-a-service.md) | The HTTP shim uses a service that the process shim launched | JP | 2026-12-28 |  |  |
+| [P-C11](changes/2026/P-C11-java-embedded-shim.md) | The Java embedded shim | JE | 2026-12-28 |  |  |
 
 ### accepted (2)
 
