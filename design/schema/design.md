@@ -64,7 +64,7 @@
   (`EO-D10`) that delegates to another shim is called `handOver`. The behaviour of the method stays as `EO-D9` and
   `ES-D11` say.
 
-- **ES-D13** *(approved)* **Capability values travel as a record.**
+- **ES-D13** *(approved; modified by EO-D17)* **Capability values travel as a record.**
   The interface of a plugin declares its capability names and types (`ES-D5`), and the plugin shim interface declares
   none (`P-C5`). A shim reports the values of a plugin, which are those of its descriptor (`ES-D6`), as
   `{text: CapabilityValue}` in the plugin description of `EO-D15`. A `CapabilityValue` has four optional fields, `flag`,

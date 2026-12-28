@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 1 | 4 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 48 | 1 | · | · | · | 20 | · | · | 2 | · | 91% |
+| **P: All of tengri** |  | 1 | 1 | 4 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 50 | 2 | · | · | · | 20 | · | 1 | 3 | · | 83% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 4 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | · | · | · | · | · | · | no items |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
-| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 24 | 1 | · | · | · | 20 | · | · | 2 | · | 91% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 18 | 1 | · | · | · | 19 | · | · | 1 | · | 95% |
+| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 24 | 2 | · | · | · | 20 | · | 1 | 3 | · | 83% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 18 | 2 | · | · | · | 19 | · | 1 | 2 | · | 86% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 1 | · | · | 1 | · | 50% |
 
@@ -21,13 +21,14 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
-| [P-C6 The Tengri JAR shim implements the plugin shim interface](changes/2026/P-C6-tengri-jar-shim-as-a-plugin-shim.md) | accepted | project | 9 not-pending, `JT-I2`, `JH-I19` | Rework the Tengri JAR shim (`JT-I1`) so that it implements the `PluginShim` interface (`P-C5`), configured with the folder to scan, with the new manifest headers `InterfaceId`, `AutoStart` and `Config`, and replace `TengriPluginSource` by the shim interface in the host. |
+| [P-C6 The Tengri JAR shim implements the plugin shim interface](changes/2026/P-C6-tengri-jar-shim-as-a-plugin-shim.md) | accepted | project | 11 not-pending, `JT-I2`, `JH-D19`, `JH-D20`, `JH-I19`, `JH-I21`, `JH-I22` | Rework the Tengri JAR shim (`JT-I1`) so that it implements the `PluginShim` interface (`P-C5`), configured with the folder to scan, with the new manifest headers `InterfaceId`, `AutoStart` and `Config`, and replace `TengriPluginSource` by the shim interface in the host. |
 
 ## Blocked items
 
-<details><summary>Host (<code>JH-</code>): 1 blocked</summary>
+<details><summary>Host (<code>JH-</code>): 2 blocked</summary>
 
-- `JH-I19` waits on `JH-D19` (proposed decision): The Tengri object takes plugin shims in place of `TengriPluginSource`, and a provider finds, selects, starts and resolves the plugins through them.
+- `JH-I19` waits on `JH-D19` (proposed decision), `JH-D20` (proposed decision), `JH-I21` (item (todo)), `JH-I22` (item (blocked)): The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
+- `JH-I22` waits on `JH-D20` (proposed decision): The annotation `@TengriInterface` that gives a Java plugin interface its YAML interface id, written by the schema generator on the interfaces that it generates.
 
 </details>
 
@@ -39,9 +40,10 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-<details><summary>Proposed decisions: Host (<code>JH-</code>): 1</summary>
+<details><summary>Proposed decisions: Host (<code>JH-</code>): 2</summary>
 
-- `JH-D19` (`design/java-host/design.md:106`) How the host reaches the shims: config, interface id and instances.
+- `JH-D19` (`design/java-host/design.md:106`) The Tengri object makes the two always-available shims.
+- `JH-D20` (`design/java-host/design.md:122`) The Java provider, the interface id and the start policy.
 
 </details>
 
@@ -49,6 +51,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
+| `JH-D20` | proposed decision | 2 | `JH-I19`, `JH-I22` | `design/java-host/design.md:122` |
 | `JH-D19` | proposed decision | 1 | `JH-I19` | `design/java-host/design.md:106` |
 
 ### Other things implementation items wait on
@@ -56,6 +59,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
 | `JH-I19` | item (blocked) | 1 | `JT-I2` |  |
+| `JH-I21` | item (todo) | 1 | `JH-I19` |  |
+| `JH-I22` | item (blocked) | 1 | `JH-I19` |  |
 
 ## Build order
 
@@ -63,7 +68,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 19 / 20 |
+| 1 | `JH` | nothing | 19 / 22 |
 | 2 | `JT` | `JH` | 1 / 2 |
 
 ## Dependency view: completion by subsystem

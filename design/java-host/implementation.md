@@ -300,16 +300,44 @@ Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that exte
 
 ### JH-I19 The host takes plugin shims
 
-Summary: JH-I19 Status: blocked Blocked By: JH-D19 Desc: The Tengri object takes plugin shims in place of `TengriPluginSource`, and a provider finds, selects, starts and resolves the plugins through them.
+Summary: JH-I19 Status: blocked Blocked By: JH-D19, JH-D20, JH-I21, JH-I22 Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
 
-- *Covers:* `JH-D16`, `JH-D18`, `JH-D19`
+- *Covers:* `JH-D16`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D18`
 - *Deliverables:*
-  - Code: in the core API module, the builder of `Tengri` takes `JavaPluginShim` objects (`shim(...)` in place of `source(...)`); `TengriProvider` finds plugins through `discover` and `describe`, selects them by capability values, calls `start` and returns what `resolve` gives; before `configShim`, `start` and `reconfigure` the host checks the required entries (`JH-D18`); `TengriPluginSource` is deleted, with no adapter
-  - Unit tests: `TengriHostApiTest` moved to a fake `JavaPluginShim`, keeping `jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*` and `eo_d9_*`, and with `jh_d16_*` for a provider that finds plugins in two shims, selects by capability values and finds none, and `jh_d18_*` for a config that lacks a required entry (with and without a default) in `configShim`, `start` and `reconfigure`, which raises `ConfigInvalid` naming the entry and does not call the fake shim
+  - Code: in the core API module, the builder of `Tengri` takes the `PluginShimConfig` of the Tengri JAR shim, and `build()` makes that shim by its class name, checks the configs (`JH-D18`) and calls `configShim`; an internal method gives a test a fake `JavaPluginShim`; the instance ids are unique over the shims and `reconfigure(PluginInstance, PluginConfig)` and `stop` reach the right shim (`JH-D19`); `TengriProvider<T>` has `find`, the two forms of `get` and `stop`, with `TengriInstance<T>` and `StartPolicy`, and matches the interface id of the `@TengriInterface` of `T` (`JH-D20`); `TengriPluginSource` is deleted, with no adapter; `JarPluginSource` and its test leave the Tengri JAR shim module, which keeps only its `package-info` until `JT-I2`; `CoreApiDependencyTest` allows the class-name load of the two shims and still fails for a Maven dependency on a shim
+  - Unit tests: `TengriHostApiTest` moved to a fake `JavaPluginShim`, keeping `jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*` and `eo_d9_*`, and with `jh_d16_*`, `jh_d19_*` and `jh_d20_*` for the builder and the ids over two fake shims, `eo_d18_*` for `find` and for `get` with each policy (running or none, a failed start, a form with and without config, the first match) and for `stop`, and `jh_d18_*` for a config that lacks a required entry (with and without a default) in `configShim`, `start` and `reconfigure`, which raises `ConfigInvalid` naming the entry and does not call the fake shim
   - Manual: none
 - *Done when:*
-  - a host built with a fake shim gets its plugins from a provider, selected by their capabilities, and `TengriPluginSource` is no longer in the code
-- *Implementation Item Dependencies:* `JH-I2`, `JH-I17`, `JH-I18`
+  - a host built with fake shims finds the running instances that match, gets or starts one by each policy and stops it, and `TengriPluginSource` is no longer in the code
+- *Implementation Item Dependencies:* `JH-I2`, `JH-I17`, `JH-I18`, `JH-I21`, `JH-I22`
+- *Builds On:* `P-C6`
+
+### JH-I21 The capability values of a plugin instance
+
+Summary: JH-I21 Status: todo Blocked By: Desc: `PluginInstance` of the plugin shim schema has its own capability values, in the schema, the generated Java, the written mappings and the fake shims.
+
+- *Covers:* `EO-D17`
+- *Deliverables:*
+  - Code: `PluginShim.yaml` gives `PluginInstance` the field `capabilities` of `{text: CapabilityValue}` with a comment, and the comments that say that an instance keeps the values of its plugin descriptor now say that it has its own; the package `com.diamondq.tengri.shim` of `tengri-java-core` is generated again and committed
+  - Unit tests: the schema has the field (`eo_d17_*`), and a fake shim starts two instances of one plugin with different values and gives them in `start` and in `running`, and an instance keeps its values across `restart` (`eo_d17_*`); the fake shims of the tests are updated
+  - Manual: `manual/interface-schema-mappings.md`, the `PluginInstance` part, for OpenAPI and Protobuf
+- *Done when:*
+  - two instances of one fake plugin report different capability values through `running`
+- *Implementation Item Dependencies:* `JH-I16`, `JH-I17`, `JH-I18`
+- *Builds On:* `P-C6`
+
+### JH-I22 The interface id annotation
+
+Summary: JH-I22 Status: blocked Blocked By: JH-D20 Desc: The annotation `@TengriInterface` that gives a Java plugin interface its YAML interface id, written by the schema generator on the interfaces that it generates.
+
+- *Covers:* `JH-D20`
+- *Deliverables:*
+  - Code: in the core API module, the annotation `@TengriInterface` (a `String` value, kept at run time) in the package `com.diamondq.tengri`; the schema generator writes it on each generated interface, with the interface id of the schema, and the `PluginShim` package of `tengri-java-core` is generated again and committed
+  - Unit tests: a generated interface carries the annotation with the id of its schema (`jh_d20_*`)
+  - Manual: `manual/interface-schema-mappings.md`, the Java part, says that the annotation holds the interface id
+- *Done when:*
+  - a generated interface has the annotation, and a test reads its value at run time
+- *Implementation Item Dependencies:* `JH-I13`
 - *Builds On:* `P-C6`
 
 ### JH-I20 Take the TengriProvider out of the interface schemas
@@ -369,4 +397,7 @@ Summary: JH-I20 Status: done Blocked By: Desc: `TengriProvider.yaml` leaves `ten
 | `JH-D16` | `JH-I19` | `jh_d16_*` |
 | `JH-D18` | `JH-I19` | `jh_d18_*` |
 | `JH-D19` | `JH-I19` | `jh_d19_*` |
+| `JH-D20` | `JH-I19`, `JH-I22` | `jh_d20_*` |
+| `EO-D17` | `JH-I21` | `eo_d17_*` |
+| `EO-D18` | `JH-I19` | `eo_d18_*` |
 | `EO-D16` | `JH-I20` | `jh_d15_*` |

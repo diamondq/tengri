@@ -18,7 +18,7 @@
   define it. The user chooses a placement by installing or configuring the shim. There is no separate placement
   policy.
 
-- **EO-D9** *(approved; settles P-C2 question 9; modified by ES-D12, EO-D16)* **A provider selects instances of an interface.**
+- **EO-D9** *(approved; settles P-C2 question 9; modified by ES-D12, EO-D16, EO-D18)* **A provider selects instances of an interface.**
   A provider is for one plugin interface. Its `select` takes the criteria (`ES-D11`) and returns the language's list of
   the available instances of that interface, not a tengri type. The list is a snapshot of what is available when `select` is called.
   The provider does not report instances that come and go, and a host calls `select` again to see changes. A listener
@@ -50,7 +50,7 @@
   use other plugins, fake plugins and conformance tests, and guides for plugin authors) are left to the shims and to
   later changes, which record their decisions when they are taken on.
 
-- **EO-D14** *(approved; modifies EO-D10, ES-D12)* **A plugin is separate from its running instances.**
+- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17)* **A plugin is separate from its running instances.**
   The plugin shim interface (`EO-D10`) works on plugins and on their instances (`P-C5`):
   1. A `PluginRef` is a `pluginId` and an `interfaceId`, the interface that the plugin implements (`ES-D6`). A plugin
      implements one interface; a shim that finds an object with several presents separate plugins.
@@ -81,7 +81,7 @@
      `PluginConfig`. A bad value raises `ConfigInvalid`, which names the entry.
   5. An instance that is not found raises `PluginInstanceNotFound`. The shim interface has no capabilities.
 
-- **EO-D16** *(approved; modifies EO-D9, ES-D10, ES-D12, JH-D15)* **The TengriProvider is a host API, not a schema interface.**
+- **EO-D16** *(approved; modifies EO-D9, ES-D10, ES-D12, JH-D15; modified by EO-D18)* **The TengriProvider is a host API, not a schema interface.**
   The `TengriProvider` is how a host finds the instances of one plugin interface (`EO-D9`). It is not a contract that
   crosses a plugin boundary, so it is not written in the interface schema and `tengri-interfaces` does not hold it:
   1. Each language implements it in its own way. What every implementation has: it is for one plugin interface, and its
@@ -91,5 +91,31 @@
      fits it to the language, without a schema file.
   3. The proof of the schema (`ES-D10`) is the plugin shim interface alone. The name `find` of `ES-D12` stays, in the
      host API of every language.
+
+- **EO-D17** *(approved; modifies EO-D14, ES-D13)* **An instance has its own capability values.**
+  The capability values of an instance can vary from instance to instance, as the properties of an OSGi component can
+  be adjusted when it starts (`P-C6`):
+  1. A `PluginInstance` has `capabilities`, a `{text: CapabilityValue}` (`ES-D13`): the values of that instance. The
+     shim sets them when it starts the instance, from the values of the plugin descriptor (`ES-D6`), which it may
+     adjust, for example from the config given to `start`.
+  2. `start` and `running` give them, and the capability filter (`ES-D11`) is applied to them when running instances
+     are selected. The values of a plugin, from `describe`, stay those of its descriptor.
+  3. An instance keeps its values across `restart`. After `reconfigure`, `running` gives the current values. An
+     operation names an instance by its `instanceId` alone (`EO-D14` point 2), so it ignores the values in a
+     `PluginInstance` that a caller passes.
+
+- **EO-D18** *(approved; modifies EO-D9, EO-D16)* **A provider finds running instances, and gets or starts one.**
+  This is the generic definition of the `TengriProvider` of every language (`P-C6`). A provider is for one plugin
+  interface and has:
+  1. `find(criteria)`: the running instances whose capability values (`EO-D17`) match the criteria (`ES-D11`), and no
+     start. Each result is a pair of the `PluginInstance` and the plugin object of the language (a tuple). This
+     replaces the "not a tengri type" of `EO-D9`.
+  2. `get(criteria, startPolicy, config)`: one such pair, or none. The `startPolicy` (`StartPolicy`) is `NEVER`: the
+     first running match, or none; `ALWAYS`: a new instance of the first plugin whose values (`describe`) match, even
+     if instances run; `IF_NONE`: the first running match, or else as `ALWAYS`. A running instance is returned with
+     the config it has. A form without `config` uses an empty config.
+  3. Before a start the host checks the config (`JH-D18`). A start that fails raises the unchecked error of the
+     language; none means that nothing matched.
+  4. `stop(instance)` stops an instance.
 
 ## Questions

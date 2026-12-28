@@ -103,20 +103,32 @@
   3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
      start of an instance, such as an auto start (`JT-D5`), is not made by the host and is not checked by it.
 
-- **JH-D19** *(proposed)* **How the host reaches the shims: config, interface id and instances.**
-  This fills what `JH-D16` and `JH-D18` leave open (`P-C6`):
-  1. The builder method is `shim(JavaPluginShim shim, PluginShimConfig config)`. `build()` checks the config
-     (`JH-D18`) and calls `configShim`; a `ConfigInvalid` makes it raise an unchecked `TengriException` with that
-     cause.
-  2. The interface id of a provider for `T` is the simple name of `T`, the name of its schema (`ES-D6`).
-  3. `find` calls `discover` with no seed on each shim, `describe` on each plugin of that interface, and keeps those
-     whose capability values satisfy the criteria (`ES-D11`).
-  4. For each kept plugin, `find` uses the first instance in `running()`, or else starts one with an empty
-     `PluginConfig` after the check of `JH-D18`; a plugin with a required entry that has no default is skipped with a
-     logged warning. It returns what `resolve` gives.
-  5. The Tengri object has `reconfigure(JavaPluginShim, PluginInstance, PluginConfig)`, which checks the config
-     against `describe` (`JH-D18`) and calls the shim; a missing entry raises an unchecked `TengriException` with the
-     `ConfigInvalid` as cause. The host never stops an instance.
-  6. `JH-I19` deletes `JarPluginSource` and its test; `JT-I2` writes the shim again.
+- **JH-D19** *(proposed)* **The Tengri object makes the two always-available shims.**
+  This modifies `JH-D2` and `JH-D16` (`P-C6`):
+  1. The builder of the Tengri object takes the `PluginShimConfig` of the Tengri JAR shim (its `folder`), and no shim
+     object. `build()` makes the embedded shim and the Tengri JAR shim, checks their configs (`JH-D18`) and calls
+     `configShim`; a `ConfigInvalid` becomes an unchecked `TengriException` with that cause.
+  2. The Tengri object, in the core API, makes these two shims itself: the one exception to the rule of `JH-D2` that
+     the core API does not depend on a shim. A shim module depends on the core API, so the core API declares no Maven
+     dependency on one: it loads the shim classes by name, and their jars must be on the class path. A test of the core
+     API gives it a fake `JavaPluginShim` through an internal method.
+  3. The host gives each instance an `instanceId` that is unique over its shims (the name of the shim and the id that
+     the shim made) and strips the name before it calls the shim, so `stop` and `reconfigure` reach the shim that
+     made the instance. `stop` of an unknown instance raises no error (`EO-D14` point 4).
+  4. The Tengri object has `reconfigure(PluginInstance, PluginConfig)`, which checks the config (`JH-D18`) and calls
+     the shim.
+  5. The embedded shim has no design yet, so until it has one the Tengri object makes only the Tengri JAR shim.
+
+- **JH-D20** *(proposed)* **The Java provider, the interface id and the start policy.**
+  This modifies `JH-D14`, as the Java form of `EO-D18` (`P-C6`), in the package `com.diamondq.tengri` of the core API:
+  1. A plugin interface `T` carries the annotation `@TengriInterface("Greeter")` with its YAML interface id
+     (`ES-D6`), which does not depend on the Java name or package. The schema generator writes it on the interfaces
+     that it generates. `provider(Class<T>)` of the Tengri object (`JH-D6`) raises `TengriInvalidCallException` for a
+     class with no annotation, and the host matches `PluginRef.interfaceId` to the id of the annotation.
+  2. `TengriProvider<T>` has `List<TengriInstance<T>> find(String criteria)`,
+     `Optional<TengriInstance<T>> get(String criteria, StartPolicy policy)`, the same with a `PluginConfig`
+     parameter, and `void stop(PluginInstance instance)`. `TengriInstance<T>` is a record of `PluginInstance instance`
+     and `T plugin`, the plugin object that `resolve` (`JH-D17`) gives. `StartPolicy` is the enum `NEVER`, `ALWAYS`,
+     `IF_NONE`.
 
 ## Questions

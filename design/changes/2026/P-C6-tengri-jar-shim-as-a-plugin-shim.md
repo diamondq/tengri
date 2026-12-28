@@ -3,7 +3,7 @@
 Summary: P-C6 Status: accepted Scope: project Desc: Rework the Tengri JAR shim (`JT-I1`) so that it implements the `PluginShim` interface (`P-C5`), configured with the folder to scan, with the new manifest headers `InterfaceId`, `AutoStart` and `Config`, and replace `TengriPluginSource` by the shim interface in the host.
 
 - *Created:* 2026-12-27
-- *Spawned:* `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-I18`, `JH-I19`
+- *Spawned:* `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D17`, `EO-D18`, `JH-I18`, `JH-I19`, `JH-I21`, `JH-I22`
 
 Source: the user's request of 2026-12-27 for a change that describes the Tengri JAR shim, and the user's answers on the
 shape of its manifest headers and of the replacement of `TengriPluginSource`.
