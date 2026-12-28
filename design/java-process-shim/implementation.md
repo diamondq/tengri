@@ -8,7 +8,7 @@
 
 ### JX-I1 The Service interface in tengri-interfaces
 
-Summary: JX-I1 Status: todo Blocked By: Desc: The `Service` interface, with its one method `endpoints()` that returns a map of text to text, as a YAML schema in `tengri-interfaces`.
+Summary: JX-I1 Status: done Blocked By: Desc: The `Service` interface, with its one method `endpoints()` that returns a map of text to text, as a YAML schema in `tengri-interfaces`.
 
 - *Covers:* `EX-D4`
 - *Deliverables:*
@@ -18,6 +18,7 @@ Summary: JX-I1 Status: todo Blocked By: Desc: The `Service` interface, with its 
   - the schema generator generates the `Service` interface from the file of `tengri-interfaces`
 - *Implementation Item Dependencies:* `JH-I21`
 - *Builds On:* `JH-D15`
+- *Evidence:* `Service.yaml` in `tengri-interfaces/src/main/resources/schemas` (interface `Service`, method `endpoints` with no parameters that returns `{text: text}`, no types, errors or capabilities); `FirstVersionProofTest` (`ex_d4_*`, 2 tests: the schema has the one method, and the generated Java compiles) and `InterfacesModuleTest` passed with `./mvnw.cmd -q install`
 - *Manual:* none: the interface is written up by `EX-I1`
 
 ### JX-I2 The module, the plugin files, the folders and discovery
@@ -79,7 +80,7 @@ Summary: JX-I5 Status: todo Blocked By: Desc: The exit codes and the stderr of a
 
 ### JX-I6 The services
 
-Summary: JX-I6 Status: blocked Blocked By: JX-I1, JX-I5 Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
+Summary: JX-I6 Status: blocked Blocked By: JX-I5 Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
 
 - *Covers:* `EX-D4`, `EX-D8`, `JX-D4`
 - *Deliverables:*
