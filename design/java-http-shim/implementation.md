@@ -137,7 +137,7 @@ Summary: JP-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 ### JP-I10 A returned plugin as a handle in the HTTP shim
 
-Summary: JP-I10 Status: todo Blocked By: Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
+Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
 
 - *Covers:* `EH-D8`, `EO-D25`, `JP-D17`
 - *Deliverables:*
@@ -147,6 +147,7 @@ Summary: JP-I10 Status: todo Blocked By: Desc: The HTTP shim reads a handle from
 - *Done when:*
   - a `withModel` served over HTTP returns an engine whose calls go to the model's handle and that is released on stop
 - *Implementation Item Dependencies:* `JH-I44`, `JP-I7`, `JP-I9`
+- *Evidence:* `HttpProxy` (the result `handle` with its `path`, the nested `binding` of the response with `methods` and `release`, `{handle}` as a value of the child's requests, the child as a proxy of the same interface that is also `AutoCloseable` and sends `release` once on close, a failed release only logged) and `HttpPluginShim` (a `PluginChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the plugin object wrapped for an interface marked `@TengriReturnsPlugin`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` call fails is released and not kept; a `release` with no `request` key is read as the request itself, also in the binding check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimHandleTest` with `HandleApi` (`eh_d8_*`, `eo_d25_*`, `jp_d17_*`, 14 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; an interface that is not marked `@TengriReturnsPlugin` and a method that does not return the interface itself or an `Optional` of it fail with `TengriException` on a `handle` result; a missing handle is an `HttpFailureException`, or an empty `Optional`; a plugin that has an `adapter` and no `javaInterface` is not wrapped
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ## Coverage

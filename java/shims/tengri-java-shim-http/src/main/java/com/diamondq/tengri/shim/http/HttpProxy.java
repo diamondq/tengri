@@ -3,12 +3,14 @@ package com.diamondq.tengri.shim.http;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.Proxy;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.net.http.HttpRequest;
@@ -19,7 +21,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * The proxy that {@code resolve} returns for a plugin interface (JP-D4 point 2): a call of a method is the request that
@@ -27,6 +32,8 @@ import java.util.function.Supplier;
  */
 final class HttpProxy
   implements InvocationHandler {
+
+  private static final Logger LOG = Logger.getLogger(HttpProxy.class.getName());
 
   private final String mPluginId;
 
@@ -36,6 +43,14 @@ final class HttpProxy
 
   private final Supplier<HttpTransport> mTransport;
 
+  /** The handle of a child, which {@code {handle}} stands for in its requests (EH-D8), or null for a plugin. */
+  private final String mHandle;
+
+  /** The {@code release} of the nested binding of a child (EH-D8 point 3), or null. */
+  private final Map<?, ?> mRelease;
+
+  private final AtomicBoolean mReleased = new AtomicBoolean();
+
   /**
    * @param pluginId the plugin id
    * @param iface the Java interface of the plugin
@@ -44,10 +59,76 @@ final class HttpProxy
    *   {@link HttpShimUnavailableException} when the instance is stopped
    */
   HttpProxy(String pluginId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport) {
+    this(pluginId, iface, binding, transport, null, null);
+  }
+
+  private HttpProxy(String pluginId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport, String handle,
+    Map<?, ?> release) {
     mPluginId = pluginId;
     mInterface = iface;
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
     mTransport = transport;
+    mHandle = handle;
+    mRelease = release;
+  }
+
+  /**
+   * @param schemaName the name of a method in the schema
+   * @return whether the binding maps the method
+   */
+  boolean maps(String schemaName) {
+    return mMethods.get(schemaName) instanceof Map<?, ?>;
+  }
+
+  /**
+   * Sends the {@code release} request of a child (EH-D8 point 3), once. A failure is logged, because the child is gone
+   * for the caller in any case. A plugin, which has no handle, and a binding with no {@code release} send nothing.
+   */
+  private void release() {
+    if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
+    try {
+      Map<?, ?> request = mRelease.get("request") instanceof Map<?, ?> r ? r : mRelease;
+      HttpTransport transport = mTransport.get();
+      HttpRequest httpRequest = transport.request(request, new HandleScope(transport, Map.of()));
+      HttpResponse<byte[]> response = transport.send(httpRequest);
+      int status = response.statusCode();
+      boolean ok = mRelease.containsKey("ok") ? HttpTransport.statuses(mRelease.get("ok")).contains((long) status)
+        : status >= 200 && status < 300;
+      if (!ok) LOG.log(Level.WARNING, "The release of the handle of {0} got the status {1}", new Object[] {mPluginId,
+        status});
+    }
+    catch (RuntimeException ex) {
+      LOG.log(Level.WARNING, "The handle of " + mPluginId + " was not released: " + ex);
+    }
+  }
+
+  /** The values of a request of a child: the config of the instance, the handle and the parameters of the method. */
+  private final class HandleScope
+    implements BindingRequest.Scope {
+
+    private final HttpTransport mScopeTransport;
+
+    private final Map<String, Object> mValues;
+
+    HandleScope(HttpTransport transport, Map<String, Object> values) {
+      mScopeTransport = transport;
+      mValues = values;
+    }
+
+    @Override
+    public String config(String name) {
+      return mScopeTransport.config(name);
+    }
+
+    @Override
+    public boolean hasParam(String name) {
+      return (mHandle != null && name.equals("handle")) || mValues.containsKey(name);
+    }
+
+    @Override
+    public Object param(String name) {
+      return mHandle != null && name.equals("handle") ? mHandle : mValues.get(name);
+    }
   }
 
   @Override
@@ -61,6 +142,10 @@ final class HttpProxy
         default -> throw new UnsupportedOperationException(method.getName());
       };
     }
+    if (mHandle != null && method.getDeclaringClass() == AutoCloseable.class && method.getName().equals("close")) {
+      release();
+      return null;
+    }
     String schemaName = schemaName(method);
     if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
       "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
@@ -68,23 +153,7 @@ final class HttpProxy
       + schemaName + "' has no request");
     Map<String, Object> values = parameters(method, args);
     HttpTransport transport = mTransport.get();
-    HttpRequest httpRequest = transport.request(request, new BindingRequest.Scope() {
-
-      @Override
-      public String config(String name) {
-        return transport.config(name);
-      }
-
-      @Override
-      public boolean hasParam(String name) {
-        return values.containsKey(name);
-      }
-
-      @Override
-      public Object param(String name) {
-        return values.get(name);
-      }
-    });
+    HttpRequest httpRequest = transport.request(request, new HandleScope(transport, values));
     HttpResponse<byte[]> response = transport.send(httpRequest);
     Map<?, ?> responseBinding = binding.get("response") instanceof Map<?, ?> r ? r : Map.of();
     return answer(method, responseBinding, response);
@@ -128,7 +197,7 @@ final class HttpProxy
       throw new TengriException("The binding of the method '" + method.getName() + "' is malformed: " + ex
         .getMessage());
     }
-    if (ok.contains((long) status)) return result(method, binding.get("result"), response, body);
+    if (ok.contains((long) status)) return result(method, binding, response, body);
     String error = errorName(binding.get("errors"), status);
     if (error != null) throw declared(method, error, status, body);
     if (status == 401 || status == 403) throw new AuthenticationFailedException(mPluginId);
@@ -194,7 +263,8 @@ final class HttpProxy
     }
   }
 
-  private Object result(Method method, Object resultBinding, HttpResponse<byte[]> response, String body) {
+  private Object result(Method method, Map<?, ?> responseBinding, HttpResponse<byte[]> response, String body) {
+    Object resultBinding = responseBinding.get("result");
     String encoding = "none";
     if (resultBinding != null) {
       if (!(resultBinding instanceof Map<?, ?> r) || !(r.get("encoding") instanceof String e)) throw new TengriException(
@@ -227,9 +297,69 @@ final class HttpProxy
         if (returnType == void.class) return null;
         return json(method, (Map<?, ?>) resultBinding, response, body);
       }
+      case "handle" -> {
+        return handle(method, (Map<?, ?>) resultBinding, responseBinding, response, body);
+      }
       default -> throw new TengriException("The result of the method '" + method.getName() + "' has the encoding '"
         + encoding + "', which is not supported");
     }
+  }
+
+  /**
+   * Reads the handle of a method whose result is a plugin (EH-D8 points 1 and 2) and makes the child that its calls go
+   * to. The proxy of the interface that wraps the plugin object (JH-D31) makes it an instance (EO-D25).
+   */
+  private Object handle(Method method, Map<?, ?> resultBinding, Map<?, ?> responseBinding, HttpResponse<byte[]> response,
+    String body) {
+    String name = schemaName(method);
+    if (!TengriProxy.isMarked(mInterface)) throw new TengriException("The method '" + name + "' returns a handle, but "
+      + mInterface.getName() + " is not marked with @TengriReturnsPlugin");
+    boolean optional = method.getReturnType() == Optional.class;
+    Type type = method.getGenericReturnType();
+    if (optional && type instanceof ParameterizedType p) type = p.getActualTypeArguments()[0];
+    if (type != mInterface) throw mismatch(method, "handle");
+    if (!(resultBinding.get("path") instanceof String path) || path.isBlank()) throw new TengriException(
+      "The result of the method '" + name + "' has the encoding handle and no path");
+    Object nested = responseBinding.get("binding");
+    if (nested != null && !(nested instanceof Map<?, ?>)) throw new TengriException("The nested binding of the method '"
+      + name + "' is not a map");
+    Map<?, ?> nestedBinding = nested == null ? Map.of() : (Map<?, ?>) nested;
+    if (nestedBinding.get("methods") != null && !(nestedBinding.get("methods") instanceof Map<?, ?>))
+      throw new TengriException("The nested methods of the method '" + name + "' are not a map");
+    Object release = nestedBinding.get("release");
+    if (release != null && !(release instanceof Map<?, ?>)) throw new TengriException("The release of the method '"
+      + name + "' is not a map");
+    int status = response.statusCode();
+    Object tree;
+    try {
+      tree = Json.parse(body);
+      for (String step : path.split("\\.")) {
+        if (tree == null) break;
+        if (!(tree instanceof Map<?, ?> map)) throw new IllegalArgumentException("the JSON has no '" + path + "'");
+        tree = map.get(step);
+      }
+    }
+    catch (IllegalArgumentException ex) {
+      throw new HttpFailureException("The answer to '" + method.getName() + "' has no handle: " + ex.getMessage(),
+        status, body);
+    }
+    String handle;
+    if (tree instanceof String s) handle = s;
+    else if (tree instanceof Long || tree instanceof Boolean) handle = tree.toString();
+    else if (tree instanceof Double d) handle = d == Math.rint(d) && !Double.isInfinite(d) ? Long.toString(d.longValue())
+      : d.toString();
+    else handle = null;
+    if (handle == null || handle.isBlank()) {
+      if (tree == null && optional) return Optional.empty();
+      throw new HttpFailureException("The answer to '" + method.getName() + "' gives no handle at '" + path + "'",
+        status, body);
+    }
+    HttpProxy child = new HttpProxy(mPluginId + "/" + name, mInterface, nestedBinding, mTransport, handle,
+      (Map<?, ?>) release);
+    Class<?>[] interfaces = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
+      : new Class<?>[] {mInterface, AutoCloseable.class};
+    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), interfaces, child);
+    return optional ? Optional.of(object) : object;
   }
 
   private static TengriException mismatch(Method method, String encoding) {

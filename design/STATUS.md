@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | 10 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 136 | · | · | · | · | 63 | · | 8 | 4 | · | 84% |
+| **P: All of tengri** |  | 1 | 2 | 10 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 136 | · | · | · | · | 64 | · | 7 | 4 | · | 85% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 7 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 1 | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 64 | · | · | · | · | 2 | · | · | 2 | · | 50% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,11 +14,11 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 8 | · | · | · | · | 1 | · | · | 1 | · | 50% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 11 | · | · | · | · | 1 | · | · | 1 | · | 50% |
-| **J: Java** |  | · | · | 2 | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 72 | · | · | · | · | 61 | · | 8 | 2 | · | 86% |
+| **J: Java** |  | · | · | 2 | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 72 | · | · | · | · | 62 | · | 7 | 2 | · | 87% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 33 | · | · | · | · | 40 | · | 2 | 1 | · | 93% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 3 | · | 1 | · | · | 75% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 2 | · | 1 | 1 | · | 50% |
-| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 8 | · | 2 | · | · | 80% |
+| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 9 | · | 1 | · | · | 90% |
 | &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 8 | · | 2 | · | · | 80% |
 
 ## Changes: open and accepted
@@ -27,13 +27,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 not-pending, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
-| [P-C13 Schema and generator additions from medialy's plugin APIs](changes/2026/P-C13-schema-additions-from-medialy.md) | accepted | project | 53 not-pending, `JP-I8`, `JP-I10`, `JX-I8`, `JX-I10`, `JE-I4`, `JT-I3`, `JT-I4`, `EH-I2`, `EX-I2` | Let the interface schema and the schema generator say what medialy's plugin APIs need: a rule on a record, a family of errors with a common base, a choice between a null and an Optional for an optional value, a capabilities method on an interface, overloaded methods, a method that returns a plugin, enums where the schema now allows only text (a capability value, a list member, a map key), an ANY type for a value that is one of the allowed types, and the message of an error that carries its detail. |
+| [P-C13 Schema and generator additions from medialy's plugin APIs](changes/2026/P-C13-schema-additions-from-medialy.md) | accepted | project | 54 not-pending, `JP-I8`, `JX-I8`, `JX-I10`, `JE-I4`, `JT-I3`, `JT-I4`, `EH-I2`, `EX-I2` | Let the interface schema and the schema generator say what medialy's plugin APIs need: a rule on a record, a family of errors with a common base, a choice between a null and an Optional for an optional value, a capabilities method on an interface, overloaded methods, a method that returns a plugin, enums where the schema now allows only text (a capability value, a list member, a map key), an ANY type for a value that is one of the allowed types, and the message of an error that carries its detail. |
 
 ## Blocked items
 
 <details><summary>HTTP Binding (<code>EH-</code>): 1 blocked</summary>
 
-- `EH-I2` waits on `JP-I8` (item (todo)), `JP-I10` (item (todo)): The manual page of the HTTP binding gets the object form of an `errors` entry with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
+- `EH-I2` waits on `JP-I8` (item (todo)): The manual page of the HTTP binding gets the object form of an `errors` entry with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
 
 </details>
 
@@ -68,7 +68,6 @@ Nothing blocked waits on a person.
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
 | `JH-I23` | item (todo) | 1 | `JH-I24` |  |
-| `JP-I10` | item (todo) | 1 | `EH-I2` |  |
 | `JP-I8` | item (todo) | 1 | `EH-I2` |  |
 | `JT-I3` | item (todo) | 1 | `JT-I4` |  |
 | `JX-I10` | item (todo) | 1 | `EX-I2` |  |
@@ -82,7 +81,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 |---:|---|---|---:|
 | 1 | `JH` | nothing | 40 / 43 |
 | 2 | `JE` | `JH` | 3 / 4 |
-| 3 | `JP` | `JH` | 8 / 10 |
+| 3 | `JP` | `JH` | 9 / 10 |
 | 4 | `JT` | `JH` | 2 / 4 |
 | 5 | `JX` | `JH` | 8 / 10 |
 | 6 | `EH` | `JP` | 1 / 2 |

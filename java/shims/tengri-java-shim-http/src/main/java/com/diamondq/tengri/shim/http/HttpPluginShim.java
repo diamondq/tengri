@@ -1,6 +1,7 @@
 package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.PluginChildren;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
@@ -14,6 +15,7 @@ import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
+import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
 import com.diamondq.tengri.shim.PluginDescription;
 import com.diamondq.tengri.shim.PluginFailedException;
@@ -511,7 +513,12 @@ public final class HttpPluginShim
     else if (node instanceof Map<?, ?> map) {
       for (Map.Entry<?, ?> e : map.entrySet()) {
         if (inHeaders) collect(e.getValue(), false, true, named);
-        else collect(e.getValue(), "request".equals(e.getKey()), inRequest && "headers".equals(e.getKey()), named);
+        else {
+          // a release is a request, with or without the key request (EH-D8 point 3)
+          boolean request = "request".equals(e.getKey()) || ("release".equals(e.getKey()) && e
+            .getValue() instanceof Map<?, ?> release && !release.containsKey("request"));
+          collect(e.getValue(), request, inRequest && "headers".equals(e.getKey()), named);
+        }
       }
     }
     else if (node instanceof List<?> list) {
@@ -600,6 +607,9 @@ public final class HttpPluginShim
     /** The plugin object that {@code resolve} gave, or null before the first {@code resolve}. */
     Object object;
 
+    /** The real plugin object, which {@link #object} wraps for an interface that returns plugins (JH-D31). */
+    Object target;
+
     /** The services that the instance uses (JP-D13), started by this instance. */
     List<Hold> holds = List.of();
 
@@ -628,6 +638,10 @@ public final class HttpPluginShim
 
   /** The instances, by instance id, in the order of their start. */
   private final Map<String, Instance> mInstances = new LinkedHashMap<>();
+
+  /** The child instances: the plugins that a method returned as a handle (EO-D25, EH-D8, JP-D17). */
+  private final PluginChildren mChildren = new PluginChildren(() -> mTengri, () -> UUID.randomUUID().toString(),
+    this::childCapabilities);
 
   /**
    * Makes the check of {@code start} (JP-D2): the health request of the binding, or a connection to the base URL.
@@ -728,8 +742,8 @@ public final class HttpPluginShim
     Object object;
     try {
       synchronized (mLock) {
-        if (instance.object == null) instance.object = makeObject(instance);
-        object = instance.object;
+        ensureObject(instance);
+        object = instance.target;
       }
     }
     catch (TengriException ex) {
@@ -737,34 +751,77 @@ public final class HttpPluginShim
       LOG.log(Level.FINE, "Plugin " + def.id + " has no Java object to ask for its capabilities", ex);
       return;
     }
+    Map<String, CapabilityValue> result = ask(object, def.id, def.capabilities);
+    if (result == null) return;
+    synchronized (mLock) {
+      instance.capabilities.clear();
+      instance.capabilities.putAll(result);
+    }
+  }
+
+  /**
+   * Calls {@code capabilities(described)} on a plugin object whose interface has {@code instanceCapabilities}.
+   *
+   * @param object the real plugin object, not the proxy of its interface
+   * @param pluginId the plugin id, for an error
+   * @param described the values that are given as the described ones
+   * @return the answer, or null when there is none: the interface has no such method, the binding does not map it, or
+   *   the answer is empty
+   * @throws PluginFailedException when the described values do not fit the typed record, or the call fails
+   */
+  private static Map<String, CapabilityValue> ask(Object object, String pluginId, Map<String, CapabilityValue> described)
+    throws PluginFailedException {
     java.lang.reflect.Method method = null;
     for (java.lang.reflect.Method m : object.getClass().getMethods())
       if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
         .getParameterTypes()[0])) method = m;
-    if (method == null) return;
-    if (Proxy.isProxyClass(object.getClass()) && !(def.binding.get("methods") instanceof Map<?, ?> methods
-      && methods.containsKey("capabilities"))) return;
+    if (method == null) return null;
+    if (Proxy.isProxyClass(object.getClass()) && Proxy.getInvocationHandler(object) instanceof HttpProxy handler
+      && !handler.maps("capabilities")) return null;
     Object answer;
     try {
-      Object described = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-        def.capabilities));
-      answer = method.invoke(object, described);
+      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
+        described));
+      answer = method.invoke(object, typed);
       if (answer instanceof Optional<?> o) answer = o.orElse(null);
-      if (answer == null) return;
+      if (answer == null) return null;
       Object values = answer.getClass().getMethod("toValues").invoke(answer);
       Map<String, CapabilityValue> result = new LinkedHashMap<>();
       for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
         result.put((String) e.getKey(), (CapabilityValue) e.getValue());
-      synchronized (mLock) {
-        instance.capabilities.clear();
-        instance.capabilities.putAll(result);
-      }
+      return result;
     }
     catch (InvocationTargetException ex) {
-      throw new PluginFailedException(def.id, "The capabilities of the instance failed: " + ex.getCause());
+      throw new PluginFailedException(pluginId, "The capabilities of the instance failed: " + ex.getCause());
     }
     catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new PluginFailedException(def.id, "The capabilities of the instance cannot be asked: " + ex);
+      throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
+    }
+  }
+
+  /**
+   * Asks a new child for its capabilities (EO-D25 point 3, JP-D17 point 3), with the values of its parent as the
+   * described ones. When the call fails the child is closed, which releases its handle, and the call that returned it
+   * fails.
+   */
+  private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
+    String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof HttpProxy
+      ? child.toString() : child.getClass().getName();
+    try {
+      Map<String, CapabilityValue> answer = ask(child, id, parentValues);
+      return answer == null ? parentValues : answer;
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      if (child instanceof AutoCloseable closeable) {
+        try {
+          closeable.close();
+        }
+        catch (Exception closeFailure) {
+          LOG.log(Level.WARNING, "The child " + id + " was not released: " + closeFailure);
+        }
+      }
+      if (ex instanceof RuntimeException runtime) throw runtime;
+      throw new TengriException(ex.getMessage(), ex);
     }
   }
 
@@ -919,7 +976,13 @@ public final class HttpPluginShim
     Instance removed = null;
     synchronized (mLock) {
       folders();
-      if (instance != null && instance.instanceId() != null) removed = mInstances.remove(instance.instanceId());
+    }
+    String id = instance == null ? null : instance.instanceId();
+    // EO-D25 point 4: the children of an instance stop first, while its transport still works, and a child stops alone
+    mChildren.stopChildrenOf(id);
+    if (mChildren.stop(id)) return;
+    synchronized (mLock) {
+      if (id != null) removed = mInstances.remove(id);
     }
     if (removed != null) release(removed);
   }
@@ -936,7 +999,9 @@ public final class HttpPluginShim
 
   @Override
   public void restart(PluginInstance instance)
-    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    throws PluginInstanceNotFoundException, NotRestartableException, PluginFailedException, ConfigInvalidException {
+    // EO-D25 point 6, JP-D17 point 2: the shim cannot rebuild a child from a config
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Map<String, String> config;
     List<Hold> live;
@@ -969,7 +1034,8 @@ public final class HttpPluginShim
 
   @Override
   public void reconfigure(PluginInstance instance, PluginConfig config)
-    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    throws PluginInstanceNotFoundException, NotRestartableException, PluginFailedException, ConfigInvalidException {
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     List<Hold> live;
     synchronized (mLock) {
@@ -1021,6 +1087,7 @@ public final class HttpPluginShim
       List<PluginInstance> result = new ArrayList<>();
       for (Instance i : mInstances.values())
         result.add(i.view());
+      result.addAll(mChildren.running());
       return result;
     }
   }
@@ -1028,11 +1095,35 @@ public final class HttpPluginShim
   @Override
   public Object resolve(PluginInstance instance)
     throws PluginInstanceNotFoundException {
+    Optional<Object> child = mChildren.resolve(instance == null ? null : instance.instanceId());
+    if (child.isPresent()) return child.get();
     Instance found = instance(instance);
     synchronized (mLock) {
-      if (found.object == null) found.object = makeObject(found);
+      ensureObject(found);
       return found.object;
     }
+  }
+
+  /**
+   * Makes the plugin object of an instance when it has none, and wraps it for an interface that is marked
+   * {@code @TengriReturnsPlugin}, so that a plugin that a method returns becomes a child instance (EO-D25, JH-D31).
+   * Call it with the lock.
+   */
+  private void ensureObject(Instance instance) {
+    if (instance.object != null) return;
+    Object target = makeObject(instance);
+    Class<?> iface = instance.def.javaInterface == null ? null : loadInterface(instance.def,
+      instance.def.javaInterface);
+    instance.target = target;
+    instance.object = iface == null || !iface.isInstance(target) ? target : wrap(iface, target, instance);
+  }
+
+  private <T> Object wrap(Class<T> iface, Object target, Instance instance) {
+    return mChildren.wrap(iface, iface.cast(target), () -> {
+      synchronized (mLock) {
+        return mInstances.get(instance.id) == instance ? instance.view() : null;
+      }
+    });
   }
 
   /**
@@ -1108,6 +1199,8 @@ public final class HttpPluginShim
   /** Drops every instance. The servers are not touched (JP-D3), but the services that an instance started are stopped. */
   @Override
   public void close() {
+    // EO-D25 point 4: the children end first, which releases their handles
+    mChildren.closeAll();
     List<Instance> dropped;
     synchronized (mLock) {
       dropped = new ArrayList<>(mInstances.values());
