@@ -12,6 +12,12 @@ Every change, by the year of its `Created:` date and then by status. The id link
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 
+### accepted (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C6](changes/2026/P-C6-tengri-jar-shim-as-a-plugin-shim.md) | The Tengri JAR shim implements the plugin shim interface | project | 2026-12-27 |  | `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-I18`, `JH-I19` |
+
 ### done (4)
 
 | Change | Title | Scope | Created | Source | Spawned |

@@ -67,7 +67,7 @@
   8. The operation that delegates to another shim (`handOver`, `ES-D12`) is dropped: a shim asks the
      `TengriProvider` for the other shim and calls it in the normal way.
 
-- **EO-D15** *(approved; modifies EO-D10)* **Discovery and configuration of the shim and of a plugin.**
+- **EO-D15** *(approved; modifies EO-D10; modified by JH-D18)* **Discovery and configuration of the shim and of a plugin.**
   The plugin shim interface (`EO-D10`) also has these operations (`P-C5`):
   1. `describeShim()` returns the config entries that the shim needs, and `configShim(config)` sets them. Every other
      operation raises `ShimNotConfigured` until `configShim` has been called. A later `configShim` replaces the shim

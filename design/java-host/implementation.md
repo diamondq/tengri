@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* done (as of 2026-12-27)
+*Status:* in progress
 
 ## Items
 
@@ -283,6 +283,34 @@ Summary: JH-I17 Status: done Blocked By: Desc: The Java form of the reworked plu
 - *Builds On:* `P-C5`
 - *Evidence:* the package `com.diamondq.tengri.shim` in `java/tengri-java-core` generated again from `PluginShim.yaml` with the generator CLI (`PluginShimCapabilities` removed; new `PluginInstance`, `PluginConfig`, `DiscoverResult`, `PluginDescription`, `ConfigInvalidException` and the other generated files); `PluginShimTest` rewritten with a fake shim that discovers (seed, stale seed, removed), describes, runs two instances through start, reconfigure, restart, stop and running, and raises `ShimNotConfigured`, `PluginInstanceNotFound`, `ConfigInvalid` and `AuthenticationFailed` (`eo_d10_*`, `eo_d12_*`, `eo_d14_*`, `eo_d15_*`); passed with `./mvnw.cmd -q install`
 
+### JH-I18 The Java shim interface
+
+Summary: JH-I18 Status: todo Blocked By: Desc: The Java-only interface that extends the plugin shim interface with `resolve`, which gives the plugin object of an instance, implemented by every shim that serves a Java host.
+
+- *Covers:* `JH-D17`
+- *Deliverables:*
+  - Code: in the core API module, in the package `com.diamondq.tengri` (not in the generated package `com.diamondq.tengri.shim`), the hand-written interface `JavaPluginShim`, which extends `PluginShim` with `Object resolve(PluginInstance instance)` and has good comments
+  - Unit tests: a fake shim that implements the interface resolves a started instance to its plugin object, resolves two instances of one plugin to two objects, and raises `PluginInstanceNotFound` for an instance that was stopped or never made (`jh_d17_*`)
+  - Manual: none: the guide for a Java plugin author is made with the shims
+- *Done when:*
+  - a fake shim that implements the interface returns the object of a started instance
+- *Implementation Item Dependencies:* `JH-I17`
+- *Builds On:* `P-C6`
+
+### JH-I19 The host takes plugin shims
+
+Summary: JH-I19 Status: blocked Blocked By: JH-I18 Desc: The Tengri object takes plugin shims in place of `TengriPluginSource`, and a provider finds, selects, starts and resolves the plugins through them.
+
+- *Covers:* `JH-D16`, `JH-D18`
+- *Deliverables:*
+  - Code: in the core API module, the builder of `Tengri` takes `JavaPluginShim` objects (`shim(...)` in place of `source(...)`); `TengriProvider` finds plugins through `discover` and `describe`, selects them by capability values, calls `start` and returns what `resolve` gives; before `configShim`, `start` and `reconfigure` the host checks the required entries (`JH-D18`); `TengriPluginSource` is deleted, with no adapter
+  - Unit tests: `TengriHostApiTest` moved to a fake `JavaPluginShim`, keeping `jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*` and `eo_d9_*`, and with `jh_d16_*` for a provider that finds plugins in two shims, selects by capability values and finds none, and `jh_d18_*` for a config that lacks a required entry (with and without a default) in `configShim`, `start` and `reconfigure`, which raises `ConfigInvalid` naming the entry and does not call the fake shim
+  - Manual: none
+- *Done when:*
+  - a host built with a fake shim gets its plugins from a provider, selected by their capabilities, and `TengriPluginSource` is no longer in the code
+- *Implementation Item Dependencies:* `JH-I2`, `JH-I17`, `JH-I18`
+- *Builds On:* `P-C6`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -321,3 +349,6 @@ Summary: JH-I17 Status: done Blocked By: Desc: The Java form of the reworked plu
 | `JH-D13` | `JH-I10` | `jh_d13_*` |
 | `ES-D12` | `JH-I12` | `es_d12_*` |
 | `JH-D15` | `JH-I12` | `jh_d15_*` |
+| `JH-D17` | `JH-I18` | `jh_d17_*` |
+| `JH-D16` | `JH-I19` | `jh_d16_*` |
+| `JH-D18` | `JH-I19` | `jh_d18_*` |

@@ -24,7 +24,7 @@
   The rule of medialy that forbids `ServiceLoader` and a scan of the class path does not apply to tengri. How plugins
   are found is decided by each shim (`P-C2` requirement 6).
 
-- **JH-D6** *(approved; settles P-C4 question 4)* **A Java host builds a Tengri object.**
+- **JH-D6** *(approved; settles P-C4 question 4; modified by JH-D16)* **A Java host builds a Tengri object.**
   A Java host builds an object with a builder and passes it around, and gets a `TengriProvider` for a plugin interface
   from that object. There is no global state.
 
@@ -81,5 +81,26 @@
   does not start with `tengri-java` (`JH-D9`). It holds the interface schemas that tengri itself defines (the plugin
   shim interface and the `TengriProvider`, `ES-D10`) as YAML files (`ES-D1`) in `src/main/resources`, so that a
   language binding, a test or a tool reads them from the class path, and it holds no code.
+
+- **JH-D16** *(approved; modifies JH-D6)* **The host takes plugin shims.**
+  `TengriPluginSource` is replaced by the plugin shim interface (`P-C6`), and no adapter is kept. The builder of the
+  Tengri object (`JH-D6`) takes shims. A `TengriProvider` finds the plugins of its interface through `discover` and
+  `describe` of each shim, selects them by their capability values, starts an instance with `start` and returns the
+  plugin object that `resolve` of the shim gives (`JH-D17`).
+
+- **JH-D17** *(approved)* **A Java shim also has a Java-only interface.**
+  `PluginShim` is written in YAML for every language, and an instance in it is only an id. A Java interface in
+  `tengri-java-core`, outside the YAML, extends `PluginShim` with `Object resolve(PluginInstance instance)`, which
+  returns the Java object of the plugin that the instance runs, and every shim that serves a Java host implements it. It
+  raises `PluginInstanceNotFound` for an instance that is gone.
+
+- **JH-D18** *(approved; modifies EO-D15)* **The host checks the required config entries.**
+  The host checks the required config entries before it calls a shim, so that no shim and no plugin has to (`P-C6`):
+  1. Before `configShim`, it checks the config against the entries of `describeShim`. Before `start` and `reconfigure`,
+     it checks the config against the entries of `describe` of the plugin.
+  2. An entry that is required, has no default and has no value in the config is an error: the host raises
+     `ConfigInvalid`, which names the entry, and does not call the shim.
+  3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
+     start of an instance, such as an auto start (`JT-D5`), is not made by the host and is not checked by it.
 
 ## Questions
