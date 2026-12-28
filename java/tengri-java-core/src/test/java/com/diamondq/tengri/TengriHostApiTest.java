@@ -68,7 +68,7 @@ class TengriHostApiTest {
   }
 
   /** A fake shim: it keeps plugins and running instances, and records its calls. */
-  static final class FakeShim implements JavaPluginShim {
+  static class FakeShim implements JavaPluginShim {
     final List<PluginRef> plugins = new ArrayList<>();
     final Map<String, Map<String, CapabilityValue>> pluginValues = new LinkedHashMap<>();
     final List<ConfigEntryDescription> shimEntries = new ArrayList<>();
@@ -255,6 +255,10 @@ class TengriHostApiTest {
       }
     }
     for (String name : names) {
+      // JE-D1 point 2 names these two methods: they register or remove a plugin, and name no placement of a start
+      if (name.equals("embeddedplugin") || name.equals("removeembeddedplugin")) {
+        continue;
+      }
       assertFalse(name.contains("placement") || name.contains("embedded") || name.contains("process")
         || name.contains("remote"), "no method names a placement: " + name);
     }

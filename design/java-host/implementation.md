@@ -403,7 +403,7 @@ Summary: JH-I25 Status: done Blocked By: Desc: `restart` of the plugin shim inte
 
 ### JH-I26 The embedded plugins in the host
 
-Summary: JH-I26 Status: todo Blocked By: Desc: The `EmbeddedPlugin` record, the `EmbeddedPluginRegistry` interface and the registration methods of the builder and of the Tengri object, and `build()` that makes the embedded shim before the Tengri JAR shim.
+Summary: JH-I26 Status: done Blocked By: Desc: The `EmbeddedPlugin` record, the `EmbeddedPluginRegistry` interface and the registration methods of the builder and of the Tengri object, and `build()` that makes the embedded shim before the Tengri JAR shim.
 
 - *Covers:* `JE-D1`, `JE-D2`, `JH-D22`
 - *Deliverables:*
@@ -414,6 +414,7 @@ Summary: JH-I26 Status: todo Blocked By: Desc: The `EmbeddedPlugin` record, the 
   - a host built with a fake embedded shim registers a plugin before `build()` and after it, and removes it
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I22`
 - *Builds On:* `P-C11`
+- *Evidence:* `EmbeddedPlugin` (a record with a helper `of` that takes the interface id from `@TengriInterface`) and `EmbeddedPluginRegistry` in `java/tengri-java-core` (package `com.diamondq.tengri`); `Tengri.Builder.embeddedPlugin`, `Tengri.embeddedPlugin` and `Tengri.removeEmbeddedPlugin` (a removal stops the running instances of the plugin in the embedded shim, then calls `remove`); `build()` loads `com.diamondq.tengri.shim.embedded.EmbeddedPluginShim` by name, registers the plugins, calls `configShim` and puts the shim before the Tengri JAR shim (when that class is not on the class path, `build()` makes no embedded shim unless a plugin is registered, which is an error); `EmbeddedPluginHostTest` (`je_d1_*`, `je_d2_*`, `jh_d22_*`, 11 tests, with a fake embedded shim that implements the registry) and `CoreApiDependencyTest` passed with `./mvnw.cmd -q install`; `eo_d3_host_api_has_no_way_to_name_a_placement` in `TengriHostApiTest` lets the two methods named by `JE-D1` through
 - *Manual:* none: the page is written by `JE-I2`
 
 ## Coverage

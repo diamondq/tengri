@@ -28,9 +28,10 @@ import java.util.Optional;
  * system (JH-D4, JH-D5).
  *
  * <p>
- * It makes the plugin shims itself (JH-D16, JH-D19): {@code build()} makes the Tengri JAR shim by its class name, because
- * the core API declares no Maven dependency on a shim (JH-D2), checks its config (JH-D18) and calls {@code configShim}.
- * The embedded shim has no design yet, so only the Tengri JAR shim is made (JH-D19 point 5).
+ * It makes the plugin shims itself (JH-D16, JH-D19, JH-D22): {@code build()} makes the embedded shim and then the Tengri
+ * JAR shim by their class names, because the core API declares no Maven dependency on a shim (JH-D2), registers the
+ * embedded plugins of the builder (JE-D1, JE-D2), checks the shim configs (JH-D18) and calls {@code configShim}. The
+ * embedded shim comes first, so {@code find} lists the embedded instances first.
  */
 public final class Tengri {
 
@@ -43,6 +44,15 @@ public final class Tengri {
   /** The name of the Tengri JAR shim, the start of its instance ids (JH-D19 point 3). */
   static final String JAR_SHIM_NAME = "jar";
 
+  /**
+   * The class name of the embedded shim, which the core API loads by name (JH-D22 point 1, JE-D2 point 2). The class is
+   * written by JE-I1, in the module tengri-java-shim-embedded.
+   */
+  static final String EMBEDDED_SHIM_CLASS = "com.diamondq.tengri.shim.embedded.EmbeddedPluginShim";
+
+  /** The name of the embedded shim, the start of its instance ids (JH-D19 point 3). */
+  static final String EMBEDDED_SHIM_NAME = "embedded";
+
   private static final char NAME_SEPARATOR = ':';
 
   /** A configured shim and its name. */
@@ -51,8 +61,78 @@ public final class Tengri {
 
   private final Map<String, Shim> shims;
 
-  private Tengri(Map<String, Shim> shims) {
+  /** The embedded shim, or null when this object has none (the embedded shim is not on the class path). */
+  private final Shim embedded;
+
+  /** The ids of the embedded plugins that are registered now, guarded by itself. */
+  private final java.util.Set<String> embeddedIds;
+
+  private Tengri(Map<String, Shim> shims, Shim embedded, java.util.Set<String> embeddedIds) {
     this.shims = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(shims));
+    this.embedded = embedded;
+    this.embeddedIds = new java.util.LinkedHashSet<>(embeddedIds);
+  }
+
+  /**
+   * Registers an embedded plugin after {@code build()} (JE-D1 point 2). The embedded shim sees it from now on.
+   *
+   * @param plugin the plugin
+   * @throws TengriInvalidCallException when the plugin is null
+   * @throws TengriException when the plugin id is already registered (JE-D1 point 3), or when this object has no
+   *         embedded shim
+   */
+  public void embeddedPlugin(EmbeddedPlugin plugin) {
+    if (plugin == null) {
+      throw new TengriInvalidCallException("The embedded plugin is null");
+    }
+    EmbeddedPluginRegistry registry = registry();
+    synchronized (embeddedIds) {
+      if (embeddedIds.contains(plugin.pluginId())) {
+        throw new TengriException("The embedded plugin " + plugin.pluginId() + " is already registered");
+      }
+      registry.register(plugin);
+      embeddedIds.add(plugin.pluginId());
+    }
+  }
+
+  /**
+   * Removes an embedded plugin (JE-D1 point 2). The running instances of the plugin are stopped first, and then the
+   * embedded shim no longer has the plugin. A plugin id that is not registered is ignored.
+   *
+   * @param pluginId the id of the plugin
+   * @throws TengriInvalidCallException when the plugin id is null
+   * @throws TengriException when this object has no embedded shim, or an instance cannot be stopped
+   */
+  public void removeEmbeddedPlugin(String pluginId) {
+    if (pluginId == null) {
+      throw new TengriInvalidCallException("The plugin id is null");
+    }
+    EmbeddedPluginRegistry registry = registry();
+    synchronized (embeddedIds) {
+      if (!embeddedIds.contains(pluginId)) {
+        return;
+      }
+      try {
+        for (PluginInstance instance : embedded.shim().running()) {
+          if (instance.plugin() != null && pluginId.equals(instance.plugin().pluginId())) {
+            embedded.shim().stop(instance);
+          }
+        }
+      }
+      catch (ShimNotConfiguredException | PluginFailedException | AuthenticationFailedException e) {
+        throw new TengriException("The instances of the embedded plugin " + pluginId + " were not stopped", e);
+      }
+      registry.remove(pluginId);
+      embeddedIds.remove(pluginId);
+    }
+  }
+
+  private EmbeddedPluginRegistry registry() {
+    if (embedded == null) {
+      throw new TengriException("This object has no embedded shim: the class " + EMBEDDED_SHIM_CLASS
+        + " is not on the class path (add the jar of tengri-java-shim-embedded)");
+    }
+    return (EmbeddedPluginRegistry) embedded.shim();
   }
 
   /**
@@ -247,7 +327,25 @@ public final class Tengri {
 
     private final Map<String, PluginShimConfig> fakeConfigs = new LinkedHashMap<>();
 
+    private final List<EmbeddedPlugin> embeddedPlugins = new ArrayList<>();
+
     private Builder() {
+    }
+
+    /**
+     * Registers an embedded plugin (JE-D1 point 2). Repeatable. {@code build()} hands the plugins to the embedded shim
+     * before it configures the shim. A plugin id used twice is an error that {@code build()} raises (JE-D1 point 3).
+     *
+     * @param plugin the plugin
+     * @return this builder
+     * @throws TengriInvalidCallException when the plugin is null
+     */
+    public Builder embeddedPlugin(EmbeddedPlugin plugin) {
+      if (plugin == null) {
+        throw new TengriInvalidCallException("The embedded plugin is null");
+      }
+      embeddedPlugins.add(plugin);
+      return this;
     }
 
     /**
@@ -294,14 +392,44 @@ public final class Tengri {
      *         cause is then a {@link ConfigInvalidException} that names the entry)
      */
     public Tengri build() {
+      Map<String, EmbeddedPlugin> byId = new LinkedHashMap<>();
+      for (EmbeddedPlugin plugin : embeddedPlugins) {
+        if (byId.put(plugin.pluginId(), plugin) != null) {
+          throw new TengriException("The embedded plugin " + plugin.pluginId() + " is registered twice");
+        }
+      }
       Map<String, Shim> made = new LinkedHashMap<>();
       Map<String, PluginShimConfig> configs = new LinkedHashMap<>();
+      Shim embeddedShim;
       if (fakes.isEmpty()) {
+        embeddedShim = loadOptionalShim(!byId.isEmpty());
+        if (embeddedShim != null) {
+          made.put(EMBEDDED_SHIM_NAME, embeddedShim);
+          configs.put(EMBEDDED_SHIM_NAME, new PluginShimConfig(Map.of()));
+        }
         made.put(JAR_SHIM_NAME, new Shim(JAR_SHIM_NAME, loadJarShim()));
         configs.put(JAR_SHIM_NAME, jarConfig == null ? new PluginShimConfig(Map.of()) : jarConfig);
       } else {
+        // the embedded shim comes first, so that find lists the embedded instances first (JH-D22 point 2)
+        embeddedShim = fakes.get(EMBEDDED_SHIM_NAME);
+        if (embeddedShim != null) {
+          made.put(EMBEDDED_SHIM_NAME, embeddedShim);
+        }
         made.putAll(fakes);
         configs.putAll(fakeConfigs);
+      }
+      if (embeddedShim == null && !byId.isEmpty()) {
+        throw new TengriException("An embedded plugin is registered, but there is no embedded shim");
+      }
+      if (embeddedShim != null) {
+        if (!(embeddedShim.shim() instanceof EmbeddedPluginRegistry registry)) {
+          throw new TengriException("The embedded shim " + embeddedShim.shim().getClass().getName()
+            + " must implement EmbeddedPluginRegistry");
+        }
+        // the plugins are registered before configShim, so that an auto start sees them (JE-D2 point 2)
+        for (EmbeddedPlugin plugin : byId.values()) {
+          registry.register(plugin);
+        }
       }
       for (Shim shim : made.values()) {
         PluginShimConfig config = configs.get(shim.name());
@@ -313,7 +441,32 @@ public final class Tengri {
           throw invalid(e);
         }
       }
-      return new Tengri(made);
+      return new Tengri(made, embeddedShim, byId.keySet());
+    }
+
+    /**
+     * Loads the embedded shim by name (JH-D22 point 1). When its class is not on the class path and the host
+     * registered no embedded plugin, the object has no embedded shim; with a registered plugin that is an error.
+     */
+    private static Shim loadOptionalShim(boolean required) {
+      Class<?> type;
+      try {
+        type = Class.forName(EMBEDDED_SHIM_CLASS, true, Tengri.class.getClassLoader());
+      }
+      catch (ClassNotFoundException | LinkageError e) {
+        if (!required) {
+          return null;
+        }
+        throw new TengriException("The embedded shim is not on the class path: the class " + EMBEDDED_SHIM_CLASS
+          + " is not found (add the jar of tengri-java-shim-embedded)", e);
+      }
+      try {
+        return new Shim(EMBEDDED_SHIM_NAME, (JavaPluginShim) type.getDeclaredConstructor().newInstance());
+      }
+      catch (ReflectiveOperationException | ClassCastException e) {
+        throw new TengriException("The embedded shim " + EMBEDDED_SHIM_CLASS
+          + " cannot be made: it needs a public constructor with no parameter and must implement JavaPluginShim", e);
+      }
     }
 
     private static JavaPluginShim loadJarShim() {

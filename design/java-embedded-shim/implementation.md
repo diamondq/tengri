@@ -8,7 +8,7 @@
 
 ### JE-I1 The embedded shim
 
-Summary: JE-I1 Status: blocked Blocked By: JH-I26 Desc: `EmbeddedPluginShim` in the shim module: the registry, `discover` with its seed, `describe`, the instances, the auto start, and the tests through the builder of the Tengri object.
+Summary: JE-I1 Status: todo Blocked By: Desc: `EmbeddedPluginShim` in the shim module: the registry, `discover` with its seed, `describe`, the instances, the auto start, and the tests through the builder of the Tengri object.
 
 - *Covers:* `JE-D2`, `JE-D3`
 - *Deliverables:*
