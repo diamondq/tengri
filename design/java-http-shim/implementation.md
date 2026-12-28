@@ -49,12 +49,26 @@ Summary: JP-I3 Status: blocked Blocked By: JP-I2 Desc: The calls of an instance:
 - *Builds On:* `EO-D12`
 - *Manual:* `manual/http-binding.md`
 
+### JP-I4 The tests of the folders text and of a file with no binding map
+
+Summary: JP-I4 Status: blocked Blocked By: JP-D6, EH-D5 Desc: The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
+
+- *Covers:* `EH-D5`, `JP-D6`
+- *Deliverables:*
+  - Unit tests: a folders text of several lines, with blank and padded lines and a folder name that holds a path separator character (`jp_d6_*`), and a file with no `binding` key and a file whose `binding` is not a map, each skipped with a warning (`eh_d5_*`)
+- *Done when:*
+  - the tests pass and `JP-D6` and `EH-D5` are approved
+- *Implementation Item Dependencies:* `JP-I1`
+- *Manual:* none: the plugin file is written up by `EH-I1`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
 | `EH-D1` | `JP-I1` | `eh_d1_*` |
 | `JP-D1` | `JP-I1` | `jp_d1_*` |
+| `JP-D6` | `JP-I4` | `jp_d6_*` |
+| `EH-D5` | `JP-I4` | `eh_d5_*` |
 | `JP-D2` | `JP-I2` | `jp_d2_*` |
 | `JP-D5` | `JP-I2` | `jp_d5_*` |
 | `EH-D2` | `JP-I3` | `eh_d2_*` |

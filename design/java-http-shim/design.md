@@ -71,4 +71,10 @@ the server by the binding of each plugin (`EH-`).
      and is required raises `ConfigInvalid` for it. A `timeoutSeconds` that is not a positive whole number, and a
      `baseUrl` that is not an absolute `http` or `https` URL, raise `ConfigInvalid` for that entry.
 
+- **JP-D6** *(proposed)* **The folders text is one folder on each line.**
+  This completes `JP-D1`. The schema gives a config value of kind `texts` as one text and leaves the way a
+  shim reads the list to the shim. The `folders` text is read as one folder on each line: a line is trimmed, a blank
+  line is ignored, and a line is not split at a path separator, because a folder name may hold any other character.
+  The text with no folder left is empty, which `JP-D1` makes `ConfigInvalid` for `folders`.
+
 ## Questions

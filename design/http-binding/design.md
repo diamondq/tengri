@@ -63,4 +63,9 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
               result: {encoding: bytes}
               errors: {400: InvalidText}
 
+- **EH-D5** *(proposed)* **A file with no binding map is not a plugin.**
+  This completes `EH-D1`. A YAML file is a plugin file only when it has the descriptor of `EH-D1` and a `binding` key
+  that holds a map. A file with no `binding` key, or with a `binding` that is not a map, is malformed: a shim that reads
+  the file skips it with a logged warning (`JP-D1`), as it does a file with no plugin id.
+
 ## Questions
