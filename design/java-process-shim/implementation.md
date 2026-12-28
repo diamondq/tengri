@@ -110,7 +110,7 @@ Summary: JX-I7 Status: todo Blocked By: Desc: `Values` and `ProcessProxy` of the
 
 ### JX-I8 Errors with a message, a cause and a family in the process shim
 
-Summary: JX-I8 Status: blocked Blocked By: JH-I36 Desc: `ProcessProxy` makes a declared error from an exit code or a stderr pattern with the message of stderr or of the `message` path, the failure as the cause, and any member of the family of a listed error.
+Summary: JX-I8 Status: todo Blocked By: Desc: `ProcessProxy` makes a declared error from an exit code or a stderr pattern with the message of stderr or of the `message` path, the failure as the cause, and any member of the family of a listed error.
 
 - *Covers:* `EX-D10`, `JX-D10`
 - *Deliverables:*

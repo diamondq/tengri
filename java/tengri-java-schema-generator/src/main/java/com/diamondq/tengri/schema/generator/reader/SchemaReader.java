@@ -12,6 +12,7 @@ import com.diamondq.tengri.schema.generator.model.RecordDecl;
 import com.diamondq.tengri.schema.generator.model.RuleDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
+import com.diamondq.tengri.schema.generator.errors.Errors;
 import com.diamondq.tengri.schema.generator.names.Names;
 import java.io.IOException;
 import java.io.Reader;
@@ -144,7 +145,7 @@ public final class SchemaReader {
     }
     String name = scalar(nameNode, "'interface'");
     List<TypeDecl> types = new ArrayList<>();
-    List<ErrorDecl> errors = new ArrayList<>();
+    List<RawError> rawErrors = new ArrayList<>();
     List<CapabilityDecl> capabilities = new ArrayList<>();
     List<MethodDecl> methods = new ArrayList<>();
     if (keys.containsKey("types")) {
@@ -154,9 +155,10 @@ public final class SchemaReader {
     }
     if (keys.containsKey("errors")) {
       for (Map.Entry<String, Node> entry : entries(keys.get("errors"), "'errors'").entrySet()) {
-        errors.add(readError(entry.getKey(), entry.getValue()));
+        rawErrors.add(readError(entry.getKey(), entry.getValue()));
       }
     }
+    List<ErrorDecl> errors = resolveErrors(rawErrors);
     if (keys.containsKey("capabilities")) {
       for (Map.Entry<String, Node> entry : entries(keys.get("capabilities"), "'capabilities'").entrySet()) {
         capabilities.add(new CapabilityDecl(entry.getKey(), scalar(entry.getValue(), "the type of a capability"),
@@ -232,10 +234,16 @@ public final class SchemaReader {
     return rules;
   }
 
-  private static ErrorDecl readError(String name, Node node) {
-    Map<String, Node> keys = mapping(node, "the error '" + name + "'", Set.of("checked", "message", "fields"));
+  /** An error as written: {@code checked} is null when it is not stated, which only an error with a base may do. */
+  private record RawError(ErrorDecl decl, Boolean checked, Node checkedNode, Node extendsNode) {
+  }
+
+  private static RawError readError(String name, Node node) {
+    Map<String, Node> keys = mapping(node, "the error '" + name + "'", Set.of("checked", "message", "fields", "extends"));
     Node checked = keys.get("checked");
-    if (checked == null) {
+    Node extendsNode = keys.get("extends");
+    // ES-D16 point 2: an error with a base may leave out 'checked'.
+    if (checked == null && extendsNode == null) {
       throw fault(node, "the error '" + name + "' must say whether it is 'checked' (true or false)");
     }
     Node message = keys.get("message");
@@ -244,8 +252,81 @@ public final class SchemaReader {
     }
     List<FieldDecl> fields = keys.containsKey("fields") ? fields(keys.get("fields"), "'fields' of the error '" + name + "'")
       : List.of();
-    return new ErrorDecl(name, bool(checked, "'checked' of the error '" + name + "'"),
-      scalar(message, "'message' of the error '" + name + "'"), fields, position(node));
+    Boolean stated = checked == null ? null : bool(checked, "'checked' of the error '" + name + "'");
+    String base = extendsNode == null ? null : scalar(extendsNode, "'extends' of the error '" + name + "'");
+    ErrorDecl decl = new ErrorDecl(name, stated != null && stated,
+      scalar(message, "'message' of the error '" + name + "'"), fields, position(node), base);
+    return new RawError(decl, stated, checked, extendsNode);
+  }
+
+  /**
+   * Resolves the families of the errors (ES-D16): a base is a declared error of the same schema, there is no cycle, an
+   * error has the {@code checked} of its base and may state it only if it matches, and no field repeats a field of a
+   * base. The names {@code message} and {@code cause}, and the names of methods of {@code Throwable} and
+   * {@code Object}, are refused for a field (ES-D17 point 3, JH-D28 point 5).
+   */
+  private static List<ErrorDecl> resolveErrors(List<RawError> raws) {
+    Map<String, RawError> byName = new LinkedHashMap<>();
+    for (RawError raw : raws) {
+      // A repeated name is reported by the generator's check of the errors; the first one is the base.
+      byName.putIfAbsent(raw.decl().name(), raw);
+    }
+    List<ErrorDecl> result = new ArrayList<>();
+    for (RawError raw : raws) {
+      ErrorDecl decl = raw.decl();
+      for (FieldDecl field : decl.fields()) {
+        if (Errors.isForbiddenField(field.name())) {
+          throw new SchemaException(field.position(), "The field name '" + field.name() + "' of the error '"
+            + decl.name() + "' is not allowed: it is 'message' or 'cause' or a method of Throwable or Object, so it"
+            + " cannot be a field of the exception (ES-D17, JH-D28)");
+        }
+      }
+      if (decl.extendsName() == null) {
+        result.add(decl);
+        continue;
+      }
+      // Walk up the chain: it ends at an error with no base, or it comes back to this error (a cycle).
+      List<String> chain = new ArrayList<>();
+      chain.add(decl.name());
+      RawError current = raw;
+      Set<String> baseFields = new java.util.HashSet<>();
+      while (current.decl().extendsName() != null) {
+        String baseName = current.decl().extendsName();
+        RawError base = byName.get(baseName);
+        if (base == null) {
+          throw fault(current.extendsNode(), "The error '" + current.decl().name() + "' extends '" + baseName
+            + "', which the schema does not declare as an error (ES-D16)");
+        }
+        if (chain.contains(baseName)) {
+          chain.add(baseName);
+          throw fault(raw.extendsNode(), "The errors " + String.join(" -> ", chain)
+            + " extend each other in a cycle (ES-D16)");
+        }
+        chain.add(baseName);
+        base.decl().fields().forEach(f -> baseFields.add(f.name()));
+        current = base;
+      }
+      for (FieldDecl field : decl.fields()) {
+        if (baseFields.contains(field.name())) {
+          throw new SchemaException(field.position(), "The field '" + field.name() + "' of the error '" + decl.name()
+            + "' repeats a field of a base error; a derived error does not repeat the fields of its base (ES-D16)");
+        }
+      }
+      // current is the root of the family: its 'checked' is stated (the check above).
+      boolean rootChecked = current.checked();
+      // Every error in the chain must match the root where it states 'checked'.
+      RawError link = raw;
+      while (link != current) {
+        if (link.checked() != null && link.checked() != rootChecked) {
+          throw fault(link.checkedNode(), "The error '" + link.decl().name() + "' says checked: " + link.checked()
+            + ", but its base '" + link.decl().extendsName() + "' has checked: " + rootChecked + " (ES-D16)");
+        }
+        link = byName.get(link.decl().extendsName());
+      }
+      result.add(new ErrorDecl(decl.name(), rootChecked, decl.message(), decl.fields(), decl.position(),
+        decl.extendsName()));
+    }
+    return result;
   }
 
   private static MethodDecl readMethod(String name, Node node) {

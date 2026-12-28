@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -50,6 +50,44 @@ methods:
 
 This gives `@TengriMethod("renderWithVoice") byte[] render(String text, String voice)` and
 `@TengriMethod("renderRequest") byte[] render(Request request)`.
+
+### Errors with a family, a message and a cause
+
+An error may extend another error of the same schema with `extends:` (ES-D16, JH-I36). The base is itself an error that
+can be raised. Inheritance is single, has no cycle and has no limit of depth.
+
+```yaml
+errors:
+  SpeechEngine: {checked: true, message: The speech engine failed, fields: {engine: text}}
+  VoiceNotFound: {extends: SpeechEngine, message: The voice was not found, fields: {voice: text}}
+```
+
+- A derived error has the `checked` of its base. It may leave `checked:` out; if it states it, it must match the base,
+  or the schema is refused.
+- A derived error has the fields of its base before its own, and does not repeat them. Its `message:` is its own and
+  replaces the message of the base.
+- A method that lists an error may raise that error or any error that extends it, so `errors: [SpeechEngine]` lets the
+  method throw a `VoiceNotFound`. A binding maps the concrete error: the wire carries its name and all its fields.
+- A field of an error may not be named `message` (ES-D17) or `cause` (JH-D28), nor like a method of `Throwable` or
+  `Object`.
+
+The `message:` is the default. Whoever raises the error may give another message for that occurrence, and a cause.
+
+In Java (JH-D28) the class of an error extends the class of its base (an error with no base extends `Exception` or
+`RuntimeException`, as its `checked` says), and it is `final` unless another error extends it. `SpeechEngineException`
+has these members (shown with `--optional=null`; the nullness annotations are `@Nullable` from JSpecify):
+
+| Member | Meaning |
+|---|---|
+| `public SpeechEngineException(String engine)` | the fields, with the declared message and no cause |
+| `public SpeechEngineException(String engine, @Nullable String message, @Nullable Throwable cause)` | the fields of the base first, then its own; a null message is the declared one, a null cause is none |
+| `protected SpeechEngineException(@Nullable Throwable cause, String message, String engine)` | passes the message and the cause up to the base, for the class that extends it |
+| `public static final String MESSAGE` | the declared message, for translation and for tools |
+
+The cause is set safely: the root class calls `super(message)` and then `initCause(cause)` only when the cause is not
+null, because `super(message, null)` counts as a cause and a later `initCause` would fail. A caller matches an error by
+its class and its fields, and never by its message (ES-D17 point 1). A shim that makes an error from the wire uses the
+constructor whose last parameter is a `Throwable`; no field can be one.
 
 ## Rules
 

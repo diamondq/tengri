@@ -162,8 +162,11 @@ class NullMarkedTest {
   @Test
   void jh_d27_optional_style_marks_only_the_optional_parameters() {
     List<GeneratedFile> files = generate(SPEECH, OPTIONAL);
-    for (String name : List.of("Voice", "VoiceBusyException"))
-      assertFalse(file(files, name).contains("Nullable"), name);
+    assertFalse(file(files, "Voice").contains("Nullable"), "Voice");
+    // JH-D28: the message and the cause of an error are nullable in both modes, and nothing else of it is.
+    String busy = file(files, "VoiceBusyException");
+    assertEquals(3, busy.split("Nullable", -1).length - 1, busy);
+    assertTrue(busy.contains(N + " String message, java.lang." + N + " Throwable cause)"), busy);
     String speech = file(files, "Speech");
     assertTrue(speech.contains("java.util.Optional<Voice> render("), speech);
     assertTrue(speech.contains("java.lang." + N + " Long limit"), speech);

@@ -538,7 +538,7 @@ Summary: JH-I35 Status: done Blocked By: Desc: The JSpecify `@Nullable` on whate
 
 ### JH-I36 Errors with a family, a message and a cause
 
-Summary: JH-I36 Status: todo Blocked By: Desc: The `extends:` of an error in the reader, and the generated exception classes with the two constructors, the safe cause and the `MESSAGE` constant.
+Summary: JH-I36 Status: done Blocked By: Desc: The `extends:` of an error in the reader, and the generated exception classes with the two constructors, the safe cause and the `MESSAGE` constant.
 
 - *Covers:* `ES-D16`, `ES-D17`, `JH-D28`
 - *Deliverables:*
@@ -548,6 +548,7 @@ Summary: JH-I36 Status: todo Blocked By: Desc: The `extends:` of an error in the
 - *Done when:*
   - the family of medialy's speech engine errors generates, compiles, and can be caught by its base
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I35`
+- *Evidence:* `ErrorDecl.extendsName`, the family checks of `SchemaReader.resolveErrors` (a declared base, no cycle, `checked` inherited and a mismatch refused, no repeated field, the field names `message` and `cause`) and `Errors` (`allFields`, the non-final class, the constructors `(fields)` and `(fields, @Nullable String message, @Nullable Throwable cause)`, the protected `(@Nullable Throwable cause, String message, fields)`, `MESSAGE`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `ErrorFamilyTest` (`es_d16_*`, `es_d17_*`, `jh_d28_*`, with a family of three generated, compiled, caught by its base and a cause set once) and the updated `ErrorsTest` and `NullMarkedTest` passed with `./mvnw.cmd -q install`; the exception classes of `com.diamondq.tengri.shim` in `java/tengri-java-core` regenerated from `PluginShim.yaml` with `--package-info=never`; the section "Errors with a family, a message and a cause" of `manual/interface-schema-mappings.md`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I37 Overloads with a shared language name

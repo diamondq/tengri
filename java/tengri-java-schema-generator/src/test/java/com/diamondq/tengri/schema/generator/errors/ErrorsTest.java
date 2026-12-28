@@ -78,7 +78,7 @@ class ErrorsTest {
     compile(files, List.of(), out);
     try (URLClassLoader loader = new URLClassLoader(new URL[] {out.toUri().toURL()})) {
       Class<?> type = loader.loadClass("com.acme.store.NotFoundException");
-      Object e = type.getConstructors()[0].newInstance("a1", List.of(), null);
+      Object e = type.getConstructor(String.class, List.class, String.class).newInstance("a1", List.of(), null);
       assertEquals("No such item, \"sorry\"\nbye", ((Throwable) e).getMessage());
       assertEquals("a1", type.getMethod("id").invoke(e));
       assertEquals(List.of(), type.getMethod("tags").invoke(e));
@@ -91,7 +91,7 @@ class ErrorsTest {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.store");
     compile(files, List.of(), out);
     try (URLClassLoader loader = new URLClassLoader(new URL[] {out.toUri().toURL()})) {
-      Object e = loader.loadClass("com.acme.store.BusyException").getConstructors()[0].newInstance();
+      Object e = loader.loadClass("com.acme.store.BusyException").getConstructor().newInstance();
       assertEquals("busy", ((Throwable) e).getMessage());
     }
   }

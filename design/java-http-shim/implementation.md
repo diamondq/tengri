@@ -107,7 +107,7 @@ Summary: JP-I7 Status: todo Blocked By: Desc: `Values` and the proxy of the HTTP
 
 ### JP-I8 Errors with a message, a cause and a family in the HTTP shim
 
-Summary: JP-I8 Status: blocked Blocked By: JH-I36 Desc: `HttpProxy` makes a declared error from a status with the message of the body or of the `message` path, the failure as the cause, and any member of the family of a listed error.
+Summary: JP-I8 Status: todo Blocked By: Desc: `HttpProxy` makes a declared error from a status with the message of the body or of the `message` path, the failure as the cause, and any member of the family of a listed error.
 
 - *Covers:* `EH-D7`, `JP-D16`
 - *Deliverables:*

@@ -40,11 +40,53 @@ public final class Errors {
   public static final String BUILT_IN_JAVA_TYPE = "java.lang.RuntimeException";
 
   /** Methods of Throwable and Object that an accessor of a field may not be named like. */
-  private static final Set<String> FORBIDDEN_FIELDS = Set.of("clone", "fillInStackTrace", "finalize", "getCause",
-    "getClass", "getLocalizedMessage", "getMessage", "getStackTrace", "getSuppressed", "hashCode", "notify",
-    "notifyAll", "printStackTrace", "toString", "wait");
+  private static final Set<String> FORBIDDEN_FIELDS = Set.of("cause", "clone", "fillInStackTrace", "finalize",
+    "getCause", "getClass", "getLocalizedMessage", "getMessage", "getStackTrace", "getSuppressed", "hashCode",
+    "message", "notify", "notifyAll", "printStackTrace", "toString", "wait");
 
   private Errors() {
+  }
+
+  /**
+   * @param name the name of a field of an error
+   * @return true when the name is refused: <code>message</code> (ES-D17 point 3), <code>cause</code> (JH-D28 point 5),
+   *         or the name of a method of <code>Throwable</code> or <code>Object</code>
+   */
+  public static boolean isForbiddenField(String name) {
+    return FORBIDDEN_FIELDS.contains(name);
+  }
+
+  /**
+   * @param schema a schema
+   * @param error one of its errors
+   * @return the fields of the error as its constructor takes them: those of its bases, the root first, then its own
+   *         (ES-D16 point 3)
+   */
+  public static List<FieldDecl> allFields(Schema schema, ErrorDecl error) {
+    List<FieldDecl> fields = new ArrayList<>();
+    if (error.extendsName() != null)
+      fields.addAll(allFields(schema, base(schema, error)));
+    fields.addAll(error.fields());
+    return fields;
+  }
+
+  /**
+   * @param schema a schema
+   * @param error one of its errors
+   * @return the error that it extends
+   * @throws SchemaException when the error has no base, or the base is not declared
+   */
+  public static ErrorDecl base(Schema schema, ErrorDecl error) {
+    String baseName = error.extendsName();
+    if (baseName == null)
+      throw new SchemaException(error.position(), "The error '" + error.name() + "' has no base");
+    return schema.errors().stream().filter(e -> e.name().equals(baseName)).findFirst().orElseThrow(
+      () -> new SchemaException(error.position(), "The error '" + error.name() + "' extends '" + baseName
+        + "', which the schema does not declare (ES-D16)"));
+  }
+
+  private static boolean isExtended(Schema schema, ErrorDecl error) {
+    return schema.errors().stream().anyMatch(e -> error.name().equals(e.extendsName()));
   }
 
   /**
@@ -73,7 +115,8 @@ public final class Errors {
       for (FieldDecl field : error.fields()) {
         if (FORBIDDEN_FIELDS.contains(field.name()))
           throw new SchemaException(field.position(), "The field name '" + field.name() + "' of the error '"
-            + error.name() + "' is a method of Throwable or Object, so it cannot be an accessor of the exception");
+            + error.name() + "' is 'message' or 'cause' or a method of Throwable or Object, so it cannot be a field"
+            + " of the exception (ES-D17, JH-D28)");
         if (!fieldNames.add(field.name()))
           throw new SchemaException(field.position(),
             "The field '" + field.name() + "' is repeated in the error '" + error.name() + "'");
@@ -164,32 +207,90 @@ public final class Errors {
     List<GeneratedFile> files = new ArrayList<>();
     for (ErrorDecl error : schema.errors()) {
       String name = javaClassName(error);
-      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source(error, javaPackage, style)));
+      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source(schema, error, javaPackage, style)));
     }
     return files;
   }
 
-  private static String source(ErrorDecl error, String javaPackage, OptionalStyle style) {
+  private static String source(Schema schema, ErrorDecl error, String javaPackage, OptionalStyle style) {
     String name = javaClassName(error);
+    boolean extended = isExtended(schema, error);
+    String superclass = error.extendsName() == null ? javaSuperclass(error) : javaClassName(base(schema, error));
+    String nullableString = JavaGenerator.nullable("java.lang.String");
+    String nullableThrowable = JavaGenerator.nullable("java.lang.Throwable");
+    List<FieldDecl> all = allFields(schema, error);
+    int inherited = all.size() - error.fields().size();
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
     source.append("/**\n * The ").append(error.checked() ? "checked" : "unchecked").append(" error ")
-      .append(error.name()).append(" (ES-D4, JH-D7).\n */\n");
-    source.append("public final class ").append(name).append(" extends ").append(javaSuperclass(error)).append(" {\n\n");
-    source.append("  private static final long serialVersionUID = 1L;\n");
+      .append(error.name());
+    if (error.extendsName() != null)
+      source.append(", which extends the error ").append(error.extendsName());
+    source.append(" (ES-D4, ES-D16, ES-D17, JH-D7, JH-D28).\n */\n");
+    source.append("public ").append(extended ? "" : "final ").append("class ").append(name).append(" extends ")
+      .append(superclass).append(" {\n\n");
+    source.append("  private static final long serialVersionUID = 1L;\n\n");
+    source.append("  /** The declared message of the error, for translation and for tools (JH-D28 point 4). */\n");
+    source.append("  public static final String MESSAGE = ").append(literal(error.message())).append(";\n");
     List<String> parameters = new ArrayList<>();
+    List<String> arguments = new ArrayList<>();
+    for (FieldDecl field : all) {
+      parameters.add(JavaGenerator.javaType(field.type(), field.position(), style) + " " + field.name());
+      arguments.add(field.name());
+    }
     for (FieldDecl field : error.fields()) {
       String type = JavaGenerator.javaType(field.type(), field.position(), style);
       source.append("\n  private final ").append(type).append(' ').append(field.name()).append(";\n");
-      parameters.add(type + " " + field.name());
     }
+    // The constructor with the declared message.
     source.append("\n  /**\n   * Makes the error with the declared message.\n   *\n");
-    for (FieldDecl field : error.fields())
+    for (FieldDecl field : all)
       source.append("   * @param ").append(field.name()).append(" the field of the same name").append(note(field, style))
         .append("\n");
     source.append("   */\n");
     source.append("  public ").append(name).append("(").append(String.join(", ", parameters)).append(") {\n");
-    source.append("    super(").append(literal(error.message())).append(");\n");
+    source.append("    this(").append(join(arguments, "(String) null", "(Throwable) null")).append(");\n  }\n");
+    // The constructor with a message and a cause (JH-D28 point 2).
+    List<String> full = new ArrayList<>(parameters);
+    full.add(nullableString + " message");
+    full.add(nullableThrowable + " cause");
+    source.append("\n  /**\n   * Makes the error with a message and a cause.\n   *\n");
+    for (FieldDecl field : all)
+      source.append("   * @param ").append(field.name()).append(" the field of the same name").append(note(field, style))
+        .append("\n");
+    source.append("   * @param message the message of this occurrence, or null for the declared message\n");
+    source.append("   * @param cause the cause, or null for none\n   */\n");
+    source.append("  public ").append(name).append("(").append(String.join(", ", full)).append(") {\n");
+    List<String> up = new ArrayList<>();
+    up.add("cause");
+    up.add("message == null ? MESSAGE : message");
+    up.addAll(arguments);
+    source.append("    this(").append(String.join(", ", up)).append(");\n  }\n");
+    // The protected constructor that passes the message and the cause up (JH-D28 point 2 and 3).
+    List<String> passing = new ArrayList<>();
+    passing.add(nullableThrowable + " cause");
+    passing.add("String message");
+    passing.addAll(parameters);
+    source.append("\n  /**\n   * Passes the message and the cause up to the base, and makes the error.\n   *\n");
+    source.append("   * @param cause the cause, or null for none\n");
+    source.append("   * @param message the message\n");
+    for (FieldDecl field : all)
+      source.append("   * @param ").append(field.name()).append(" the field of the same name").append(note(field, style))
+        .append("\n");
+    source.append("   */\n");
+    source.append("  protected ").append(name).append("(").append(String.join(", ", passing)).append(") {\n");
+    if (error.extendsName() == null) {
+      // super(message) and then initCause: super(message, null) would count as a cause (JH-D28 point 3).
+      source.append("    super(message);\n    if (cause != null)\n      initCause(cause);\n");
+    }
+    else {
+      List<String> baseArguments = new ArrayList<>();
+      baseArguments.add("cause");
+      baseArguments.add("message");
+      for (int i = 0; i < inherited; i++)
+        baseArguments.add(all.get(i).name());
+      source.append("    super(").append(String.join(", ", baseArguments)).append(");\n");
+    }
     for (FieldDecl field : error.fields())
       source.append("    this.").append(field.name()).append(" = ").append(field.name()).append(";\n");
     source.append("  }\n");
@@ -201,6 +302,14 @@ public final class Errors {
     }
     source.append("}\n");
     return source.toString();
+  }
+
+  /** The arguments of {@code this(...)} in the constructor with the declared message: the fields, null, null. */
+  private static String join(List<String> fields, String message, String cause) {
+    List<String> all = new ArrayList<>(fields);
+    all.add(message);
+    all.add(cause);
+    return String.join(", ", all);
   }
 
   private static String note(FieldDecl field, OptionalStyle style) {
