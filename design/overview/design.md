@@ -104,7 +104,7 @@
      operation names an instance by its `instanceId` alone (`EO-D14` point 2), so it ignores the values in a
      `PluginInstance` that a caller passes.
 
-- **EO-D18** *(approved; modifies EO-D9, EO-D16)* **A provider finds running instances, and gets or starts one.**
+- **EO-D18** *(approved; modifies EO-D9, EO-D16; modified by EO-D21)* **A provider finds running instances, and gets or starts one.**
   This is the generic definition of the `TengriProvider` of every language (`P-C6`). A provider is for one plugin
   interface and has:
   1. `find(criteria)`: the running instances whose capability values (`EO-D17`) match the criteria (`ES-D11`), and no
@@ -136,5 +136,13 @@
   `ConfigInvalid`, which names the entry: the stored config of the instance, which `restart` keeps, may no longer be
   valid when the shim starts the instance again, for example a trust store file that changed. A failed `restart` that
   is not a bad config stays `PluginFailed`.
+
+- **EO-D21** *(approved; modifies EO-D18)* **A blank criteria matches every instance.**
+  This modifies points 1 and 2 of `EO-D18`, in the `TengriProvider` of every language:
+  1. A null or blank criteria matches every plugin and every running instance of the interface, in the order of the
+     shims. No filter is parsed (`ES-D11`).
+  2. `find(criteria)` with such a criteria returns every running instance, as a snapshot with no start.
+  3. `get(criteria, startPolicy, config)` with such a criteria applies its start policy as `EO-D18` says, to the
+     first running instance (`NEVER`, `IF_NONE`) or the first plugin (`ALWAYS`, or `IF_NONE` with none running).
 
 ## Questions

@@ -417,10 +417,26 @@ Summary: JH-I26 Status: done Blocked By: Desc: The `EmbeddedPlugin` record, the 
 - *Evidence:* `EmbeddedPlugin` (a record with a helper `of` that takes the interface id from `@TengriInterface`) and `EmbeddedPluginRegistry` in `java/tengri-java-core` (package `com.diamondq.tengri`); `Tengri.Builder.embeddedPlugin`, `Tengri.embeddedPlugin` and `Tengri.removeEmbeddedPlugin` (a removal stops the running instances of the plugin in the embedded shim, then calls `remove`); `build()` loads `com.diamondq.tengri.shim.embedded.EmbeddedPluginShim` by name, registers the plugins, calls `configShim` and puts the shim before the Tengri JAR shim (when that class is not on the class path, `build()` makes no embedded shim unless a plugin is registered, which is an error); `EmbeddedPluginHostTest` (`je_d1_*`, `je_d2_*`, `jh_d22_*`, 11 tests, with a fake embedded shim that implements the registry) and `CoreApiDependencyTest` passed with `./mvnw.cmd -q install`; `eo_d3_host_api_has_no_way_to_name_a_placement` in `TengriHostApiTest` lets the two methods named by `JE-D1` through
 - *Manual:* none: the page is written by `JE-I2`
 
+### JH-I27 A blank criteria matches every instance
+
+Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java provider accept a null or blank criteria and match every instance, instead of raising `TengriInvalidCallException`.
+
+- *Covers:* `EO-D21`
+- *Deliverables:*
+  - Code: in `Tengri.java` of the core API, the method that parses the criteria (now rejects a null or blank one) returns a filter that matches every plugin and every instance when the criteria is null or blank, so `find` lists every running instance in the order of the shims and `get` applies its start policy to the first running instance or the first plugin (`EO-D18` point 2); comments cite `EO-D21`
+  - Unit tests: `find(null)` and `find("  ")` list every running instance in the order of the shims and start none; `get` with a null or blank criteria and `NEVER`, `IF_NONE` and `ALWAYS` follows `EO-D18` (`NEVER` with nothing running gives none, `ALWAYS` starts the first plugin); a non-blank bad filter still raises `TengriInvalidCallException`; the tests that expected a rejection of a blank criteria are changed (`eo_d21_*`)
+  - Manual: a section in `manual/capability-filter.md` that says a null or blank criteria matches every instance, for `find` and for `get`, with the warning that `get` with `ALWAYS` then starts the first plugin of the interface
+- *Done when:*
+  - `find(null)` returns every running instance of the interface, and `get(null, StartPolicy.IF_NONE)` returns the first running instance or starts the first plugin
+- *Implementation Item Dependencies:* `JH-I19`
+- *Builds On:* `ES-D11`
+- *Manual:* `manual/capability-filter.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D21` | `JH-I27` | `eo_d21_*` |
 | `JE-D1` | `JH-I26` | `je_d1_*` |
 | `JE-D2` | `JH-I26` | `je_d2_*` |
 | `JH-D22` | `JH-I26` | `jh_d22_*` |
