@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -191,6 +191,13 @@ methods:
   child, and it ends with its parent: `Tengri.stop` stops the children of an instance first, and a shim stops them when
   it closes. A call on an object whose instance has stopped raises `IllegalStateException`, and `restart` and
   `reconfigure` of a child raise `NotRestartable` (the host wraps it in a `TengriException`).
+- **The close of the host (JH-D34, JH-I45).** `Tengri` implements `AutoCloseable`. `close()` stops every running instance
+  of every shim, the children of an instance before it, and then closes each shim that is `AutoCloseable`. An instance
+  that fails to stop does not prevent the others from stopping: the failures are collected and raised at the end as one
+  `TengriException` (the first is its cause, the others are suppressed). A second `close()` does nothing. A call on an
+  object whose instance has stopped raises `IllegalStateException`, the Java error for an instance that is gone.
+  `Tengri.knownInstance(Object)` is public, next to `instanceOf`: it gives the instance and the plugin object that the
+  host hands out for it, which the shims in other modules use to give a caller a known instance (EO-D26).
 
 ## Rules on a record
 
