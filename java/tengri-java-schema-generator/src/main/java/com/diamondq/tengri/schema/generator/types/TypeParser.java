@@ -9,7 +9,7 @@ import com.diamondq.tengri.schema.generator.reader.SchemaException;
  *
  * <pre>
  * type  = atom { "?" }
- * atom  = name | "[" type "]" | "{" "text" ":" type "}"
+ * atom  = name | "[" type "]" | "{" ( "text" | enum-name ) ":" type "}"
  * </pre>
  *
  * A name is a primitive (<code>bool</code>, <code>int</code>, <code>float</code>, <code>text</code>,
@@ -72,14 +72,18 @@ public final class TypeParser {
       skip();
       int keyStart = index;
       String key = name();
-      if (!"text".equals(key)) {
+      TypeExpr keyType;
+      if ("text".equals(key))
+        keyType = new TypeExpr.Primitive(TypeExpr.Kind.TEXT);
+      else if (TypeExpr.Kind.of(key) != null || !Character.isLetter(key.charAt(0))) {
         index = keyStart;
-        throw fault("the key of a map is always text, not '" + key + "'");
-      }
+        throw fault("the key of a map is text or the name of an enum, not '" + key + "'");
+      } else
+        keyType = new TypeExpr.Reference(key);
       expect(':');
       TypeExpr value = type();
       expect('}');
-      return new TypeExpr.MapOf(value);
+      return new TypeExpr.MapOf(keyType, value);
     }
     if (isNameChar(c)) {
       int start = index;

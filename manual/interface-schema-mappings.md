@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -68,11 +68,32 @@ These rules are the rules of the mapping, and a later interface follows them too
 | enum | a schema of `type: string` with an `enum` list | an `enum`, with a first constant `<ENUM>_UNSPECIFIED = 0` added, as proto3 requires |
 | `[T]` | `array` of `T` | `repeated T` (a list of a list or of a map is wrapped in a message) |
 | `{text: T}` | `object` with `additionalProperties` of `T` | `map<string, T>` (a map of a list or of a map is wrapped in a message) |
+| `{Name: T}`, `Name` an enum (ES-D22) | `object` with `additionalProperties` of `T` and `propertyNames` of the schema of `Name` (`type: string` with the `enum` list); a 3.0 document has no `propertyNames`, so the description says that the keys are the values of `Name` | `map<string, T>`, the key is the name of the value; the receiver checks the key, as proto3 has no enum key of this kind |
 | `T?` | the property is not in `required`, and is `null` or absent when absent | `optional T`, so that absence is told from the default |
 | error | a response with status 409 for a declared error, and the schema `Error` with `name`, `message` and the fields of the error; `x-tengri-checked` holds the checked flag of ES-D4 | a `message` named for the error, sent in the `details` of a `google.rpc.Status` with the code `FAILED_PRECONDITION`; the checked flag is an option on the message |
 | the built-in error for an invalid call or an unknown method (ES-D4) | status 400 for an invalid call and 404 for an unknown method, with the schema `Error` named `InvalidCall` | the code `INVALID_ARGUMENT` for an invalid call and `UNIMPLEMENTED` for an unknown method |
 | a failure to authenticate (EO-D12) | status 401 | the code `UNAUTHENTICATED` |
-| capability | not part of the API: it is in the descriptor file (ES-D6), and an OpenAPI document may list the types of the capabilities in `x-tengri-capabilities` | not part of the API: the same descriptor, and the types may be listed in a file option |
+| capability | not part of the API: it is in the descriptor file (ES-D6), and an OpenAPI document may list the types of the capabilities in `x-tengri-capabilities`; the type of a capability may be an enum or a list of an enum (ES-D21), listed there as that schema or an `array` of it | not part of the API: the same descriptor, and the types may be listed in a file option |
+
+## Enums as capabilities and as map keys
+
+Two forms use an enum that the schema declares (JH-I38). In both, a value is the name of a value of the enum, written as
+text.
+
+- A capability may have the type of an enum, `grade: Grade`, or of a list of one, `grades: "[Grade]"` (ES-D21). The
+  descriptor (ES-D6) holds the name, or a list of names, as text, and a name that the enum does not have is refused when
+  the descriptor is checked. On the wire it is the `text` (or `texts`) of a `CapabilityValue` (ES-D13, ES-D24). The
+  generated typed form of the capabilities (a record named for the interface with the suffix `Capabilities`) has the
+  generated enum for an enum capability and an unmodifiable `java.util.List<Grade>` for a list. There is no set type: a
+  list of an enum is a list, and a language turns it into a set. The mappings to OpenAPI and Protobuf are those of the
+  rules table: the descriptor is not part of the API, and a list of an enum is an `array` of the enum schema (OpenAPI)
+  or `repeated` of its names as `string` (Protobuf).
+- A map may be keyed by an enum, `{Grade: int}` (ES-D22). Not every value of the enum has to be a key. In Java it is
+  `java.util.Map<Grade, java.lang.Long>` (JH-D33), and `{text: T}` stays `java.util.Map<java.lang.String, T>`. A key that
+  is not an enum (a record, an undeclared name, `int`) is refused when the schema is read. In JSON the keys are the
+  names. In OpenAPI 3.1 the keys are `propertyNames` with the `enum` list, as the rules table says, and in Protobuf the
+  map is `map<string, T>` with the name as the key; the receiver checks the key in both, and a key that is not a value
+  of the enum is the invalid-call error on read.
 
 Streaming (ES-D9) is not in the first version, so no method maps to a streaming `rpc` or an event stream, and a model
 that adds streaming later adds a stream marker to the method, which maps to `stream` in Protobuf.

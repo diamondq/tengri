@@ -565,7 +565,7 @@ Summary: JH-I37 Status: done Blocked By: Desc: The `as:` of a method in the read
 
 ### JH-I38 Enums as capabilities and as map keys
 
-Summary: JH-I38 Status: todo Blocked By: Desc: An enum or a list of an enum as a capability type, a map keyed by an enum, and their generated Java types.
+Summary: JH-I38 Status: done Blocked By: Desc: An enum or a list of an enum as a capability type, a map keyed by an enum, and their generated Java types.
 
 - *Covers:* `ES-D21`, `ES-D22`, `JH-D33`
 - *Deliverables:*
@@ -574,11 +574,12 @@ Summary: JH-I38 Status: todo Blocked By: Desc: An enum or a list of an enum as a
   - Manual: `manual/interface-schema-mappings.md` gets the two forms and the OpenAPI and Protobuf mappings
 - *Done when:*
   - medialy's `Repeatability`, `VoiceKind` list and `AttributeKind` map generate and compile
+- *Evidence:* `CapabilityType` (`ENUM`, `ENUM_LIST`), `Capabilities` and `descriptor/Descriptor.java` (the check of a name against the enum), `TypeExpr.MapOf` with its key, `TypeParser` and `TypeChecker` (the key is text or an enum), and `JavaGenerator` (`Map<Name, T>`), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `EnumTypesTest` (`es_d21_*`, `es_d22_*`, `jh_d33_*`, with a schema that has an enum capability, a list of an enum and a map keyed by an enum, generated and compiled) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I39 The filter on an enum
 
-Summary: JH-I39 Status: blocked Blocked By: JH-I38, JH-I41 Desc: `CapabilityFilter` compares an enum by name and, when it has the capability types, `>=` and `<=` are false on an enum.
+Summary: JH-I39 Status: blocked Blocked By: JH-I41 Desc: `CapabilityFilter` compares an enum by name and, when it has the capability types, `>=` and `<=` are false on an enum.
 
 - *Covers:* `ES-D21`, `JH-D33`
 - *Deliverables:*
@@ -606,7 +607,7 @@ Summary: JH-I40 Status: blocked Blocked By: JH-I32 Desc: The `any` type in the r
 
 ### JH-I41 The capabilities method of an instance
 
-Summary: JH-I41 Status: blocked Blocked By: JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
+Summary: JH-I41 Status: todo Blocked By: Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
 
 - *Covers:* `ES-D18`, `JH-D29`
 - *Deliverables:*

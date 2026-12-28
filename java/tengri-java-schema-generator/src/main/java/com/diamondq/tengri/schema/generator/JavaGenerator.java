@@ -27,7 +27,8 @@ import javax.lang.model.SourceVersion;
  * <code>long</code>, <code>float</code> is <code>double</code>, <code>text</code> is <code>String</code>,
  * <code>bytes</code> is <code>byte[]</code>, <code>file</code> is <code>java.nio.file.Path</code> (ES-D8, JH-D13),
  * <code>[T]</code> is <code>List&lt;T&gt;</code>, <code>{text: T}</code> is
- * <code>Map&lt;String, T&gt;</code> and <code>T?</code> is the Java type of <code>T</code>, or with the optional style
+ * <code>Map&lt;String, T&gt;</code>, <code>{Name: T}</code> with an enum <code>Name</code> is
+ * <code>Map&lt;Name, T&gt;</code> (ES-D22, JH-D33) and <code>T?</code> is the Java type of <code>T</code>, or with the optional style
  * <code>java.util.Optional&lt;T&gt;</code> (JH-D26). In a list, a map or an optional value the boxed type is used. The generated code names every library type in full, so a declared type
  * cannot clash with one.
  */
@@ -202,7 +203,8 @@ public final class JavaGenerator {
         case FILE -> "java.nio.file.Path";
       };
       case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true, style) + ">";
-      case TypeExpr.MapOf m -> "java.util.Map<java.lang.String, " + javaType(m.value(), true, style) + ">";
+      case TypeExpr.MapOf m -> "java.util.Map<" + javaType(m.key(), true, style) + ", "
+        + javaType(m.value(), true, style) + ">";
       // JH-D26 point 2: with the optional style the inner type is boxed, and an optional element is an Optional too.
       // JH-D27 point 1: in the null style the value can be null, so it is marked; an Optional is never null.
       case TypeExpr.Optional o -> style == OptionalStyle.OPTIONAL

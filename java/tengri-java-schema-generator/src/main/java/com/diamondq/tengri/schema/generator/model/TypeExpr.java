@@ -62,11 +62,21 @@ public sealed interface TypeExpr
   }
 
   /**
-   * A map; the key is always text.
+   * A map; the key is text or an enum that the schema declares (ES-D22).
    *
+   * @param key the key type: the primitive text, or a reference to a declared enum
    * @param value the value type
    */
-  record MapOf(TypeExpr value) implements TypeExpr {
+  record MapOf(TypeExpr key, TypeExpr value) implements TypeExpr {
+
+    /**
+     * A map keyed by text.
+     *
+     * @param value the value type
+     */
+    public MapOf(TypeExpr value) {
+      this(new Primitive(Kind.TEXT), value);
+    }
   }
 
   /**

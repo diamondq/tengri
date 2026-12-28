@@ -3,6 +3,7 @@ package com.diamondq.tengri.schema.generator.descriptor;
 import com.diamondq.tengri.schema.generator.capabilities.Capabilities;
 import com.diamondq.tengri.schema.generator.capabilities.CapabilityType;
 import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
+import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
@@ -61,6 +62,15 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
           + decl.name() + "' of the interface '" + schema.name() + "' (ES-D6)");
       CapabilityType type = Capabilities.typeOf(decl);
       Object value = capabilities.get(decl.name());
+      if (type.isEnum()) {
+        String enumName = CapabilityType.enumName(decl.type());
+        EnumDecl enumDecl = Capabilities.enumDecl(schema, enumName);
+        if (enumDecl == null)
+          throw new SchemaException(position, "The capability '" + decl.name() + "' names '" + enumName
+            + "', which is not an enum that the schema declares (ES-D21)");
+        checkEnum(decl, type, enumDecl, value);
+        continue;
+      }
       if (!matches(type, value))
         throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
           + "' must be a " + type.written() + " (ES-D5), not " + describe(value));
@@ -71,8 +81,31 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
           + "' is not declared by the interface '" + schema.name() + "' (ES-D6)");
   }
 
+  /** ES-D21 point 1: the value is the name of a value of the enum, or a list of such names. */
+  private void checkEnum(CapabilityDecl decl, CapabilityType type, EnumDecl enumDecl, Object value) {
+    List<?> names;
+    if (type == CapabilityType.ENUM) {
+      if (!(value instanceof String))
+        throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
+          + "' must be the name of a value of the enum '" + enumDecl.name() + "' (ES-D21), not " + describe(value));
+      names = List.of(value);
+    } else {
+      if (!(value instanceof List<?> list) || !list.stream().allMatch(String.class::isInstance))
+        throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
+          + "' must be a list of names of values of the enum '" + enumDecl.name() + "' (ES-D21), not "
+          + describe(value));
+      names = list;
+    }
+    for (Object name : names)
+      if (!enumDecl.values().contains(name))
+        throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
+          + "' has the value '" + name + "', which is not a value of the enum '" + enumDecl.name() + "' ("
+          + String.join(", ", enumDecl.values()) + ") (ES-D21)");
+  }
+
   private static boolean matches(CapabilityType type, Object value) {
     return switch (type) {
+      case ENUM, ENUM_LIST -> throw new IllegalStateException("an enum is checked against its declaration");
       case BOOL -> value instanceof Boolean;
       case INT -> value instanceof Long;
       case TEXT -> value instanceof String;

@@ -2,7 +2,9 @@ package com.diamondq.tengri.schema.generator.capabilities;
 
 import com.diamondq.tengri.schema.generator.GeneratedFile;
 import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
+import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
+import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.names.Names;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import java.util.ArrayList;
@@ -11,8 +13,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The capabilities of an interface (ES-D5). A capability is a name with a single value, which is a boolean, an
- * integer, text or a list of text, and the interface fixes the type of each name. A capability name is lower camel
+ * The capabilities of an interface (ES-D5, ES-D21). A capability is a name with a single value, which is a boolean, an
+ * integer, text, a list of text, an enum of the schema or a list of one, and the interface fixes the type of each
+ * name. The value of an enum is the name of its value, and the typed form has the generated enum, or an unmodifiable
+ * <code>List</code> of it. A capability name is lower camel
  * case like a field (ES-D3), so that it is a legal component of the generated typed form. The typed form is a Java
  * record named after the interface with the suffix <code>Capabilities</code>, with one component per capability; a
  * filter compares its components, or the records themselves, which are equal when every value is equal.
@@ -52,20 +56,44 @@ public final class Capabilities {
       if (!seen.add(capability.name()))
         throw new SchemaException(capability.position(),
           "The capability '" + capability.name() + "' is declared more than once");
-      typeOf(capability);
+      if (typeOf(capability).isEnum()) {
+        String enumName = CapabilityType.enumName(capability.type());
+        if (!(enumOf(schema, enumName) instanceof EnumDecl))
+          throw new SchemaException(capability.position(), "The type '" + capability.type() + "' of the capability '"
+            + capability.name() + "' names '" + enumName + "', which is not an enum that the schema declares: a "
+            + "capability may be an enum or a list of an enum, and not a record (ES-D5, ES-D21)");
+      }
     }
+  }
+
+  private static TypeDecl enumOf(Schema schema, String name) {
+    for (TypeDecl type : schema.types())
+      if (type.name().equals(name))
+        return type;
+    return null;
+  }
+
+  /**
+   * @param schema a schema
+   * @param name the name of an enum
+   * @return the declaration of the enum, or null if the schema declares none of that name
+   */
+  public static EnumDecl enumDecl(Schema schema, String name) {
+    return enumOf(schema, name) instanceof EnumDecl e ? e : null;
   }
 
   /**
    * @param capability a declared capability
-   * @return the type of its value
-   * @throws SchemaException if the type is not a boolean, an integer, text or a list of text (ES-D5)
+   * @return the type of its value; for an enum or a list of an enum the name is not checked against the schema here
+   * @throws SchemaException if the type is not a boolean, an integer, text, a list of text, an enum or a list of an
+   *         enum (ES-D5, ES-D21)
    */
   public static CapabilityType typeOf(CapabilityDecl capability) {
     CapabilityType type = CapabilityType.of(capability.type());
     if (type == null)
       throw new SchemaException(capability.position(), "The type '" + capability.type() + "' of the capability '"
-        + capability.name() + "' is not allowed: a capability is a bool, an int, a text or a [text] (ES-D5)");
+        + capability.name() + "' is not allowed: a capability is a bool, an int, a text, a [text], an enum of the "
+        + "schema or a list of one (ES-D5, ES-D21)");
     return type;
   }
 
@@ -84,8 +112,9 @@ public final class Capabilities {
     List<String> copies = new ArrayList<>();
     for (CapabilityDecl capability : schema.capabilities()) {
       CapabilityType type = typeOf(capability);
-      components.add(type.javaType() + " " + capability.name());
-      if (type == CapabilityType.TEXT_LIST)
+      String enumName = type.isEnum() ? CapabilityType.enumName(capability.type()) : null;
+      components.add(type.javaType(enumName) + " " + capability.name());
+      if (type == CapabilityType.TEXT_LIST || type == CapabilityType.ENUM_LIST)
         copies.add("    " + capability.name() + " = java.util.List.copyOf(" + capability.name() + ");\n");
     }
     StringBuilder source = new StringBuilder();
