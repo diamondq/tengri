@@ -5,7 +5,8 @@ package com.diamondq.tengri.schema.generator.model;
  * a reference to a declared enum or record.
  */
 public sealed interface TypeExpr
-  permits TypeExpr.Primitive, TypeExpr.ListOf, TypeExpr.MapOf, TypeExpr.Optional, TypeExpr.Reference {
+  permits TypeExpr.Primitive, TypeExpr.ListOf, TypeExpr.MapOf, TypeExpr.Optional, TypeExpr.Reference,
+    TypeExpr.Plugin {
 
   /**
    * The primitives, text and bytes, by their schema spelling (JH-D12 point 1).
@@ -91,5 +92,13 @@ public sealed interface TypeExpr
    * @param name the name of a declared enum or record
    */
   record Reference(String name) implements TypeExpr {
+  }
+
+  /**
+   * A plugin of an interface, written <code>plugin(Name)</code> (ES-D20): allowed only as the result of a method.
+   *
+   * @param name the name of the interface that the schema declares
+   */
+  record Plugin(String name) implements TypeExpr {
   }
 }

@@ -138,7 +138,7 @@ Summary: JX-I9 Status: blocked Blocked By: JX-I7 Desc: After `start`, `restart` 
 
 ### JX-I10 A returned plugin as a handle in the process shim
 
-Summary: JX-I10 Status: blocked Blocked By: JH-I44, JX-I7, JX-I9 Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
+Summary: JX-I10 Status: blocked Blocked By: JX-I7, JX-I9 Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
 
 - *Covers:* `EX-D11`, `EO-D25`, `JX-D11`
 - *Deliverables:*

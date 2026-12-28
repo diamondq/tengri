@@ -232,9 +232,8 @@ class InstanceCapabilitiesTest {
         });
         assertTrue(failure(caps, bad).contains("'" + change[0] + "'"));
       }
-      bad = new HashMap<>(good);
-      bad.put("secure", new CapabilityValue(true, 1L, null, null));
-      failure(caps, bad);
+      // a value with two fields set is refused by the rule of CapabilityValue itself (ES-D24), before the record sees it
+      assertThrows(TengriInvalidCallException.class, () -> new CapabilityValue(true, 1L, null, null));
       bad = new HashMap<>(good);
       bad.remove("limit");
       assertTrue(failure(caps, bad).contains("missing"));

@@ -215,6 +215,8 @@ public final class JavaGenerator {
       case TypeExpr.Optional o -> style == OptionalStyle.OPTIONAL
         ? "java.util.Optional<" + javaType(o.inner(), true, style) + ">" : nullable(javaType(o.inner(), true, style));
       case TypeExpr.Reference r -> r.name();
+      // ES-D20, JH-D31 point 1: a returned plugin is the interface itself.
+      case TypeExpr.Plugin p -> p.name();
     };
   }
 
@@ -307,6 +309,7 @@ public final class JavaGenerator {
       case TypeExpr.MapOf m -> hasAny(m.value());
       case TypeExpr.Optional o -> hasAny(o.inner());
       case TypeExpr.Reference r -> false;
+      case TypeExpr.Plugin p -> false;
     };
   }
 

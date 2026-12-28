@@ -572,7 +572,7 @@ class JarPluginShimTest {
     assertEquals(List.of(two), mShim.running());
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.resolve(one));
     mShim.stop(one);
-    mShim.stop(new PluginInstance("nothing", greeterRef("a"), Map.of()));
+    mShim.stop(new PluginInstance("nothing", greeterRef("a"), Map.of(), null));
     mShim.stop(two);
     assertEquals(0, mShim.openLoaders());
     assertTrue(mShim.running().isEmpty());
@@ -586,7 +586,7 @@ class JarPluginShimTest {
     shim();
     assertThrows(PluginNotFoundException.class, () -> mShim.start(greeterRef("zz"), settings()));
     assertThrows(PluginNotFoundException.class, () -> mShim.describe(greeterRef("zz")));
-    PluginInstance ghost = new PluginInstance("ghost", greeterRef("zz"), Map.of());
+    PluginInstance ghost = new PluginInstance("ghost", greeterRef("zz"), Map.of(), null);
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.restart(ghost));
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.reconfigure(ghost, settings()));
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.resolve(ghost));

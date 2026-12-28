@@ -135,7 +135,7 @@ Summary: JP-I9 Status: blocked Blocked By: JP-I7 Desc: After `start`, `restart` 
 
 ### JP-I10 A returned plugin as a handle in the HTTP shim
 
-Summary: JP-I10 Status: blocked Blocked By: JH-I44, JP-I7, JP-I9 Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
+Summary: JP-I10 Status: blocked Blocked By: JP-I7, JP-I9 Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
 
 - *Covers:* `EH-D8`, `EO-D25`, `JP-D17`
 - *Deliverables:*

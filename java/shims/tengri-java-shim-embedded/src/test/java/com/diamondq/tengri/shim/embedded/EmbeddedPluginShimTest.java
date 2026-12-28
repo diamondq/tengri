@@ -325,7 +325,7 @@ class EmbeddedPluginShimTest {
   @Test
   void je_d3_restart_of_an_unknown_instance_is_an_error() throws Exception {
     EmbeddedPluginShim shim = configured(greeter("a"));
-    PluginInstance missing = new PluginInstance("nope", ref("a"), Map.of());
+    PluginInstance missing = new PluginInstance("nope", ref("a"), Map.of(), null);
     assertThrows(PluginInstanceNotFoundException.class, () -> shim.restart(missing));
     assertThrows(PluginInstanceNotFoundException.class, () -> shim.reconfigure(missing, null));
   }

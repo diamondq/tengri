@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -70,6 +70,7 @@ These rules are the rules of the mapping, and a later interface follows them too
 | `{text: T}` | `object` with `additionalProperties` of `T` | `map<string, T>` (a map of a list or of a map is wrapped in a message) |
 | `{Name: T}`, `Name` an enum (ES-D22) | `object` with `additionalProperties` of `T` and `propertyNames` of the schema of `Name` (`type: string` with the `enum` list); a 3.0 document has no `propertyNames`, so the description says that the keys are the values of `Name` | `map<string, T>`, the key is the name of the value; the receiver checks the key, as proto3 has no enum key of this kind |
 | `any` (ES-D23) | the schema `Any`, an object with the required properties `type` (`string`, the type in the schema notation) and `value` (any JSON value, encoded as that type is); `any?` is not in `required`; a list or a map of `any` is an `array` or an object of `Any` | the message `Any` with `string type = 1` and the field `value = 2`, the JSON text of the value encoded as that type is (`google.protobuf.Value` where the file imports it); a list or a map of `any` is `repeated Any` or `map<string, Any>` |
+| `plugin(Name)` and `plugin(Name)?`, as the result of a method only (ES-D20) | an opaque `handle`, a `string`; the property `result` is not in `required` for `plugin(Name)?`, as for any `T?` | an opaque `handle`, a `string`; `optional string` for `plugin(Name)?` |
 | `T?` | the property is not in `required`, and is `null` or absent when absent | `optional T`, so that absence is told from the default |
 | error | a response with status 409 for a declared error, and the schema `Error` with `name`, `message` and the fields of the error; `x-tengri-checked` holds the checked flag of ES-D4 | a `message` named for the error, sent in the `details` of a `google.rpc.Status` with the code `FAILED_PRECONDITION`; the checked flag is an option on the message |
 | the built-in error for an invalid call or an unknown method (ES-D4) | status 400 for an invalid call and 404 for an unknown method, with the schema `Error` named `InvalidCall` | the code `INVALID_ARGUMENT` for an invalid call and `UNIMPLEMENTED` for an unknown method |
@@ -117,6 +118,41 @@ by an enum, `{Grade: [any]}`), but not as a capability type and not as a map key
   map writes the tag `[any]` or `{text: any}`.
 - **In a rule.** An `any` is the pair `{type, value}`, so `v.type == 'int' && v.value > 3` is a rule on a field `v: any`
   (the next section).
+
+## A method that returns a plugin
+
+The result of a method may be a plugin of the interface itself, written `plugin(Name)` or `plugin(Name)?` (ES-D20,
+JH-I44), as in medialy, where `withModel` returns a speech engine bound to one model:
+
+```yaml
+interface: Speech
+methods:
+  withModel:
+    params:
+      - {name: model, type: text}
+    returns: "plugin(Speech)"
+```
+
+- **Where it may be written.** Only as the result of a method, plain or optional. A parameter, a field, a capability, a
+  list or a map cannot hold a plugin, and `Name` must be the interface that the schema itself declares. Anything else is
+  refused when the schema is read.
+- **OpenAPI and Protobuf (ES-D20 point 3).** The result is an opaque `handle` of type text. How a remote shim carries it
+  is the business of that binding.
+- **Java (JH-D31).** The generated method returns the interface itself (`Speech withModel(String model)`), and
+  `java.util.Optional<Speech>` with the optional style and `plugin(Name)?` (a `@Nullable Speech` with the null style).
+  The generated interface carries `@com.diamondq.tengri.TengriReturnsPlugin`, which marks it for the proxy of the core
+  API.
+- **What the host does (EO-D25, EO-D26, JH-D31).** The in-JVM shims put `TengriProxy` around the plugin object of a
+  marked interface (`PluginChildren.wrap` does it, and an interface that is not marked gets the real object). A plugin
+  that a marked method returns becomes a child instance: it has its own instance id, the plugin id
+  `<parentPluginId>/<method>` with the schema name of the method, the interface of its parent, the capability values that
+  its parent has, and `parentInstanceId`. It is private: `running()` of the shim lists it, but `find` and `get` of the
+  provider skip it. `Tengri.instanceOf(Object)` gives the instance of a plugin object that the host knows, which is how
+  a caller finds the instance of a child to stop. A plugin that returns itself, or an instance that it got from the
+  provider, makes no child: the caller gets that instance, which is still owned by whoever started it. The caller owns a
+  child, and it ends with its parent: `Tengri.stop` stops the children of an instance first, and a shim stops them when
+  it closes. A call on an object whose instance has stopped raises `IllegalStateException`, and `restart` and
+  `reconfigure` of a child raise `NotRestartable` (the host wraps it in a `TengriException`).
 
 ## Rules on a record
 

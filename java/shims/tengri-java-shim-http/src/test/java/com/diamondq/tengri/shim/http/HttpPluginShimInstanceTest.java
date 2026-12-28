@@ -425,7 +425,7 @@ class HttpPluginShimInstanceTest {
     assertEquals(before, mock.seen.size());
     assertEquals(List.of(b), mShim.running());
     mShim.stop(a);
-    mShim.stop(new PluginInstance("nope", mRef, Map.of()));
+    mShim.stop(new PluginInstance("nope", mRef, Map.of(), null));
     mShim.stop(null);
     assertEquals(List.of(b), mShim.running());
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.restart(a));
@@ -482,7 +482,7 @@ class HttpPluginShimInstanceTest {
   @Test
   void jp_d2_an_unknown_instance_is_not_found() throws Exception {
     mRef = plugin("tts", simple("tts", ""));
-    PluginInstance ghost = new PluginInstance("ghost", mRef, Map.of());
+    PluginInstance ghost = new PluginInstance("ghost", mRef, Map.of(), null);
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.restart(ghost));
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.reconfigure(ghost, cfg("baseUrl",
       "http://localhost")));

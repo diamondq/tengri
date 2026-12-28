@@ -378,7 +378,7 @@ class ProcessPluginShimInstanceTest {
     PluginInstance a = mShim.start(ref, config("java", JAVA, "flag", "-version"));
     mShim.stop(a);
     mShim.stop(a);
-    mShim.stop(new PluginInstance("unknown", ref, Map.of()));
+    mShim.stop(new PluginInstance("unknown", ref, Map.of(), null));
     mShim.stop(null);
     assertTrue(mShim.running().isEmpty());
   }
@@ -449,7 +449,7 @@ class ProcessPluginShimInstanceTest {
   @Test
   void jx_d2_an_unknown_instance_raises_instance_not_found() throws Exception {
     PluginRef ref = javaPlugin("nf");
-    PluginInstance ghost = new PluginInstance("ghost", ref, Map.of());
+    PluginInstance ghost = new PluginInstance("ghost", ref, Map.of(), null);
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.restart(ghost));
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.reconfigure(ghost, config()));
     assertThrows(PluginInstanceNotFoundException.class, () -> mShim.resolve(ghost));
@@ -464,7 +464,7 @@ class ProcessPluginShimInstanceTest {
     mShim.restart(a);
     assertEquals(a.capabilities(), mShim.running().get(0).capabilities());
     // a caller's own values in a PluginInstance are ignored: the instance id alone names it
-    PluginInstance other = new PluginInstance(a.instanceId(), ref, Map.of());
+    PluginInstance other = new PluginInstance(a.instanceId(), ref, Map.of(), null);
     mShim.reconfigure(other, config("java", JAVA, "flag", "-version"));
     assertEquals(a.capabilities(), mShim.running().get(0).capabilities());
   }

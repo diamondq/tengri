@@ -226,7 +226,7 @@ public final class EmbeddedPluginShim
     }
 
     PluginInstance toInstance() {
-      return new PluginInstance(id, ref(plugin), new LinkedHashMap<>(plugin.capabilities()));
+      return new PluginInstance(id, ref(plugin), new LinkedHashMap<>(plugin.capabilities()), null);
     }
   }
 

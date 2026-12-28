@@ -138,7 +138,7 @@ class PluginShimTest {
       check(config);
       if (instances.isEmpty())
         shimStarts++;
-      PluginInstance made = new PluginInstance("i" + (++counter), plugin, values(config));
+      PluginInstance made = new PluginInstance("i" + (++counter), plugin, values(config), null);
       instances.put(made.instanceId(), made);
       configs.put(made.instanceId(), config);
       calls.add("start");
@@ -171,7 +171,7 @@ class PluginShimTest {
       instance(instance);
       check(config);
       configs.put(instance.instanceId(), config);
-      instances.put(instance.instanceId(), new PluginInstance(instance.instanceId(), instance.plugin(), values(config)));
+      instances.put(instance.instanceId(), new PluginInstance(instance.instanceId(), instance.plugin(), values(config), null));
       calls.add("reconfigure");
     }
 
@@ -233,7 +233,7 @@ class PluginShimTest {
   @Test
   void eo_d12_authenticationFailureOnAnInstance() throws Exception {
     FakeShim shim = configured("locked");
-    PluginInstance instance = new PluginInstance("i9", ref("locked"), Map.of());
+    PluginInstance instance = new PluginInstance("i9", ref("locked"), Map.of(), null);
     shim.instances.put("i9", instance);
     assertThrows(AuthenticationFailedException.class, () -> shim.restart(instance));
     assertThrows(AuthenticationFailedException.class, () -> shim.reconfigure(instance, config("a")));
@@ -277,14 +277,14 @@ class PluginShimTest {
     PluginInstance instance = shim.start(ref("p1"), config("a"));
     shim.stop(instance);
     shim.stop(instance);
-    shim.stop(new PluginInstance("never", ref("p1"), Map.of()));
+    shim.stop(new PluginInstance("never", ref("p1"), Map.of(), null));
     assertTrue(shim.running().isEmpty());
   }
 
   @Test
   void eo_d14_restartOrReconfigureOfAGoneInstanceIsNotFound() throws Exception {
     FakeShim shim = configured("p1");
-    PluginInstance gone = new PluginInstance("gone", ref("p1"), Map.of());
+    PluginInstance gone = new PluginInstance("gone", ref("p1"), Map.of(), null);
     PluginInstanceNotFoundException error = assertThrows(PluginInstanceNotFoundException.class, () -> shim.restart(gone));
     assertEquals("gone", error.instanceId());
     assertThrows(PluginInstanceNotFoundException.class, () -> shim.reconfigure(gone, config("a")));
@@ -302,7 +302,7 @@ class PluginShimTest {
   @Test
   void eo_d14_runningIncludesInstancesTheShimStartedItself() throws Exception {
     FakeShim shim = configured("p1");
-    PluginInstance own = new PluginInstance("own", ref("p1"), Map.of());
+    PluginInstance own = new PluginInstance("own", ref("p1"), Map.of(), null);
     shim.instances.put("own", own);
     PluginInstance made = shim.start(ref("p1"), config("a"));
     assertEquals(List.of(own, made), shim.running());
@@ -378,7 +378,7 @@ class PluginShimTest {
   void eo_d17_anOperationIgnoresTheValuesThatACallerPasses() throws Exception {
     FakeShim shim = configured("p1");
     PluginInstance gold = shim.start(ref("p1"), tiered("a", "gold"));
-    PluginInstance forged = new PluginInstance(gold.instanceId(), gold.plugin(), Map.of("tier", text("fake")));
+    PluginInstance forged = new PluginInstance(gold.instanceId(), gold.plugin(), Map.of("tier", text("fake")), null);
     shim.restart(forged);
     shim.stop(forged);
     assertTrue(shim.running().isEmpty());
@@ -388,7 +388,7 @@ class PluginShimTest {
   void eo_d15_everyOperationButTheTwoRaisesShimNotConfigured() {
     FakeShim shim = new FakeShim(Set.of());
     shim.plugins.put("p1", ref("p1"));
-    PluginInstance instance = new PluginInstance("i", ref("p1"), Map.of());
+    PluginInstance instance = new PluginInstance("i", ref("p1"), Map.of(), null);
     assertEquals(1, shim.describeShim().entries().size());
     assertThrows(ShimNotConfiguredException.class, () -> shim.discover(null));
     assertThrows(ShimNotConfiguredException.class, () -> shim.describe(ref("p1")));

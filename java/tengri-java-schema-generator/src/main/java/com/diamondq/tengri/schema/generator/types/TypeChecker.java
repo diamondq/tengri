@@ -50,7 +50,7 @@ public final class TypeChecker {
       for (ParameterDecl parameter : method.parameters())
         check(parameter.type(), parameter.position(), declared, enums);
       if (method.output() instanceof MethodOutput.SingleOutput single)
-        check(single.type(), method.position(), declared, enums);
+        checkResult(single.type(), method.position(), declared, enums, schema.name());
     }
   }
 
@@ -70,6 +70,21 @@ public final class TypeChecker {
     return expr;
   }
 
+  private static void checkResult(String text, Position position, Set<String> declared, Set<String> enums,
+    String interfaceName) {
+    TypeExpr expr = TypeParser.parse(text, position);
+    TypeExpr inner = expr instanceof TypeExpr.Optional o ? o.inner() : expr;
+    if (inner instanceof TypeExpr.Plugin plugin) {
+      // ES-D20 point 2: the plugin is the interface that the schema itself declares.
+      if (!plugin.name().equals(interfaceName))
+        throw new SchemaException(position, "The type '" + text + "' names the interface '" + plugin.name()
+          + "', but a method may return only a plugin of the interface that the schema declares, '" + interfaceName
+          + "' (ES-D20)");
+      return;
+    }
+    references(expr, text, position, declared, enums);
+  }
+
   private static void references(TypeExpr expr, String text, Position position, Set<String> declared,
     Set<String> enums) {
     switch (expr) {
@@ -87,6 +102,8 @@ public final class TypeChecker {
         references(m.value(), text, position, declared, enums);
       }
       case TypeExpr.Optional o -> references(o.inner(), text, position, declared, enums);
+      case TypeExpr.Plugin p -> throw new SchemaException(position, "The type '" + text
+        + "' holds a plugin, which is allowed only as the result of a method, plain or optional (ES-D20)");
       case TypeExpr.Reference r -> {
         if (!declared.contains(r.name()))
           throw new SchemaException(position, "The type '" + text + "' names '" + r.name()

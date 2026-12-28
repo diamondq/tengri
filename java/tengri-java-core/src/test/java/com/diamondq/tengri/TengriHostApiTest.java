@@ -96,7 +96,7 @@ class TengriHostApiTest {
     /** Makes an instance that the shim started on its own. */
     PluginInstance running(String pluginId, String interfaceId, Map<String, CapabilityValue> values,
       String greeting) {
-      PluginInstance made = new PluginInstance(prefix + (++counter), new PluginRef(pluginId, interfaceId), values);
+      PluginInstance made = new PluginInstance(prefix + (++counter), new PluginRef(pluginId, interfaceId), values, null);
       instances.put(made.instanceId(), made);
       objects.put(made.instanceId(), (Greeter) () -> greeting);
       return made;
@@ -405,11 +405,11 @@ class TengriHostApiTest {
     FakeShim shim = new FakeShim("a");
     Tengri tengri = host(shim);
     PluginRef ref = new PluginRef("p", "Greeter");
-    tengri.stop(new PluginInstance("fake:nope", ref, Map.of()));
-    tengri.stop(new PluginInstance("nocolon", ref, Map.of()));
-    tengri.stop(new PluginInstance("other:1", ref, Map.of()));
+    tengri.stop(new PluginInstance("fake:nope", ref, Map.of(), null));
+    tengri.stop(new PluginInstance("nocolon", ref, Map.of(), null));
+    tengri.stop(new PluginInstance("other:1", ref, Map.of(), null));
     assertThrows(TengriException.class,
-      () -> tengri.reconfigure(new PluginInstance("other:1", ref, Map.of()), config()));
+      () -> tengri.reconfigure(new PluginInstance("other:1", ref, Map.of(), null), config()));
   }
 
   @Test
@@ -444,7 +444,7 @@ class TengriHostApiTest {
   void jh_d20_start_policy_and_tengri_instance_have_the_shape_of_the_design() {
     assertEquals(List.of("NEVER", "ALWAYS", "IF_NONE"),
       java.util.Arrays.stream(StartPolicy.values()).map(Enum::name).toList());
-    PluginInstance instance = new PluginInstance("i", new PluginRef("p", "Greeter"), Map.of());
+    PluginInstance instance = new PluginInstance("i", new PluginRef("p", "Greeter"), Map.of(), null);
     TengriInstance<String> value = new TengriInstance<>(instance, "x");
     assertSame(instance, value.instance());
     assertEquals("x", value.plugin());

@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | 10 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 136 | · | · | · | · | 56 | · | 8 | 11 | · | 75% |
+| **P: All of tengri** |  | 1 | 2 | 10 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 136 | · | · | · | · | 57 | · | 7 | 11 | · | 76% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 7 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 1 | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 64 | · | · | · | · | 2 | · | · | 2 | · | 50% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 8 | · | · | · | · | 1 | · | · | 1 | · | 50% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 11 | · | · | · | · | 1 | · | · | 1 | · | 50% |
-| **J: Java** |  | · | · | 2 | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 72 | · | · | · | · | 54 | · | 8 | 9 | · | 76% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 33 | · | · | · | · | 38 | · | 4 | 1 | · | 88% |
+| **J: Java** |  | · | · | 2 | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 72 | · | · | · | · | 55 | · | 7 | 9 | · | 77% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 33 | · | · | · | · | 39 | · | 3 | 1 | · | 91% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 2 | · | 1 | 1 | · | 50% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 2 | · | 1 | 1 | · | 50% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 6 | · | 1 | 3 | · | 60% |
@@ -27,7 +27,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 not-pending, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
-| [P-C13 Schema and generator additions from medialy's plugin APIs](changes/2026/P-C13-schema-additions-from-medialy.md) | accepted | project | 46 not-pending, `JH-I36`, `JH-I44`, `JP-I7`, `JP-I8`, `JP-I9`, `JP-I10`, `JX-I7`, `JX-I8`, `JX-I9`, `JX-I10`, `JE-I3`, `JE-I4`, `JT-I3`, `JT-I4`, `EH-I2`, `EX-I2` | Let the interface schema and the schema generator say what medialy's plugin APIs need: a rule on a record, a family of errors with a common base, a choice between a null and an Optional for an optional value, a capabilities method on an interface, overloaded methods, a method that returns a plugin, enums where the schema now allows only text (a capability value, a list member, a map key), an ANY type for a value that is one of the allowed types, and the message of an error that carries its detail. |
+| [P-C13 Schema and generator additions from medialy's plugin APIs](changes/2026/P-C13-schema-additions-from-medialy.md) | accepted | project | 47 not-pending, `JH-I36`, `JP-I7`, `JP-I8`, `JP-I9`, `JP-I10`, `JX-I7`, `JX-I8`, `JX-I9`, `JX-I10`, `JE-I3`, `JE-I4`, `JT-I3`, `JT-I4`, `EH-I2`, `EX-I2` | Let the interface schema and the schema generator say what medialy's plugin APIs need: a rule on a record, a family of errors with a common base, a choice between a null and an Optional for an optional value, a capabilities method on an interface, overloaded methods, a method that returns a plugin, enums where the schema now allows only text (a capability value, a list member, a map key), an ANY type for a value that is one of the allowed types, and the message of an error that carries its detail. |
 
 ## Blocked items
 
@@ -51,13 +51,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 <details><summary>Embedded Shim (<code>JE-</code>): 1 blocked</summary>
 
-- `JE-I4` waits on `JH-I44` (item (todo)), `JE-I3` (item (todo)): For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+- `JE-I4` waits on `JE-I3` (item (todo)): For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 </details>
 
 <details><summary>Tengri JAR Shim (<code>JT-</code>): 1 blocked</summary>
 
-- `JT-I4` waits on `JH-I44` (item (todo)), `JT-I3` (item (todo)): For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+- `JT-I4` waits on `JT-I3` (item (todo)): For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 </details>
 
@@ -65,7 +65,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 - `JP-I8` waits on `JH-I36` (item (todo)): `HttpProxy` makes a declared error from a status with the message of the body or of the `message` path, the failure as the cause, and any member of the family of a listed error.
 - `JP-I9` waits on `JP-I7` (item (todo)): After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
-- `JP-I10` waits on `JH-I44` (item (todo)), `JP-I7` (item (todo)), `JP-I9` (item (blocked)): The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
+- `JP-I10` waits on `JP-I7` (item (todo)), `JP-I9` (item (blocked)): The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
 
 </details>
 
@@ -73,7 +73,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 - `JX-I8` waits on `JH-I36` (item (todo)): `ProcessProxy` makes a declared error from an exit code or a stderr pattern with the message of stderr or of the `message` path, the failure as the cause, and any member of the family of a listed error.
 - `JX-I9` waits on `JX-I7` (item (todo)): After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
-- `JX-I10` waits on `JH-I44` (item (todo)), `JX-I7` (item (todo)), `JX-I9` (item (blocked)): The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
+- `JX-I10` waits on `JX-I7` (item (todo)), `JX-I9` (item (blocked)): The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
 
 </details>
 
@@ -89,7 +89,6 @@ Nothing blocked waits on a person.
 
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
-| `JH-I44` | item (todo) | 4 | `JE-I4`, `JT-I4`, `JP-I10`, `JX-I10` |  |
 | `JH-I36` | item (todo) | 2 | `JP-I8`, `JX-I8` |  |
 | `JP-I7` | item (todo) | 2 | `JP-I9`, `JP-I10` |  |
 | `JX-I7` | item (todo) | 2 | `JX-I9`, `JX-I10` |  |
@@ -109,7 +108,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 38 / 43 |
+| 1 | `JH` | nothing | 39 / 43 |
 | 2 | `JE` | `JH` | 2 / 4 |
 | 3 | `JP` | `JH` | 6 / 10 |
 | 4 | `JT` | `JH` | 2 / 4 |

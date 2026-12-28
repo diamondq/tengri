@@ -655,7 +655,7 @@ Summary: JH-I43 Status: done Blocked By: Desc: After a start, `get` of the provi
 
 ### JH-I44 A method that returns a plugin, in the host
 
-Summary: JH-I44 Status: todo Blocked By: Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
+Summary: JH-I44 Status: done Blocked By: Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
 
 - *Covers:* `ES-D20`, `EO-D25`, `EO-D26`, `JH-D31`
 - *Deliverables:*
@@ -664,8 +664,9 @@ Summary: JH-I44 Status: todo Blocked By: Desc: The `plugin(Name)` type, the gene
   - Manual: `manual/embedded-plugins.md` and `manual/jar-plugins.md` get the plugins that return plugins, after the two shim items
 - *Done when:*
   - a medialy-style `withModel` returns a stoppable child that `find` does not list
+- *Evidence:* `TypeExpr.Plugin`, `TypeParser`, `TypeChecker` (a plugin only as the result of a method, and only of the interface of the schema), `JavaGenerator` and `Parameters` (the interface as the result, and `@TengriReturnsPlugin`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriReturnsPlugin`, `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`, `Tengri.knownInstance`, the stop of children in `Tengri.stop`, the skip of children in the provider and the `NotRestartable` of `Tengri.reconfigure` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; the generated types of `com.diamondq.tengri.shim` regenerated from `PluginShim.yaml` (`parentInstanceId` of `PluginInstance`, `NotRestartableException`, the rule of `CapabilityValue`, `@TengriMethod`), with the call sites of `new PluginInstance(` updated in the shims and the tests; `PluginReturnTest` (`es_d20_*`, `jh_d31_*`, with `Medialy` generated, compiled and checked for both styles) and `PluginReturnHostTest` (`jh_d31_*`, `eo_d25_*`, `eo_d26_*`, with a fake in-JVM shim built on `PluginChildren`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the type and what the host does; `manual/embedded-plugins.md` and `manual/jar-plugins.md` get their sections from `JE-I4` and `JT-I4`, as the deliverable says, after the two shim items.
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I41`, `JH-I42`
-- *Manual:* `manual/embedded-plugins.md`
+- *Manual:* `manual/interface-schema-mappings.md`
 
 ## Coverage
 

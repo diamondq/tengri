@@ -720,7 +720,7 @@ public final class ProcessPluginShim
     }
 
     PluginInstance view() {
-      return new PluginInstance(id, def.ref(), new LinkedHashMap<>(capabilities));
+      return new PluginInstance(id, def.ref(), new LinkedHashMap<>(capabilities), null);
     }
   }
 

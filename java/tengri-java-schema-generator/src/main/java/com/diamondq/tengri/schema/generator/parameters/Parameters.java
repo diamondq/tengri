@@ -128,6 +128,7 @@ public final class Parameters {
       case TypeExpr.MapOf m -> "Map";
       case TypeExpr.Optional o -> "Optional";
       case TypeExpr.Reference r -> r.name();
+      case TypeExpr.Plugin p -> p.name();
     };
   }
 
@@ -178,6 +179,18 @@ public final class Parameters {
       + " described) {\n    return " + (optional ? "java.util.Optional.empty()" : "null") + ";\n  }\n";
   }
 
+  private static boolean returnsPlugin(Schema schema) {
+    for (MethodDecl method : schema.methods())
+      if (method.output() instanceof MethodOutput.SingleOutput single) {
+        TypeExpr expr = TypeParser.parse(single.type(), method.position());
+        if (expr instanceof TypeExpr.Optional o)
+          expr = o.inner();
+        if (expr instanceof TypeExpr.Plugin)
+          return true;
+      }
+    return false;
+  }
+
   /**
    * Generates the Java interface with a method for each declared method.
    *
@@ -205,6 +218,9 @@ public final class Parameters {
     source.append("/**\n * The interface ").append(schema.name()).append(" (ES-D7).\n */\n");
     // JH-D20: the interface id of the schema is written on the interface, in full so that it cannot clash.
     source.append("@com.diamondq.tengri.TengriInterface(\"").append(schema.name()).append("\")\n");
+    // JH-D31 point 1: an interface with a method that returns a plugin is marked for the proxy of the core API.
+    if (returnsPlugin(schema))
+      source.append("@com.diamondq.tengri.TengriReturnsPlugin\n");
     source.append("public interface ").append(schema.name()).append(" {\n");
     for (MethodDecl method : schema.methods()) {
       source.append("\n  /**\n   * The method ").append(method.name()).append(".\n");

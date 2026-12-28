@@ -9,7 +9,7 @@ import com.diamondq.tengri.schema.generator.reader.SchemaException;
  *
  * <pre>
  * type  = atom { "?" }
- * atom  = name | "[" type "]" | "{" ( "text" | enum-name ) ":" type "}"
+ * atom  = name | "[" type "]" | "{" ( "text" | enum-name ) ":" type "}" | "plugin" "(" name ")"
  * </pre>
  *
  * A name is a primitive (<code>bool</code>, <code>int</code>, <code>float</code>, <code>text</code>,
@@ -91,6 +91,19 @@ public final class TypeParser {
       skip();
       if (index < text.length() && text.charAt(index) == '<')
         throw fault("the generic '" + name + "<...>' is not allowed", index);
+      if ("plugin".equals(name) && index < text.length() && text.charAt(index) == '(') {
+        // ES-D20: plugin(Name); where it may stand is checked by TypeChecker.
+        index++;
+        skip();
+        int nameStart = index;
+        String interfaceName = name();
+        if (TypeExpr.Kind.of(interfaceName) != null || !Character.isLetter(interfaceName.charAt(0))) {
+          index = nameStart;
+          throw fault("plugin( must name an interface, not '" + interfaceName + "'");
+        }
+        expect(')');
+        return new TypeExpr.Plugin(interfaceName);
+      }
       TypeExpr.Kind kind = TypeExpr.Kind.of(name);
       if (kind != null)
         return new TypeExpr.Primitive(kind);

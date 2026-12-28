@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7 -->
+<!-- covers: JT-I1, JT-I2, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JH-I44 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
@@ -98,3 +98,13 @@ Optional<TengriInstance<Greeter>> greeter = tengri.provider(Greeter.class).get("
 ```
 
 The capabilities are matched with the capability filter (`capability-filter.md`).
+
+## A plugin that returns plugins
+
+An interface whose schema has a method that returns a plugin of the interface itself, `plugin(Name)` (ES-D20), is
+generated with the annotation `@TengriReturnsPlugin` (`interface-schema-mappings.md` has the schema form). What the core
+API gives a shim for this (JH-I44) is `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`: a plugin that such a
+method returns is a child instance, which the host does not list in `find` and `get`, which the caller stops with
+`Tengri.stop` (after `Tengri.instanceOf` has given its instance), and which ends with its parent. A method that returns
+the plugin itself, or an instance that it got from the provider, makes no child. The Tengri JAR shim's own use of this
+comes with JT-I4, so this page gets its details then.

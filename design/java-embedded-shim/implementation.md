@@ -53,7 +53,7 @@ Summary: JE-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reco
 
 ### JE-I4 The embedded shim wraps a plugin that returns plugins
 
-Summary: JE-I4 Status: blocked Blocked By: JH-I44, JE-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+Summary: JE-I4 Status: blocked Blocked By: JE-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 - *Covers:* `EO-D25`, `EO-D26`, `JE-D4`
 - *Deliverables:*

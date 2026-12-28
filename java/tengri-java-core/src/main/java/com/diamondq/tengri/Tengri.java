@@ -10,6 +10,7 @@ import com.diamondq.tengri.shim.PluginDescription;
 import com.diamondq.tengri.shim.PluginFailedException;
 import com.diamondq.tengri.shim.PluginInstance;
 import com.diamondq.tengri.shim.PluginInstanceNotFoundException;
+import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginNotFoundException;
 import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
@@ -184,6 +185,12 @@ public final class Tengri {
       throw new TengriException("The instance " + instance.instanceId() + " is not found");
     }
     try {
+      // EO-D25 point 6: a child has no config to rebuild it from, and its plugin id is not one that describe knows
+      for (PluginInstance running : located.shim.shim().running()) {
+        if (running.instanceId().equals(located.instance.instanceId()) && running.parentInstanceId() != null) {
+          throw new NotRestartableException(instance.instanceId());
+        }
+      }
       PluginDescription description = located.shim.shim().describe(located.instance.plugin());
       checkConfig(description.entries(), config.settings());
       located.shim.shim().reconfigure(located.instance, config);
@@ -194,7 +201,7 @@ public final class Tengri {
     catch (PluginInstanceNotFoundException e) {
       throw new TengriException("The instance " + instance.instanceId() + " is not found", e);
     }
-    catch (ShimNotConfiguredException | PluginNotFoundException | PluginFailedException
+    catch (ShimNotConfiguredException | PluginNotFoundException | PluginFailedException | NotRestartableException
       | AuthenticationFailedException e) {
       throw new TengriException("The instance " + instance.instanceId() + " was not reconfigured", e);
     }
@@ -215,11 +222,77 @@ public final class Tengri {
       return;
     }
     try {
-      located.shim.shim().stop(located.instance);
+      JavaPluginShim shim = located.shim.shim();
+      // EO-D25 point 4, JH-D31 point 4: the children of an instance stop before it, the deepest first
+      List<PluginInstance> running = shim.running();
+      for (PluginInstance child : descendants(running, located.instance.instanceId())) {
+        shim.stop(child);
+      }
+      shim.stop(located.instance);
     }
     catch (ShimNotConfiguredException | PluginFailedException | AuthenticationFailedException e) {
       throw new TengriException("The instance " + instance.instanceId() + " was not stopped", e);
     }
+  }
+
+  /** The descendants of an instance among the running ones of its shim, the deepest first. */
+  private static List<PluginInstance> descendants(List<PluginInstance> running, String parentId) {
+    List<PluginInstance> result = new ArrayList<>();
+    for (PluginInstance candidate : running) {
+      if (parentId.equals(candidate.parentInstanceId())) {
+        result.addAll(descendants(running, candidate.instanceId()));
+        result.add(candidate);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Gives the instance of a plugin object that the host knows (JH-D31 point 2): the object that a provider or a shim
+   * handed out, the real object behind it, or a child. It decides whether a plugin that a method returned is an
+   * instance already (EO-D26), and it gives a caller the instance to stop, as a child has no other way to be found.
+   *
+   * @param plugin a plugin object, or null
+   * @return its instance, with the instance id of this object (JH-D19 point 3), or empty when the host does not know it
+   */
+  public Optional<PluginInstance> instanceOf(Object plugin) {
+    return knownInstance(plugin).map(TengriInstance::instance);
+  }
+
+  /**
+   * Like {@link #instanceOf(Object)}, with the plugin object that the host hands out for the instance, which is the
+   * proxy of a plugin that returns plugins (JH-D31 point 3). The shims use it to give a caller the instance itself when
+   * a method returns one that is known (EO-D26).
+   *
+   * @param plugin a plugin object, or null
+   * @return the instance and its plugin object, or empty when the host does not know the object
+   */
+  public Optional<TengriInstance<Object>> knownInstance(Object plugin) {
+    if (plugin == null) {
+      return Optional.empty();
+    }
+    Object real = TengriProxy.unwrap(plugin);
+    for (Shim shim : shims.values()) {
+      List<PluginInstance> instances;
+      try {
+        instances = shim.shim().running();
+      }
+      catch (ShimNotConfiguredException | AuthenticationFailedException e) {
+        throw new TengriException("The shim " + shim.name() + " cannot list its instances", e);
+      }
+      for (PluginInstance instance : instances) {
+        try {
+          Object object = shim.shim().resolve(instance);
+          if (object == plugin || TengriProxy.unwrap(object) == real) {
+            return Optional.of(new TengriInstance<>(qualify(shim, instance), object));
+          }
+        }
+        catch (PluginInstanceNotFoundException e) {
+          // the instance went away since running() was called: it is not known now
+        }
+      }
+    }
+    return Optional.empty();
   }
 
   /**
@@ -265,11 +338,14 @@ public final class Tengri {
     if (shim == null) {
       return null;
     }
-    return new Located(shim, new PluginInstance(id.substring(at + 1), instance.plugin(), instance.capabilities()));
+    // an operation names an instance by its id alone (EO-D17 point 3), so the parent that a caller passes is ignored
+    return new Located(shim, new PluginInstance(id.substring(at + 1), instance.plugin(), instance.capabilities(), null));
   }
 
   private static PluginInstance qualify(Shim shim, PluginInstance made) {
-    return new PluginInstance(shim.name() + NAME_SEPARATOR + made.instanceId(), made.plugin(), made.capabilities());
+    String parent = made.parentInstanceId() == null ? null : shim.name() + NAME_SEPARATOR + made.parentInstanceId();
+    return new PluginInstance(shim.name() + NAME_SEPARATOR + made.instanceId(), made.plugin(), made.capabilities(),
+      parent);
   }
 
   /**
@@ -587,7 +663,9 @@ public final class Tengri {
           throw new TengriException("The shim " + shim.name() + " cannot list its instances", e);
         }
         for (PluginInstance instance : instances) {
-          if (instance.plugin() == null || !interfaceId.equals(instance.plugin().interfaceId())
+          // EO-D25 point 5: a child is private, so find and get skip it
+          if (instance.parentInstanceId() != null || instance.plugin() == null
+            || !interfaceId.equals(instance.plugin().interfaceId())
             || !filter.matches(plain(instance.capabilities(), instance.plugin().pluginId()), types)) {
             continue;
           }

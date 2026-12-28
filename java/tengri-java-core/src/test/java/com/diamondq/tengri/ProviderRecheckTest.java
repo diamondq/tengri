@@ -37,7 +37,7 @@ class ProviderRecheckTest {
       if (own == null) {
         return made;
       }
-      PluginInstance changed = new PluginInstance(made.instanceId(), made.plugin(), own);
+      PluginInstance changed = new PluginInstance(made.instanceId(), made.plugin(), own, null);
       instances.put(changed.instanceId(), changed);
       return changed;
     }

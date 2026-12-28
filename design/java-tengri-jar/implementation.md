@@ -52,7 +52,7 @@ Summary: JT-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reco
 
 ### JT-I4 The Tengri JAR shim wraps a plugin that returns plugins
 
-Summary: JT-I4 Status: blocked Blocked By: JH-I44, JT-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+Summary: JT-I4 Status: blocked Blocked By: JT-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 - *Covers:* `EO-D25`, `EO-D26`, `JT-D8`
 - *Deliverables:*

@@ -622,7 +622,7 @@ public final class HttpPluginShim
     }
 
     PluginInstance view() {
-      return new PluginInstance(id, def.ref(), new LinkedHashMap<>(capabilities));
+      return new PluginInstance(id, def.ref(), new LinkedHashMap<>(capabilities), null);
     }
   }
 

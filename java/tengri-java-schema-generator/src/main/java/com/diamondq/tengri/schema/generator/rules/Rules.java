@@ -77,6 +77,7 @@ public final class Rules {
       }
       case TypeExpr.Reference r -> declared.get(r.name()) instanceof EnumDecl ? SimpleType.STRING
         : MapType.create(SimpleType.STRING, SimpleType.DYN);
+      case TypeExpr.Plugin p -> SimpleType.DYN;
     };
   }
 }

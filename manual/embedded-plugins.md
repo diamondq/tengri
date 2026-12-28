@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-D1, JE-D2, JE-D3 -->
+<!-- covers: JE-I2, JE-D1, JE-D2, JE-D3, JH-I44 -->
 # Embedded plugins
 
 An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -125,6 +125,17 @@ tengri.removeEmbeddedPlugin("german");  // stops its instance, then removes the 
 ```
 
 The test `EmbeddedPluginManualExampleTest` in `tengri-java-shim-embedded` runs this example.
+
+## A plugin that returns plugins
+
+An interface whose schema has a method that returns a plugin of the interface itself, `plugin(Name)` (ES-D20), is
+generated with the annotation `@TengriReturnsPlugin`, and the factory of an embedded plugin for it returns an object whose
+method returns another object of that interface (`interface-schema-mappings.md` has the schema form). What the core API
+gives a shim for this (JH-I44) is `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`: a plugin that such a method
+returns is a child instance, which the host does not list in `find` and `get`, which the caller stops with
+`Tengri.stop` (after `Tengri.instanceOf` has given its instance), and which ends with its parent. A method that returns
+the plugin itself, or an instance that it got from the provider, makes no child. The embedded shim's own use of this
+comes with JE-I4, so this page gets its worked example then.
 
 ## Notes for a host and its tests
 
