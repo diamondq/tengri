@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -23,7 +23,7 @@ Summary: JT-I1 Status: done Blocked By: Desc: The always-available shim that loa
 
 ### JT-I2 The Tengri JAR shim as a plugin shim
 
-Summary: JT-I2 Status: todo Blocked By: Desc: The Tengri JAR shim reworked to implement the plugin shim interface, configured with the folder to scan, with the headers `InterfaceId`, `Config` and `AutoStart`, in place of `JarPluginSource`.
+Summary: JT-I2 Status: done Blocked By: Desc: The Tengri JAR shim reworked to implement the plugin shim interface, configured with the folder to scan, with the headers `InterfaceId`, `Config` and `AutoStart`, in place of `JarPluginSource`.
 
 - *Covers:* `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`
 - *Deliverables:*
@@ -33,6 +33,7 @@ Summary: JT-I2 Status: todo Blocked By: Desc: The Tengri JAR shim reworked to im
 - *Done when:*
   - a host with a folder of such JARs gets the plugins from its provider, selected by their capabilities, and a plugin that has `AutoStart` runs after `configShim`
 - *Implementation Item Dependencies:* `JT-I1`, `JH-I19`
+- *Evidence:* `JarPluginShim` (a `JavaPluginShim`, `AutoCloseable`, public constructor without parameters) in `java/shims/tengri-java-shim-jar/src/main/java/com/diamondq/tengri/shim/jar/`; `JarPluginShimTest` (`jt_d1_*`, `jt_d3_*`, `jt_d4_*`, `jt_d5_*`, `jt_d6_*`, `jt_d7_*`, 29 tests) runs the shim directly and, in `jt_d1_several_jars_through_the_host`, through `Tengri.builder().jarShimConfig(...)`, which loads the shim by its name (both are on the class path of this module); the test interfaces `Greeter` and `Namer` carry `@TengriInterface`; passed with `./mvnw.cmd -q install`; the page is `manual/jar-plugins.md`
 - *Builds On:* `P-C6`
 
 ## Coverage

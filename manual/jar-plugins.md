@@ -1,54 +1,100 @@
-<!-- covers: JT-I1, JT-D1, JT-D3 -->
+<!-- covers: JT-I1, JT-I2, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
-says what it holds in the main section of its `MANIFEST.MF`, and needs no other resource.
+says what it holds in the main section of its `MANIFEST.MF`, and needs no other resource. The shim is a plugin shim
+(`JarPluginShim`): the Tengri object makes it itself, so a host only names the folder and puts the shim JAR on its class
+path.
 
 ## The headers
 
 | Header | Meaning |
 |---|---|
 | `Tengri-Plugins` | a comma-separated list of plugin ids (letters, digits, `.`, `_` and `-`) |
-| `Tengri-Plugin-<id>-Interface` | the fully qualified name of the plugin interface |
-| `Tengri-Plugin-<id>-Class` | the entry class: it implements the interface and has a public constructor without parameters |
+| `Tengri-Plugin-<id>-Interface` | the fully qualified name of the Java plugin interface |
+| `Tengri-Plugin-<id>-InterfaceId` | required: the id of the YAML interface that the plugin implements |
+| `Tengri-Plugin-<id>-Class` | the entry class: it implements the interface and has a public constructor with one `PluginConfig` parameter |
 | `Tengri-Plugin-<id>-Capabilities` | optional: a comma-separated list of `name=value` |
+| `Tengri-Plugin-<id>-Config` | optional: a comma-separated list of the names of the config entries of the plugin |
+| `Tengri-Plugin-<id>-AutoStart` | optional: `true` starts one instance when the shim is configured |
+
+The plugin id of the plugin is the `<id>`. When two JARs list the same `<id>`, the first JAR by file name wins and the
+other is skipped with a logged warning.
 
 A capability value is `true` or `false` (a boolean), an integer, or else text; with no header the plugin has no
 capabilities. A long line is wrapped at 72 bytes with the standard manifest continuation (a new line that starts with one
 space), which the `jar` tool and the Maven JAR plugin do for you.
 
-A JAR can hold several plugins: list several ids, each with its own `Interface` and `Class`, whether they implement the
-same interface or different ones.
+A JAR can hold several plugins: list several ids, each with its own headers, whether they implement the same interface
+or different ones.
 
 ```
 Tengri-Plugins: fast,small
 Tengri-Plugin-fast-Interface: com.example.Greeter
+Tengri-Plugin-fast-InterfaceId: Greeter
 Tengri-Plugin-fast-Class: com.example.FastGreeter
 Tengri-Plugin-fast-Capabilities: gpu=true,version=2
 Tengri-Plugin-small-Interface: com.example.Greeter
+Tengri-Plugin-small-InterfaceId: Greeter
 Tengri-Plugin-small-Class: com.example.SmallGreeter
+Tengri-Plugin-small-AutoStart: true
 ```
+
+## Config entries
+
+`Tengri-Plugin-<id>-Config` names the entries. For each name `<n>`, these headers describe the entry:
+
+| Header | Meaning |
+|---|---|
+| `Tengri-Plugin-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text` or `texts` |
+| `Tengri-Plugin-<id>-Config-<n>-Description` | required: what the entry is |
+| `Tengri-Plugin-<id>-Config-<n>-Required` | `true` or `false` (`false` when absent) |
+| `Tengri-Plugin-<id>-Config-<n>-Secret` | `true` or `false` (`false` when absent) |
+| `Tengri-Plugin-<id>-Config-<n>-Default` | the default, as text (none when absent) |
+
+With no `Config` header the plugin has no entries. The shim checks the value of an entry that is given (a `flag` is
+`true` or `false`, a `number` is a whole number) and that a required entry with no default has a value; a failure is a
+`ConfigInvalid` that names the entry.
+
+## The entry class
+
+The entry class has a public constructor with one parameter, a `PluginConfig`. A constructor without parameters is not
+used, and a class that has only that is skipped with a logged warning. `start` makes a new object with the config of the
+call; `restart` makes a new object with the config that the instance had; `reconfigure` makes a new object with the new
+config under the same instance id, and if the constructor fails the instance keeps its old object and config. A plugin
+that starts automatically gets an empty `PluginConfig`, so the defaults of its entries must be enough. An object that
+implements `AutoCloseable` is closed when it is replaced or stopped.
+
+## Auto start
+
+A plugin whose `AutoStart` is `true` is started once, when the shim is configured for the first time, with an empty
+config. Its instance is in `running()`. If it does not start, a warning is logged and the plugin stays discoverable. Any
+other value, or no header, means no auto start, and so does a JAR that a later `discover` finds.
 
 ## What the shim skips
 
 - A JAR with no `Tengri-Plugins` header holds no plugin and is skipped without a message.
-- A plugin whose header is missing or malformed (no `Interface` or `Class`, an unknown class, a class that does not
-  implement the interface, a malformed capability, a malformed or repeated id) is skipped with a logged warning. The
-  other plugins of the JAR and of the folder are still loaded.
+- A plugin whose header is missing or malformed (no `Interface`, `InterfaceId` or `Class`, an unknown class, a class that
+  does not implement the interface or has no `PluginConfig` constructor, a malformed capability or config entry, a
+  malformed or repeated id) is skipped with a logged warning. The other plugins of the JAR and of the folder are still
+  loaded.
 
 ## Class loading
 
 Each JAR gets its own class loader whose parent is the class loader of the shim, so the plugin interface classes are
-shared with the host. Put the interface on the host class path, not in the plugin JAR.
+shared with the host. Put the interface on the host class path, not in the plugin JAR. The class loader of a JAR is opened
+with the first instance of one of its plugins and closed with the last.
 
 ## Using it
 
+The shim has one config entry, `folder` (text, required): the folder whose `*.jar` files, and not those of its
+sub-folders, are scanned. `discover` rescans the folder and, given the seed of an earlier result, returns only the new or
+changed plugins and the removed ones. A later `configShim` replaces the folder, starts no auto-start instance again and
+leaves the running instances as they are.
+
 ```java
-try (JarPluginSource source = new JarPluginSource(Path.of("plugins"))) {
-  Tengri tengri = Tengri.builder().source(source).build();
-  List<Greeter> found = tengri.provider(Greeter.class).find("(gpu=true)");
-}
+Tengri tengri = Tengri.builder().jarShimConfig(new PluginShimConfig(Map.of("folder", "plugins"))).build();
+Optional<TengriInstance<Greeter>> greeter = tengri.provider(Greeter.class).get("(gpu=true)", StartPolicy.IF_NONE);
 ```
 
-The folder is read once, when the `JarPluginSource` is made, and each plugin is instantiated once. `find` matches the
-capabilities with the capability filter (`capability-filter.md`).
+The capabilities are matched with the capability filter (`capability-filter.md`).

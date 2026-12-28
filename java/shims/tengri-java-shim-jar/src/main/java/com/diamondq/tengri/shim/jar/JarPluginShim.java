@@ -1,0 +1,711 @@
+package com.diamondq.tengri.shim.jar;
+
+import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.shim.CapabilityValue;
+import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.DiscoverResult;
+import com.diamondq.tengri.shim.PluginConfig;
+import com.diamondq.tengri.shim.PluginDescription;
+import com.diamondq.tengri.shim.PluginFailedException;
+import com.diamondq.tengri.shim.PluginInstance;
+import com.diamondq.tengri.shim.PluginInstanceNotFoundException;
+import com.diamondq.tengri.shim.PluginNotFoundException;
+import com.diamondq.tengri.shim.PluginRef;
+import com.diamondq.tengri.shim.PluginShimConfig;
+import com.diamondq.tengri.shim.PluginShimConfigDescription;
+import com.diamondq.tengri.shim.ShimNotConfiguredException;
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Modifier;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.jar.Attributes;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.regex.Pattern;
+
+/**
+ * The Tengri JAR shim: it loads the plugin JARs of a folder and serves their plugins as a {@link JavaPluginShim}
+ * (JT-D1, JT-D3 to JT-D7).
+ *
+ * <p>
+ * A JAR lists its plugins in the main-section header {@code Tengri-Plugins}. For each id, the headers
+ * {@code Tengri-Plugin-<id>-Interface}, {@code -InterfaceId}, {@code -Class}, {@code -Capabilities}, {@code -Config},
+ * {@code -Config-<n>-Kind} (and {@code -Description}, {@code -Required}, {@code -Secret}, {@code -Default}) and
+ * {@code -AutoStart} describe it. A plugin with a missing or malformed header is skipped with a logged warning. Each
+ * JAR has its own class loader whose parent is the class loader of this shim; it is opened with the first instance of
+ * a plugin of the JAR and closed with the last. The entry class has a public constructor with one {@link PluginConfig}
+ * parameter.
+ *
+ * <p>
+ * The class has a public constructor without parameters, because the Tengri object loads it by name (JH-D19).
+ */
+public final class JarPluginShim
+  implements JavaPluginShim, AutoCloseable {
+
+  /** The main-section header that lists the plugin ids (JT-D3). */
+  public static final String HEADER_PLUGINS = "Tengri-Plugins";
+
+  /** The name of the one config entry of the shim (JT-D6). */
+  public static final String ENTRY_FOLDER = "folder";
+
+  private static final Logger LOG = Logger.getLogger(JarPluginShim.class.getName());
+
+  private static final Pattern ID = Pattern.compile("[A-Za-z0-9._-]+");
+
+  private static final String SEED_MAGIC = "tengri-jar-seed-1";
+
+  private final Object mLock = new Object();
+
+  /** The folder, or null while the shim is not configured. */
+  private Path mFolder;
+
+  private boolean mAutoStartDone;
+
+  private final Map<String, List<PluginDef>> mJarCache = new HashMap<>();
+
+  private final Map<String, Loader> mLoaders = new HashMap<>();
+
+  private final Map<String, Instance> mInstances = new LinkedHashMap<>();
+
+  private long mCounter;
+
+  /** Makes a shim that is not configured. */
+  public JarPluginShim() {
+  }
+
+  // ---- shim config ----
+
+  @Override
+  public PluginShimConfigDescription describeShim() {
+    return new PluginShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDER,
+      "The folder whose *.jar files (not those of its sub-folders) are scanned for plugins", ConfigEntryKind.text, true,
+      false, null)));
+  }
+
+  @Override
+  public void configShim(PluginShimConfig config) throws ConfigInvalidException {
+    String value = config == null || config.settings() == null ? null : config.settings().get(ENTRY_FOLDER);
+    if (value == null || value.isBlank()) throw new ConfigInvalidException(ENTRY_FOLDER, "The folder is missing");
+    Path folder;
+    try {
+      folder = Path.of(value.trim()).toAbsolutePath().normalize();
+    }
+    catch (InvalidPathException ex) {
+      throw new ConfigInvalidException(ENTRY_FOLDER, "The folder is not a valid path: " + value);
+    }
+    if (!Files.isDirectory(folder)) throw new ConfigInvalidException(ENTRY_FOLDER, "Not a folder: " + value);
+    synchronized (mLock) {
+      mFolder = folder;
+      if (mAutoStartDone) return;
+      mAutoStartDone = true;
+      for (PluginDef def : scan(false).plugins.values()) {
+        if (!def.autoStart) continue;
+        try {
+          startInternal(def, new PluginConfig(Map.of()));
+        }
+        catch (PluginFailedException | ConfigInvalidException | RuntimeException ex) {
+          LOG.log(Level.WARNING, "The plugin " + def.id + " did not auto start: " + describe(ex));
+        }
+      }
+    }
+  }
+
+  private static String describe(Exception ex) {
+    if (ex instanceof PluginFailedException pf) return pf.reason();
+    if (ex instanceof ConfigInvalidException ci) return ci.entry() + ": " + ci.reason();
+    return ex.toString();
+  }
+
+  private Path folder() {
+    Path f = mFolder;
+    if (f == null) throw new ShimNotConfiguredException();
+    return f;
+  }
+
+  // ---- scanning ----
+
+  private record JarInfo(String name, Path path, long modified, long size) {
+
+    String key() {
+      return name + "|" + modified + "|" + size;
+    }
+  }
+
+  private record PluginDef(String id, String interfaceId, String interfaceName, String className,
+    Map<String, CapabilityValue> capabilities, List<ConfigEntryDescription> entries, boolean autoStart, JarInfo jar) {
+
+    PluginRef ref() {
+      return new PluginRef(id, interfaceId);
+    }
+  }
+
+  private static final class Scan {
+
+    final Map<String, JarInfo> jars = new LinkedHashMap<>();
+
+    final Map<String, PluginDef> plugins = new LinkedHashMap<>();
+  }
+
+  private Scan scan(boolean warnDuplicates) {
+    Path folder = folder();
+    List<Path> files = new ArrayList<>();
+    try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "*.jar")) {
+      for (Path p : stream)
+        if (Files.isRegularFile(p)) files.add(p);
+    }
+    catch (IOException ex) {
+      LOG.log(Level.WARNING, "Cannot read the plugin folder " + folder, ex);
+    }
+    Collections.sort(files);
+    Scan result = new Scan();
+    Set<String> keys = new LinkedHashSet<>();
+    for (Path file : files) {
+      JarInfo info;
+      try {
+        info = new JarInfo(file.getFileName().toString(), file, Files.getLastModifiedTime(file).toMillis(),
+          Files.size(file));
+      }
+      catch (IOException ex) {
+        LOG.log(Level.WARNING, "Cannot read the plugin JAR " + file, ex);
+        continue;
+      }
+      result.jars.put(info.name(), info);
+      keys.add(info.key());
+      List<PluginDef> defs = mJarCache.get(info.key());
+      if (defs == null) {
+        defs = loadJar(info);
+        mJarCache.put(info.key(), defs);
+      }
+      for (PluginDef def : defs) {
+        PluginDef first = result.plugins.get(def.id);
+        if (first == null) result.plugins.put(def.id, def);
+        else if (warnDuplicates)
+          warn(file, "the plugin id '" + def.id + "' is already defined by the JAR " + first.jar.name()
+            + ", which wins; this one is skipped");
+      }
+    }
+    mJarCache.keySet().retainAll(keys);
+    return result;
+  }
+
+  private List<PluginDef> loadJar(JarInfo jar) {
+    Attributes main;
+    try (JarFile jf = new JarFile(jar.path().toFile())) {
+      Manifest mf = jf.getManifest();
+      if (mf == null) return List.of();
+      main = mf.getMainAttributes();
+    }
+    catch (IOException ex) {
+      LOG.log(Level.WARNING, "Cannot read the plugin JAR " + jar.path(), ex);
+      return List.of();
+    }
+    String list = main.getValue(HEADER_PLUGINS);
+    if (list == null) return List.of();
+    List<PluginDef> result = new ArrayList<>();
+    List<String> seen = new ArrayList<>();
+    URLClassLoader loader = null;
+    try {
+      for (String raw : list.split(",", -1)) {
+        String id = raw.trim();
+        if (!ID.matcher(id).matches()) {
+          warn(jar.path(), "the plugin id '" + id + "' is malformed");
+          continue;
+        }
+        if (seen.contains(id)) {
+          warn(jar.path(), "the plugin id '" + id + "' is listed twice");
+          continue;
+        }
+        seen.add(id);
+        PluginDef def;
+        try {
+          def = parsePlugin(jar, main, id);
+        }
+        catch (IllegalArgumentException ex) {
+          warn(jar.path(), "plugin " + id + ": " + ex.getMessage());
+          continue;
+        }
+        if (loader == null) {
+          try {
+            loader = new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarPluginShim.class.getClassLoader());
+          }
+          catch (IOException ex) {
+            LOG.log(Level.WARNING, "Cannot open the plugin JAR " + jar.path(), ex);
+            return result;
+          }
+        }
+        try {
+          check(def, loader);
+        }
+        catch (IllegalArgumentException | ReflectiveOperationException | LinkageError ex) {
+          warn(jar.path(), "plugin " + id + " cannot be loaded: " + ex);
+          continue;
+        }
+        result.add(def);
+      }
+    }
+    finally {
+      if (loader != null) {
+        try {
+          loader.close();
+        }
+        catch (IOException ex) {
+          // nothing to do
+        }
+      }
+    }
+    return result;
+  }
+
+  private static void check(PluginDef def, ClassLoader loader)
+    throws ClassNotFoundException, NoSuchMethodException {
+    Class<?> iface = Class.forName(def.interfaceName, false, loader);
+    Class<?> impl = Class.forName(def.className, false, loader);
+    if (!iface.isAssignableFrom(impl))
+      throw new IllegalArgumentException(def.className + " does not implement " + def.interfaceName);
+    if (!Modifier.isPublic(impl.getModifiers())) throw new IllegalArgumentException(def.className + " is not public");
+    impl.getConstructor(PluginConfig.class);
+  }
+
+  private PluginDef parsePlugin(JarInfo jar, Attributes main, String id) {
+    String prefix = "Tengri-Plugin-" + id + "-";
+    String ifaceName = trimmed(main.getValue(prefix + "Interface"));
+    String className = trimmed(main.getValue(prefix + "Class"));
+    String interfaceId = trimmed(main.getValue(prefix + "InterfaceId"));
+    if (ifaceName == null) throw new IllegalArgumentException("no Interface header");
+    if (className == null) throw new IllegalArgumentException("no Class header");
+    if (interfaceId == null) throw new IllegalArgumentException("no InterfaceId header");
+    Map<String, CapabilityValue> caps = parseCapabilities(main.getValue(prefix + "Capabilities"));
+    List<ConfigEntryDescription> entries = parseEntries(main, prefix);
+    boolean autoStart = "true".equals(trimmed(main.getValue(prefix + "AutoStart")));
+    return new PluginDef(id, interfaceId, ifaceName, className, caps, entries, autoStart, jar);
+  }
+
+  private static List<ConfigEntryDescription> parseEntries(Attributes main, String prefix) {
+    String list = trimmed(main.getValue(prefix + "Config"));
+    List<ConfigEntryDescription> result = new ArrayList<>();
+    if (list == null) return result;
+    Set<String> names = new LinkedHashSet<>();
+    for (String raw : list.split(",", -1)) {
+      String name = raw.trim();
+      if (!ID.matcher(name).matches()) throw new IllegalArgumentException("the config entry name '" + name
+        + "' is malformed");
+      if (!names.add(name)) throw new IllegalArgumentException("the config entry '" + name + "' is listed twice");
+      String p = prefix + "Config-" + name + "-";
+      String kindText = trimmed(main.getValue(p + "Kind"));
+      if (kindText == null) throw new IllegalArgumentException("the config entry '" + name + "' has no Kind");
+      ConfigEntryKind kind;
+      try {
+        kind = ConfigEntryKind.valueOf(kindText);
+      }
+      catch (IllegalArgumentException ex) {
+        throw new IllegalArgumentException("the config entry '" + name + "' has an unknown Kind '" + kindText + "'");
+      }
+      String description = trimmed(main.getValue(p + "Description"));
+      if (description == null)
+        throw new IllegalArgumentException("the config entry '" + name + "' has no Description");
+      boolean required = bool(main.getValue(p + "Required"), name, "Required");
+      boolean secret = bool(main.getValue(p + "Secret"), name, "Secret");
+      String def = main.getValue(p + "Default");
+      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def));
+    }
+    return result;
+  }
+
+  private static boolean bool(String value, String entry, String header) {
+    String t = trimmed(value);
+    if (t == null || t.equals("false")) return false;
+    if (t.equals("true")) return true;
+    throw new IllegalArgumentException("the config entry '" + entry + "' has a " + header + " that is not true or "
+      + "false: '" + t + "'");
+  }
+
+  private static String trimmed(String s) {
+    if (s == null) return null;
+    String t = s.trim();
+    return t.isEmpty() ? null : t;
+  }
+
+  private static void warn(Path jar, String message) {
+    LOG.log(Level.WARNING, "Plugin JAR {0}: {1}", new Object[] {jar, message});
+  }
+
+  /**
+   * Reads the value of a {@code Capabilities} header (JT-D3).
+   *
+   * @param text the header value, or null
+   * @return the capability values, empty for null or blank
+   * @throws IllegalArgumentException when an entry is not {@code name=value} with a non-empty name
+   */
+  static Map<String, CapabilityValue> parseCapabilities(String text) {
+    Map<String, CapabilityValue> result = new LinkedHashMap<>();
+    if (text == null || text.isBlank()) return result;
+    for (String entry : text.split(",", -1)) {
+      int eq = entry.indexOf('=');
+      String name = eq < 0 ? "" : entry.substring(0, eq).trim();
+      if (name.isEmpty()) throw new IllegalArgumentException("the capability '" + entry.trim() + "' is malformed");
+      String value = entry.substring(eq + 1).trim();
+      CapabilityValue parsed;
+      if (value.equals("true")) parsed = new CapabilityValue(Boolean.TRUE, null, null, null);
+      else if (value.equals("false")) parsed = new CapabilityValue(Boolean.FALSE, null, null, null);
+      else {
+        CapabilityValue v;
+        try {
+          v = new CapabilityValue(null, Long.valueOf(value), null, null);
+        }
+        catch (NumberFormatException ex) {
+          v = new CapabilityValue(null, null, value, null);
+        }
+        parsed = v;
+      }
+      result.put(name, parsed);
+    }
+    return result;
+  }
+
+  // ---- discover and describe ----
+
+  @Override
+  public DiscoverResult discover(String seed) {
+    synchronized (mLock) {
+      Scan scan = scan(true);
+      String newSeed = encodeSeed(folder(), scan);
+      Seed old = decodeSeed(seed, folder());
+      List<PluginRef> plugins = new ArrayList<>();
+      List<PluginRef> removed = new ArrayList<>();
+      if (old == null) {
+        for (PluginDef def : scan.plugins.values())
+          plugins.add(def.ref());
+        return new DiscoverResult(newSeed, plugins, removed, true);
+      }
+      for (PluginDef def : scan.plugins.values()) {
+        SeedPlugin before = old.plugins.get(def.id);
+        if (before == null || !before.equals(new SeedPlugin(def.id, def.interfaceId, def.jar.key())))
+          plugins.add(def.ref());
+        if (before != null && !before.interfaceId.equals(def.interfaceId))
+          removed.add(new PluginRef(before.id, before.interfaceId));
+      }
+      for (SeedPlugin before : old.plugins.values())
+        if (!scan.plugins.containsKey(before.id)) removed.add(new PluginRef(before.id, before.interfaceId));
+      return new DiscoverResult(newSeed, plugins, removed, false);
+    }
+  }
+
+  private record SeedPlugin(String id, String interfaceId, String jarKey) {
+  }
+
+  private record Seed(Map<String, SeedPlugin> plugins) {
+  }
+
+  private static String enc(String s) {
+    return URLEncoder.encode(s, StandardCharsets.UTF_8);
+  }
+
+  private static String dec(String s) {
+    return URLDecoder.decode(s, StandardCharsets.UTF_8);
+  }
+
+  private static String encodeSeed(Path folder, Scan scan) {
+    StringBuilder sb = new StringBuilder(SEED_MAGIC).append('\n');
+    sb.append("F\t").append(enc(folder.toString())).append('\n');
+    for (JarInfo jar : scan.jars.values())
+      sb.append("J\t").append(enc(jar.name())).append('\t').append(jar.modified()).append('\t').append(jar.size())
+        .append('\n');
+    for (PluginDef def : scan.plugins.values())
+      sb.append("P\t").append(enc(def.id)).append('\t').append(enc(def.interfaceId)).append('\t')
+        .append(enc(def.jar.key())).append('\n');
+    return sb.toString();
+  }
+
+  /** Reads a seed; a null result means the seed is unknown or stale (for another folder, or not a seed). */
+  private static Seed decodeSeed(String seed, Path folder) {
+    if (seed == null || seed.isEmpty()) return null;
+    try {
+      String[] lines = seed.split("\n", -1);
+      if (lines.length < 2 || !lines[0].equals(SEED_MAGIC)) return null;
+      String[] f = lines[1].split("\t", -1);
+      if (f.length != 2 || !f[0].equals("F") || !dec(f[1]).equals(folder.toString())) return null;
+      Map<String, SeedPlugin> plugins = new LinkedHashMap<>();
+      for (int i = 2; i < lines.length; i++) {
+        if (lines[i].isEmpty()) continue;
+        String[] c = lines[i].split("\t", -1);
+        if (c[0].equals("P") && c.length == 4) {
+          String id = dec(c[1]);
+          plugins.put(id, new SeedPlugin(id, dec(c[2]), dec(c[3])));
+        }
+        else if (!(c[0].equals("J") && c.length == 4)) return null;
+      }
+      return new Seed(plugins);
+    }
+    catch (RuntimeException ex) {
+      return null;
+    }
+  }
+
+  private PluginDef find(PluginRef plugin) throws PluginNotFoundException {
+    if (plugin == null) throw new PluginNotFoundException(null);
+    PluginDef def = scan(false).plugins.get(plugin.pluginId());
+    if (def == null || !def.interfaceId.equals(plugin.interfaceId())) throw new PluginNotFoundException(plugin.pluginId());
+    return def;
+  }
+
+  @Override
+  public PluginDescription describe(PluginRef plugin) throws PluginNotFoundException {
+    synchronized (mLock) {
+      folder();
+      PluginDef def = find(plugin);
+      return new PluginDescription(def.ref(), List.copyOf(def.entries), new LinkedHashMap<>(def.capabilities));
+    }
+  }
+
+  // ---- instances ----
+
+  /** An open class loader and the number of instances that use it. */
+  private static final class Loader {
+
+    final URLClassLoader loader;
+
+    int count;
+
+    Loader(URLClassLoader loader) {
+      this.loader = loader;
+    }
+  }
+
+  private static final class Instance {
+
+    final String id;
+
+    final PluginDef def;
+
+    final Map<String, CapabilityValue> capabilities;
+
+    PluginConfig config;
+
+    Object object;
+
+    Instance(String id, PluginDef def, PluginConfig config, Object object) {
+      this.id = id;
+      this.def = def;
+      this.capabilities = Map.copyOf(def.capabilities);
+      this.config = config;
+      this.object = object;
+    }
+
+    PluginInstance toInstance() {
+      return new PluginInstance(id, def.ref(), new LinkedHashMap<>(capabilities));
+    }
+  }
+
+  private static PluginConfig normalize(PluginConfig config) {
+    return config == null || config.settings() == null ? new PluginConfig(Map.of()) : config;
+  }
+
+  private static void validate(PluginDef def, PluginConfig config) throws ConfigInvalidException {
+    for (ConfigEntryDescription e : def.entries) {
+      String v = config.settings().get(e.name());
+      if (v == null) {
+        if (e.required() && e.defaultValue() == null)
+          throw new ConfigInvalidException(e.name(), "The entry is required and has no default");
+        continue;
+      }
+      if (e.kind() == ConfigEntryKind.flag && !v.equals("true") && !v.equals("false"))
+        throw new ConfigInvalidException(e.name(), "Not true or false: " + v);
+      if (e.kind() == ConfigEntryKind.number) {
+        try {
+          Long.parseLong(v.trim());
+        }
+        catch (NumberFormatException ex) {
+          throw new ConfigInvalidException(e.name(), "Not a whole number: " + v);
+        }
+      }
+    }
+  }
+
+  private Loader acquire(JarInfo jar) throws PluginFailedException {
+    Loader l = mLoaders.get(jar.key());
+    if (l == null) {
+      try {
+        l = new Loader(new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarPluginShim.class.getClassLoader()));
+      }
+      catch (IOException ex) {
+        throw new PluginFailedException(null, "Cannot open the plugin JAR " + jar.path() + ": " + ex);
+      }
+      mLoaders.put(jar.key(), l);
+    }
+    l.count++;
+    return l;
+  }
+
+  private void release(JarInfo jar) {
+    Loader l = mLoaders.get(jar.key());
+    if (l == null) return;
+    if (--l.count > 0) return;
+    mLoaders.remove(jar.key());
+    try {
+      l.loader.close();
+    }
+    catch (IOException ex) {
+      LOG.log(Level.WARNING, "Cannot close the class loader of " + jar.path(), ex);
+    }
+  }
+
+  private Object construct(PluginDef def, Loader loader, PluginConfig config) throws PluginFailedException {
+    try {
+      Class<?> impl = Class.forName(def.className, true, loader.loader);
+      return impl.getConstructor(PluginConfig.class).newInstance(config);
+    }
+    catch (InvocationTargetException ex) {
+      Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+      throw new PluginFailedException(def.id, cause.toString());
+    }
+    catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
+      throw new PluginFailedException(def.id, ex.toString());
+    }
+  }
+
+  private Instance startInternal(PluginDef def, PluginConfig config)
+    throws PluginFailedException, ConfigInvalidException {
+    PluginConfig cfg = normalize(config);
+    validate(def, cfg);
+    Loader loader = acquire(def.jar);
+    Object object;
+    try {
+      object = construct(def, loader, cfg);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      release(def.jar);
+      throw ex;
+    }
+    Instance inst = new Instance("i" + (++mCounter), def, cfg, object);
+    mInstances.put(inst.id, inst);
+    return inst;
+  }
+
+  private static void closeObject(Object object, String id) {
+    if (object instanceof AutoCloseable c) {
+      try {
+        c.close();
+      }
+      catch (Exception ex) {
+        LOG.log(Level.WARNING, "The plugin object of " + id + " did not close: " + ex);
+      }
+    }
+  }
+
+  private Instance instance(PluginInstance instance) throws PluginInstanceNotFoundException {
+    Instance inst = instance == null ? null : mInstances.get(instance.instanceId());
+    if (inst == null) throw new PluginInstanceNotFoundException(instance == null ? null : instance.instanceId());
+    return inst;
+  }
+
+  @Override
+  public PluginInstance start(PluginRef plugin, PluginConfig config)
+    throws PluginNotFoundException, PluginFailedException, ConfigInvalidException {
+    synchronized (mLock) {
+      folder();
+      return startInternal(find(plugin), config).toInstance();
+    }
+  }
+
+  @Override
+  public void stop(PluginInstance instance) {
+    synchronized (mLock) {
+      folder();
+      Instance inst = instance == null ? null : mInstances.remove(instance.instanceId());
+      if (inst == null) return;
+      closeObject(inst.object, inst.id);
+      release(inst.def.jar);
+    }
+  }
+
+  @Override
+  public void restart(PluginInstance instance) throws PluginInstanceNotFoundException, PluginFailedException {
+    synchronized (mLock) {
+      folder();
+      replace(instance(instance), null);
+    }
+  }
+
+  @Override
+  public void reconfigure(PluginInstance instance, PluginConfig config)
+    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    synchronized (mLock) {
+      folder();
+      Instance inst = instance(instance);
+      PluginConfig cfg = normalize(config);
+      validate(inst.def, cfg);
+      replace(inst, cfg);
+    }
+  }
+
+  /** Makes a new object, with the config given or else the old one, and keeps the old object if that fails. */
+  private void replace(Instance inst, PluginConfig newConfig) throws PluginFailedException {
+    PluginConfig cfg = newConfig == null ? inst.config : newConfig;
+    Loader loader = mLoaders.get(inst.def.jar.key());
+    Object made = construct(inst.def, loader, cfg);
+    Object old = inst.object;
+    inst.object = made;
+    inst.config = cfg;
+    closeObject(old, inst.id);
+  }
+
+  @Override
+  public List<PluginInstance> running() {
+    synchronized (mLock) {
+      folder();
+      List<PluginInstance> result = new ArrayList<>();
+      for (Instance inst : mInstances.values())
+        result.add(inst.toInstance());
+      return result;
+    }
+  }
+
+  @Override
+  public Object resolve(PluginInstance instance) throws PluginInstanceNotFoundException {
+    synchronized (mLock) {
+      folder();
+      return instance(instance).object;
+    }
+  }
+
+  /** Stops every instance, which closes the class loaders. */
+  @Override
+  public void close() {
+    synchronized (mLock) {
+      for (Instance inst : new ArrayList<>(mInstances.values())) {
+        mInstances.remove(inst.id);
+        closeObject(inst.object, inst.id);
+        release(inst.def.jar);
+      }
+    }
+  }
+
+  /**
+   * @return the number of class loaders that are open now (for tests)
+   */
+  int openLoaders() {
+    synchronized (mLock) {
+      return mLoaders.size();
+    }
+  }
+}
