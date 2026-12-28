@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -80,14 +80,15 @@ Summary: JP-I5 Status: done Blocked By: Desc: The `trustStorePassword` entry and
 
 ### JP-I6 The HTTP shim uses a required service
 
-Summary: JP-I6 Status: todo Blocked By: Desc: The `requires` list of a plugin file: the shim starts the service plugin, fills `baseUrl` from `endpoints()` and stops it with the instance.
+Summary: JP-I6 Status: done Blocked By: Desc: The `requires` list of a plugin file: the shim starts the service plugin, fills `baseUrl` from `endpoints()` and stops it with the instance.
 
-- *Covers:* `JP-D13`
+- *Covers:* `JP-D13`, `JP-D14`
 - *Deliverables:*
-  - The `requires` key of the plugin file, the start, use and release of the service, and `ConfigInvalid` for a missing `baseUrl`, with tests (`jp_d13_*`)
+  - The `requires` key of the plugin file with the `javaInterface` of the service, the start, use and release of the service, and `ConfigInvalid` for a missing `baseUrl`, with tests (`jp_d13_*`, `jp_d14_*`)
 - *Done when:*
-  - the tests pass and `JP-D13` is approved
-- *Implementation Item Dependencies:* `JP-I2`
+  - the tests pass and `JP-D13` and `JP-D14` are approved
+- *Implementation Item Dependencies:* `JP-I2`, `JH-I31`
+- *Evidence:* `HttpPluginShim` (`TengriAware`, the `Require` entries read from `requires`, `acquire`, `serviceBase`, `withBase`, and the services stopped by `stop`, `close` and a failed `start`, `restart` or `reconfigure`) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimRequiresTest` (`jp_d13_*` and `jp_d14_*`, 11 tests, with the service as an embedded plugin of a real Tengri object) passed with `./mvnw.cmd -q install`; the pom of the module has the shim-jar and shim-embedded jars as test dependencies. `shared` is passed to the service as its config entry `shared` only when it is `false`; the process shim then keeps one process for the instances whose config is equal (`JX-D8`)
 - *Manual:* `manual/http-binding.md` describes `requires`
 
 ## Coverage
@@ -112,3 +113,4 @@ Summary: JP-I6 Status: todo Blocked By: Desc: The `requires` list of a plugin fi
 | `JP-D11` | `JP-I5` | `jp_d11_*` |
 | `JP-D12` | `JP-I5` | `jp_d12_*` |
 | `JP-D13` | `JP-I6` | `jp_d13_*` |
+| `JP-D14` | `JP-I6` | `jp_d14_*` |

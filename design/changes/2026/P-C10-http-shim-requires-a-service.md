@@ -1,9 +1,10 @@
 # P-C10 The HTTP shim uses a service that the process shim launched
 
-Summary: P-C10 Status: accepted Scope: JP Desc: Let an HTTP plugin declare `requires`, so that the HTTP shim asks the `TengriProvider` for the plugin that implements `Service`, starts it and reads `endpoints()` to fill `baseUrl`.
+Summary: P-C10 Status: done Scope: JP Desc: Let an HTTP plugin declare `requires`, so that the HTTP shim asks the `TengriProvider` for the plugin that implements `Service`, starts it and reads `endpoints()` to fill `baseUrl`.
 
 - *Created:* 2026-12-28
-- *Spawned:* `JP-D13`, `JP-I6`
+- *Spawned:* `JP-D13`, `JP-D14`, `JH-D24`, `JH-I31`, `JP-I6`
+- *Outcome:* An HTTP plugin file may declare `requires` (JP-D13, JP-D14): the HTTP shim starts the service plugin through the `TengriProvider`, reads `endpoints()` to fill `baseUrl` and stops the service with the instance. The host gives a shim the Tengri object and adds `pluginId` as a capability (JH-D24, JH-I31). Built in JP-I6.
 
 Source: the user's answer of 2026-12-28 to question 10 of `P-C9`: the `requires` entry of the HTTP binding and the use
 of a service by the HTTP shim are settled in their own change.

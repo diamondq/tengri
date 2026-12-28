@@ -1,8 +1,13 @@
 package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.StartPolicy;
+import com.diamondq.tengri.Tengri;
+import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInstance;
 import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.TengriProvider;
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
@@ -39,6 +44,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -66,7 +72,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * The class has a public constructor without parameters, because the Tengri object loads it by name (JH-D19).
  */
 public final class HttpPluginShim
-  implements JavaPluginShim, AutoCloseable {
+  implements JavaPluginShim, TengriAware, AutoCloseable {
 
   /** The name of the one config entry of the shim (JP-D1). */
   public static final String ENTRY_FOLDERS = "folders";
@@ -85,6 +91,9 @@ public final class HttpPluginShim
 
   /** The key of the defaults of the config entries in a plugin file (JP-D5). */
   public static final String KEY_DEFAULTS = "defaults";
+
+  /** The key of the services that a plugin requires in a plugin file (JP-D13). */
+  public static final String KEY_REQUIRES = "requires";
 
   /** The key of the Java interface of the plugin in a plugin file, for the Java shim only (JP-D7). */
   public static final String KEY_JAVA_INTERFACE = "javaInterface";
@@ -114,6 +123,9 @@ public final class HttpPluginShim
   private static final String SEED_MAGIC = "tengri-http-seed-1";
 
   private final Object mLock = new Object();
+
+  /** The Tengri object that holds the shim, or null before {@link #attach(Tengri)} (JH-D24). */
+  private volatile Tengri mTengri;
 
   /** The folders in order, or null while the shim is not configured. */
   private List<Path> mFolders;
@@ -172,11 +184,15 @@ public final class HttpPluginShim
   }
 
   private record PluginDef(String id, String interfaceId, Map<String, CapabilityValue> capabilities,
-    Map<String, String> defaults, Map<?, ?> binding, String javaInterface, String adapter, FileInfo file) {
+    Map<String, String> defaults, Map<?, ?> binding, String javaInterface, String adapter, List<Require> requires, FileInfo file) {
 
     PluginRef ref() {
       return new PluginRef(id, interfaceId);
     }
+  }
+
+  /** A service that a plugin requires (JP-D13, JP-D14): the plugin id, the class of {@code Service} and {@code shared}. */
+  private record Require(String plugin, Class<?> serviceInterface, boolean shared) {
   }
 
   private static final class Scan {
@@ -239,7 +255,49 @@ public final class HttpPluginShim
       throw new IllegalArgumentException("the interface id '" + interfaceId + "' is malformed");
     if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
     return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
-      binding, optionalText(map, KEY_JAVA_INTERFACE), optionalText(map, KEY_ADAPTER), info);
+      binding, optionalText(map, KEY_JAVA_INTERFACE), optionalText(map, KEY_ADAPTER), requires(map.get(KEY_REQUIRES)),
+      info);
+  }
+
+  /**
+   * Reads the {@code requires} of a plugin file (JP-D13 point 1, JP-D14 point 1): a list of entries with {@code plugin},
+   * {@code javaInterface} and the optional flag {@code shared}.
+   *
+   * @param value the YAML value, or null
+   * @return the entries, empty for null
+   * @throws IllegalArgumentException when it is malformed, or the class is not found, is not an interface or is not
+   *   annotated {@code @TengriInterface("Service")}
+   */
+  static List<Require> requires(Object value) {
+    List<Require> result = new ArrayList<>();
+    if (value == null) return result;
+    if (!(value instanceof List<?> list)) throw new IllegalArgumentException("the requires is not a list");
+    for (Object item : list) {
+      if (!(item instanceof Map<?, ?> entry)) throw new IllegalArgumentException("a requires entry is not a map");
+      String plugin = text(entry, "plugin");
+      if (!ID.matcher(plugin).matches()) throw new IllegalArgumentException("the required plugin id '" + plugin
+        + "' is malformed");
+      String name = text(entry, KEY_JAVA_INTERFACE);
+      boolean shared = true;
+      Object flag = entry.get("shared");
+      if (flag != null) {
+        if (!(flag instanceof Boolean b)) throw new IllegalArgumentException("the shared of '" + plugin
+          + "' is not a boolean");
+        shared = b;
+      }
+      Class<?> c;
+      try {
+        c = Class.forName(name, true, HttpPluginShim.class.getClassLoader());
+      }
+      catch (ClassNotFoundException | LinkageError ex) {
+        throw new IllegalArgumentException("the class '" + name + "' of the required plugin '" + plugin
+          + "' cannot be loaded");
+      }
+      if (!c.isInterface() || !hasInterfaceId(c, "Service")) throw new IllegalArgumentException("the class '" + name
+        + "' is not an interface annotated @TengriInterface(\"Service\")");
+      result.add(new Require(plugin, c, shared));
+    }
+    return result;
   }
 
   private static String optionalText(Map<?, ?> map, String key) {
@@ -414,7 +472,7 @@ public final class HttpPluginShim
     collect(def.binding, false, false, named);
     List<ConfigEntryDescription> result = new ArrayList<>();
     result.add(new ConfigEntryDescription(ENTRY_BASE_URL, "The base URL of the server, an absolute http or https URL",
-      ConfigEntryKind.text, true, false, def.defaults.get(ENTRY_BASE_URL)));
+      ConfigEntryKind.text, def.requires.isEmpty(), false, def.defaults.get(ENTRY_BASE_URL)));
     result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE, "The path of the trust store file for TLS",
       ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_TRUST_STORE)));
     result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE_PASSWORD, "The password of the trust store file",
@@ -542,6 +600,12 @@ public final class HttpPluginShim
     /** The plugin object that {@code resolve} gave, or null before the first {@code resolve}. */
     Object object;
 
+    /** The services that the instance uses (JP-D13), started by this instance. */
+    List<Hold> holds = List.of();
+
+    /** True when the {@code baseUrl} of the config came from the services and not from the config (JP-D13 point 2). */
+    boolean derived;
+
     Instance(PluginDef pDef, Map<String, String> pConfig, HttpTransport pTransport) {
       def = pDef;
       capabilities = new LinkedHashMap<>(pDef.capabilities);
@@ -615,13 +679,160 @@ public final class HttpPluginShim
       folders();
       def = find(plugin);
     }
-    Map<String, String> effective = effective(def, config);
-    HttpTransport transport = open(def, effective);
+    List<Hold> holds = acquire(def, List.of());
+    Map<String, String> effective;
+    HttpTransport transport;
+    boolean derived = !def.requires.isEmpty() && !hasBase(def, config);
+    try {
+      effective = effective(def, withBase(def, config, derived, holds));
+      transport = open(def, effective);
+    }
+    catch (PluginFailedException | ConfigInvalidException | RuntimeException ex) {
+      releaseAll(holds);
+      throw ex;
+    }
     Instance made = new Instance(def, effective, transport);
+    made.holds = holds;
+    made.derived = derived;
     synchronized (mLock) {
       mInstances.put(made.id, made);
     }
     return made.view();
+  }
+
+  // ---- required services (JP-D13, JP-D14) ----
+
+  /** A service that an instance uses: the provider, the instance of the service and the entry that asked for it. */
+  private record Hold(Require require, TengriProvider<Object> provider, TengriInstance<Object> service) {
+
+    /** Stops the service instance. The process shim ends the process with its last user (EX-D4 point 3). */
+    void stop() {
+      try {
+        provider.stop(service.instance());
+      }
+      catch (RuntimeException ex) {
+        LOG.log(Level.WARNING, "The required service " + require.plugin + " was not stopped", ex);
+      }
+    }
+
+    boolean runs() {
+      String id = service.instance().instanceId();
+      try {
+        for (TengriInstance<Object> i : provider.find("(pluginId=" + require.plugin + ")"))
+          if (i.instance().instanceId().equals(id)) return true;
+      }
+      catch (RuntimeException ex) {
+        LOG.log(Level.WARNING, "Cannot list the required service " + require.plugin, ex);
+      }
+      return false;
+    }
+  }
+
+  @Override
+  public void attach(Tengri tengri) {
+    mTengri = tengri;
+  }
+
+  private static boolean hasBase(PluginDef def, PluginConfig config) {
+    String given = config == null || config.settings() == null ? null : config.settings().get(ENTRY_BASE_URL);
+    if (given != null && !given.isBlank()) return true;
+    String dflt = def.defaults.get(ENTRY_BASE_URL);
+    return dflt != null && !dflt.isBlank();
+  }
+
+  /**
+   * Starts the services that a plugin requires, and keeps those of {@code live} that still run (JP-D13 point 2).
+   *
+   * @param live the services that the instance holds, which are reused when they run
+   * @return one hold for each entry of {@code requires}, in order
+   * @throws PluginFailedException when the shim has no Tengri object, or a service is not found or fails to start; the
+   *   services started here are stopped
+   */
+  private List<Hold> acquire(PluginDef def, List<Hold> live)
+    throws PluginFailedException {
+    List<Hold> result = new ArrayList<>();
+    if (def.requires.isEmpty()) return result;
+    Tengri tengri = mTengri;
+    if (tengri == null) throw new PluginFailedException(def.id, "The plugin requires a service, and the shim was not "
+      + "given the Tengri object");
+    try {
+      for (Require r : def.requires) {
+        Hold kept = null;
+        for (Hold h : live)
+          if (h.require == r && h.runs()) kept = h;
+        if (kept != null) {
+          result.add(kept);
+          continue;
+        }
+        result.add(start(tengri, def, r));
+      }
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      for (Hold h : result)
+        if (!live.contains(h)) h.stop();
+      throw ex;
+    }
+    return result;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Hold start(Tengri tengri, PluginDef def, Require r)
+    throws PluginFailedException {
+    try {
+      TengriProvider<Object> provider = tengri.provider((Class<Object>) r.serviceInterface);
+      PluginConfig config = new PluginConfig(r.shared ? Map.of() : Map.of("shared", "false"));
+      Optional<TengriInstance<Object>> got = provider.get("(pluginId=" + r.plugin + ")", StartPolicy.ALWAYS, config);
+      if (got.isEmpty()) throw new PluginFailedException(def.id, "The required plugin '" + r.plugin
+        + "' is not found");
+      return new Hold(r, provider, got.get());
+    }
+    catch (TengriException ex) {
+      throw new PluginFailedException(def.id, "The required plugin '" + r.plugin + "' did not start: "
+        + ex.getMessage());
+    }
+  }
+
+  /** The {@code baseUrl} that the first service gives, or null (JP-D13 point 2). */
+  private static String serviceBase(PluginDef def, List<Hold> holds)
+    throws PluginFailedException {
+    for (Hold h : holds) {
+      try {
+        Object endpoints = h.require.serviceInterface.getMethod("endpoints").invoke(h.service.plugin());
+        if (endpoints instanceof Map<?, ?> map && map.get(ENTRY_BASE_URL) instanceof String s && !s.isBlank())
+          return s.trim();
+      }
+      catch (InvocationTargetException ex) {
+        throw new PluginFailedException(def.id, "The required plugin '" + h.require.plugin + "' failed in endpoints(): "
+          + ex.getCause());
+      }
+      catch (ReflectiveOperationException | RuntimeException ex) {
+        throw new PluginFailedException(def.id, "Cannot call endpoints() of the required plugin '" + h.require.plugin
+          + "': " + ex);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Gives the config the {@code baseUrl} of the services when it has none of its own (JP-D13 point 2).
+   *
+   * @throws ConfigInvalidException when neither gives a {@code baseUrl} (JP-D13 point 3)
+   */
+  private static PluginConfig withBase(PluginDef def, PluginConfig config, boolean derived, List<Hold> holds)
+    throws PluginFailedException, ConfigInvalidException {
+    if (!derived) return config;
+    String base = serviceBase(def, holds);
+    if (base == null) throw new ConfigInvalidException(ENTRY_BASE_URL, "The config has no baseUrl, and the required "
+      + "service gives none");
+    Map<String, String> settings = new LinkedHashMap<>();
+    if (config != null && config.settings() != null) settings.putAll(config.settings());
+    settings.put(ENTRY_BASE_URL, base);
+    return new PluginConfig(settings);
+  }
+
+  private static void releaseAll(List<Hold> holds) {
+    for (Hold h : holds)
+      h.stop();
   }
 
   @Override
@@ -639,6 +850,9 @@ public final class HttpPluginShim
     HttpTransport transport = instance.transport;
     instance.transport = null;
     if (transport != null) transport.close();
+    // JP-D13 point 4: the services that the instance started stop with it
+    releaseAll(instance.holds);
+    instance.holds = List.of();
   }
 
   @Override
@@ -646,23 +860,61 @@ public final class HttpPluginShim
     throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
     Instance found = instance(instance);
     Map<String, String> config;
+    List<Hold> live;
+    boolean derived;
     synchronized (mLock) {
       config = found.config;
+      live = found.holds;
+      derived = found.derived;
     }
-    // EO-D20: the stored config may no longer open (the trust store file changed), which is ConfigInvalid
-    swap(found, config, open(found.def, config));
+    // JP-D13 point 4: a service that no longer runs is started again
+    List<Hold> holds = acquire(found.def, live);
+    try {
+      if (derived) {
+        // the service may have a new base URL
+        String base = serviceBase(found.def, holds);
+        if (base == null) throw new ConfigInvalidException(ENTRY_BASE_URL, "The required service gives no baseUrl");
+        config = new LinkedHashMap<>(config);
+        config.put(ENTRY_BASE_URL, base);
+      }
+      // EO-D20: the stored config may no longer open (the trust store file changed), which is ConfigInvalid
+      swap(found, config, open(found.def, config), holds, derived);
+    }
+    catch (PluginFailedException | ConfigInvalidException | PluginInstanceNotFoundException | RuntimeException ex) {
+      releaseFresh(holds, live);
+      throw ex;
+    }
   }
 
   @Override
   public void reconfigure(PluginInstance instance, PluginConfig config)
     throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
     Instance found = instance(instance);
-    Map<String, String> effective = effective(found.def, config);
-    swap(found, effective, open(found.def, effective));
+    List<Hold> live;
+    synchronized (mLock) {
+      live = found.holds;
+    }
+    List<Hold> holds = acquire(found.def, live);
+    try {
+      boolean derived = !found.def.requires.isEmpty() && !hasBase(found.def, config);
+      Map<String, String> effective = effective(found.def, withBase(found.def, config, derived, holds));
+      swap(found, effective, open(found.def, effective), holds, derived);
+    }
+    catch (PluginFailedException | ConfigInvalidException | PluginInstanceNotFoundException | RuntimeException ex) {
+      releaseFresh(holds, live);
+      throw ex;
+    }
   }
 
-  /** Gives an instance the config and the transport that passed the check, and closes the transport it had. */
-  private void swap(Instance found, Map<String, String> config, HttpTransport transport)
+  /** Stops the services that {@code acquire} started, and not those that the instance already held. */
+  private static void releaseFresh(List<Hold> holds, List<Hold> live) {
+    for (Hold h : holds)
+      if (!live.contains(h)) h.stop();
+  }
+
+  /** Gives an instance the config, the services and the transport that passed the check, and closes the old transport. */
+  private void swap(Instance found, Map<String, String> config, HttpTransport transport, List<Hold> holds,
+    boolean derived)
     throws PluginInstanceNotFoundException {
     HttpTransport old;
     synchronized (mLock) {
@@ -671,6 +923,8 @@ public final class HttpPluginShim
         throw new PluginInstanceNotFoundException(found.id);
       }
       found.config = config;
+      found.holds = holds;
+      found.derived = derived;
       old = found.transport;
       found.transport = transport;
     }
@@ -768,7 +1022,7 @@ public final class HttpPluginShim
     return false;
   }
 
-  /** Drops every instance. The servers are not touched (JP-D3). */
+  /** Drops every instance. The servers are not touched (JP-D3), but the services that an instance started are stopped. */
   @Override
   public void close() {
     List<Instance> dropped;

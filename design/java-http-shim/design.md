@@ -134,7 +134,7 @@ the server by the binding of each plugin (`EH-`).
   status of 401 or 403 that the binding does not map to a declared error, it raises `AuthenticationFailed` with the
   plugin id, as a call does, and not `PluginFailed`. Any other status that is not the `ok` status stays `PluginFailed`.
 
-- **JP-D13** *(approved; settles P-C10 questions 1 and 2; modifies JP-D3, EX-D4)* **An HTTP plugin may require a service.**
+- **JP-D13** *(approved; settles P-C10 questions 1 and 2; modifies JP-D3, EX-D4; modified by JP-D14)* **An HTTP plugin may require a service.**
   This changes `JP-D3` point 2 (the shim does not start the server) for a plugin that declares `requires`:
   1. The plugin file may have a top-level key `requires`, a list of entries `{plugin: <pluginId>, shared: <boolean>}`.
      `plugin` is the plugin id of a plugin that implements `Service` (`EX-D4`); `shared` is optional and true by
@@ -147,5 +147,14 @@ the server by the binding of each plugin (`EH-`).
   4. The shim stops the service it started when the instance stops (the process shim counts the users, `EX-D4`
      point 3), and `restart` starts it again if it no longer runs. The shim still never starts a server that is not
      a required plugin.
+
+- **JP-D14** *(approved; modifies JP-D13, JH-D24)* **A requires entry names the Java class of the service.**
+  This completes `JP-D13` point 1 and replaces point 3 of `JH-D24`, which assumed a `Service` class in the module of
+  the shim. No module has one: the host generates it from `tengri-interfaces` (`JH-D15`) into a package of its own.
+  1. A `requires` entry has the key `javaInterface`, required for the Java shim (as in `JP-D7`): the fully qualified
+     name of the `Service` class of the host, which the shim loads with its own class loader. A class that is not found,
+     is not an interface, or has no `@TengriInterface("Service")` makes the file malformed (`JP-D1`).
+  2. The shim gets the provider with `tengri.provider(<that class>)` and selects the service with
+     `(pluginId=<plugin>)` (`JH-D24` point 3). The `endpoints()` method is called through the interface.
 
 ## Questions

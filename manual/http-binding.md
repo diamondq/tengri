@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -14,6 +14,7 @@ file is declarative: it is data, not a script. A server that it cannot describe 
 | `interfaceId` | required: the id of the YAML interface that the plugin implements |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
+| `requires` | optional: the services that the server needs, see "A server that a service starts" |
 | `binding` | required, and a map (it may be empty): the binding of the interface |
 | `javaInterface` | optional, for the Java shim only: the fully qualified name of the Java interface |
 | `adapter` | optional, for the Java shim only: the fully qualified name of an adapter class |
@@ -36,6 +37,27 @@ and each name that the binding writes as `{config.name}`. An entry that only app
 secret. A name in `defaults` that is no entry is ignored with a warning. A trust store that the password does not open,
 or that holds no certificate (such as a PKCS12 store of `keytool` read with no password), is a `ConfigInvalid` for
 `trustStore` when the instance starts or is reconfigured.
+
+## A server that a service starts
+
+A server that a local program runs (a plugin of the process shim with a `service` binding) is named in `requires`. The
+Java shim needs the `Service` class that the host generated, so each entry names it:
+
+```yaml
+requires:
+  - plugin: kokoro-process          # the plugin id of the service
+    javaInterface: com.example.gen.Service   # the host's generated Service interface
+    shared: false                   # optional, true by default
+```
+
+When the instance starts, the shim starts the service, reads `endpoints()` and uses the value of the key `baseUrl` as
+the base URL, so `baseUrl` is not a required entry. A `baseUrl` in the config of the instance, or in `defaults`, wins,
+and the service is still started. With no `baseUrl` from either, the start fails with `ConfigInvalid` for `baseUrl` and
+the service is stopped. `shared: false` gives the instance its own process of the service; otherwise instances whose
+service has the same config use one process, which ends with the last of them. The service stops when the instance
+stops or the shim is closed, and `restart` starts it again if it no longer runs. The shim needs the Tengri object
+(`TengriAware`), which the host gives it; a file with a `javaInterface` that is not found, or not a `Service` interface,
+is skipped as malformed.
 
 ## The methods
 

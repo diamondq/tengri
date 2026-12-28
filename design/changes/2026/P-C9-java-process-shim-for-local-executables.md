@@ -1,8 +1,9 @@
 # P-C9 A Java shim for plugins that are local executables
 
-Summary: P-C9 Status: accepted Scope: project Desc: Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched.
+Summary: P-C9 Status: done Scope: project Desc: Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched.
 
 - *Created:* 2026-12-27
+- *Outcome:* The language-neutral process binding (`EX-D1` to `EX-D8`) and the Java process shim `tengri-java-shim-process` (`JX-D1` to `JX-D4`, `JX-I1` to `JX-I6`) are built and tested, with the manual page and example bindings (`EX-I1`). A method maps to the command line, environment, stdin, stdout, stderr and exit code of a local program. A `service` binding runs one process for the life of an instance and publishes `endpoints()` through the `Service` interface. The HTTP shim uses such a service through `requires` (`P-C10`).
 - *Spawned:* `EX-D1`, `EX-D2`, `EX-D3`, `EX-D4`, `EX-D5`, `EX-D6`, `EX-D7`, `EX-D8`, `JX-D1`, `JX-D2`, `JX-D3`, `JX-D4`, `EX-Q1`, `EX-R1`, `JX-I1`, `JX-I2`, `JX-I3`, `JX-I4`, `JX-I5`, `JX-I6`, `EX-I1`, `P-C10`
 
 Source: the user's request of 2026-12-27 for a shim that calls a local executable (such as `docker run --rm ubuntu bash

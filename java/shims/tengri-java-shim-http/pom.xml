@@ -23,5 +23,17 @@
       <artifactId>snakeyaml</artifactId>
       <version>2.6</version>
     </dependency>
+    <dependency>
+      <!-- the Tengri object loads the Tengri JAR shim by name (JH-D19 point 2), so the tests that use one need it -->
+      <groupId>com.diamondq.tengri.java.shims</groupId>
+      <artifactId>tengri-java-shim-jar</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- the required services of the tests are embedded plugins (JP-D13) -->
+      <groupId>com.diamondq.tengri.java.shims</groupId>
+      <artifactId>tengri-java-shim-embedded</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

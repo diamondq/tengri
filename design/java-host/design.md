@@ -159,7 +159,7 @@
   3. A release is started by hand (`workflow_dispatch`) with the version as input. The tag `vX.Y.Z` is made only after
      the deploy succeeded.
 
-- **JH-D24** *(approved; see JP-D13)* **A shim that needs another plugin is given the Tengri object.**
+- **JH-D24** *(approved; see JP-D13; modified by JP-D14)* **A shim that needs another plugin is given the Tengri object.**
   `JP-D13` has the HTTP shim ask the `TengriProvider` for a service, but a shim is made by name with no parameters
   (`JH-D19`) and has no provider. The proposal:
   1. The core API has the interface `TengriAware` with one method, `attach(Tengri tengri)`. After `build()` has made
