@@ -1,4 +1,4 @@
-<!-- covers: JH-I14, ES-D11 -->
+<!-- covers: JH-I14, JH-I39, ES-D11, ES-D21, JH-D33 -->
 # The capability filter
 
 The criteria that a host gives to `TengriProvider.find` (ES-D11) is a filter string in the style of an OSGi service
@@ -35,6 +35,29 @@ the next character literal, which is how a value holds `(`, `)` or `\`: `\(`, `\
 
 A comparison is false when the descriptor has no capability of that name, or when the value cannot be read as the type
 of the capability (`(version=two)` for an integer). So `(!(colour=red))` is true for a descriptor with no `colour`.
+
+## An enum capability
+
+A capability may be an enum of the schema, or a list of one (ES-D21). The value is the name of the enum value, as text.
+The filter treats it as an enum only when it is given the capability types of the interface:
+
+```java
+boolean ok = filter.matches(capabilities, SpeechCapabilities.TYPES);
+```
+
+`TYPES` is the constant of the generated typed capabilities record, a capability name to its type as the schema writes
+it. `TengriProvider` of an interface gives it to the filter itself, from the `<Interface>Capabilities` record that sits
+beside the generated interface, so `find` and `get` need no argument.
+
+| With the types | Rule |
+|---|---|
+| `(repeatability=YES)` | true when the name is `YES`; the case counts |
+| `(repeatability>=YES)`, `(repeatability<=YES)` | always false, as on a boolean |
+| a list of an enum | true when any element has the name |
+| a name that is not in the enum | never matches |
+
+With no types (`matches(capabilities)`, or an interface with no typed record) an enum name is compared as any other
+text, so `>=` and `<=` use the order of `String.compareTo`.
 
 ## Errors
 

@@ -580,7 +580,7 @@ Summary: JH-I38 Status: done Blocked By: Desc: An enum or a list of an enum as a
 
 ### JH-I39 The filter on an enum
 
-Summary: JH-I39 Status: todo Blocked By: Desc: `CapabilityFilter` compares an enum by name and, when it has the capability types, `>=` and `<=` are false on an enum.
+Summary: JH-I39 Status: done Blocked By: Desc: `CapabilityFilter` compares an enum by name and, when it has the capability types, `>=` and `<=` are false on an enum.
 
 - *Covers:* `ES-D21`, `JH-D33`
 - *Deliverables:*
@@ -589,6 +589,7 @@ Summary: JH-I39 Status: todo Blocked By: Desc: `CapabilityFilter` compares an en
   - Manual: `manual/capability-filter.md` gets the enum rule
 - *Done when:*
   - `(repeatability=YES)` selects the instances of medialy's engines that answer so
+- *Evidence:* `CapabilityFilter.matches(capabilities, types)` (the enum comparison by name) and `capabilityTypes` of `ShimProvider` (reads `TYPES` of the `<Interface>Capabilities` record beside the interface) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `EnumFilterTest` (`es_d21_*`, `jh_d33_*`, with the provider of a fake interface that has a typed record) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I38`, `JH-I41`
 - *Manual:* `manual/capability-filter.md`
 
@@ -637,7 +638,7 @@ Summary: JH-I42 Status: todo Blocked By: Desc: `parentInstanceId` of `PluginInst
 
 ### JH-I43 The provider checks the criteria again and gives the filter its types
 
-Summary: JH-I43 Status: blocked Blocked By: JH-I39 Desc: After a start, `get` of the provider applies the criteria to the values of the new instance and goes on to the next candidate when they do not match.
+Summary: JH-I43 Status: todo Blocked By: Desc: After a start, `get` of the provider applies the criteria to the values of the new instance and goes on to the next candidate when they do not match.
 
 - *Covers:* `EO-D23`, `EO-D24`
 - *Deliverables:*

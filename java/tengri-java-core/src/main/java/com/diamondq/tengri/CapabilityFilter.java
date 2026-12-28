@@ -45,8 +45,31 @@ public abstract class CapabilityFilter {
    * @return true when the capabilities satisfy the filter
    */
   public final boolean matches(Map<String, ?> capabilities) {
+    return matches(capabilities, null);
+  }
+
+  /**
+   * Matches with the capability types of an interface (ES-D21 point 2, JH-D33 point 2), such as the {@code TYPES} of
+   * the generated typed capabilities record: a capability name to its type as the schema writes it ({@code bool},
+   * {@code int}, {@code text}, {@code [text]}, the name of an enum or {@code [Enum]}). A capability whose type is an
+   * enum or a list of one is compared by name, and {@code >=} and {@code <=} are false on it. A name that is not in the
+   * types, and a null map, compare as text, as {@link #matches(Map)} does.
+   *
+   * @param capabilities the capabilities of a descriptor or an instance, by name
+   * @param types the capability types of the interface, or null
+   * @return true when the capabilities satisfy the filter
+   */
+  public final boolean matches(Map<String, ?> capabilities, Map<String, String> types) {
     if (capabilities == null) throw new TengriInvalidCallException("The capabilities are null");
-    return eval(capabilities);
+    return eval(capabilities, types);
+  }
+
+  private static boolean isEnum(Map<String, String> types, String name) {
+    if (types == null) return false;
+    String type = types.get(name);
+    if (type == null) return false;
+    type = type.replaceAll("\\s+", "");
+    return !(type.equals("bool") || type.equals("int") || type.equals("text") || type.equals("[text]"));
   }
 
   /**
@@ -57,7 +80,7 @@ public abstract class CapabilityFilter {
     return mSource;
   }
 
-  abstract boolean eval(Map<String, ?> capabilities);
+  abstract boolean eval(Map<String, ?> capabilities, Map<String, String> types);
 
   private static final class And extends CapabilityFilter {
     private final List<CapabilityFilter> mParts;
@@ -68,9 +91,9 @@ public abstract class CapabilityFilter {
     }
 
     @Override
-    boolean eval(Map<String, ?> capabilities) {
+    boolean eval(Map<String, ?> capabilities, Map<String, String> types) {
       for (CapabilityFilter part : mParts)
-        if (!part.eval(capabilities)) return false;
+        if (!part.eval(capabilities, types)) return false;
       return true;
     }
   }
@@ -84,9 +107,9 @@ public abstract class CapabilityFilter {
     }
 
     @Override
-    boolean eval(Map<String, ?> capabilities) {
+    boolean eval(Map<String, ?> capabilities, Map<String, String> types) {
       for (CapabilityFilter part : mParts)
-        if (part.eval(capabilities)) return true;
+        if (part.eval(capabilities, types)) return true;
       return false;
     }
   }
@@ -100,8 +123,8 @@ public abstract class CapabilityFilter {
     }
 
     @Override
-    boolean eval(Map<String, ?> capabilities) {
-      return !mPart.eval(capabilities);
+    boolean eval(Map<String, ?> capabilities, Map<String, String> types) {
+      return !mPart.eval(capabilities, types);
     }
   }
 
@@ -122,18 +145,23 @@ public abstract class CapabilityFilter {
     }
 
     @Override
-    boolean eval(Map<String, ?> capabilities) {
+    boolean eval(Map<String, ?> capabilities, Map<String, String> types) {
       Object value = capabilities.get(mName);
       if (value == null) return false;
+      boolean isEnum = isEnum(types, mName);
       if (value instanceof List<?> list) {
         for (Object element : list)
-          if (element instanceof String s && compareScalar(s)) return true;
+          if (element instanceof String s && compareScalar(s, isEnum)) return true;
         return false;
       }
-      return compareScalar(value);
+      return compareScalar(value, isEnum);
     }
 
-    private boolean compareScalar(Object value) {
+    private boolean compareScalar(Object value, boolean isEnum) {
+      if (isEnum) {
+        // an enum is compared by name: = works, >= and <= are false, as on a boolean (ES-D21 point 2)
+        return mOp == Op.EQ && value instanceof String s && s.equals(mText);
+      }
       int order;
       if (value instanceof Boolean b) {
         if (mOp != Op.EQ) return false;

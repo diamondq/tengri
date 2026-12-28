@@ -323,6 +323,25 @@ public final class Tengri {
   }
 
   /**
+   * Reads the {@code TYPES} of the typed capabilities record that the generator writes beside a plugin interface, named
+   * after it with the suffix {@code Capabilities} (JH-D29 point 4, JH-D33 point 2).
+   *
+   * @return the types, or null when the interface has no such record
+   */
+  @SuppressWarnings("unchecked")
+  private static Map<String, String> capabilityTypes(Class<?> pluginInterface) {
+    try {
+      Class<?> record = Class.forName(pluginInterface.getName() + "Capabilities", false,
+        pluginInterface.getClassLoader());
+      Object types = record.getField("TYPES").get(null);
+      return types instanceof Map<?, ?> ? Map.copyOf((Map<String, String>) types) : null;
+    }
+    catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
+      return null;
+    }
+  }
+
+  /**
    * The builder of a {@link Tengri} object.
    */
   public static final class Builder {
@@ -507,9 +526,13 @@ public final class Tengri {
 
     private final String interfaceId;
 
+    /** The capability types of the interface (JH-D33 point 2), or null when the interface has none. */
+    private final Map<String, String> types;
+
     ShimProvider(Class<T> pluginInterface, String interfaceId) {
       this.pluginInterface = pluginInterface;
       this.interfaceId = interfaceId;
+      this.types = capabilityTypes(pluginInterface);
     }
 
     @Override
@@ -564,7 +587,7 @@ public final class Tengri {
         }
         for (PluginInstance instance : instances) {
           if (instance.plugin() == null || !interfaceId.equals(instance.plugin().interfaceId())
-            || !filter.matches(plain(instance.capabilities(), instance.plugin().pluginId()))) {
+            || !filter.matches(plain(instance.capabilities(), instance.plugin().pluginId()), types)) {
             continue;
           }
           try {
@@ -594,7 +617,7 @@ public final class Tengri {
           }
           try {
             PluginDescription description = shim.shim().describe(plugin);
-            if (!filter.matches(plain(description.capabilities(), plugin.pluginId()))) {
+            if (!filter.matches(plain(description.capabilities(), plugin.pluginId()), types)) {
               continue;
             }
             checkConfig(description.entries(), config.settings());
