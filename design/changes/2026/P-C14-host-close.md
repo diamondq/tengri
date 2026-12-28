@@ -1,9 +1,9 @@
 # P-C14 A close for the Tengri host
 
-Summary: P-C14 Status: open Scope: JH Desc: Give the Tengri object a close that stops every running instance, as `JH-D31` point 4 and `EO-D25` point 4 say, and settle what the host gives beyond `instanceOf` (`knownInstance`) and the error of a gone instance.
+Summary: P-C14 Status: accepted Scope: JH Desc: Give the Tengri object a close that stops every running instance, as `JH-D31` point 4 and `EO-D25` point 4 say, and settle what the host gives beyond `instanceOf` (`knownInstance`) and the error of a gone instance.
 
 - *Created:* 2026-12-28
-- *Spawned:*
+- *Spawned:* `JH-D34`, `JH-I45`
 
 Source: an observation of the run of `P-C13` (`JH-I44`, 2026-12-28), which the user asked to be recorded as a change.
 
@@ -13,6 +13,6 @@ Source: an observation of the run of `P-C13` (`JH-I44`, 2026-12-28), which the u
 
 ## Questions to settle when accepted
 
-1. Does `Tengri` implement `AutoCloseable`, and what does `close()` do in order (children before parents, then the shims)?
-2. Is `Tengri.knownInstance` part of the public API, or only `instanceOf`?
-3. Is `IllegalStateException` the error of a call on a gone instance, or a Tengri error type?
+1. *(done; by JH-D34)* Does `Tengri` implement `AutoCloseable`, and what does `close()` do in order (children before parents, then the shims)? Yes: it stops every instance, children first, then closes the shims that are `AutoCloseable`; failures are collected.
+2. *(done; by JH-D34)* Is `Tengri.knownInstance` part of the public API, or only `instanceOf`? Public.
+3. *(done; by JH-D34)* Is `IllegalStateException` the error of a call on a gone instance, or a Tengri error type? `IllegalStateException`.

@@ -244,7 +244,7 @@
      `List<B>`.
   4. The embedded shim and the JAR shim need nothing, because the plugin object implements the interface.
 
-- **JH-D31** *(approved)* **A returned plugin in Java, and what the core API gives the shims.**
+- **JH-D31** *(approved; modified by JH-D34)* **A returned plugin in Java, and what the core API gives the shims.**
   This is the Java side of `ES-D20`, `EO-D25` and `EO-D26` (`P-C13` request 6):
   1. The generated method returns the interface itself, and `Optional<Interface>` with `optional` and a `plugin(Name)?`
      result. A generated interface that has such a method carries the annotation `@TengriReturnsPlugin` of the core API.
@@ -271,6 +271,17 @@
   2. `CapabilityFilter` of the core API takes the capability types of an interface (`TYPES` of `JH-D29`) when it is
      given them, and then `>=` and `<=` are false on an enum capability. With no types it compares text as before. The
      provider of an interface gives its types.
+
+- **JH-D34** *(approved; modifies JH-D31)* **The host closes, and what the core API gives beyond instanceOf.**
+  This settles `P-C14`:
+  1. `Tengri` implements `AutoCloseable`. `close()` stops every running instance of every shim, the children of an
+     instance before it (`EO-D25` point 4), then closes each shim that is `AutoCloseable`. An instance that fails to
+     stop does not prevent the others from stopping: the failures are collected and raised at the end as one
+     `TengriException`, with the others suppressed. A second `close()` does nothing.
+  2. `Tengri.knownInstance(Object)` is public, next to `instanceOf` (`JH-D31` point 2): it gives the instance and the
+     plugin object that the host hands out for it, which the shims in other modules need for `EO-D26`.
+  3. A call on a stopped instance raises `IllegalStateException`, the Java error for an instance that is gone
+     (`EO-D25` point 4).
 
 ## Questions
 
