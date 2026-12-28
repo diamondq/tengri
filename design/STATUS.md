@@ -6,19 +6,19 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 3 | 2 | 6 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 90 | · | · | · | · | 36 | · | 2 | 2 | · | 90% |
+| **P: All of tengri** |  | 3 | 2 | 6 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 90 | 1 | · | · | · | 36 | · | 1 | 3 | · | 90% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 6 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 44 | · | · | · | · | 1 | · | · | 1 | · | 50% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 1 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 9 | · | · | · | · | · | · | · | 1 | · | 0% |
-| **J: Java** |  | 2 | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 46 | · | · | · | · | 35 | · | 2 | 1 | · | 92% |
+| **J: Java** |  | 2 | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 46 | 1 | · | · | · | 35 | · | 1 | 2 | · | 92% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 21 | · | · | · | · | 23 | · | 1 | 1 | · | 92% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 5 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 5 | · | 1 | · | · | 83% |
+| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | 1 | · | · | · | 5 | · | · | 1 | · | 83% |
 
 ## Changes: open and accepted
 
@@ -34,7 +34,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 <details><summary>Process Binding (<code>EX-</code>): 1 blocked</summary>
 
-- `EX-I1` waits on `JX-I6` (item (todo)): The manual page that tells an author of a local-executable plugin how to write the plugin file, with the binding of a method and of a service, and worked examples.
+- `EX-I1` waits on `JX-I6` (item (blocked)): The manual page that tells an author of a local-executable plugin how to write the plugin file, with the binding of a method and of a service, and worked examples.
 
 </details>
 
@@ -44,20 +44,32 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 </details>
 
+<details><summary>Process Shim (<code>JX-</code>): 1 blocked</summary>
+
+- `JX-I6` waits on `JX-D8` (proposed decision): The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
+
+</details>
+
 ## Waiting on a person
 
-Nothing is waiting on a person.
+<details><summary>Proposed decisions: Process Shim (<code>JX-</code>): 1</summary>
+
+- `JX-D8` (`design/java-process-shim/design.md:73`) How a service is shared, its ports and its Java object.
+
+</details>
 
 ## Decide next: what blocks the most implementation items
 
-Nothing blocked waits on a person.
+| Blocker | Kind | Blocks | Items | Defined at |
+|---|---|---:|---|---|
+| `JX-D8` | proposed decision | 1 | `JX-I6` | `design/java-process-shim/design.md:73` |
 
 ### Other things implementation items wait on
 
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
 | `JH-I23` | item (todo) | 1 | `JH-I24` |  |
-| `JX-I6` | item (todo) | 1 | `EX-I1` |  |
+| `JX-I6` | item (blocked) | 1 | `EX-I1` |  |
 
 ## Build order
 

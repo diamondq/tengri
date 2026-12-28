@@ -81,9 +81,9 @@ Summary: JX-I5 Status: done Blocked By: Desc: The exit codes and the stderr of a
 
 ### JX-I6 The services
 
-Summary: JX-I6 Status: todo Blocked By: Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
+Summary: JX-I6 Status: blocked Blocked By: JX-D8 Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
 
-- *Covers:* `EX-D4`, `EX-D8`, `JX-D4`
+- *Covers:* `EX-D4`, `EX-D8`, `JX-D4`, `JX-D8`
 - *Deliverables:*
   - Code: `launch` with `{port}`, `{port.<name>}` and `{instanceId}`, the four `ready` checks, `stop` with the grace period and the end of the process tree, `exports` returned by `endpoints()`, the counted shared process and `shared: false`, the ring buffer of 200 lines, `restartPolicy` and the shutdown hook
   - Unit tests with a small HTTP server run as a child process by the JDK `java`: each `ready` check, a `ready` that times out and a process that exits first (with the tail of its output), `endpoints()`, a stop that ends the process tree, two users of one process and the last release, `shared: false`, a process that dies while the instance runs, `on-failure` and the shutdown hook (`ex_d4_*`, `ex_d8_*`, `jx_d4_*`)
@@ -113,3 +113,4 @@ Summary: JX-I6 Status: todo Blocked By: Desc: The `service` binding in the Java 
 | `EX-D4` | `JX-I1`, `JX-I6` | `ex_d4_*` |
 | `EX-D8` | `JX-I6` | `ex_d8_*` |
 | `JX-D4` | `JX-I6` | `jx_d4_*` |
+| `JX-D8` | `JX-I6` | `jx_d8_*` |

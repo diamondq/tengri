@@ -70,6 +70,21 @@ The Java shim for plugins that are local executables, read from the process bind
   A class that cannot be made, or that the method does not declare (and is not unchecked), raises
   `ProcessShimFailureException`.
 
+- **JX-D8** *(proposed)* **How a service is shared, its ports and its Java object.**
+  This completes `EX-D4` point 3, `EX-D8` and `JX-D4`, which leave open how the shim learns of `shared: false` (the
+  requirer is `P-C10`) and what makes two users one.
+  1. A service plugin has one more config entry, `shared` (optional flag, `true`), listed by `describe`. Each
+     `start` of an instance is one user of a process. Instances of one plugin whose effective config is equal
+     (`shared` apart) and whose `shared` is `true` use one process, which the shim starts for the first and ends when
+     the last of them is stopped. An instance with `shared: false` has its own process. `restart` and `reconfigure`
+     of an instance restart the process of that instance only when no other instance uses it; otherwise
+     `reconfigure` with a changed config moves the instance to the process of the new config.
+  2. `{port}` and `{port.<name>}` are free local ports that the shim picks when it launches. With no `ports` list,
+     `{port}` is one port; with `ports`, `{port}` is the first of the names.
+  3. `resolve` of a service instance gives the object of the `javaInterface` key of the file (`JP-D7`), a proxy whose
+     `endpoints()` returns the `exports` with their placeholders filled; the file must name the `Service` class that
+     the host generated, since the shim has no class of it.
+
 ## Questions
 
 - **JX-Q1** *(done; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**
