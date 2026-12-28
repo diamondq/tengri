@@ -708,8 +708,9 @@ public final class Tengri
     }
 
     private CapabilityFilter parse(String criteria) {
+      // EO-D21 point 1: a null or blank criteria matches every plugin and every instance, and no filter is parsed
       if (criteria == null || criteria.isBlank()) {
-        throw new TengriInvalidCallException("The criteria is null or blank");
+        return CapabilityFilter.matchAll();
       }
       return CapabilityFilter.parse(criteria);
     }

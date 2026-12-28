@@ -228,9 +228,8 @@ class TengriHostApiTest {
     assertThrows(TengriInvalidCallException.class, () -> tengri.provider(String.class));
     assertThrows(TengriInvalidCallException.class, () -> Tengri.builder().jarShimConfig(null));
     TengriProvider<Greeter> provider = tengri.provider(Greeter.class);
-    assertThrows(TengriInvalidCallException.class, () -> provider.find(null));
-    assertThrows(TengriInvalidCallException.class, () -> provider.find("  "));
-    assertThrows(TengriInvalidCallException.class, () -> provider.get(null, StartPolicy.NEVER));
+    assertThrows(TengriInvalidCallException.class, () -> provider.find("(x"));
+    assertThrows(TengriInvalidCallException.class, () -> provider.get(null, null));
     assertThrows(TengriInvalidCallException.class, () -> provider.get("(x=1)", null));
     assertThrows(TengriInvalidCallException.class, () -> provider.stop(null));
     assertThrows(TengriInvalidCallException.class, () -> tengri.reconfigure(null, config()));

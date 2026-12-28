@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21 -->
 # Embedded plugins
 
 An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -193,9 +193,8 @@ The test `EmbeddedPluginShimAnyTest` in `tengri-java-shim-embedded` runs these c
 
 ## Notes for a host and its tests
 
-- `provider.find` and `provider.get` reject a null or blank filter; there is no call that matches everything. A filter
-  that matches every plugin is a negation of a capability that none has, such as `(!(zz=true))`. The capability filter is
-  described in `capability-filter.md`.
+- `provider.find` and `provider.get` take a null or blank filter to mean every instance (`EO-D21`); the rule is in
+  `capability-filter.md`, section "A null or blank filter".
 - `Tengri.builder()` always makes the Tengri JAR shim too (`jar-plugins.md`), so `tengri-java-shim-jar` must be on the
   class path, and `jarShimConfig` needs a `folder` that exists, even when the host has no JAR plugin; the JAR shim's
   configuration fails otherwise. In a test, use a temporary folder.

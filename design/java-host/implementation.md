@@ -419,7 +419,7 @@ Summary: JH-I26 Status: done Blocked By: Desc: The `EmbeddedPlugin` record, the 
 
 ### JH-I27 A blank criteria matches every instance
 
-Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java provider accept a null or blank criteria and match every instance, instead of raising `TengriInvalidCallException`.
+Summary: JH-I27 Status: done Blocked By: Desc: `find` and `get` of the Java provider accept a null or blank criteria and match every instance, instead of raising `TengriInvalidCallException`.
 
 - *Covers:* `EO-D21`
 - *Deliverables:*
@@ -430,6 +430,7 @@ Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java prov
   - `find(null)` returns every running instance of the interface, and `get(null, StartPolicy.IF_NONE)` returns the first running instance or starts the first plugin
 - *Implementation Item Dependencies:* `JH-I19`
 - *Builds On:* `ES-D11`
+- *Evidence:* `ShimProvider.parse` in `Tengri.java` returns `CapabilityFilter.matchAll()` (new, package-private) for a null or blank criteria; the Javadoc of `TengriProvider` is changed; `BlankCriteriaTest` (`eo_d21_*`, 6 tests) and the changed `jh_d7_invalid_call_raises_an_unchecked_error_at_once` in `TengriHostApiTest`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/capability-filter.md`, `manual/embedded-plugins.md`
 
 ### JH-I29 The lockstep version and the schema artifact

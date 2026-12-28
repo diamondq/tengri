@@ -82,6 +82,21 @@ public abstract class CapabilityFilter {
 
   abstract boolean eval(Map<String, ?> capabilities, Map<String, String> types);
 
+  /**
+   * The filter of a null or blank criteria, which matches every plugin and every instance (EO-D21 point 1). No filter
+   * string is parsed.
+   *
+   * @return a filter that matches everything
+   */
+  static CapabilityFilter matchAll() {
+    return new CapabilityFilter("") {
+      @Override
+      boolean eval(Map<String, ?> capabilities, Map<String, String> types) {
+        return true;
+      }
+    };
+  }
+
   private static final class And extends CapabilityFilter {
     private final List<CapabilityFilter> mParts;
 
