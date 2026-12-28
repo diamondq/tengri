@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -182,6 +182,11 @@ withModel:
   first) or when the shim is closed; and a status that is not released, or a failure to send it, is logged and is no
   error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of a
   `release` is secret, as in any request.
+- A successful `restart` or `reconfigure` of a parent stops its children, deepest first and each with its `release`
+  request, once the new transport is made and the instance has answered `capabilities`, and before it serves a call
+  (EO-D28). A call on a stopped child raises `IllegalStateException`, and the caller makes a new child by calling the
+  method again. A `restart` or `reconfigure` that fails leaves the old transport, its config and its children as they
+  were. A child is not restarted or reconfigured itself: both raise `NotRestartable`.
 - A server that gives the same handle twice makes two children, and each sends its own `release`; the server keeps the
   thing until both are released.
 - When the call to `capabilities` of a new child fails, the child is closed, which releases its handle, and the call that

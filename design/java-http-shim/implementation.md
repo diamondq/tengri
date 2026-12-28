@@ -153,7 +153,7 @@ Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from
 
 ### JP-I11 A restart or reconfigure of the HTTP shim stops the children
 
-Summary: JP-I11 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` requests, and a failed one leaves them running.
+Summary: JP-I11 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` requests, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -163,6 +163,7 @@ Summary: JP-I11 Status: todo Blocked By: Desc: A successful `restart` or `reconf
 - *Done when:*
   - a restart of an HTTP parent releases the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JP-I10`
+- *Evidence:* `HttpPluginShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` (once the new transport is made and the instance has answered `capabilities`, each calls `PluginChildren.stopChildrenOf` for the instance, deepest first, which sends the `release` of each child; a failure of the config, the check of the transport or the services throws before that, so the old config, transport and children stay); `HttpPluginShimHandleTest` (`eo_d28_*`: restart, reconfigure, a failed reconfigure, and a new child afterwards) and the section "A method that returns a plugin" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I12 The HTTP shim uses the capabilities helper

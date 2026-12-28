@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
 import com.diamondq.tengri.shim.PluginInstance;
@@ -318,9 +319,57 @@ class HttpPluginShimHandleTest {
     PluginInstance instance = children().get(0);
     assertThrows(NotRestartableException.class, () -> mShim.restart(instance));
     assertThrows(NotRestartableException.class, () -> mShim.reconfigure(instance, config()));
-    // the parent can still be restarted, and keeps its child
-    mShim.restart(started);
+    // the failed calls leave the child as it was
     assertEquals(1, children().size());
+    assertEquals(0, count("DELETE /models/h1"));
+  }
+
+  @Test
+  void eo_d28_a_restart_stops_and_releases_the_children_and_the_parent_makes_a_new_one() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi parent = object(started);
+    HandleApi child = parent.withModel("a");
+    HandleApi inner = child.withModel("b");
+    mShim.restart(started);
+    assertEquals(1, count("DELETE /models/h1"));
+    assertEquals(1, count("DELETE /inner/i2"));
+    // the deepest first
+    assertTrue(mSeen.indexOf("DELETE /inner/i2") < mSeen.indexOf("DELETE /models/h1"));
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertThrows(IllegalStateException.class, inner::name);
+    assertEquals(1, mShim.running().size());
+    // the parent serves calls and makes a new child
+    assertEquals("parent", object(started).name());
+    HandleApi again = object(started).withModel("c");
+    assertEquals(1, children().size());
+    assertEquals("name-" + mCounterHandle(), again.name());
+  }
+
+  @Test
+  void eo_d28_a_reconfigure_stops_and_releases_the_children() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    mShim.reconfigure(started, config());
+    assertEquals(1, count("DELETE /models/h1"));
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertEquals("name-h2", object(started).withModel("b").name());
+  }
+
+  @Test
+  void eo_d28_a_failed_reconfigure_leaves_the_children_running() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    PluginConfig bad = new PluginConfig(Map.of(HttpPluginShim.ENTRY_BASE_URL, "ftp://nowhere"));
+    assertThrows(ConfigInvalidException.class, () -> mShim.reconfigure(started, bad));
+    assertEquals(1, children().size());
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals("name-h1", child.name());
+  }
+
+  private String mCounterHandle() {
+    return "h" + mCounter.get();
   }
 
   @Test

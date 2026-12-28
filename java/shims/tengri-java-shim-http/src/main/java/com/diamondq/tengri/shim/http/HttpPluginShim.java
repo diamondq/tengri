@@ -1030,6 +1030,8 @@ public final class HttpPluginShim
     }
     // EO-D23 point 1: the instance answers again after a restart
     askCapabilities(found);
+    // EO-D28: the new transport is made and has answered, so the children stop (deepest first, with their release)
+    mChildren.stopChildrenOf(found.id);
   }
 
   @Override
@@ -1053,6 +1055,8 @@ public final class HttpPluginShim
     }
     // EO-D23 point 1: the instance answers again after a reconfigure
     askCapabilities(found);
+    // EO-D28: the new transport is made and has answered, so the children stop (deepest first, with their release)
+    mChildren.stopChildrenOf(found.id);
   }
 
   /** Stops the services that {@code acquire} started, and not those that the instance already held. */
