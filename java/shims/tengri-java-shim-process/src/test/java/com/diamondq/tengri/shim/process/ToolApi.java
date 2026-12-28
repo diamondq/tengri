@@ -22,6 +22,8 @@ public interface ToolApi {
 
   String dirs();
 
+  String inFolder(String folder);
+
   byte[] bytes(byte[] data);
 
   String text(String text);

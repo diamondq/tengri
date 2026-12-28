@@ -1,0 +1,56 @@
+pluginId: tool-example
+interfaceId: Tool
+javaInterface: com.diamondq.tengri.shim.process.ToolApi
+binding:
+  program: {name: java, config: java}
+  health:
+    args: [-version]
+    ok: [0]
+  methods:
+    run:
+      args:
+        - -cp
+        - "{config.cp}"
+        - com.diamondq.tengri.shim.process.ToolHelper
+        - args
+        - "{first}"
+        - "--second={second}"
+        - {when: flag, args: [--flag, "{second}"]}
+        - {unless: flag, args: [--noflag]}
+        - {when: number, args: [--number, "{number}"]}
+        - "3"
+      timeoutSeconds: 60
+      maxOutputBytes: 65536
+      result: {encoding: text}
+    env:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, env]
+      env:
+        TOOL_LABEL: "{config.label}"
+        TOOL_PARAM: "{param}"
+      result: {encoding: text}
+    inFolder:
+      cwd: "{folder}"
+      cwdFromParameter: true
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, cwd]
+      result: {encoding: text}
+    text:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, cat]
+      stdin: {encoding: text, param: text}
+      result: {encoding: text}
+    count:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, json]
+      result: {encoding: json, path: count}
+    fileText:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, write, "{tempDir}/out.txt", hello]
+      result: {encoding: file, path: "{tempDir}/out.txt", as: text}
+    failing:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, fail, "7", "the input was bad"]
+      exitCodes:
+        ok: [0]
+        errors: {7: BadInput}
+    detailed:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, fail, "1", "unknown detail"]
+      stderr:
+        policy: patterns
+        patterns:
+          - {match: "unknown (detail|field)", error: Detailed}

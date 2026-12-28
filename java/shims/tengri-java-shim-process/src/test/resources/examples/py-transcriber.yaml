@@ -1,0 +1,24 @@
+pluginId: py-transcriber
+interfaceId: Transcriber
+binding:
+  program: {name: python, config: python}
+  health:
+    args: [--version]
+    ok: [0]
+  methods:
+    transcribe:
+      cwd: "{config.workDir}"
+      args:
+        - "{config.script}"
+        - {when: language, args: [--language, "{language}"]}
+        - {when: timestamps, args: [--timestamps]}
+      env:
+        MODEL_DIR: "{config.modelDir}"
+      stdin: {encoding: bytes, param: audio}
+      timeoutSeconds: 120
+      maxOutputBytes: 1048576
+      exitCodes:
+        ok: [0]
+        errors: {2: UnsupportedLanguage}
+      stderr: {policy: ignore}
+      result: {encoding: json, path: result}

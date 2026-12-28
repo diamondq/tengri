@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 3 | 2 | 6 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 91 | · | · | · | · | 37 | · | 2 | 1 | · | 92% |
+| **P: All of tengri** |  | 3 | 2 | 6 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 91 | · | · | · | · | 38 | · | 1 | 1 | · | 95% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 6 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 44 | · | · | · | · | 1 | · | 1 | · | · | 50% |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 44 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 1 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 9 | · | · | · | · | · | · | 1 | · | · | 0% |
+| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 9 | · | · | · | · | 1 | · | · | · | · | 100% |
 | **J: Java** |  | 2 | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 47 | · | · | · | · | 36 | · | 1 | 1 | · | 95% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 21 | · | · | · | · | 23 | · | 1 | 1 | · | 92% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
@@ -26,7 +26,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 not-pending, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
-| [P-C9 A Java shim for plugins that are local executables](changes/2026/P-C9-java-process-shim-for-local-executables.md) | accepted | project | 20 not-pending, `EX-I1`, `P-C10` | Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched. |
+| [P-C9 A Java shim for plugins that are local executables](changes/2026/P-C9-java-process-shim-for-local-executables.md) | accepted | project | 21 not-pending, `P-C10` | Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched. |
 | [P-C10 The HTTP shim uses a service that the process shim launched](changes/2026/P-C10-http-shim-requires-a-service.md) | open | JP |  | Let an HTTP plugin declare `requires`, so that the HTTP shim asks the `TengriProvider` for the plugin that implements `Service`, starts it and reads `endpoints()` to fill `baseUrl`. |
 | [P-C11 The Java embedded shim](changes/2026/P-C11-java-embedded-shim.md) | open | JE |  | Design and build the embedded shim (`JE-`): the always-available Java shim for plugins that are objects in the host's own process, registered by the host in code, so that a host and the tests use a plugin without a JAR, a server or a program. The Tengri object makes it with the Tengri JAR shim. |
 
@@ -63,7 +63,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | 3 | `JT` | `JH` | 2 / 2 |
 | 4 | `JX` | `JH` | 6 / 6 |
 | 5 | `EH` | `JP` | 1 / 1 |
-| 6 | `EX` | `JX` | 0 / 1 |
+| 6 | `EX` | `JX` | 1 / 1 |
 
 ## Dependency view: completion by subsystem
 

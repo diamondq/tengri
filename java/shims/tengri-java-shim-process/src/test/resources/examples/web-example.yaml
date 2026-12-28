@@ -1,0 +1,21 @@
+pluginId: web-example
+interfaceId: Service
+javaInterface: com.diamondq.tengri.shim.process.ServiceApi
+binding:
+  program: {name: java, config: java}
+  service:
+    ports: [http]
+    launch:
+      args:
+        - -cp
+        - "{config.cp}"
+        - com.diamondq.tengri.shim.process.ToolHelper
+        - serve
+        - "{port.http}"
+    ready:
+      http: {url: "http://127.0.0.1:{port.http}/health", ok: [200]}
+      timeoutSeconds: 30
+      intervalMillis: 100
+    exports:
+      baseUrl: "http://127.0.0.1:{port.http}"
+    restartPolicy: on-failure
