@@ -33,7 +33,7 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   or `.bat` is refused, so that nothing goes through `cmd.exe`. A program that is not found is a shim failure at
   `start`.
 
-- **EX-D4** *(approved; settles P-C9 questions 8 and 9)* **The service binding and the Service interface.**
+- **EX-D4** *(approved; settles P-C9 questions 8 and 9; modified by JP-D13)* **The service binding and the Service interface.**
   1. A binding with `binding.service` in place of `binding.methods` describes one process that runs for the life of
      the instance. It uses the program resolution, `cwd`, `env` and argument rules of a method.
   2. A plugin with a service binding implements the `Service` interface, which tengri defines in `tengri-interfaces`

@@ -27,7 +27,7 @@ the server by the binding of each plugin (`EH-`).
   base URL, and any HTTP status counts as reachable. One file and one `baseUrl` make one instance, so two servers of
   one type are two instances with their own capability values (`EO-D17`).
 
-- **JP-D3** *(approved)* **Security, lifecycle, errors and types of the HTTP shim.**
+- **JP-D3** *(approved; modified by JP-D13)* **Security, lifecycle, errors and types of the HTTP shim.**
   1. The shim owns the security of its transport (`EO-D12`). The config entries of a plugin include `trustStore`
      (optional) for TLS and `timeoutSeconds` (a number, 30 by default). A binding sends a credential in a header with
      `{config.name}`, so that bearer, a named header and basic are all written in the binding.
@@ -133,5 +133,19 @@ the server by the binding of each plugin (`EH-`).
   This completes `JP-D2` and `JP-D3` point 3. When the `health` request of `start`, `restart` or `reconfigure` gets a
   status of 401 or 403 that the binding does not map to a declared error, it raises `AuthenticationFailed` with the
   plugin id, as a call does, and not `PluginFailed`. Any other status that is not the `ok` status stays `PluginFailed`.
+
+- **JP-D13** *(approved; settles P-C10 questions 1 and 2; modifies JP-D3, EX-D4)* **An HTTP plugin may require a service.**
+  This changes `JP-D3` point 2 (the shim does not start the server) for a plugin that declares `requires`:
+  1. The plugin file may have a top-level key `requires`, a list of entries `{plugin: <pluginId>, shared: <boolean>}`.
+     `plugin` is the plugin id of a plugin that implements `Service` (`EX-D4`); `shared` is optional and true by
+     default, and `shared: false` gives the instance its own process (`EX-D4` point 3). A malformed `requires` makes
+     the file malformed (`JP-D1`).
+  2. On `start`, the shim asks the `TengriProvider` for the plugin, starts it and reads `endpoints()`. The value of
+     the key `baseUrl` is the base URL of the instance. A `baseUrl` in the config of the instance wins over it.
+  3. When neither gives a `baseUrl`, `start` raises `ConfigInvalid` for `baseUrl` and releases the service it
+     started. A service that fails to start fails `start` with its error.
+  4. The shim stops the service it started when the instance stops (the process shim counts the users, `EX-D4`
+     point 3), and `restart` starts it again if it no longer runs. The shim still never starts a server that is not
+     a required plugin.
 
 ## Questions

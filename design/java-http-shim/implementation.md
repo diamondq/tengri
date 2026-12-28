@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -78,6 +78,18 @@ Summary: JP-I5 Status: done Blocked By: Desc: The `trustStorePassword` entry and
 - *Evidence:* `HttpPluginShim` (`trustStorePassword`, secret text, after `trustStore`; `open` maps the errors), `HttpTransport` (the trust store opened with the password, `ConfigInvalid` for an unopenable store or one with no certificate entry, the 401 or 403 of the health request) and `HealthAuthenticationException` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimTrustTest` (`jp_d11_*`, 9 tests, against an `HttpsServer` and keytool stores) and the `jp_d12_*` tests of `HttpPluginShimInstanceTest` (5 tests) passed with `./mvnw.cmd -q install`; a missing trust store file still fails `start` with `PluginFailed`; `restart`, which has no `ConfigInvalid`, raises `PluginFailed` for a stored trust store that no longer opens
 - *Manual:* `manual/http-binding.md` names the new entry
 
+### JP-I6 The HTTP shim uses a required service
+
+Summary: JP-I6 Status: todo Blocked By: Desc: The `requires` list of a plugin file: the shim starts the service plugin, fills `baseUrl` from `endpoints()` and stops it with the instance.
+
+- *Covers:* `JP-D13`
+- *Deliverables:*
+  - The `requires` key of the plugin file, the start, use and release of the service, and `ConfigInvalid` for a missing `baseUrl`, with tests (`jp_d13_*`)
+- *Done when:*
+  - the tests pass and `JP-D13` is approved
+- *Implementation Item Dependencies:* `JP-I2`
+- *Manual:* `manual/http-binding.md` describes `requires`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -99,3 +111,4 @@ Summary: JP-I5 Status: done Blocked By: Desc: The `trustStorePassword` entry and
 | `JP-D10` | `JP-I3` | `jp_d10_*` |
 | `JP-D11` | `JP-I5` | `jp_d11_*` |
 | `JP-D12` | `JP-I5` | `jp_d12_*` |
+| `JP-D13` | `JP-I6` | `jp_d13_*` |
