@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-D1, JE-D2, JE-D3, JH-I44 -->
+<!-- covers: JE-I2, JE-I3, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, JH-I44 -->
 # Embedded plugins
 
 An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -51,9 +51,20 @@ tengri.removeEmbeddedPlugin("german");  // stops its running instances first, th
 `start` calls the factory with the `PluginConfig` of the call and makes a new object each time. A host that wants one
 object returns that same object from the factory. `restart` calls the factory again with the config that the instance
 had, and `reconfigure` calls it with the new config under the same instance id; if the factory throws, the instance
-keeps its old object and config and the call fails. An instance keeps the capability values of its registration.
-`describe` returns the entries and the capability values of the registration; the shim itself has no entries, so
-`configShim` of an empty config succeeds.
+keeps its old object and config and the call fails. `describe` returns the entries and the capability values of the
+registration; the shim itself has no entries, so `configShim` of an empty config succeeds.
+
+## Capabilities of an instance
+
+An instance starts with the capability values of its registration. When the interface of the plugin has
+`instanceCapabilities`, the plugin object has a method `capabilities(described)`, where `described` is the typed record
+of the capabilities, filled with the values of the registration. The shim calls it on the new object after `start`
+(before `start` returns), `restart` and `reconfigure`, and after the start of a child (with the values of its parent as `described`). The answer replaces the whole set
+of the values of the instance, with no merge; `running()`, `find` and the capability filter then see the answer. When
+the method returns `null` or an empty `Optional`, or the object does not override it, the values of the registration
+stand, also after an earlier answer. The host adds `pluginId` itself, so an answer never holds it. If the call throws,
+`start` fails with `PluginFailedException` and no instance is made, and a failed `restart` or `reconfigure` keeps the old
+object, config and values.
 
 ## Auto start
 

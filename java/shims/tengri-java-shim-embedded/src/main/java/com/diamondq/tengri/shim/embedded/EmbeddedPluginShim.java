@@ -6,6 +6,7 @@ import com.diamondq.tengri.JavaPluginShim;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.PluginConfig;
@@ -18,6 +19,9 @@ import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
 import com.diamondq.tengri.shim.PluginShimConfigDescription;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -218,15 +222,20 @@ public final class EmbeddedPluginShim
 
     Object object;
 
-    Instance(String id, EmbeddedPlugin plugin, PluginConfig config, Object object) {
+    /** The capability values of this instance (EO-D23 point 4): the described values, or the answer of the object. */
+    Map<String, CapabilityValue> capabilities;
+
+    Instance(String id, EmbeddedPlugin plugin, PluginConfig config, Object object,
+      Map<String, CapabilityValue> capabilities) {
       this.id = id;
       this.plugin = plugin;
       this.config = config;
       this.object = object;
+      this.capabilities = capabilities;
     }
 
     PluginInstance toInstance() {
-      return new PluginInstance(id, ref(plugin), new LinkedHashMap<>(plugin.capabilities()), null);
+      return new PluginInstance(id, ref(plugin), new LinkedHashMap<>(capabilities), null);
     }
   }
 
@@ -272,7 +281,16 @@ public final class EmbeddedPluginShim
     PluginConfig cfg = normalize(config);
     validate(plugin, cfg);
     Object object = construct(plugin, cfg);
-    Instance inst = new Instance("i" + (++mCounter), plugin, cfg, object);
+    Map<String, CapabilityValue> caps;
+    try {
+      // EO-D23 point 1: the object answers before start returns
+      caps = askCapabilities(plugin, object);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      closeObject(plugin, object, plugin.pluginId());
+      throw ex;
+    }
+    Instance inst = new Instance("i" + (++mCounter), plugin, cfg, object, caps);
     mInstances.put(inst.id, inst);
     return inst;
   }
@@ -290,6 +308,55 @@ public final class EmbeddedPluginShim
       catch (Exception ex) {
         LOG.log(Level.WARNING, "The plugin object of " + id + " did not close: " + ex);
       }
+    }
+  }
+
+  /**
+   * Asks the plugin object for its own capability values (EO-D23, JE-D4 point 3) when its interface has
+   * {@code instanceCapabilities}: a method {@code capabilities} with the typed record of the capabilities as its
+   * parameter. The call carries the described values of the plugin, and the answer replaces the whole set. With no
+   * answer (null or an empty Optional), or with no such method, the described values stand.
+   *
+   * @return the values of the instance
+   * @throws PluginFailedException when the described values do not fit the typed record, or the call fails
+   */
+  private static Map<String, CapabilityValue> askCapabilities(EmbeddedPlugin plugin, Object object)
+    throws PluginFailedException {
+    Map<String, CapabilityValue> described = new LinkedHashMap<>(plugin.capabilities());
+    Method method = null;
+    for (Method m : object.getClass().getMethods())
+      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
+        .getParameterTypes()[0])) method = m;
+    if (method == null) return described;
+    try {
+      method.setAccessible(true);
+      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
+        described));
+      Object answer = method.invoke(object, typed);
+      if (answer instanceof java.util.Optional<?> o) answer = o.orElse(null);
+      if (answer == null) return described;
+      Object values = answer.getClass().getMethod("toValues").invoke(answer);
+      Map<String, CapabilityValue> result = new LinkedHashMap<>();
+      for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
+        result.put((String) e.getKey(), (CapabilityValue) e.getValue());
+      return result;
+    }
+    catch (InvocationTargetException ex) {
+      throw new PluginFailedException(plugin.pluginId(), "The capabilities of the instance failed: " + ex.getCause());
+    }
+    catch (ReflectiveOperationException | RuntimeException ex) {
+      throw new PluginFailedException(plugin.pluginId(), "The capabilities of the instance cannot be asked: " + ex);
+    }
+  }
+
+  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
+  private static boolean hasValues(Class<?> type) {
+    try {
+      Method m = type.getMethod("fromValues", Map.class);
+      return Modifier.isStatic(m.getModifiers()) && type.getMethod("toValues") != null;
+    }
+    catch (NoSuchMethodException ex) {
+      return false;
     }
   }
 
@@ -342,9 +409,19 @@ public final class EmbeddedPluginShim
   /** Makes a new object with the config, and keeps the old object and config when that fails (EO-D14 point 4). */
   private void replace(Instance inst, PluginConfig cfg) throws PluginFailedException {
     Object made = construct(inst.plugin, cfg);
+    Map<String, CapabilityValue> caps;
+    try {
+      // EO-D23 point 1: the new object answers after a restart and a reconfigure
+      caps = askCapabilities(inst.plugin, made);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      if (made != inst.object) closeObject(inst.plugin, made, inst.id);
+      throw ex;
+    }
     Object old = inst.object;
     inst.object = made;
     inst.config = cfg;
+    inst.capabilities = caps;
     // a factory that returns one object gives the same object again: it is not closed under the new instance
     if (old != made) closeObject(inst.plugin, old, inst.id);
   }

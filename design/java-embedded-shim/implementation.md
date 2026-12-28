@@ -39,7 +39,7 @@ Summary: JE-I2 Status: done Blocked By: Desc: The manual page `manual/embedded-p
 
 ### JE-I3 The embedded shim asks an instance for its capabilities
 
-Summary: JE-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the embedded shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
+Summary: JE-I3 Status: done Blocked By: Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the embedded shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JE-D4`
 - *Deliverables:*
@@ -49,11 +49,12 @@ Summary: JE-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reco
 - *Done when:*
   - an embedded plugin that answers shows its own values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I41`, `JH-I43`
+- *Evidence:* `EmbeddedPluginShim.askCapabilities` in `java/shims/tengri-java-shim-embedded` (finds the method `capabilities` whose parameter is the typed record with `fromValues` and `toValues`, calls it with the described values of the `EmbeddedPlugin` on the new object before `start` returns and before a `restart` or `reconfigure` swaps the object, and stores the answer in the values of the instance, which `running()` and `find` give; a null or empty `Optional` answer, or an object that does not override the method, leaves the described values; a failing call is a `PluginFailedException` that makes no instance and keeps the old object after a failed `restart` or `reconfigure`); the call after the start of a child is for `JE-I4`, which has the child wiring; `EmbeddedPluginShimCapabilitiesTest` (`eo_d23_*`, `je_d4_*`) and the section "Capabilities of an instance" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ### JE-I4 The embedded shim wraps a plugin that returns plugins
 
-Summary: JE-I4 Status: blocked Blocked By: JE-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+Summary: JE-I4 Status: todo Blocked By: Desc: For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 - *Covers:* `EO-D25`, `EO-D26`, `JE-D4`
 - *Deliverables:*
