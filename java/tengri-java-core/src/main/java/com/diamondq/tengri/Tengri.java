@@ -744,12 +744,12 @@ public final class Tengri
       return result;
     }
 
-    /** A plugin whose descriptor values match, with the shim that has it and its description. */
-    private record Candidate(Shim shim, PluginRef plugin, PluginDescription description) {
+    /** A plugin of the interface, with the shim that has it. It is not described yet (EO-D29 point 1). */
+    private record Candidate(Shim shim, PluginRef plugin) {
     }
 
-    /** Takes the candidates once, in the order of the shims and of their plugins (EO-D24 point 2). */
-    private List<Candidate> candidates(CapabilityFilter filter) {
+    /** Takes the plugins of the interface once, in the order of the shims and of their plugins (EO-D29 point 1). */
+    private List<Candidate> candidates() {
       List<Candidate> result = new ArrayList<>();
       for (Shim shim : shims.values()) {
         DiscoverResult found;
@@ -760,17 +760,8 @@ public final class Tengri
           throw new TengriException("The shim " + shim.name() + " cannot discover its plugins", e);
         }
         for (PluginRef plugin : found.plugins()) {
-          if (!interfaceId.equals(plugin.interfaceId())) {
-            continue;
-          }
-          try {
-            PluginDescription description = shim.shim().describe(plugin);
-            if (filter.matches(plain(description.capabilities(), plugin.pluginId()), types)) {
-              result.add(new Candidate(shim, plugin, description));
-            }
-          }
-          catch (ShimNotConfiguredException | PluginNotFoundException | AuthenticationFailedException e) {
-            throw new TengriException("The plugin " + plugin.pluginId() + " cannot be described", e);
+          if (interfaceId.equals(plugin.interfaceId())) {
+            result.add(new Candidate(shim, plugin));
           }
         }
       }
@@ -778,11 +769,22 @@ public final class Tengri
     }
 
     private Optional<TengriInstance<T>> start(CapabilityFilter filter, PluginConfig config) {
-      for (Candidate candidate : candidates(filter)) {
+      // EO-D29 point 2: one candidate is described at a time, and the call ends at the first instance that matches
+      for (Candidate candidate : candidates()) {
         Shim shim = candidate.shim();
         PluginRef plugin = candidate.plugin();
         try {
-          checkConfig(candidate.description().entries(), config.settings());
+          PluginDescription description;
+          try {
+            description = shim.shim().describe(plugin);
+          }
+          catch (ShimNotConfiguredException | PluginNotFoundException | AuthenticationFailedException e) {
+            throw new TengriException("The plugin " + plugin.pluginId() + " cannot be described", e);
+          }
+          if (!filter.matches(plain(description.capabilities(), plugin.pluginId()), types)) {
+            continue;
+          }
+          checkConfig(description.entries(), config.settings());
           PluginInstance made = shim.shim().start(plugin, config);
           // the own values of the instance are the truth (EO-D24 point 3): a mismatch stops it and tries the next
           if (!filter.matches(plain(made.capabilities(), plugin.pluginId()), types)) {

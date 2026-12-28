@@ -704,7 +704,7 @@ Summary: JH-I46 Status: done Blocked By: Desc: A generated error checks its `any
 
 ### JH-I47 The provider describes one candidate at a time
 
-Summary: JH-I47 Status: todo Blocked By: Desc: `get` of the provider takes the plugins of each shim once and describes them one at a time, stopping at the first started match.
+Summary: JH-I47 Status: done Blocked By: Desc: `get` of the provider takes the plugins of each shim once and describes them one at a time, stopping at the first started match.
 
 - *Covers:* `EO-D29`
 - *Deliverables:*
@@ -714,6 +714,7 @@ Summary: JH-I47 Status: todo Blocked By: Desc: `get` of the provider takes the p
 - *Done when:*
   - `get` with `ALWAYS` over two plugins whose first matches calls `describe` once
 - *Implementation Item Dependencies:* `JH-I43`
+- *Evidence:* `candidates` (the plugins of the interface, not described) and `start` (describes one candidate when it is reached) of the provider in `java/tengri-java-core/src/main/java/com/diamondq/tengri/Tengri.java`; `ProviderDescribeOneTest` (`eo_d29_*`, 6 tests) passed with `./mvnw.cmd -q install`, and the tests of `JH-I43` stay.
 - *Manual:* none: a host API
 
 ### JH-I48 The capabilities helper of the core API
