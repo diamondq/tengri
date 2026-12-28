@@ -94,7 +94,7 @@
   returns the Java object of the plugin that the instance runs, and every shim that serves a Java host implements it. It
   raises `PluginInstanceNotFound` for an instance that is gone.
 
-- **JH-D18** *(approved; modifies EO-D15)* **The host checks the required config entries.**
+- **JH-D18** *(approved; modifies EO-D15; modified by EO-D19)* **The host checks the required config entries.**
   The host checks the required config entries before it calls a shim, so that no shim and no plugin has to (`P-C6`):
   1. Before `configShim`, it checks the config against the entries of `describeShim`. Before `start` and `reconfigure`,
      it checks the config against the entries of `describe` of the plugin.
@@ -130,5 +130,14 @@
      parameter, and `void stop(PluginInstance instance)`. `TengriInstance<T>` is a record of `PluginInstance instance`
      and `T plugin`, the plugin object that `resolve` (`JH-D17`) gives. `StartPolicy` is the enum `NEVER`, `ALWAYS`,
      `IF_NONE`.
+
+- **JH-D21** *(approved)* **The Java host and the Configuration stores.**
+  This is the Java form of `EO-D19` (`P-C8`):
+  1. The Java `Configuration` interface is generated from `Configuration.yaml` (`ES-D14`) into the core API, as the
+     plugin shim interface is.
+  2. The builder of the Tengri object has `configurationLookup(boolean)`, true by default. With it true, the Tengri
+     object finds the `Configuration` instances through the shims and queries them as `EO-D19` says.
+  3. The lookup is part of the host's check of the config, so a start that a shim makes itself (an auto start,
+     `JT-D5`) does not use it.
 
 ## Questions

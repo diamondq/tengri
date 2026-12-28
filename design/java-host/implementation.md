@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -358,6 +358,34 @@ Summary: JH-I20 Status: done Blocked By: Desc: `TengriProvider.yaml` leaves `ten
 - *Builds On:* `P-C6`
 - *Evidence:* `TengriProvider.yaml` is deleted from `tengri-interfaces`; `InterfacesModuleTest` (`jh_d15_*`, 2 tests: the one schema file, no code, no TengriProvider schema) and `FirstVersionProofTest` (`es_d10_*`, `es_d12_*`, `eo_d16_*`, 9 tests) passed with `./mvnw.cmd -q install`; `manual/interface-schema-mappings.md` has no TengriProvider section; the Javadoc of `TengriProvider` and `CLAUDE.md` name `EO-D16`
 
+### JH-I23 The Configuration interface
+
+Summary: JH-I23 Status: todo Blocked By: Desc: The schema of the Configuration interface in `tengri-interfaces`, with its proof, its written mappings and the generated Java in the core API.
+
+- *Covers:* `ES-D14`
+- *Deliverables:*
+  - Code: `Configuration.yaml` in the schemas folder of `tengri-interfaces` (`lookup(requester, entries)`, the requester record, the `priority` capability), with comments; the Java package of the interface in `tengri-java-core`, generated with the generator CLI and committed
+  - Unit tests: the schema is read and generates compiling Java (`es_d14_*`), the module holds the two schema files and no code (`jh_d15_*`), no method is named `select` or `delegate` (`es_d12_*`)
+  - Manual: `manual/interface-schema-mappings.md` has the `Configuration` part for OpenAPI and Protobuf, and `CLAUDE.md` says that the module holds two interfaces
+- *Done when:*
+  - the Configuration schema generates Java that compiles, and the build passes
+- *Implementation Item Dependencies:* `JH-I16`, `JH-I22`
+- *Builds On:* `P-C8`
+
+### JH-I24 The host fills config from the stores
+
+Summary: JH-I24 Status: blocked Blocked By: JH-I23 Desc: The Tengri object queries the available Configuration instances for the entries that a caller left without a value, merges the answers by priority and checks the config after it.
+
+- *Covers:* `EO-D19`, `JH-D21`
+- *Deliverables:*
+  - Code: in the core API, the lookup before the check of `JH-D18` on `configShim`, `start` and `reconfigure`, with the order caller, store, default, the merge by `priority` and then order found, no cache, no logging of a secret; the builder option `configurationLookup(boolean)`, true by default; the config of a `Configuration` plugin is never looked up
+  - Unit tests: with fake `Configuration` instances, a value comes from a store, a value of the caller wins, a default is used last, two stores merge by priority and by order found, a missing required entry is still `ConfigInvalid`, no instance behaves as before, the option off does not query, and a secret value does not reach a log (`eo_d19_*`, `jh_d21_*`)
+  - Manual: manual/configuration-store.md (the keys, the order of a value and the merge)
+- *Done when:*
+  - a plugin started with an empty config gets its required entries from a fake store
+- *Implementation Item Dependencies:* `JH-I19`, `JH-I23`
+- *Builds On:* `P-C8`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -404,3 +432,6 @@ Summary: JH-I20 Status: done Blocked By: Desc: `TengriProvider.yaml` leaves `ten
 | `EO-D17` | `JH-I21` | `eo_d17_*` |
 | `EO-D18` | `JH-I19` | `eo_d18_*` |
 | `EO-D16` | `JH-I20` | `jh_d15_*` |
+| `ES-D14` | `JH-I23` | `es_d14_*` |
+| `EO-D19` | `JH-I24` | `eo_d19_*` |
+| `JH-D21` | `JH-I24` | `jh_d21_*` |

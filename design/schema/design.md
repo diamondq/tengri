@@ -72,4 +72,17 @@
   checks each value against the interface of the plugin. The placement of a plugin stays hidden from the host
   (`EO-D3`).
 
+- **ES-D14** *(approved)* **The Configuration interface.**
+  `tengri-interfaces` holds a second plugin interface, `Configuration` (`Configuration.yaml`, `P-C8`), a store that a
+  host queries for the values of config entries (`EO-D15`). It is a plugin interface like any other, found and started
+  by the host, and not a host API (`EO-D16`):
+  1. It has one method, `lookup(requester, entries)`. The `requester` says whether the question is for a shim or for a
+     plugin, and gives the shim id or the plugin id. The `entries` are the config entries of `describeShim` or of
+     `describe`. It returns `values`, a `{text: text}` of the values found, by entry name.
+  2. The store makes its key from the requester: `<pluginId>.<entry>` for a plugin and `shim.<shimId>.<entry>` for a
+     shim. How it finds the value for a key is its own business.
+  3. An entry that the store does not know is absent from `values`, which is not an error. A value is text, as the
+     `settings` of a config are (`EO-D15`), and a secret entry is answered as any other.
+  4. It has one capability, `priority` (a number, `ES-D5`). An implementation with no value has priority 0.
+
 ## Questions

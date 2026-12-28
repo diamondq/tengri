@@ -67,7 +67,7 @@
   8. The operation that delegates to another shim (`handOver`, `ES-D12`) is dropped: a shim asks the
      `TengriProvider` for the other shim and calls it in the normal way.
 
-- **EO-D15** *(approved; modifies EO-D10; modified by JH-D18)* **Discovery and configuration of the shim and of a plugin.**
+- **EO-D15** *(approved; modifies EO-D10; modified by JH-D18, EO-D19)* **Discovery and configuration of the shim and of a plugin.**
   The plugin shim interface (`EO-D10`) also has these operations (`P-C5`):
   1. `describeShim()` returns the config entries that the shim needs, and `configShim(config)` sets them. Every other
      operation raises `ShimNotConfigured` until `configShim` has been called. A later `configShim` replaces the shim
@@ -117,5 +117,18 @@
   3. Before a start the host checks the config (`JH-D18`). A start that fails raises the unchecked error of the
      language; none means that nothing matched.
   4. `stop(instance)` stops an instance.
+
+- **EO-D19** *(approved; modifies EO-D15, JH-D18)* **The host fills config from the Configuration stores.**
+  The host queries the available `Configuration` instances (`ES-D14`) for the entries that a caller left without a
+  value (`P-C8`):
+  1. It does so on `configShim`, `start` and `reconfigure`, before the check of `JH-D18`. The order of a value is the
+     one the caller gave, then a store, then the default of the entry. A required entry still without a value is
+     `ConfigInvalid`, as before.
+  2. It merges the answers of all the instances: the highest `priority` first, and for equal priority the order in which
+     they were found, and the first value for an entry wins. Values are not combined.
+  3. It does not cache the answers, and it does not log a secret value.
+  4. The config of a `Configuration` plugin itself is given by the host, and is never looked up in a store.
+  5. With no `Configuration` instance, the host behaves as it did before this decision. A host option turns the lookup
+     off even when an instance exists.
 
 ## Questions

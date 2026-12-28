@@ -6,18 +6,18 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (2)
+### open (1)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
-| [P-C8](changes/2026/P-C8-configuration-store-interface.md) | A Configuration store interface in tengri-interfaces | project | 2026-12-27 |  |  |
 
-### accepted (1)
+### accepted (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C7](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | A Java shim for plugins behind an HTTP(S) server | project | 2026-12-27 |  | `EH-D1`, `EH-D2`, `EH-D3`, `EH-D4`, `JP-D1`, `JP-D2`, `JP-D3`, `JP-D4`, `JP-I1`, `JP-I2`, `JP-I3`, `EH-I1` |
+| [P-C8](changes/2026/P-C8-configuration-store-interface.md) | A Configuration store interface in tengri-interfaces | project | 2026-12-27 |  | `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24` |
 
 ### done (5)
 

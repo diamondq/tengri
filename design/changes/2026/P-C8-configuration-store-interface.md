@@ -1,9 +1,9 @@
 # P-C8 A Configuration store interface in tengri-interfaces
 
-Summary: P-C8 Status: open Scope: project Desc: Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged.
+Summary: P-C8 Status: accepted Scope: project Desc: Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged.
 
 - *Created:* 2026-12-27
-- *Spawned:*
+- *Spawned:* `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24`
 
 Source: the user's request of 2026-12-27.
 
@@ -39,26 +39,26 @@ simpler.
 
 ## Questions to settle when accepted
 
-1. How is a value looked up: by the plugin's own entry name, by a key that is made from the plugin id and the entry
+1. *(done; by ES-D14)* How is a value looked up: by the plugin's own entry name, by a key that is made from the plugin id and the entry
    name (`<pluginId>.<entry>`), or by a key that the entry may declare? A proposal: a key made from the id of the one
    that asks and the entry name, so that two plugins with an entry `url` do not clash, and a store may also keep a
    value for the entry name alone as a default for all.
-2. Does the store return text, as the `settings` of a config do (`EO-D15`), or typed values? A proposal: text, then
+2. *(done; by ES-D14)* Does the store return text, as the `settings` of a config do (`EO-D15`), or typed values? A proposal: text, then
    the shim checks the type as it does now (`ConfigInvalid`).
-3. How is a secret entry handled? A proposal: the store answers a secret entry as any other, the host passes it on
+3. *(done; by ES-D14, EO-D19)* How is a secret entry handled? A proposal: the store answers a secret entry as any other, the host passes it on
    and never logs it, and a store may mark its own answers as secret.
-4. What is the precedence among several implementations? A proposal: a priority capability (`ES-D13`) on each
+4. *(done; by ES-D14, EO-D19)* What is the precedence among several implementations? A proposal: a priority capability (`ES-D13`) on each
    Configuration plugin, the highest first, and for equal priority the order of discovery.
-5. Does merging take the first value found (the highest priority wins), or does it combine values of structured
+5. *(done; by EO-D19)* Does merging take the first value found (the highest priority wins), or does it combine values of structured
    entries (a list or a map from several stores)? A proposal: the first value wins, with no combining, in the first
    version.
-6. Can a Configuration implementation itself need config (a vault URL, a token)? A proposal: yes, and that config is
+6. *(done; by EO-D19)* Can a Configuration implementation itself need config (a vault URL, a token)? A proposal: yes, and that config is
    given by the host directly, never read from a store, which avoids a loop.
-7. Is the store queried once per call and not cached by the host, or cached? A proposal: not cached in the first
+7. *(done; by EO-D19)* Is the store queried once per call and not cached by the host, or cached? A proposal: not cached in the first
    version, so that a change of the store is seen by the next `start` or `reconfigure`.
-8. Is the host's use of the store optional for a host? A proposal: yes, a host with no Configuration instance behaves
+8. *(done; by EO-D19)* Is the host's use of the store optional for a host? A proposal: yes, a host with no Configuration instance behaves
    as it does today, and a host option turns the lookup off even when one is available.
-9. Which subsystem owns the interface: `ES-` (the interface schema) with the YAML in `tengri-interfaces`, with the
+9. *(done; by ES-D14, JH-D21)* Which subsystem owns the interface: `ES-` (the interface schema) with the YAML in `tengri-interfaces`, with the
    host's use of it in `EO-` and `JH-`? A proposal: yes, with the interface in `ES-`.
-10. What is the name of the interface and its operations? A proposal: `Configuration`, with one operation
+10. *(done; by ES-D14)* What is the name of the interface and its operations? A proposal: `Configuration`, with one operation
     `lookup(requester, entries)` that returns the `values` found.
