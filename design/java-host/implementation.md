@@ -300,7 +300,7 @@ Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that exte
 
 ### JH-I19 The host takes plugin shims
 
-Summary: JH-I19 Status: blocked Blocked By: JH-D19, JH-D20, JH-I21, JH-I22 Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
+Summary: JH-I19 Status: blocked Blocked By: JH-I21, JH-I22 Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
 
 - *Covers:* `JH-D16`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D18`
 - *Deliverables:*
@@ -328,7 +328,7 @@ Summary: JH-I21 Status: todo Blocked By: Desc: `PluginInstance` of the plugin sh
 
 ### JH-I22 The interface id annotation
 
-Summary: JH-I22 Status: blocked Blocked By: JH-D20 Desc: The annotation `@TengriInterface` that gives a Java plugin interface its YAML interface id, written by the schema generator on the interfaces that it generates.
+Summary: JH-I22 Status: todo Blocked By: Desc: The annotation `@TengriInterface` that gives a Java plugin interface its YAML interface id, written by the schema generator on the interfaces that it generates.
 
 - *Covers:* `JH-D20`
 - *Deliverables:*

@@ -8,7 +8,7 @@
 - **JH-D1** *(approved; settles P-C4 question 1)* **Java 21 or later, virtual threads allowed.**
   The minimum Java version of tengri is 21. The concurrency of plugin calls may use virtual threads.
 
-- **JH-D2** *(approved; settles P-C4 question 2; modified by JH-D8, JH-D9, JH-D10, JH-D15)* **A DiamondQ multi-module Maven build.**
+- **JH-D2** *(approved; settles P-C4 question 2; modified by JH-D8, JH-D9, JH-D10, JH-D15, JH-D19)* **A DiamondQ multi-module Maven build.**
   The Java artifacts are built as a DiamondQ multi-module Maven reactor: a master parent, a parent and a bom, with a
   module for each part (the core API, the Tengri JAR shim, the embedded shim, the schema generator and the test
   support). The core API does not depend on a shim.
@@ -70,7 +70,7 @@
   `bytes` (`byte[]`): the two are never interchangeable. A declared enum or record may not be named `file`. It follows
   the other rules of `JH-D12`: it may be listed, held in a map value or made optional (`file?`).
 
-- **JH-D14** *(approved; settles P-C2 question 9; modified by ES-D12)* **The Java TengriProvider is generic in the plugin interface.**
+- **JH-D14** *(approved; settles P-C2 question 9; modified by ES-D12, JH-D20)* **The Java TengriProvider is generic in the plugin interface.**
   In Java the provider is `interface TengriProvider<T>`, where `T` is the plugin interface, and its method is
   `List<T> select(String criteria)` (`EO-D9`, `ES-D11`). The host gets a provider for an interface from the Tengri
   object (`JH-D6`) by naming the interface class.
@@ -82,7 +82,7 @@
   shim interface and the `TengriProvider`, `ES-D10`) as YAML files (`ES-D1`) in `src/main/resources`, so that a
   language binding, a test or a tool reads them from the class path, and it holds no code.
 
-- **JH-D16** *(approved; modifies JH-D6)* **The host takes plugin shims.**
+- **JH-D16** *(approved; modifies JH-D6; modified by JH-D19)* **The host takes plugin shims.**
   `TengriPluginSource` is replaced by the plugin shim interface (`P-C6`), and no adapter is kept. The builder of the
   Tengri object (`JH-D6`) takes shims. A `TengriProvider` finds the plugins of its interface through `discover` and
   `describe` of each shim, selects them by their capability values, starts an instance with `start` and returns the
@@ -103,7 +103,7 @@
   3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
      start of an instance, such as an auto start (`JT-D5`), is not made by the host and is not checked by it.
 
-- **JH-D19** *(proposed)* **The Tengri object makes the two always-available shims.**
+- **JH-D19** *(approved; modifies JH-D2, JH-D16)* **The Tengri object makes the two always-available shims.**
   This modifies `JH-D2` and `JH-D16` (`P-C6`):
   1. The builder of the Tengri object takes the `PluginShimConfig` of the Tengri JAR shim (its `folder`), and no shim
      object. `build()` makes the embedded shim and the Tengri JAR shim, checks their configs (`JH-D18`) and calls
@@ -119,7 +119,7 @@
      the shim.
   5. The embedded shim has no design yet, so until it has one the Tengri object makes only the Tengri JAR shim.
 
-- **JH-D20** *(proposed)* **The Java provider, the interface id and the start policy.**
+- **JH-D20** *(approved; modifies JH-D14)* **The Java provider, the interface id and the start policy.**
   This modifies `JH-D14`, as the Java form of `EO-D18` (`P-C6`), in the package `com.diamondq.tengri` of the core API:
   1. A plugin interface `T` carries the annotation `@TengriInterface("Greeter")` with its YAML interface id
      (`ES-D6`), which does not depend on the Java name or package. The schema generator writes it on the interfaces
