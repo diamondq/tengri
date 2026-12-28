@@ -27,6 +27,18 @@ public class ProcessShimFailureException extends TengriException {
   }
 
   /**
+   * The cause of a declared error (JX-D7): its message is stderr itself.
+   *
+   * @param exitCode the exit code of the process
+   * @param stderr stderr, which is the message
+   */
+  ProcessShimFailureException(int exitCode, String stderr) {
+    super(stderr.isEmpty() ? "The program exited with " + exitCode : stderr);
+    this.exitCode = exitCode;
+    this.stderrTail = stderr;
+  }
+
+  /**
    * @param message the reason
    * @param cause why it failed
    */

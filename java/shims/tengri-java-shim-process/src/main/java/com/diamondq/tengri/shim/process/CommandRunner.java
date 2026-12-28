@@ -152,11 +152,12 @@ final class CommandRunner {
    *
    * @param exitCode the exit code, or -1 when the process was killed
    * @param stdout the standard output, whole (up to the limit)
+   * @param stderr the whole stderr (up to the limit), stripped: what a {@code stderr} policy checks (EX-D7 point 2)
    * @param stderrTail the tail of stderr
    * @param timedOut true when {@code timeoutSeconds} passed and the process tree was killed
    * @param limitPassed true when {@code maxOutputBytes} was passed and the process tree was killed
    */
-  record Output(int exitCode, byte[] stdout, String stderrTail, boolean timedOut, boolean limitPassed) {
+  record Output(int exitCode, byte[] stdout, String stderr, String stderrTail, boolean timedOut, boolean limitPassed) {
   }
 
   /** Reads a stream; it keeps all of it (stdout) or its tail (stderr), and counts the bytes of the call. */
@@ -213,8 +214,12 @@ final class CommandRunner {
       }
     }
 
+    String text() {
+      return new String(bytes(), StandardCharsets.UTF_8).strip();
+    }
+
     String tail() {
-      String text = new String(bytes(), StandardCharsets.UTF_8).strip();
+      String text = text();
       return text.length() > TAIL ? text.substring(text.length() - TAIL) : text;
     }
   }
@@ -251,7 +256,7 @@ final class CommandRunner {
     AtomicLong total = new AtomicLong();
     AtomicBoolean over = new AtomicBoolean();
     Drain out = new Drain(process.getInputStream(), true, total, maxOutputBytes, over);
-    Drain err = new Drain(process.getErrorStream(), false, total, maxOutputBytes, over);
+    Drain err = new Drain(process.getErrorStream(), true, total, maxOutputBytes, over);
     Thread outThread = thread(out, "tengri-process-stdout");
     Thread errThread = thread(err, "tengri-process-stderr");
     thread(() -> {
@@ -285,7 +290,7 @@ final class CommandRunner {
     outThread.join(5000);
     errThread.join(5000);
     boolean limitPassed = over.get();
-    return new Output(ended ? process.exitValue() : -1, out.bytes(), err.tail(), timedOut, limitPassed);
+    return new Output(ended ? process.exitValue() : -1, out.bytes(), err.text(), err.tail(), timedOut, limitPassed);
   }
 
   private static Thread thread(Runnable runnable, String name) {

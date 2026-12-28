@@ -65,6 +65,16 @@ public final class ToolHelper {
         System.err.print(args[1]);
         System.err.flush();
       }
+      case "fail" -> {
+        System.err.print(args[2]);
+        System.err.flush();
+        System.exit(Integer.parseInt(args[1]));
+      }
+      case "stderrSleep" -> {
+        System.err.print(args[1]);
+        System.err.flush();
+        Thread.sleep(120_000);
+      }
       case "sleep" -> Thread.sleep(120_000);
       case "spawn" -> {
         String java = Path.of(System.getProperty("java.home"), "bin", System.getProperty("os.name").toLowerCase()

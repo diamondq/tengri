@@ -165,7 +165,111 @@ final class BindingCheck {
           if (!(c instanceof Integer)) throw new IllegalArgumentException(where + " has an exitCodes ok that is not a "
             + "list of whole numbers");
       }
+      Object errors = m.get("errors");
+      if (errors != null) {
+        if (!(errors instanceof Map<?, ?> map)) throw new IllegalArgumentException(where + " has an exitCodes errors that "
+          + "are not a map");
+        for (Map.Entry<?, ?> e : map.entrySet()) {
+          if (!(e.getKey() instanceof Integer)) throw new IllegalArgumentException(where + " has an exitCodes errors key "
+            + "that is not a whole number (EX-D7 point 1)");
+          declaredError(where, e.getValue());
+        }
+      }
     }
+    checkStderr(where, method.get("stderr"));
+  }
+
+  /** The {@code stderr} policy of a method (EX-D7 point 2, EX-D9). */
+  private static void checkStderr(String where, Object stderr) {
+    if (stderr == null) return;
+    if (!(stderr instanceof Map<?, ?> map)) throw new IllegalArgumentException(where + " has a stderr that is not a map");
+    Object policy = map.get("policy") == null ? "ignore" : map.get("policy");
+    if (!(policy instanceof String p) || !Set.of("ignore", "error-if-nonempty", "patterns").contains(p))
+      throw new IllegalArgumentException(where + " has the stderr policy '" + policy + "', which is not ignore, "
+        + "error-if-nonempty or patterns");
+    if (p.equals("error-if-nonempty")) {
+      if (!map.containsKey("error")) throw new IllegalArgumentException(where + " has the stderr policy "
+        + "error-if-nonempty without an error (EX-D9 point 1)");
+      declaredError(where, map.get("error"));
+    }
+    else if (map.containsKey("error")) throw new IllegalArgumentException(where + " has a stderr error, which only the "
+      + "policy error-if-nonempty allows (EX-D9 point 1)");
+    if (p.equals("patterns")) {
+      if (!(map.get("patterns") instanceof List<?> list)) throw new IllegalArgumentException(where + " has the stderr "
+        + "policy patterns without a patterns list");
+      for (Object item : list) {
+        if (!(item instanceof Map<?, ?> entry) || !(entry.get("match") instanceof String match)) throw new IllegalArgumentException(
+          where + " has a stderr pattern without a match text");
+        declaredError(where, entry.get("error"));
+        try {
+          portablePattern(match);
+        }
+        catch (IllegalArgumentException ex) {
+          throw new IllegalArgumentException(where + " has a stderr match '" + match + "' that is not portable (EX-D9 "
+            + "point 2): " + ex.getMessage());
+        }
+      }
+    }
+  }
+
+  private static void declaredError(String where, Object name) {
+    if (!(name instanceof String s) || s.isBlank() || !s.trim().equals(s)) throw new IllegalArgumentException(where
+      + " names an error that is not a plain name (EX-D7)");
+  }
+
+  /**
+   * Compiles a {@code match} of a {@code stderr} pattern, and refuses what Java, Python and Rust {@code regex} do not
+   * share (EX-D9 point 2): a look-behind, a back-reference, an atomic group and a possessive quantifier.
+   *
+   * @param regex the regex
+   * @return the compiled pattern
+   * @throws IllegalArgumentException when it is not a valid regex or not in the portable subset
+   */
+  static Pattern portablePattern(String regex) {
+    boolean inClass = false;
+    for (int i = 0; i < regex.length(); i++) {
+      char c = regex.charAt(i);
+      if (c == '\\') {
+        char n = i + 1 < regex.length() ? regex.charAt(i + 1) : ' ';
+        if (!inClass && ((n >= '1' && n <= '9') || n == 'k')) throw new IllegalArgumentException("a back-reference");
+        i++;
+        continue;
+      }
+      if (inClass) {
+        if (c == ']') inClass = false;
+        continue;
+      }
+      if (c == '[') {
+        inClass = true;
+        if (regex.startsWith("^]", i + 1)) i += 2;
+        else if (regex.startsWith("]", i + 1)) i++;
+        continue;
+      }
+      if (c == '(' && regex.startsWith("?", i + 1)) {
+        if (regex.startsWith(">", i + 2)) throw new IllegalArgumentException("an atomic group");
+        if (regex.startsWith("<=", i + 2) || regex.startsWith("<!", i + 2)) throw new IllegalArgumentException(
+          "a look-behind");
+      }
+      if (c == '+' && i > 0 && isQuantifierEnd(regex, i - 1)) throw new IllegalArgumentException(
+        "a possessive quantifier");
+    }
+    return Pattern.compile(regex);
+  }
+
+  /** Whether the character at {@code at} ends a quantifier: {@code *}, {@code +}, {@code ?} or a closing brace of one. */
+  private static boolean isQuantifierEnd(String regex, int at) {
+    char c = regex.charAt(at);
+    if (at > 0 && regex.charAt(at - 1) == '\\') {
+      // an escaped character is a literal, unless the backslash itself is escaped
+      int backslashes = 0;
+      for (int k = at - 1; k >= 0 && regex.charAt(k) == '\\'; k--)
+        backslashes++;
+      if (backslashes % 2 == 1) return false;
+    }
+    if (c == '*' || c == '+') return !(at > 0 && regex.charAt(at - 1) == '(');
+    if (c == '?') return !(at > 0 && regex.charAt(at - 1) == '(');
+    if (c == '}') return regex.substring(0, at + 1).matches("(?s).*\\{\\d+(,\\d*)?\\}");
+    return false;
   }
 
   private static String groupParameter(Map<?, ?> group, String where) {

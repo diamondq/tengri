@@ -51,4 +51,12 @@ public interface ToolApi {
   String exit();
 
   String ghost();
+
+  String failing() throws BadInputException;
+
+  String detailed() throws DetailedException;
+
+  String undeclared();
+
+  String slow() throws BadInputException;
 }

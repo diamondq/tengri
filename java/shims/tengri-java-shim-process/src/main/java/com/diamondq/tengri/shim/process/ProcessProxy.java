@@ -4,7 +4,11 @@ import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.lang.reflect.Parameter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,6 +32,8 @@ import java.util.regex.Matcher;
  */
 final class ProcessProxy
   implements InvocationHandler {
+
+  private static final Logger LOG = Logger.getLogger(ProcessProxy.class.getName());
 
   /** How long the {@code timeoutStop} command may run, in seconds. */
   private static final long STOP_SECONDS = 10;
@@ -110,12 +116,76 @@ final class ProcessProxy
       if (out.limitPassed()) throw new ProcessShimFailureException("The call of '" + method.getName()
         + "' passed maxOutputBytes of " + limit + ", and its process tree was killed", null, out.stderrTail());
       Set<Integer> ok = okCodes(binding.get("exitCodes"));
-      if (!ok.contains(out.exitCode())) throw new ProcessShimFailureException("The program of '" + method.getName()
-        + "' exited with " + out.exitCode(), out.exitCode(), out.stderrTail());
+      Map<?, ?> exitCodes = binding.get("exitCodes") instanceof Map<?, ?> m ? m : Map.of();
+      Map<?, ?> stderr = binding.get("stderr") instanceof Map<?, ?> m ? m : Map.of();
+      String policy = stderr.get("policy") instanceof String s ? s : "ignore";
+      if (!ok.contains(out.exitCode())) {
+        // EX-D7 point 3: a pattern is checked after a failure, and it wins over errors
+        String name = null;
+        if (policy.equals("patterns") && stderr.get("patterns") instanceof List<?> patterns) {
+          for (Object p : patterns) {
+            Map<?, ?> entry = (Map<?, ?>) p;
+            if (BindingCheck.portablePattern((String) entry.get("match")).matcher(out.stderr()).find()) {
+              name = (String) entry.get("error");
+              break;
+            }
+          }
+        }
+        if (name == null && exitCodes.get("errors") instanceof Map<?, ?> errors) {
+          Object mapped = errors.get(out.exitCode());
+          if (mapped != null) name = String.valueOf(mapped);
+        }
+        if (name != null) throw declared(method, name, out);
+        throw new ProcessShimFailureException("The program of '" + method.getName() + "' exited with " + out
+          .exitCode(), out.exitCode(), out.stderrTail());
+      }
+      if (!out.stderr().isEmpty()) {
+        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), out);
+        if (policy.equals("ignore")) LOG.log(Level.FINE, "The program of ''{0}'' ended well and wrote to stderr: {1}",
+          new Object[] {method.getName(), out.stderrTail()});
+      }
       return result(method, binding.get("result"), out, scope, cwd, temp);
     }
     finally {
       if (temp != null) CommandRunner.deleteTree(temp);
+    }
+  }
+
+  /**
+   * Makes the declared error of an exit code, a pattern or an {@code error-if-nonempty} (JX-D7): the generated class
+   * {@code <package of the interface><name>Exception}, with each field null or zero, and a
+   * {@link ProcessShimFailureException} with the exit code and stderr as its cause.
+   *
+   * @return the exception to throw: the generated one, or a {@link ProcessShimFailureException} when it cannot be made
+   */
+  private Throwable declared(Method method, String name, CommandRunner.Output out) {
+    ProcessShimFailureException cause = new ProcessShimFailureException(out.exitCode(), out.stderr());
+    String className = mInterface.getPackageName() + "." + name + "Exception";
+    try {
+      Class<?> c = Class.forName(className, true, mInterface.getClassLoader());
+      if (!Throwable.class.isAssignableFrom(c)) throw new IllegalArgumentException(className + " is not an exception");
+      boolean allowed = RuntimeException.class.isAssignableFrom(c) || Error.class.isAssignableFrom(c);
+      for (Class<?> t : method.getExceptionTypes())
+        if (t.isAssignableFrom(c)) allowed = true;
+      if (!allowed) throw new IllegalArgumentException("the method '" + method.getName() + "' does not declare "
+        + className);
+      Constructor<?>[] constructors = c.getConstructors();
+      if (constructors.length != 1) throw new IllegalArgumentException(className + " has no single public constructor");
+      Class<?>[] types = constructors[0].getParameterTypes();
+      Object[] values = new Object[types.length];
+      for (int i = 0; i < types.length; i++)
+        values[i] = Values.fromJson(null, types[i]);
+      Throwable error = (Throwable) constructors[0].newInstance(values);
+      error.initCause(cause);
+      return error;
+    }
+    catch (InvocationTargetException ex) {
+      return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex.getCause(), out
+        .exitCode(), out.stderrTail());
+    }
+    catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+      return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex, out.exitCode(), out
+        .stderrTail());
     }
   }
 

@@ -67,7 +67,7 @@ Summary: JX-I4 Status: done Blocked By: Desc: The call of a method: the `args` w
 
 ### JX-I5 The failures: exit codes and stderr
 
-Summary: JX-I5 Status: todo Blocked By: Desc: The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
+Summary: JX-I5 Status: done Blocked By: Desc: The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
 
 - *Covers:* `EX-D7`, `EX-D9`, `JX-D3`, `JX-D7`
 - *Deliverables:*
@@ -76,11 +76,12 @@ Summary: JX-I5 Status: todo Blocked By: Desc: The exit codes and the stderr of a
 - *Done when:*
   - a helper program that exits with a mapped code, or prints a mapped message, gives the host the declared error, and any other failure is a `ProcessShimFailure`
 - *Implementation Item Dependencies:* `JX-I4`
+- *Evidence:* `ProcessProxy` (the order of `EX-D7` point 3 and `declared`, the declared error of `JX-D7`), `BindingCheck` (`exitCodes.errors`, `stderr` and `portablePattern`, the regex subset of `EX-D9`), `CommandRunner.Output` (the whole stderr for the policies) and `ProcessShimFailureException` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimErrorTest` (`ex_d7_*`, `ex_d9_*`, `jx_d7_*`, 21 tests, with the JDK `java` running `ToolHelper`) passed with `./mvnw.cmd -q install`; a pattern is a search in the whole stderr and wins over `exitCodes.errors` after a failure, `error-if-nonempty` is checked only after a success, and under `ignore` a warning on a success is only logged at FINE; a file with a bad `stderr` or `exitCodes.errors` is skipped with a warning when it is loaded; the `health` timeout of 10 seconds was made in `JX-I3`
 - *Manual:* none: the failures are written up by `EX-I1`
 
 ### JX-I6 The services
 
-Summary: JX-I6 Status: blocked Blocked By: JX-I5 Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
+Summary: JX-I6 Status: todo Blocked By: Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
 
 - *Covers:* `EX-D4`, `EX-D8`, `JX-D4`
 - *Deliverables:*
