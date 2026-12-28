@@ -341,7 +341,7 @@ final class BindingCheck {
         for (Map.Entry<?, ?> e : map.entrySet()) {
           if (!(e.getKey() instanceof Integer)) throw new IllegalArgumentException(where + " has an exitCodes errors key "
             + "that is not a whole number (EX-D7 point 1)");
-          declaredError(where, e.getValue());
+          declaredEntry(where, e.getValue(), Set.of("error", "message"));
         }
       }
     }
@@ -370,6 +370,7 @@ final class BindingCheck {
         if (!(item instanceof Map<?, ?> entry) || !(entry.get("match") instanceof String match)) throw new IllegalArgumentException(
           where + " has a stderr pattern without a match text");
         declaredError(where, entry.get("error"));
+        messagePath(where, entry.get("message"));
         try {
           portablePattern(match);
         }
@@ -379,6 +380,26 @@ final class BindingCheck {
         }
       }
     }
+  }
+
+  /** An {@code errors} entry: a bare error name or an object {@code {error, message}} (EX-D10 point 1). */
+  private static void declaredEntry(String where, Object entry, Set<String> keys) {
+    if (!(entry instanceof Map<?, ?> map)) {
+      declaredError(where, entry);
+      return;
+    }
+    for (Object key : map.keySet())
+      if (!keys.contains(String.valueOf(key))) throw new IllegalArgumentException(where + " has an exitCodes errors "
+        + "entry with the key '" + key + "', which is not error or message (EX-D10 point 1)");
+    declaredError(where, map.get("error"));
+    messagePath(where, map.get("message"));
+  }
+
+  /** A {@code message} path: absent, or a dotted path of plain names (EX-D10 point 1). */
+  private static void messagePath(String where, Object path) {
+    if (path == null) return;
+    if (!(path instanceof String s) || !s.matches("[^.\\s]+(\\.[^.\\s]+)*")) throw new IllegalArgumentException(where
+      + " has a message that is not a dotted path (EX-D10 point 1)");
   }
 
   private static void declaredError(String where, Object name) {

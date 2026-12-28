@@ -107,7 +107,7 @@ class ProcessPluginShimErrorTest {
   void ex_d7_a_mapped_exit_code_gives_the_declared_error_with_stderr_as_the_message_of_its_cause() throws Exception {
     ToolApi api = start(method("failing", fail("7", "boom text"), "exitCodes: {errors: {7: BadInput}}", TEXT));
     BadInputException ex = assertThrows(BadInputException.class, api::failing);
-    assertEquals("The input is bad", ex.getMessage());
+    assertEquals("boom text", ex.getMessage());
     ProcessShimFailureException cause = assertInstanceOf(ProcessShimFailureException.class, ex.getCause());
     assertEquals(7, cause.exitCode());
     assertEquals("boom text", cause.getMessage());
@@ -288,6 +288,107 @@ class ProcessPluginShimErrorTest {
     ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::undeclared);
     assertEquals(7, ex.exitCode());
     assertTrue(ex.getMessage().contains("does not declare"), ex.getMessage());
+  }
+
+  // ---- EX-D10, JX-D10: the message, the cause and the family ----
+
+  private static final String JSON = "{\"detail\": \"d1\", \"code\": 5, \"text\": \"The clip is silent\", "
+    + "\"info\": {\"reason\": \"too quiet\", \"n\": 3}}";
+
+  private ToolApi failWith(String entry, String stderr) throws Exception {
+    return start(method("detailed", args("fail", "\"7\"", "\"{config.text}\""), "exitCodes: {errors: {7: " + entry
+      + "}}", TEXT), "text", stderr);
+  }
+
+  @Test
+  void ex_d10_a_bare_name_gives_stderr_as_the_message_and_reads_the_fields_from_json() throws Exception {
+    ToolApi api = failWith("Detailed", JSON);
+    DetailedException ex = assertThrows(DetailedException.class, api::detailed);
+    assertEquals(JSON, ex.getMessage());
+    assertEquals("d1", ex.detail());
+    assertEquals(5L, ex.code());
+    ProcessShimFailureException cause = assertInstanceOf(ProcessShimFailureException.class, ex.getCause());
+    assertEquals(7, cause.exitCode());
+  }
+
+  @Test
+  void ex_d10_an_object_with_a_message_path_gives_the_text_at_the_path() throws Exception {
+    DetailedException ex = assertThrows(DetailedException.class, failWith("{error: Detailed, message: text}",
+      JSON)::detailed);
+    assertEquals("The clip is silent", ex.getMessage());
+    assertEquals("d1", ex.detail());
+    DetailedException nested = assertThrows(DetailedException.class, failWith("{error: Detailed, message: "
+      + "info.reason}", JSON)::detailed);
+    assertEquals("too quiet", nested.getMessage());
+  }
+
+  @Test
+  void ex_d10_a_message_path_that_is_missing_or_not_text_gives_the_declared_message() throws Exception {
+    DetailedException missing = assertThrows(DetailedException.class, failWith("{error: Detailed, message: "
+      + "nothing.here}", JSON)::detailed);
+    assertEquals(DetailedException.MESSAGE, missing.getMessage());
+    DetailedException notText = assertThrows(DetailedException.class, failWith("{error: Detailed, message: info.n}",
+      JSON)::detailed);
+    assertEquals(DetailedException.MESSAGE, notText.getMessage());
+    assertEquals("d1", notText.detail());
+  }
+
+  @Test
+  void ex_d10_stderr_that_is_not_json_gives_the_declared_message_for_a_path_and_null_fields() throws Exception {
+    DetailedException ex = assertThrows(DetailedException.class, failWith("{error: Detailed, message: text}",
+      "plain words")::detailed);
+    assertEquals(DetailedException.MESSAGE, ex.getMessage());
+    assertNull(ex.detail());
+    assertEquals(0L, ex.code());
+    assertEquals("plain words", ex.getCause().getMessage());
+  }
+
+  @Test
+  void ex_d10_a_pattern_may_have_a_message_path() throws Exception {
+    ToolApi api = start(method("detailed", args("fail", "\"7\"", "\"{config.text}\""), "stderr: {policy: patterns, "
+      + "patterns: [{match: \"silent\", error: Detailed, message: text}]}", TEXT), "text", JSON);
+    DetailedException ex = assertThrows(DetailedException.class, api::detailed);
+    assertEquals("The clip is silent", ex.getMessage());
+    assertEquals(5L, ex.code());
+  }
+
+  @Test
+  void ex_d10_a_message_that_is_not_a_dotted_path_or_an_unknown_key_skips_the_file() throws Exception {
+    write("badpath", method("failing", args("args", "x"), "exitCodes: {errors: {7: {error: BadInput, message: [a]}}}"));
+    write("badkey", method("failing", args("args", "x"), "exitCodes: {errors: {7: {error: BadInput, other: a}}}"));
+    write("noname", method("failing", args("args", "x"), "exitCodes: {errors: {7: {message: a}}}"));
+    write("badpatternpath", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [{match: a, "
+      + "error: BadInput, message: 5}]}"));
+    write("good", method("failing", args("args", "x"), "exitCodes: {errors: {7: {error: BadInput, message: a.b}}}"));
+    for (String id : List.of("badpath", "badkey", "noname", "badpatternpath"))
+      assertFalse(loads(id), id);
+    assertTrue(loads("good"));
+  }
+
+  @Test
+  void jx_d10_a_subclass_of_a_listed_error_is_accepted_and_made_with_its_message_and_cause() throws Exception {
+    ToolApi api = start(method("family", args("fail", "\"7\"", "\"{config.text}\""), "exitCodes: {errors: {7: "
+      + "{error: SubDetailed, message: text}}}", TEXT), "text", JSON);
+    SubDetailedException ex = assertThrows(SubDetailedException.class, api::family);
+    assertEquals("The clip is silent", ex.getMessage());
+    assertEquals("d1", ex.detail());
+    assertEquals(5L, ex.code());
+    assertInstanceOf(ProcessShimFailureException.class, ex.getCause());
+  }
+
+  @Test
+  void jx_d10_an_error_without_a_constructor_with_a_message_and_a_cause_cannot_be_made() throws Exception {
+    ToolApi api = start(method("oldStyle", fail("7", "boom"), "exitCodes: {errors: {7: OldStyle}}", TEXT));
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::oldStyle);
+    assertEquals(7, ex.exitCode());
+    assertTrue(ex.getMessage().contains("cannot be made"), ex.getMessage());
+  }
+
+  @Test
+  void jx_d10_a_program_that_writes_a_detail_to_stderr_raises_the_error_with_that_sentence() throws Exception {
+    ToolApi api = failWith("{error: Detailed, message: detail}", "{\"detail\": \"The clip is silent\"}");
+    DetailedException ex = assertThrows(DetailedException.class, api::detailed);
+    assertEquals("The clip is silent", ex.getMessage());
   }
 
   @Test

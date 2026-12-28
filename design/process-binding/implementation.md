@@ -22,7 +22,7 @@ Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 
 ### EX-I2 The manual page for the process binding: errors with a message and a returned plugin
 
-Summary: EX-I2 Status: blocked Blocked By: JX-I8 Desc: The manual page of the process binding gets the object form of an exit-code error with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
+Summary: EX-I2 Status: todo Blocked By: Desc: The manual page of the process binding gets the object form of an exit-code error with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
 
 - *Covers:* `EX-D10`, `EX-D11`
 - *Deliverables:*

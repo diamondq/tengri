@@ -196,25 +196,31 @@ final class ProcessProxy
       if (!ok.contains(out.exitCode())) {
         // EX-D7 point 3: a pattern is checked after a failure, and it wins over errors
         String name = null;
+        String path = null;
         if (policy.equals("patterns") && stderr.get("patterns") instanceof List<?> patterns) {
           for (Object p : patterns) {
             Map<?, ?> entry = (Map<?, ?>) p;
             if (BindingCheck.portablePattern((String) entry.get("match")).matcher(out.stderr()).find()) {
               name = (String) entry.get("error");
+              path = entry.get("message") instanceof String m ? m : null;
               break;
             }
           }
         }
         if (name == null && exitCodes.get("errors") instanceof Map<?, ?> errors) {
           Object mapped = errors.get(out.exitCode());
-          if (mapped != null) name = String.valueOf(mapped);
+          if (mapped instanceof Map<?, ?> object) {
+            name = String.valueOf(object.get("error"));
+            path = object.get("message") instanceof String m ? m : null;
+          }
+          else if (mapped != null) name = String.valueOf(mapped);
         }
-        if (name != null) throw declared(method, name, out);
+        if (name != null) throw declared(method, name, path, out);
         throw new ProcessShimFailureException("The program of '" + method.getName() + "' exited with " + out
           .exitCode(), out.exitCode(), out.stderrTail());
       }
       if (!out.stderr().isEmpty()) {
-        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), out);
+        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), null, out);
         if (policy.equals("ignore")) LOG.log(Level.FINE, "The program of ''{0}'' ended well and wrote to stderr: {1}",
           new Object[] {method.getName(), out.stderrTail()});
       }
@@ -227,12 +233,14 @@ final class ProcessProxy
 
   /**
    * Makes the declared error of an exit code, a pattern or an {@code error-if-nonempty} (JX-D7): the generated class
-   * {@code <package of the interface><name>Exception}, with each field null or zero, and a
-   * {@link ProcessShimFailureException} with the exit code and stderr as its cause.
+   * {@code <package of the interface><name>Exception}, made by the constructor whose last parameters
+   * are a message and a cause (JX-D10): the fields from JSON on stderr (null or zero otherwise), stderr or the text at
+   * the {@code message} path as the message, and a {@link ProcessShimFailureException} with the exit code and stderr as
+   * its cause.
    *
    * @return the exception to throw: the generated one, or a {@link ProcessShimFailureException} when it cannot be made
    */
-  private Throwable declared(Method method, String name, CommandRunner.Output out) {
+  private Throwable declared(Method method, String name, String messagePath, CommandRunner.Output out) {
     ProcessShimFailureException cause = new ProcessShimFailureException(out.exitCode(), out.stderr());
     String className = mInterface.getPackageName() + "." + name + "Exception";
     try {
@@ -243,15 +251,41 @@ final class ProcessProxy
         if (t.isAssignableFrom(c)) allowed = true;
       if (!allowed) throw new IllegalArgumentException("the method '" + method.getName() + "' does not declare "
         + className);
-      Constructor<?>[] constructors = c.getConstructors();
-      if (constructors.length != 1) throw new IllegalArgumentException(className + " has no single public constructor");
-      Class<?>[] types = constructors[0].getParameterTypes();
-      Object[] values = new Object[types.length];
-      for (int i = 0; i < types.length; i++)
-        values[i] = Values.fromJson(null, types[i]);
-      Throwable error = (Throwable) constructors[0].newInstance(values);
-      error.initCause(cause);
-      return error;
+      // the constructor whose last parameter is a Throwable (JH-D28 point 6): the fields, a message, the cause
+      Constructor<?> constructor = null;
+      for (Constructor<?> candidate : c.getConstructors()) {
+        int n = candidate.getParameterCount();
+        if (n >= 2 && candidate.getParameterTypes()[n - 1] == Throwable.class && candidate
+          .getParameterTypes()[n - 2] == String.class) constructor = candidate;
+      }
+      if (constructor == null) throw new IllegalArgumentException(className + " has no public constructor with a "
+        + "message and a cause");
+      Parameter[] parameters = constructor.getParameters();
+      Object json = null;
+      try {
+        json = Json.parse(out.stderr());
+      }
+      catch (RuntimeException ex) {
+        // stderr is not JSON: the fields are null or zero
+      }
+      Object[] values = new Object[parameters.length];
+      int fields = parameters.length - 2;
+      for (int i = 0; i < fields; i++) {
+        if (!parameters[i].isNamePresent()) throw new IllegalArgumentException(className + " was not compiled with "
+          + "-parameters");
+        Object field = json instanceof Map<?, ?> map ? map.get(parameters[i].getName()) : null;
+        try {
+          values[i] = Values.fromJson(field, constructor.getGenericParameterTypes()[i], mInterface);
+        }
+        catch (IllegalArgumentException ex) {
+          values[i] = Values.fromJson(null, constructor.getParameterTypes()[i]);
+        }
+      }
+      // the message of EX-D10 point 2: stderr, or the text at the path; null (the declared message) when the path does
+      // not lead to text
+      values[fields] = messagePath == null ? out.stderr() : textAt(json, messagePath);
+      values[fields + 1] = cause;
+      return (Throwable) constructor.newInstance(values);
     }
     catch (InvocationTargetException ex) {
       return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex.getCause(), out
@@ -261,6 +295,16 @@ final class ProcessProxy
       return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex, out.exitCode(), out
         .stderrTail());
     }
+  }
+
+  /** The text at a dotted path of a JSON value, or null when the path does not lead to text (EX-D10 point 2). */
+  private static String textAt(Object json, String path) {
+    Object tree = json;
+    for (String step : path.split("\\.")) {
+      if (!(tree instanceof Map<?, ?> map)) return null;
+      tree = map.get(step);
+    }
+    return tree instanceof String s ? s : null;
   }
 
   // ---- the parameters and the placeholders ----

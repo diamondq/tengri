@@ -58,6 +58,10 @@ public interface ToolApi {
 
   String detailed() throws DetailedException;
 
+  String family() throws DetailedException;
+
+  String oldStyle() throws OldStyleException;
+
   String undeclared();
 
   String slow() throws BadInputException;

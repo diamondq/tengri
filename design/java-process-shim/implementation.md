@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -111,7 +111,7 @@ Summary: JX-I7 Status: done Blocked By: Desc: `Values` and `ProcessProxy` of the
 
 ### JX-I8 Errors with a message, a cause and a family in the process shim
 
-Summary: JX-I8 Status: todo Blocked By: Desc: `ProcessProxy` makes a declared error from an exit code or a stderr pattern with the message of stderr or of the `message` path, the failure as the cause, and any member of the family of a listed error.
+Summary: JX-I8 Status: done Blocked By: Desc: `ProcessProxy` makes a declared error from an exit code or a stderr pattern with the message of stderr or of the `message` path, the failure as the cause, and any member of the family of a listed error.
 
 - *Covers:* `EX-D10`, `JX-D10`
 - *Deliverables:*
@@ -121,6 +121,7 @@ Summary: JX-I8 Status: todo Blocked By: Desc: `ProcessProxy` makes a declared er
 - *Done when:*
   - a program that writes `{"detail": "The clip is silent"}` to stderr with an exit code mapped with `message: detail` raises the error whose `getMessage()` is that sentence
 - *Implementation Item Dependencies:* `JH-I36`
+- *Evidence:* `ProcessProxy` (`declared`, which picks the public constructor whose last two parameters are a `String` and a `Throwable`, reads the fields from JSON on stderr, and passes the message and the `ProcessShimFailureException` cause; `textAt` for the dotted message path; the `errors` entry and the pattern read as a bare name or `{error, message}`) and `BindingCheck` (`declaredEntry`, `messagePath`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; the `ex_d10_*` and `jx_d10_*` tests of `ProcessPluginShimErrorTest` (with the test errors `BadInputException`, `DetailedException`, `SubDetailedException` and `OldStyleException`) passed with `./mvnw.cmd -q install`; with no `message` path the message is now stderr, so the earlier test that expected the declared message changed; `error-if-nonempty` keeps a plain `error` name and takes no `message` (`EX-D10` names only `errors` and patterns)
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ### JX-I9 The process shim asks an instance for its capabilities
@@ -175,5 +176,6 @@ Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle f
 | `JX-D4` | `JX-I6` | `jx_d4_*` |
 | `JX-D8` | `JX-I6` | `jx_d8_*` |
 | `JX-D9` | `JX-I7` | `jx_d9_*` |
+| `EX-D10` | `JX-I8` | `ex_d10_*` |
 | `JX-D10` | `JX-I8` | `jx_d10_*` |
 | `JX-D11` | `JX-I9`, `JX-I10` | `jx_d11_*` |
