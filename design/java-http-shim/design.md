@@ -1,0 +1,58 @@
+# HTTP Shim
+
+The Java shim for plugins that are servers reached over HTTP(S). It reads the plugin files of its folders, and calls
+the server by the binding of each plugin (`EH-`).
+
+*Depends on:* HTTP Binding.
+*Used by:* nothing.
+
+## Decisions
+
+- **JP-D1** *(approved; settles P-C7 question 1)* **The shim is configured with a list of folders.**
+  The shim implements the plugin shim interface (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, of kind
+  `texts` and required, the folders to read. `describeShim` returns it, and `configShim` raises `ConfigInvalid` for
+  `folders` when it is empty or when an item is not a folder. `discover` reads the `*.yaml` files in each folder, not
+  its sub-folders, and each valid file is one plugin (`EH-D1`). A file that is malformed is skipped with a logged
+  warning. The plugin id is unique across the folders: when two files have the same id, the first by the order of
+  `folders` and then by file name wins, and the other is skipped with a logged warning. The seed of `discover` stands
+  for the files seen (their names and modification times), so a changed, added or removed file, and a folder added or
+  removed by a later `configShim`, appear in `plugins` and `removed`.
+
+- **JP-D2** *(approved; settles P-C7 questions 2 and 4)* **The base URL and the credentials are config entries of the instance.**
+  `describe` returns the config entries of a plugin: `baseUrl` (text, required), the entries that its binding names
+  with `{config.name}` (secret when they hold a credential, `EO-D15`), and the settings of the transport (`JP-D3`).
+  They are given to `start`, changed by `reconfigure`, and never kept in the plugin file. A plugin file may give a
+  default for an entry, such as a default `baseUrl`. `start` makes the `health` request of the binding (`EH-D4`) and fails when
+  it does not get the `ok` status. When the binding has no `health`, `start` only checks that it can connect to the
+  base URL, and any HTTP status counts as reachable. One file and one `baseUrl` make one instance, so two servers of
+  one type are two instances with their own capability values (`EO-D17`).
+
+- **JP-D3** *(approved)* **Security, lifecycle, errors and types of the HTTP shim.**
+  1. The shim owns the security of its transport (`EO-D12`). The config entries of a plugin include `trustStore`
+     (optional) for TLS and `timeoutSeconds` (a number, 30 by default). A binding sends a credential in a header with
+     `{config.name}`, so that bearer, a named header and basic are all written in the binding.
+  2. The shim does not own the server. `stop` drops the instance and does not touch the server, `restart` makes the
+     `start` check again and keeps the instance id and the config (`EO-D14`), and `running()` lists the instances
+     started by this shim. The shim never starts or stops the server process.
+  3. A connection failure or a timeout raises `HttpShimUnavailable`. A status of 401 or 403 that the binding does not
+     map to a declared error raises `AuthenticationFailed`, the failure that `EO-D12` requires. Any other status that
+     the binding does not map raises `HttpFailure` with the status and the body as text. These are errors of the shim,
+     not of the interface.
+  4. A `bytes` parameter or result is a body (`EH-D3`). A file reference (`ES-D8`) is a path of the host and does not
+     cross HTTP: the shim reads the file and sends it as `bytes`, or raises `InvalidCall` (`ES-D4`) for a path it
+     cannot read. A response is read whole, because there is no streaming (`ES-D9`).
+
+- **JP-D4** *(approved)* **The module, the proxy, the adapter and the tests.**
+  1. The shim is the module `tengri-java-shim-http` (`com.diamondq.tengri.java.shims`, `JH-D8`), with the class
+     `com.diamondq.tengri.shim.http.HttpPluginShim`, a `JavaPluginShim` (`JH-D17`) with a public constructor without
+     parameters, as `JH-D19` needs. It uses the JDK `java.net.http.HttpClient`.
+  2. `resolve` returns a `java.lang.reflect.Proxy` that implements the Java interface of the plugin. A call is a
+     request made by the binding (`EH-D3`), and the response is the result or the error.
+  3. A binding that cannot describe a server names, in its file, an adapter class (`adapter: <class>`) that implements
+     the interface and is made in place of the proxy. It is a normal class on the class path of the host, with the
+     config of the instance.
+  4. The tests start a mock HTTP server in the test (the JDK `com.sun.net.httpserver.HttpServer`), which checks the
+     path, query, headers and body of each request and returns the response that the test sets. No real server is
+     needed.
+
+## Questions

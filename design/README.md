@@ -10,6 +10,7 @@ The plugin ecosystem as a whole: what tengri is, the concepts that every other p
 |---|---|---|
 | `EO-` | Overview | `overview/` |
 | `ES-` | Interface Schema | `schema/` |
+| `EH-` | HTTP Binding | `http-binding/` |
 
 ## Languages
 
@@ -29,3 +30,4 @@ so cannot have new shims added dynamically.
 | `JH-` | Host | `java-host/` |
 | `JE-` | Embedded Shim | `java-embedded-shim/` |
 | `JT-` | Tengri JAR | `java-tengri-jar/` |
+| `JP-` | HTTP Shim | `java-http-shim/` |

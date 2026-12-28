@@ -1,0 +1,66 @@
+# HTTP Binding
+
+The language-neutral description of how the methods of a plugin interface map to the endpoints of an HTTP(S) server,
+kept in one file with the descriptor of the plugin. Every language's HTTP shim reads the same file.
+
+*Depends on:* Interface Schema.
+*Used by:* nothing.
+
+## Decisions
+
+- **EH-D1** *(approved; settles P-C7 questions 1 and 3)* **One file per plugin holds the descriptor and the binding.**
+  A plugin that is a server is one YAML file, `<pluginId>.yaml`, that holds the descriptor of the plugin (`ES-D6`: the
+  plugin id, the interface id and the capabilities) and, under the key `binding`, the HTTP binding of its interface.
+  The descriptor and the binding are in one file so that they cannot drift apart. The file does not hold the base URL
+  or a credential, which are config entries of the plugin (`JP-D2`).
+
+- **EH-D2** *(approved)* **The binding is declarative, with a small mapping language.**
+  The binding of a server (`P-C7`) says, for each method of the interface, the request that the shim makes and how it
+  turns the response into the result or into a declared error (`ES-D4`). It is data, not a script: the only forms are
+  the placeholders and field mappings of `EH-D3`. A server that this cannot describe is served by an adapter class
+  (`JP-D4`), not by a larger mapping language. OpenAPI is not the binding in the first version; a tool may later make a
+  binding from an OpenAPI document.
+
+- **EH-D3** *(approved; settles P-C7 question 6)* **The request of a method in a binding.**
+  The `binding` key holds `methods`, a map from the name of each method of the interface to a `request` and a
+  `response` (`EH-D4`):
+  1. A placeholder is `{name}` in a text value. It is the text of the parameter `name`, or `{config.name}` for a config
+     entry of the instance (`JP-D2`), such as `{config.token}`. The base URL is the entry `baseUrl`.
+  2. `request` has `verb` (`GET`, `POST`, `PUT`, `PATCH` or `DELETE`), `path` (each placeholder value percent-encoded),
+     `query` and `headers` (maps of text to text; a query entry whose placeholder is an absent optional parameter is
+     left out) and, optionally, `body`.
+  3. `body` has an `encoding`: `json` (`fields`, a map from a JSON field to a value, or `param`, a parameter sent as the
+     whole body; a value that is exactly one placeholder, such as `"{count}"`, keeps the type of its parameter, and any
+     other value is text), `form` (`fields`, as text), `multipart` (`parts`, each a name and a parameter; a `bytes`
+     parameter is a file part) or `bytes` (`param`, sent as it is). The shim sets `Content-Type` from the encoding
+     unless `headers` sets it.
+
+- **EH-D4** *(approved; settles P-C7 question 6)* **The response of a method and the health check in a binding.**
+  1. `response` has `ok` (the statuses that succeed, `200` when absent), `result` and `errors`. `result` has an
+     `encoding`: `json` (a record made from the fields of the JSON body by name, or from `path`, a dotted path into the
+     body, and `headers` may add fields from response headers), `text`, `bytes`, or `none` for no result.
+  2. `errors` maps a status to the name of an error that the method declares (`ES-D4`), with the body as its message. A
+     status in neither `ok` nor `errors` is the HTTP failure of the shim (`JP-D3`).
+  3. `health` is a `request` (`EH-D3`) and an `ok`, with no result. It is the check of `JP-D2`.
+
+  An example, for a text-to-speech interface and a Kokoro-like server:
+
+      pluginId: kokoro-tts
+      interfaceId: TextToSpeech
+      capabilities: {streaming: false}
+      binding:
+        health: {request: {verb: GET, path: /health}}
+        methods:
+          synthesize:
+            request:
+              verb: POST
+              path: /v1/audio/speech
+              headers: {Authorization: "Bearer {config.token}"}
+              body:
+                encoding: json
+                fields: {input: "{text}", voice: "{voice}", response_format: wav}
+            response:
+              result: {encoding: bytes}
+              errors: {400: InvalidText}
+
+## Questions

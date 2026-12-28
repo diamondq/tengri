@@ -1,0 +1,62 @@
+# HTTP Shim: implementation
+
+*Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
+
+*Status:* todo
+
+## Items
+
+### JP-I1 The plugin files, the folders and discovery
+
+Summary: JP-I1 Status: todo Blocked By: Desc: The new module `tengri-java-shim-http` with `HttpPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
+
+- *Covers:* `EH-D1`, `JP-D1`
+- *Deliverables:*
+  - Code: the module `java/shims/tengri-java-shim-http` (added to the reactor and the bom), `HttpPluginShim` with a public constructor without parameters, the `folders` entry of `describeShim` and `configShim`, the reading of the descriptor part of a plugin file (the plugin id, the interface id and the capabilities), `discover` with its seed over the files of all the folders, the first of two files with one id, and `describe`
+  - Unit tests: the `folders` entry and `ConfigInvalid`, one file and several files in several folders, a malformed file skipped, two files with one id, a scan with a seed, a stale seed, a changed, a removed and an added file, and a folder added by a later `configShim` (`jp_d1_*`); the plugin file as one file (`eh_d1_*`)
+- *Done when:*
+  - a host given a folder of plugin files finds their plugins through `discover`, with their capability values
+- *Implementation Item Dependencies:* `JH-I19`, `JH-I21`
+- *Builds On:* `P-C7`, `JT-I2`
+- *Manual:* none: the plugin file is written up by `EH-I1`
+
+### JP-I2 The instances and the config of an instance
+
+Summary: JP-I2 Status: blocked Blocked By: JP-I1 Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+
+- *Covers:* `JP-D2`
+- *Deliverables:*
+  - Code: `describe` returning `baseUrl`, the entries that the binding names with `{config.name}` (secret when they hold a credential) and their defaults, `start` with the `health` request or the connect check, and the table of instances for `stop`, `restart`, `reconfigure` and `running`, with the capability values of an instance (`EO-D17`)
+  - Unit tests: the entries and their secrets and defaults, `start` that succeeds and fails with a health endpoint, `start` with no health endpoint that only connects, two instances of one plugin, and `restart` and a failed `reconfigure` (`jp_d2_*`)
+- *Done when:*
+  - a host starts an instance of a plugin with a `baseUrl`, and a wrong `baseUrl` fails the start
+- *Implementation Item Dependencies:* `JP-I1`
+- *Builds On:* `EH-D4`
+- *Manual:* none: the config entries are written up by `EH-I1`
+
+### JP-I3 The calls: the binding, the proxy, the errors and the adapter
+
+Summary: JP-I3 Status: blocked Blocked By: JP-I2 Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
+
+- *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `JP-D3`, `JP-D4`
+- *Deliverables:*
+  - Code: the reading of the `binding` part of a plugin file, the placeholders, the request and the response of `EH-D3`, the proxy of `resolve`, `HttpShimUnavailable`, `AuthenticationFailed` and `HttpFailure`, the file reference read and sent as `bytes`, the trust store and timeout, and the `adapter` class
+  - Unit tests against a mock HTTP server started in the test (`com.sun.net.httpserver.HttpServer`): the path, query, headers and body of each encoding, each result encoding, a mapped error, a 401, an unmapped status, a refused connection, a timeout and a file reference (`eh_d3_*`, `jp_d3_*`), the adapter and the proxy (`jp_d4_*`), and the example binding of `EH-D3` end to end (`eh_d2_*`)
+- *Done when:*
+  - a host calls a method of a test interface through the shim, and the mock server receives the request that the binding describes and the host gets the result or the error
+- *Implementation Item Dependencies:* `JP-I2`
+- *Builds On:* `EO-D12`
+- *Manual:* `manual/http-binding.md`
+
+## Coverage
+
+| Decision | Item | Test names |
+|---|---|---|
+| `EH-D1` | `JP-I1` | `eh_d1_*` |
+| `JP-D1` | `JP-I1` | `jp_d1_*` |
+| `JP-D2` | `JP-I2` | `jp_d2_*` |
+| `EH-D2` | `JP-I3` | `eh_d2_*` |
+| `EH-D3` | `JP-I3` | `eh_d3_*` |
+| `EH-D4` | `JP-I3` | `eh_d4_*` |
+| `JP-D3` | `JP-I3` | `jp_d3_*` |
+| `JP-D4` | `JP-I3` | `jp_d4_*` |
