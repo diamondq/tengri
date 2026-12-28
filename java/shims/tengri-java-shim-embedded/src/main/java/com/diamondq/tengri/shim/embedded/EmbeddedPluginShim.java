@@ -3,6 +3,7 @@ package com.diamondq.tengri.shim.embedded;
 import com.diamondq.tengri.EmbeddedPlugin;
 import com.diamondq.tengri.EmbeddedPluginRegistry;
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.PluginCapabilities;
 import com.diamondq.tengri.PluginChildren;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
@@ -25,9 +26,6 @@ import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
 import com.diamondq.tengri.shim.PluginShimConfigDescription;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -105,7 +103,7 @@ public final class EmbeddedPluginShim
    */
   private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
     try {
-      return askCapabilities(child.getClass().getName(), child, parentValues);
+      return PluginCapabilities.ask(child.getClass().getName(), child, parentValues);
     }
     catch (PluginFailedException | RuntimeException ex) {
       if (child instanceof AutoCloseable closeable) {
@@ -370,7 +368,7 @@ public final class EmbeddedPluginShim
     Map<String, CapabilityValue> caps;
     try {
       // EO-D23 point 1: the object answers before start returns
-      caps = askCapabilities(plugin.pluginId(), object, plugin.capabilities());
+      caps = PluginCapabilities.ask(plugin.pluginId(), object, plugin.capabilities());
     }
     catch (PluginFailedException | RuntimeException ex) {
       closeObject(plugin, object, plugin.pluginId());
@@ -395,59 +393,6 @@ public final class EmbeddedPluginShim
       catch (Exception ex) {
         LOG.log(Level.WARNING, "The plugin object of " + id + " did not close: " + ex);
       }
-    }
-  }
-
-  /**
-   * Asks the plugin object for its own capability values (EO-D23, JE-D4 point 3) when its interface has
-   * {@code instanceCapabilities}: a method {@code capabilities} with the typed record of the capabilities as its
-   * parameter. The call carries the described values of the plugin, and the answer replaces the whole set. With no
-   * answer (null or an empty Optional), or with no such method, the described values stand.
-   *
-   * @param pluginId the plugin id, for an error
-   * @param object the real plugin object
-   * @param passed the values to pass: the described values of the plugin, or those of the parent of a child (EO-D25
-   *        point 3)
-   * @return the values of the instance
-   * @throws PluginFailedException when the described values do not fit the typed record, or the call fails
-   */
-  private static Map<String, CapabilityValue> askCapabilities(String pluginId, Object object,
-    Map<String, CapabilityValue> passed) throws PluginFailedException {
-    Map<String, CapabilityValue> described = new LinkedHashMap<>(passed);
-    Method method = null;
-    for (Method m : object.getClass().getMethods())
-      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
-        .getParameterTypes()[0])) method = m;
-    if (method == null) return described;
-    try {
-      method.setAccessible(true);
-      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-        described));
-      Object answer = method.invoke(object, typed);
-      if (answer instanceof java.util.Optional<?> o) answer = o.orElse(null);
-      if (answer == null) return described;
-      Object values = answer.getClass().getMethod("toValues").invoke(answer);
-      Map<String, CapabilityValue> result = new LinkedHashMap<>();
-      for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
-        result.put((String) e.getKey(), (CapabilityValue) e.getValue());
-      return result;
-    }
-    catch (InvocationTargetException ex) {
-      throw new PluginFailedException(pluginId, "The capabilities of the instance failed: " + ex.getCause());
-    }
-    catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
-    }
-  }
-
-  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
-  private static boolean hasValues(Class<?> type) {
-    try {
-      Method m = type.getMethod("fromValues", Map.class);
-      return Modifier.isStatic(m.getModifiers()) && type.getMethod("toValues") != null;
-    }
-    catch (NoSuchMethodException ex) {
-      return false;
     }
   }
 
@@ -513,7 +458,7 @@ public final class EmbeddedPluginShim
     Map<String, CapabilityValue> caps;
     try {
       // EO-D23 point 1: the new object answers after a restart and a reconfigure
-      caps = askCapabilities(inst.plugin.pluginId(), made, inst.plugin.capabilities());
+      caps = PluginCapabilities.ask(inst.plugin.pluginId(), made, inst.plugin.capabilities());
     }
     catch (PluginFailedException | RuntimeException ex) {
       if (made != inst.target) closeObject(inst.plugin, made, inst.id);

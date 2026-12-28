@@ -99,7 +99,7 @@ Summary: JE-I6 Status: done Blocked By: Desc: A call on an embedded plugin check
 
 ### JE-I7 The embedded shim uses the capabilities helper
 
-Summary: JE-I7 Status: todo Blocked By: Desc: `EmbeddedPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JE-I7 Status: done Blocked By: Desc: `EmbeddedPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -109,6 +109,7 @@ Summary: JE-I7 Status: todo Blocked By: Desc: `EmbeddedPluginShim` asks capabili
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
 - *Implementation Item Dependencies:* `JH-I48`
+- *Evidence:* `EmbeddedPluginShim` in `java/shims/tengri-java-shim-embedded` calls `PluginCapabilities.ask` of the core API at its three places (start, restart or reconfigure, and the child of a parent), and its own `askCapabilities` and `hasValues` are removed; the tests of `JE-I3` and `JE-I4` pass unchanged, with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
 ## Coverage
