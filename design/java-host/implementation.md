@@ -478,6 +478,184 @@ Summary: JH-I31 Status: done Blocked By: Desc: The `TengriAware` interface of th
 - *Manual:* none: a host API for shims
 - *Evidence:* `TengriAware` and its call in `Tengri.Builder.build()` (after the shims are made, before `describeShim` and `configShim`), and the `pluginId` entry that `plain` adds to the values of `find`, `get` and the start search, in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `TengriAwareTest` (`jh_d24_*`, 5 tests) passed with `./mvnw.cmd -q install`
 
+### JH-I32 Rules on a record
+
+Summary: JH-I32 Status: todo Blocked By: Desc: The `rules:` list of a record in the schema reader, the CEL checker in the core API, and the compact constructor of a generated record that calls it.
+
+- *Covers:* `ES-D15`, `JH-D25`
+- *Deliverables:*
+  - Code: in the schema reader, the `rules:` list of a record (a name and a CEL expression, a name used once in a record), with the type check of each expression against the field types (an unknown field or a result that is not boolean is a `SchemaException` with the position); in the core API, the CEL engine dependency (`cel-java`) and the checker, which takes a rule list and a map of name to value, compiles each expression once per record type and evaluates it, with the value mapping of `JH-D25` point 4; in the generator, the compact constructor of a record with rules, which calls the checker and raises `TengriInvalidCallException` with the rule name
+  - Unit tests: a valid rule, a violated one, an unknown field, an expression that is not boolean, an optional field with `has` (null and empty `Optional` alike), a rule over two fields, and a record made by a binding read (`es_d15_*`, `jh_d25_*`)
+  - Manual: `manual/interface-schema-mappings.md` gets the rules and their mapping in OpenAPI and Protobuf
+- *Done when:*
+  - a medialy-style record (`Emotion` with `value >= 0.0 && value <= 1.0`) is generated, and a value outside the range raises the invalid-call error that names the rule
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I33 The options of the generator and its command line
+
+Summary: JH-I33 Status: todo Blocked By: Desc: An options record for `JavaGenerator.generate`, and the CLI flags `--optional` and `--package-info`, with no change to the output when no option is given.
+
+- *Covers:* `JH-D26`
+- *Deliverables:*
+  - Code: the options record (the optional style `null` or `optional`, and the package-info policy `auto` or `never`) passed to `generate`; the CLI flags `--optional=null|optional` and `--package-info=auto|never` before the three positional arguments, with a message for a value that is not allowed
+  - Unit tests: the flags parse, a wrong value is refused, and the output with no option is identical to the output before this item (`jh_d26_*`)
+  - Manual: `manual/schema-generator-cli.md` describes both flags
+- *Done when:*
+  - the CLI accepts both flags and `generate` gives the same files as before when no option is given
+- *Manual:* `manual/schema-generator-cli.md`
+
+### JH-I34 The optional mode of the generator
+
+Summary: JH-I34 Status: blocked Blocked By: JH-I33 Desc: With `--optional=optional`, a `T?` is a `java.util.Optional<T>` in the components of a record, the fields of an error and the result of a method.
+
+- *Covers:* `JH-D26`
+- *Deliverables:*
+  - Code: in the generator, the `Optional` type for an optional component, error field, method result and list or map element (the inner type boxed), nullable parameters in both modes, and the Javadoc notes "may be null" and "empty when absent"
+  - Unit tests: each place, `int?` as `Optional<Long>`, a parameter that stays nullable, and a generated schema that compiles in both modes (`jh_d26_*`)
+  - Manual: `manual/interface-schema-mappings.md` gets the Java type of an optional value in both modes
+- *Done when:*
+  - the three medialy schemas generate and compile in both modes
+- *Implementation Item Dependencies:* `JH-I33`
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I35 JSpecify nullness and the package-info of the generator
+
+Summary: JH-I35 Status: blocked Blocked By: JH-I33, JH-I34 Desc: The JSpecify `@Nullable` on whatever the generated code can leave null, the JSpecify dependency, and the generated `package-info.java` with `@NullMarked`.
+
+- *Covers:* `JH-D27`
+- *Deliverables:*
+  - Code: the type-use annotation written inside the type name (`java.lang.@Nullable String`, `byte @Nullable []`) for every parameter, component, field, result and element that can be null, and only the optional parameters and the message and cause of an error with `optional`; `org.jspecify:jspecify` on the compile class path of the core API and of the generator tests; `generate` returns a `package-info.java` with `@NullMarked`, which the CLI writes only when the output folder has none for the package, and `--package-info=never` leaves out
+  - Unit tests: the annotation in each position in both modes, the output compiles with JSpecify, an existing `package-info.java` is left alone, and `never` writes none (`jh_d27_*`)
+  - Manual: `manual/schema-generator-cli.md` gets the package-info behaviour and the JSpecify dependency
+- *Done when:*
+  - the generated code of the three medialy schemas compiles with JSpecify and has no `package-info.java` clash
+- *Implementation Item Dependencies:* `JH-I33`, `JH-I34`
+- *Manual:* `manual/schema-generator-cli.md`
+
+### JH-I36 Errors with a family, a message and a cause
+
+Summary: JH-I36 Status: blocked Blocked By: JH-I34, JH-I35 Desc: The `extends:` of an error in the reader, and the generated exception classes with the two constructors, the safe cause and the `MESSAGE` constant.
+
+- *Covers:* `ES-D16`, `ES-D17`, `JH-D28`
+- *Deliverables:*
+  - Code: in the reader, `extends:` (a declared error of the same schema, no cycle, `checked` inherited and a mismatch refused, fields of the base first) and the refusal of the error field names `message` and `cause`; in the generator, a class that is not `final` when it is extended and extends its base class, the constructors `(fields)` and `(fields, @Nullable String message, @Nullable Throwable cause)`, the protected constructor that passes them up, `super(message)` followed by `initCause` only for a cause that is not null, and `MESSAGE`; the `throws` clause of a method that lists a base
+  - Unit tests: a family of three, the inherited fields and their order, a mismatched `checked`, a cycle, the refused names, a null message that gives the declared one, a cause that is set once, `MESSAGE`, and a method that lists a base and throws a member (`es_d16_*`, `es_d17_*`, `jh_d28_*`)
+  - Manual: `manual/interface-schema-mappings.md` gets `extends:`, the message and the Java constructors
+- *Done when:*
+  - the family of medialy's speech engine errors generates, compiles, and can be caught by its base
+- *Implementation Item Dependencies:* `JH-I34`, `JH-I35`
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I37 Overloads with a shared language name
+
+Summary: JH-I37 Status: todo Blocked By: Desc: The `as:` of a method in the reader, the overloads of the generated interface, and the `@TengriMethod` annotation of the core API.
+
+- *Covers:* `ES-D19`, `JH-D30`
+- *Deliverables:*
+  - Code: in the reader, `as:` (the naming rule, a schema name that is another method's `as:` refused, methods that share an `as:` refused unless the types of their parameters differ); in the core API, `@TengriMethod`; in the generator, the method named by its `as:` with `@TengriMethod("<schema name>")`, and the refusal of two overloads with the same erased signature
+  - Unit tests: two overloads, a clash of names, the same types, the same erasure (`List<A>` and `List<B>`), a method with no `as:`, and the annotation on every generated method (`es_d19_*`, `jh_d30_*`)
+  - Manual: `manual/interface-schema-mappings.md` gets `as:`
+- *Done when:*
+  - `render(text, voice)` and `render(request)` of medialy's speech engine are two Java overloads with distinct schema names
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I38 Enums as capabilities and as map keys
+
+Summary: JH-I38 Status: todo Blocked By: Desc: An enum or a list of an enum as a capability type, a map keyed by an enum, and their generated Java types.
+
+- *Covers:* `ES-D21`, `ES-D22`, `JH-D33`
+- *Deliverables:*
+  - Code: in the capability checker, an enum or a `[enum]` as a type (an enum of the schema), with the check of a descriptor value against the enum names; in the type parser and the type checker, `{Name: T}` with `Name` an enum; in the generator, the enum component and the unmodifiable `List<Enum>` in the typed capabilities record, and `Map<Name, T>`
+  - Unit tests: an enum capability and its descriptor value, a name that is not in the enum, a list, a map keyed by an enum, a map key that is not an enum, and a key in a generated record (`es_d21_*`, `es_d22_*`, `jh_d33_*`)
+  - Manual: `manual/interface-schema-mappings.md` gets the two forms and the OpenAPI and Protobuf mappings
+- *Done when:*
+  - medialy's `Repeatability`, `VoiceKind` list and `AttributeKind` map generate and compile
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I39 The filter on an enum
+
+Summary: JH-I39 Status: blocked Blocked By: JH-I38, JH-I41 Desc: `CapabilityFilter` compares an enum by name and, when it has the capability types, `>=` and `<=` are false on an enum.
+
+- *Covers:* `ES-D21`, `JH-D33`
+- *Deliverables:*
+  - Code: in the core API, the capability types as an optional argument of the filter (the `TYPES` of the typed record), the comparison by name, a list that matches when an element matches, and `>=` and `<=` false on an enum with the types; the provider of an interface gives the types
+  - Unit tests: `=` on an enum, `>=` with and without the types, a list, and an unknown name (`es_d21_*`, `jh_d33_*`)
+  - Manual: `manual/capability-filter.md` gets the enum rule
+- *Done when:*
+  - `(repeatability=YES)` selects the instances of medialy's engines that answer so
+- *Implementation Item Dependencies:* `JH-I38`, `JH-I41`
+- *Manual:* `manual/capability-filter.md`
+
+### JH-I40 The any type
+
+Summary: JH-I40 Status: blocked Blocked By: JH-I32, JH-I34, JH-I35 Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
+
+- *Covers:* `ES-D23`, `JH-D32`
+- *Deliverables:*
+  - Code: in the type parser, `any`, `any?`, `[any]` and `{text: any}` (refused as a capability type and as a map key); in the core API, `TengriAny` (the tag of a Java value, the refusal of any other class, the check of a tag against a value); in the generator, `Object` (`@Nullable Object`, or `Optional<Object>`), and the check of an `any` component in the compact constructor; in the checker of rules, an `any` as the pair `{type, value}`
+  - Unit tests: each allowed class and its tag, a class that is refused, a record and an enum of the schema, one that is not, a list tagged `[any]`, a typed tag that is accepted on read, and a rule `v.type == 'int'` (`es_d23_*`, `jh_d32_*`)
+  - Manual: `manual/interface-schema-mappings.md` gets `any` and its envelope in OpenAPI and Protobuf
+- *Done when:*
+  - medialy's `FixedVoice` attributes generate as a map keyed by an enum of lists of `any`
+- *Implementation Item Dependencies:* `JH-I32`, `JH-I34`, `JH-I35`
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I41 The capabilities method of an instance
+
+Summary: JH-I41 Status: blocked Blocked By: JH-I34, JH-I35, JH-I37, JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
+
+- *Covers:* `ES-D18`, `JH-D29`
+- *Deliverables:*
+  - Code: in the reader, `instanceCapabilities: true` (only with capabilities, and the name `capabilities` refused for any other method and for an `as:`); in the generator, the `default` method that returns null or an empty `Optional` with `@TengriMethod("capabilities")`, and in the typed record `toValues()`, the static `fromValues(...)` that raises `TengriInvalidCallException` for a wrong type or an unknown enum name, and `TYPES`
+  - Unit tests: the flag, the reserved name, the default answer, a round trip of `toValues` and `fromValues`, a wrong value, and an enum capability (`es_d18_*`, `jh_d29_*`)
+  - Manual: `manual/interface-schema-mappings.md` gets the flag and the method
+- *Done when:*
+  - medialy's speech engine generates with a `capabilities(described)` method that a plugin can leave alone
+- *Implementation Item Dependencies:* `JH-I34`, `JH-I35`, `JH-I37`, `JH-I38`
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I42 The changes to the plugin shim interface
+
+Summary: JH-I42 Status: blocked Blocked By: JH-I32 Desc: `parentInstanceId` of `PluginInstance`, the error `NotRestartable`, and the rule of `CapabilityValue`, in `tengri-interfaces`.
+
+- *Covers:* `ES-D24`, `EO-D25`
+- *Deliverables:*
+  - Code: in `PluginShim.yaml`, the optional `parentInstanceId` of `PluginInstance`, the declared error `NotRestartable` (with the `instanceId`) listed by `restart` and `reconfigure`, and the rule `exactlyOne` of `CapabilityValue` (`ES-D24`); the generated types of the module
+  - Unit tests: the generator reads the changed schema, and a `CapabilityValue` with two fields set or with none raises the invalid-call error (`es_d24_*`, `eo_d25_*`)
+  - Manual: none: the plugin shim interface is described in the design
+- *Done when:*
+  - the build of `tengri-interfaces` passes with the three changes
+- *Implementation Item Dependencies:* `JH-I32`
+- *Manual:* none: the plugin shim interface has no manual page
+
+### JH-I43 The provider checks the criteria again and gives the filter its types
+
+Summary: JH-I43 Status: blocked Blocked By: JH-I39, JH-I41 Desc: After a start, `get` of the provider applies the criteria to the values of the new instance and goes on to the next candidate when they do not match.
+
+- *Covers:* `EO-D23`, `EO-D24`
+- *Deliverables:*
+  - Code: in the host, the candidates taken once and each tried at most once, the check after a start, the stop of an instance that does not match, and the capability values of an instance with the `pluginId` added after an answer (`EO-D23` point 3); the provider of an interface passes its capability types to the filter
+  - Unit tests: a start that matches, one that does not and the next candidate, every candidate failing (none, and no more starts than candidates), a descriptor that matches and an answer that does not, and `pluginId` after an answer (`eo_d23_*`, `eo_d24_*`)
+  - Manual: none: a host API
+- *Done when:*
+  - `get` with `ALWAYS` never returns an instance whose own values do not match, and never starts a candidate twice
+- *Implementation Item Dependencies:* `JH-I39`, `JH-I41`
+- *Manual:* none: a host API
+
+### JH-I44 A method that returns a plugin, in the host
+
+Summary: JH-I44 Status: blocked Blocked By: JH-I34, JH-I37, JH-I41, JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
+
+- *Covers:* `ES-D20`, `EO-D25`, `EO-D26`, `JH-D31`
+- *Deliverables:*
+  - Code: in the type parser, `plugin(Name)` and `plugin(Name)?` as a method result only, with `Name` the interface of the schema; in the generator, the interface as the result type (`Optional<Interface>` with `optional`) and `@TengriReturnsPlugin` on the interface; in the core API, `Tengri.instanceOf(Object)`, the proxy that the in-JVM shims put around the plugin object, the children (their `PluginRef`, the values that start as their parent's, `parentInstanceId`), `running()` that lists them, `find` and `get` that skip them, the stop of children before their parent and at close, and `NotRestartable` for `restart` and `reconfigure` of a child
+  - Unit tests: a plugin that returns another, one that returns itself, one that returns an instance it got from the provider, the child ids, the private child, the stop with the parent, a call after the stop, and `NotRestartable` (`es_d20_*`, `eo_d25_*`, `eo_d26_*`, `jh_d31_*`)
+  - Manual: `manual/embedded-plugins.md` and `manual/jar-plugins.md` get the plugins that return plugins, after the two shim items
+- *Done when:*
+  - a medialy-style `withModel` returns a stoppable child that `find` does not list
+- *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I41`, `JH-I42`
+- *Manual:* `manual/embedded-plugins.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -535,3 +713,26 @@ Summary: JH-I31 Status: done Blocked By: Desc: The `TengriAware` interface of th
 | `EO-D22` | `JH-I29`, `JH-I30` | `eo_d22_*` |
 | `JH-D23` | `JH-I29`, `JH-I30` | `jh_d23_*` |
 | `JH-D24` | `JH-I31` | `jh_d24_*` |
+| `ES-D15` | `JH-I32` | `es_d15_*` |
+| `JH-D25` | `JH-I32` | `jh_d25_*` |
+| `JH-D26` | `JH-I33`, `JH-I34` | `jh_d26_*` |
+| `JH-D27` | `JH-I35` | `jh_d27_*` |
+| `ES-D16` | `JH-I36` | `es_d16_*` |
+| `ES-D17` | `JH-I36` | `es_d17_*` |
+| `JH-D28` | `JH-I36` | `jh_d28_*` |
+| `ES-D19` | `JH-I37` | `es_d19_*` |
+| `JH-D30` | `JH-I37` | `jh_d30_*` |
+| `ES-D21` | `JH-I38`, `JH-I39` | `es_d21_*` |
+| `ES-D22` | `JH-I38` | `es_d22_*` |
+| `JH-D33` | `JH-I38`, `JH-I39` | `jh_d33_*` |
+| `ES-D23` | `JH-I40` | `es_d23_*` |
+| `JH-D32` | `JH-I40` | `jh_d32_*` |
+| `ES-D18` | `JH-I41` | `es_d18_*` |
+| `JH-D29` | `JH-I41` | `jh_d29_*` |
+| `ES-D24` | `JH-I42` | `es_d24_*` |
+| `EO-D23` | `JH-I43`, `JE-I3`, `JT-I3`, `JP-I9`, `JX-I9` | `eo_d23_*` |
+| `EO-D24` | `JH-I43` | `eo_d24_*` |
+| `ES-D20` | `JH-I44` | `es_d20_*` |
+| `EO-D25` | `JH-I42`, `JH-I44`, `JE-I4`, `JT-I4`, `JP-I10`, `JX-I10` | `eo_d25_*` |
+| `EO-D26` | `JH-I44`, `JE-I4`, `JT-I4` | `eo_d26_*` |
+| `JH-D31` | `JH-I44` | `jh_d31_*` |

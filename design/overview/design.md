@@ -50,7 +50,7 @@
   use other plugins, fake plugins and conformance tests, and guides for plugin authors) are left to the shims and to
   later changes, which record their decisions when they are taken on.
 
-- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20)* **A plugin is separate from its running instances.**
+- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20, EO-D25)* **A plugin is separate from its running instances.**
   The plugin shim interface (`EO-D10`) works on plugins and on their instances (`P-C5`):
   1. A `PluginRef` is a `pluginId` and an `interfaceId`, the interface that the plugin implements (`ES-D6`). A plugin
      implements one interface; a shim that finds an object with several presents separate plugins.
@@ -92,7 +92,7 @@
   3. The proof of the schema (`ES-D10`) is the plugin shim interface alone. The name `find` of `ES-D12` stays, in the
      host API of every language.
 
-- **EO-D17** *(approved; modifies EO-D14, ES-D13)* **An instance has its own capability values.**
+- **EO-D17** *(approved; modifies EO-D14, ES-D13; modified by EO-D23)* **An instance has its own capability values.**
   The capability values of an instance can vary from instance to instance, as the properties of an OSGi component can
   be adjusted when it starts (`P-C6`):
   1. A `PluginInstance` has `capabilities`, a `{text: CapabilityValue}` (`ES-D13`): the values of that instance. The
@@ -104,7 +104,7 @@
      operation names an instance by its `instanceId` alone (`EO-D14` point 2), so it ignores the values in a
      `PluginInstance` that a caller passes.
 
-- **EO-D18** *(approved; modifies EO-D9, EO-D16; modified by EO-D21)* **A provider finds running instances, and gets or starts one.**
+- **EO-D18** *(approved; modifies EO-D9, EO-D16; modified by EO-D21, EO-D24)* **A provider finds running instances, and gets or starts one.**
   This is the generic definition of the `TengriProvider` of every language (`P-C6`). A provider is for one plugin
   interface and has:
   1. `find(criteria)`: the running instances whose capability values (`EO-D17`) match the criteria (`ES-D11`), and no
@@ -155,5 +155,51 @@
   4. The schema is consumed outside Java as the `zip` artifact of `tengri-interfaces` (the YAML in
      `src/main/resources/schemas`), on Nexus under the same version as every other module. A copy is attached to the
      GitHub release.
+
+- **EO-D23** *(approved; modifies EO-D17)* **A shim asks an instance for its capabilities.**
+  When the interface of a plugin has `instanceCapabilities` (`ES-D18`), the shim asks each instance for its values
+  (`P-C13` request 4):
+  1. The shim calls `capabilities(described)` after `start` (before `start` returns), after `restart` and after
+     `reconfigure`, each time with the described values: those of the descriptor (`ES-D6`), as the shim adjusts them
+     (`EO-D17` point 1).
+  2. An answer replaces the whole set of the capabilities that the interface declares, with no merge. With no answer,
+     the described values stand.
+  3. The host adds the `pluginId` capability to every instance after that (`JH-D24`), so it is never in an answer.
+  4. The shim stores the result in `PluginInstance.capabilities`, and the filter (`ES-D11`) is applied to it. The
+     filter sees an answer only from the last start, restart or reconfigure. There is no operation to refresh it.
+  5. A host that calls `capabilities` itself gets a live answer, and passes the described values itself.
+
+- **EO-D24** *(approved; modifies EO-D18)* **The provider checks the criteria again after it starts an instance.**
+  `ALWAYS` and `IF_NONE` start the first plugin whose descriptor values match (`EO-D18` point 2), and the own answer of
+  the instance (`EO-D23`) can differ (`P-C13` request 4):
+  1. After a start, the provider applies the criteria to the values of the new instance. If they do not match, it stops
+     that instance and goes on to the next candidate.
+  2. It takes the candidates once at the start of the call and tries each at most once, so a call starts at most as many
+     instances as there are candidates, and then returns none.
+  3. The descriptor values are a first filter that says what a plugin may offer, and the answer of the instance is the
+     truth. A mismatch is not remembered, because an answer can change with the config.
+
+- **EO-D25** *(approved; modifies EO-D14)* **A plugin that a method returns is a child instance.**
+  A method whose result is a plugin (`ES-D20`) makes an instance of its own (`P-C13` request 6):
+  1. The instance is ordinary: it has its own `instanceId`, and `stop` works on it. Its `PluginRef` has the plugin id
+     `<parentPluginId>/<method>`, with the schema name of the method, and the interface of its parent.
+  2. `PluginInstance` has an optional `parentInstanceId`, the instance that made it.
+  3. Its capability values start as the current values of its parent, except `pluginId`. With `instanceCapabilities`
+     (`ES-D18`), the shim calls `capabilities(described)` on it with those values, and the answer replaces them.
+  4. The caller owns it. The caller stops it, or it ends with its parent: the stop of a parent stops its children
+     first, and closing the host stops everything. A call on a stopped instance raises the error of the language for an
+     instance that is gone.
+  5. It is private: `running()` lists it with `parentInstanceId` set, but `find` and `get` skip it.
+  6. `restart` and `reconfigure` of it raise `NotRestartable`, a declared error of the plugin shim interface, because
+     the shim cannot rebuild it from a config.
+  7. A binding that does not map the method makes it unavailable, which is the invalid-call error.
+
+- **EO-D26** *(approved)* **A returned plugin that is already an instance is returned as it is.**
+  When the plugin that a method returns is an instance that the host already knows (it returned itself, or an instance
+  it got from the provider), no child is made (`P-C13` request 6):
+  1. The result is that instance. It has no `parentInstanceId`, it stays public, whoever started it still owns it, and
+     the stop of the producer does not stop it.
+  2. This applies to a shim that runs in the host process. A remote plugin returns a handle (`EH-D8`, `EX-D11`), and
+     the shim makes a child for each call.
 
 ## Questions

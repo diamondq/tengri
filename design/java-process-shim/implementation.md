@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -94,6 +94,62 @@ Summary: JX-I6 Status: done Blocked By: Desc: The `service` binding in the Java 
 - *Evidence:* `ServiceProcess` (launch, the four `ready` checks, `stop`, the ring buffer of 200 lines, the restart by `restartPolicy`, the end of the process tree by `ProcessHandle.descendants()`), `ServiceProxy` (`endpoints()` returns the `exports` with their placeholders filled), `BindingCheck.checkService` (the checks of `launch`, `ready`, `stop`, `exports`, `ports` and `restartPolicy` when the file is loaded) and, in `ProcessPluginShim`, the `shared` config entry, the table of processes counted by their users, `restart` and `reconfigure` of `JX-D8` point 1 and the shutdown hook, in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimServiceTest` (`ex_d4_*`, `ex_d8_*`, `jx_d4_*`, `jx_d8_*`, 39 tests, with a small HTTP server that the JDK `java` runs as `ToolHelper` mode `serve`) passed with `./mvnw.cmd -q install`; the layout is that of `EX-R1` example 3: `ready` holds one of `health` (`{args, ok}`), `tcp` (`{port}`), `http` (`{url, ok}`, plain `http://` only) and `stdout` (`{pattern}`) with `timeoutSeconds` and `intervalMillis`, and `stop` is `{args, graceSeconds}`; a `service` with no `ready` is started without a wait; the key of a shared process is the plugin id and its effective config (`shared` apart); `{instanceId}` of a shared process is that of the first instance; with `on-failure` a process that exited with a non-zero code is launched again (new ports) at the next `endpoints()` call, and one that exited with zero or has `never` fails the call with the tail of its output
 - *Manual:* none: the service binding is written up by `EX-I1`
 
+### JX-I7 Optional, enum keys, any and overloads in the process shim
+
+Summary: JX-I7 Status: blocked Blocked By: JH-I34, JH-I37, JH-I38, JH-I40 Desc: `Values` and `ProcessProxy` of the process shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
+
+- *Covers:* `JX-D9`
+- *Deliverables:*
+  - Code: in the `Values` of the process shim (its own copy, beside `Json`), an empty `Optional` written as absent and an absent value read as an empty `Optional` where the declared type is `Optional<T>`, an enum map key by name with `TengriInvalidCallException` for an unknown name, and the `any` envelope through `TengriAny`; in `ProcessProxy`, `ServiceProxy` and `BindingCheck`, the binding found by the schema name of `@TengriMethod` and by the Java name when there is none
+  - Unit tests: a host in each mode against a plugin in the other, each form above, an unknown enum key, an `any` of each class, and two overloads with their own commands (`jx_d9_*`)
+  - Manual: none: the binding page is updated by `EX-I2`
+- *Done when:*
+  - a call between a host generated with `optional` and a program generated without it gives the same results as two in one mode
+- *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I38`, `JH-I40`
+- *Manual:* none: the binding page is updated by `EX-I2`
+
+### JX-I8 Errors with a message, a cause and a family in the process shim
+
+Summary: JX-I8 Status: blocked Blocked By: JH-I36 Desc: `ProcessProxy` makes a declared error from an exit code or a stderr pattern with the message of stderr or of the `message` path, the failure as the cause, and any member of the family of a listed error.
+
+- *Covers:* `EX-D10`, `JX-D10`
+- *Deliverables:*
+  - Code: the entry of `exitCodes.errors` as a bare name or as `{error, message}`, and the same `message` key in a `stderr` pattern, in the binding check and in `ProcessProxy`; the constructor whose last parameter is a `Throwable` (no longer "exactly one public constructor"), with the fields read from JSON on stderr, the message and the failure as the cause; a message path that does not lead to text giving the declared message; a subclass of a listed error accepted
+  - Unit tests: a bare name, an object with a path, a path that is missing, stderr that is not JSON, a pattern with a message, a subclass of a listed error, an error that cannot be made (`ex_d10_*`, `jx_d10_*`)
+  - Manual: none: the binding page is updated by `EX-I2`
+- *Done when:*
+  - a program that writes `{"detail": "The clip is silent"}` to stderr with an exit code mapped with `message: detail` raises the error whose `getMessage()` is that sentence
+- *Implementation Item Dependencies:* `JH-I36`
+- *Manual:* none: the binding page is updated by `EX-I2`
+
+### JX-I9 The process shim asks an instance for its capabilities
+
+Summary: JX-I9 Status: blocked Blocked By: JH-I41, JH-I43, JX-I7 Desc: After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
+
+- *Covers:* `EO-D23`, `JX-D11`
+- *Deliverables:*
+  - Code: the run of the mapped `capabilities` method with the described values before `start` returns and after `restart` and `reconfigure`, the answer converted with `toValues()`, replacing the whole set, and no answer when the binding leaves the method unmapped or the answer is absent
+  - Unit tests: an answer that replaces the values, an unmapped method, an absent answer, `reconfigure` giving a new answer, and `find` seeing the answer (`eo_d23_*`, `jx_d11_*`)
+  - Manual: none: the binding page is updated by `EX-I2`
+- *Done when:*
+  - a process plugin of an interface with `instanceCapabilities` that answers shows its own values in `running()`
+- *Implementation Item Dependencies:* `JH-I41`, `JH-I43`, `JX-I7`
+- *Manual:* none: the binding page is updated by `EX-I2`
+
+### JX-I10 A returned plugin as a handle in the process shim
+
+Summary: JX-I10 Status: blocked Blocked By: JH-I44, JX-I7, JX-I9 Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
+
+- *Covers:* `EX-D11`, `EO-D25`, `JX-D11`
+- *Deliverables:*
+  - Code: the result `encoding: handle` (trimmed stdout, or a `path` into JSON on stdout); the nested `methods` of the child with the placeholder `{handle}` in `args`, `env` and `stdin`, in the binding check as well; the child registered with `parentInstanceId`; the `release` command at the stop of a child and of its parent; `NotRestartable` for `restart` and `reconfigure` of a child; the run of `capabilities` for a child
+  - Unit tests: a handle read from stdout and from JSON, the child's commands carrying it, `release` at the stop of the child and of the parent, a second run that gives the same handle (two children), a binding with no nested `methods`, and `NotRestartable` (`ex_d11_*`, `eo_d25_*`, `jx_d11_*`)
+  - Manual: none: the binding page is updated by `EX-I2`
+- *Done when:*
+  - a `withModel` served by a program returns an engine whose commands carry the model's handle and that is released on stop
+- *Implementation Item Dependencies:* `JH-I44`, `JX-I7`, `JX-I9`
+- *Manual:* none: the binding page is updated by `EX-I2`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -115,3 +171,6 @@ Summary: JX-I6 Status: done Blocked By: Desc: The `service` binding in the Java 
 | `EX-D8` | `JX-I6` | `ex_d8_*` |
 | `JX-D4` | `JX-I6` | `jx_d4_*` |
 | `JX-D8` | `JX-I6` | `jx_d8_*` |
+| `JX-D9` | `JX-I7` | `jx_d9_*` |
+| `JX-D10` | `JX-I8` | `jx_d10_*` |
+| `JX-D11` | `JX-I9`, `JX-I10` | `jx_d11_*` |

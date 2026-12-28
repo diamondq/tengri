@@ -85,6 +85,32 @@ The Java shim for plugins that are local executables, read from the process bind
      `endpoints()` returns the `exports` with their placeholders filled; the file must name the `Service` class that
      the host generated, since the shim has no class of it.
 
+- **JX-D9** *(approved)* **The process shim marshals Optional, enum keys, any and overloads.**
+  The process shim marshals values as the HTTP shim does (`JP-D15`), where it turns Java values into the JSON of stdin
+  and the result (`P-C13` requests 3, 5, 7 and 8):
+  1. `Optional<T>` is absent when empty, and an absent value is an empty `Optional` where the type says so.
+  2. A map keyed by an enum is an object whose keys are the names, and an unknown name is `TengriInvalidCallException`.
+  3. An `any` is the envelope `{type, value}` of `TengriAny` (`JH-D32`).
+  4. A proxy finds the binding of a method by the schema name of its `@TengriMethod` (`JH-D30`).
+
+- **JX-D10** *(approved)* **The process shim makes an error with a message, a cause and a family.**
+  The shim makes the declared error of an exit code or a stderr pattern as `EX-D10` says (`P-C13` requests 2 and 9):
+  1. It uses the constructor of the error whose last parameter is a `Throwable` (`JH-D28` point 6), with the fields read
+     from JSON on stderr, the message of `EX-D10` point 2 and the failure with the stderr as the cause.
+  2. An error that extends an error that the method lists is allowed (`ES-D16` point 4).
+  3. A failure that nothing maps is the failure of the shim, as before (`EX-D7` point 4).
+
+- **JX-D11** *(approved)* **The process shim makes a child of a returned plugin and asks for capabilities.**
+  The shim implements `EX-D11` and `EO-D23` (`P-C13` requests 4 and 6):
+  1. For a method whose result has `encoding: handle`, the shim reads the handle, and makes a child instance
+     (`EO-D25`) whose methods run the nested `methods`, in which `{handle}` is the handle. It registers it with
+     `parentInstanceId`.
+  2. `stop` of the child runs the `release` command when there is one. `restart` and `reconfigure` of it raise
+     `NotRestartable`.
+  3. When the interface has `instanceCapabilities`, the shim runs the `capabilities` method of the binding after `start`
+     (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
+     gives no answer.
+
 ## Questions
 
 - **JX-Q1** *(done; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**

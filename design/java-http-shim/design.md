@@ -157,4 +157,34 @@ the server by the binding of each plugin (`EH-`).
   2. The shim gets the provider with `tengri.provider(<that class>)` and selects the service with
      `(pluginId=<plugin>)` (`JH-D24` point 3). The `endpoints()` method is called through the interface.
 
+- **JP-D15** *(approved)* **The HTTP shim marshals Optional, enum keys, any and overloads.**
+  The shim turns Java values into JSON and back by the declared Java type, so a host and a plugin that were generated
+  with different options (`JH-D26`) can talk (`P-C13` requests 3, 5, 7 and 8):
+  1. A component or result of type `Optional<T>` is written as absent when empty, and an absent or null JSON value is read
+     as an empty `Optional`. A component of type `T` is null when absent, as before.
+  2. A map whose key type is an enum is an object whose keys are the names. A key that the enum does not have is
+     `TengriInvalidCallException` on read.
+  3. A value of type `any` is the envelope `{type, value}`, written and read with `TengriAny` (`JH-D32`).
+  4. A proxy finds the binding of a method by the schema name of its `@TengriMethod` (`JH-D30`), and by the Java name
+     when there is none.
+
+- **JP-D16** *(approved)* **The HTTP shim makes an error with a message, a cause and a family.**
+  The shim makes the declared error of a status as `EH-D7` says (`P-C13` requests 2 and 9):
+  1. It uses the constructor of the error whose last parameter is a `Throwable` (`JH-D28` point 6), and gives it the
+     fields read from the body, the message of `EH-D7` point 2 and the `HttpFailureException` with the body as the cause.
+  2. An error that extends an error that the method lists is allowed (`ES-D16` point 4): the check that the method
+     declares it is made with the exception types of the method, and a subclass passes.
+  3. A status whose entry cannot be made is `HttpFailureException`, as before (`JP-D3`).
+
+- **JP-D17** *(approved)* **The HTTP shim makes a child of a returned plugin and asks for capabilities.**
+  The shim implements `EH-D8` and `EO-D23` (`P-C13` requests 4 and 6):
+  1. For a method whose result has `encoding: handle`, the shim reads the handle, and makes a child instance
+     (`EO-D25`) with a proxy for the nested `methods`, in which `{handle}` is the handle. It registers it with
+     `parentInstanceId`.
+  2. `stop` of the child sends the `release` request when there is one. `restart` and `reconfigure` of it raise
+     `NotRestartable`.
+  3. When the interface has `instanceCapabilities`, the shim calls the `capabilities` method of the binding after `start`
+     (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
+     gives no answer.
+
 ## Questions

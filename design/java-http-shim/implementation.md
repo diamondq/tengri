@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -91,6 +91,62 @@ Summary: JP-I6 Status: done Blocked By: Desc: The `requires` list of a plugin fi
 - *Evidence:* `HttpPluginShim` (`TengriAware`, the `Require` entries read from `requires`, `acquire`, `serviceBase`, `withBase`, and the services stopped by `stop`, `close` and a failed `start`, `restart` or `reconfigure`) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimRequiresTest` (`jp_d13_*` and `jp_d14_*`, 11 tests, with the service as an embedded plugin of a real Tengri object) passed with `./mvnw.cmd -q install`; the pom of the module has the shim-jar and shim-embedded jars as test dependencies. `shared` is passed to the service as its config entry `shared` only when it is `false`; the process shim then keeps one process for the instances whose config is equal (`JX-D8`)
 - *Manual:* `manual/http-binding.md` describes `requires`
 
+### JP-I7 Optional, enum keys, any and overloads in the HTTP shim
+
+Summary: JP-I7 Status: blocked Blocked By: JH-I34, JH-I37, JH-I38, JH-I40 Desc: `Values` and the proxy of the HTTP shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
+
+- *Covers:* `JP-D15`
+- *Deliverables:*
+  - Code: in `Values.toJson` and `Values.fromJson`, an empty `Optional` written as absent and an absent value read as an empty `Optional` where the declared type is `Optional<T>`, an enum map key by name with `TengriInvalidCallException` for an unknown name, and the `any` envelope through `TengriAny`; in `HttpProxy` and the binding check, the binding found by the schema name of `@TengriMethod`, and by the Java name when there is none
+  - Unit tests: a host in each mode against a plugin in the other, each form above, an unknown enum key, an `any` of each class, and two overloads with their own bindings (`jp_d15_*`)
+  - Manual: none: the binding page is updated by `EH-I2`
+- *Done when:*
+  - a call between a host generated with `optional` and a plugin generated without it gives the same results as two hosts in one mode
+- *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I38`, `JH-I40`
+- *Manual:* none: the binding page is updated by `EH-I2`
+
+### JP-I8 Errors with a message, a cause and a family in the HTTP shim
+
+Summary: JP-I8 Status: blocked Blocked By: JH-I36 Desc: `HttpProxy` makes a declared error from a status with the message of the body or of the `message` path, the failure as the cause, and any member of the family of a listed error.
+
+- *Covers:* `EH-D7`, `JP-D16`
+- *Deliverables:*
+  - Code: the entry of `errors` as a bare name or as `{error, message}` in the binding check and in `HttpProxy`; the constructor whose last parameter is a `Throwable` (no longer "exactly one public constructor"), with the fields read from the body, the message and the `HttpFailureException` as the cause; a message path that does not lead to text giving the declared message; a subclass of a listed error accepted
+  - Unit tests: a bare name, an object with a path, a path that is missing, a body that is not JSON, a subclass of a listed error, an error that cannot be made (`eh_d7_*`, `jp_d16_*`)
+  - Manual: none: the binding page is updated by `EH-I2`
+- *Done when:*
+  - a server that answers `{"clipId": "x", "detail": "The clip is silent"}` with `message: detail` raises the error whose `getMessage()` is that sentence
+- *Implementation Item Dependencies:* `JH-I36`
+- *Manual:* none: the binding page is updated by `EH-I2`
+
+### JP-I9 The HTTP shim asks an instance for its capabilities
+
+Summary: JP-I9 Status: blocked Blocked By: JH-I41, JH-I43, JP-I7 Desc: After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
+
+- *Covers:* `EO-D23`, `JP-D17`
+- *Deliverables:*
+  - Code: the call of the mapped `capabilities` method with the described values (those of the descriptor, as the shim adjusts them) before `start` returns and after `restart` and `reconfigure`, the answer converted with `toValues()`, replacing the whole set, and no answer when the binding leaves the method unmapped or the answer is absent
+  - Unit tests: an answer that replaces the values, an unmapped method, an absent answer, `reconfigure` giving a new answer, and `find` seeing the answer (`eo_d23_*`, `jp_d17_*`)
+  - Manual: none: the binding page is updated by `EH-I2`
+- *Done when:*
+  - an HTTP plugin of an interface with `instanceCapabilities` that answers shows its own values in `running()`
+- *Implementation Item Dependencies:* `JH-I41`, `JH-I43`, `JP-I7`
+- *Manual:* none: the binding page is updated by `EH-I2`
+
+### JP-I10 A returned plugin as a handle in the HTTP shim
+
+Summary: JP-I10 Status: blocked Blocked By: JH-I44, JP-I7, JP-I9 Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
+
+- *Covers:* `EH-D8`, `EO-D25`, `JP-D17`
+- *Deliverables:*
+  - Code: the result `encoding: handle` with its `path`; the nested `binding` with the `methods` of the child and the placeholder `{handle}`, in the binding check as well; the child registered with `parentInstanceId`; the `release` request at the stop of a child and of its parent; `NotRestartable` for `restart` and `reconfigure` of a child; the call of `capabilities` for a child
+  - Unit tests: a handle read from the body, the child's calls carrying it, `release` at the stop of the child and of the parent, a second call that gives the same handle (two children), a binding with no nested `methods`, and `NotRestartable` (`eh_d8_*`, `eo_d25_*`, `jp_d17_*`)
+  - Manual: none: the binding page is updated by `EH-I2`
+- *Done when:*
+  - a `withModel` served over HTTP returns an engine whose calls go to the model's handle and that is released on stop
+- *Implementation Item Dependencies:* `JH-I44`, `JP-I7`, `JP-I9`
+- *Manual:* none: the binding page is updated by `EH-I2`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -114,3 +170,6 @@ Summary: JP-I6 Status: done Blocked By: Desc: The `requires` list of a plugin fi
 | `JP-D12` | `JP-I5` | `jp_d12_*` |
 | `JP-D13` | `JP-I6` | `jp_d13_*` |
 | `JP-D14` | `JP-I6` | `jp_d14_*` |
+| `JP-D15` | `JP-I7` | `jp_d15_*` |
+| `JP-D16` | `JP-I8` | `jp_d16_*` |
+| `JP-D17` | `JP-I9`, `JP-I10` | `jp_d17_*` |

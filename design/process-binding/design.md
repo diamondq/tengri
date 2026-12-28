@@ -58,7 +58,7 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
      with its whole process tree and is a shim failure. `timeoutStop` is an optional command, run with the resolved
      program before the kill, for a program that does not stop with its client (`docker stop`).
 
-- **EX-D6** *(approved; settles EX-Q1)* **The input and the result of a method.**
+- **EX-D6** *(approved; settles EX-Q1; modified by EX-D11)* **The input and the result of a method.**
   This completes `EX-D1`, in the manner of `EH-D3` and `EH-D4`.
   1. `stdin` has an `encoding`: `bytes` or `text` (`param`, sent as it is, text in UTF-8), `json` (`fields` or
      `param`, as in `EH-D3` point 3) or `none` (the default). The shim writes it in a thread of its own and closes the
@@ -71,7 +71,7 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
      the path and holds the tail of stderr.
   4. A file reference parameter (`ES-D8`) passes through as a path, and a relative one resolves against `cwd`.
 
-- **EX-D7** *(approved; settles EX-Q1)* **Exit codes and stderr.**
+- **EX-D7** *(approved; settles EX-Q1; modified by EX-D10)* **Exit codes and stderr.**
   This completes `EX-D2` point 1 and `P-C9` direction 6.
   1. `exitCodes` has `ok`, a list (`[0]` when absent), and `errors`, a map from an exit code to an error that the
      method declares (`ES-D4`), with stderr as its message.
@@ -106,6 +106,27 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
      a file without it is skipped with a logged warning. The key is not allowed with another policy.
   2. A `match` that is not a valid regex, or that uses a look-behind, a back-reference, an atomic group or a
      possessive quantifier (what Java, Python and Rust `regex` do not share), skips the file with a logged warning.
+
+- **EX-D10** *(approved; modifies EX-D7)* **The error of an exit code has a message and may name a family.**
+  This completes `EX-D7` points 1 and 2 and `EX-D9` point 1, with `ES-D16` and `ES-D17` (`P-C13` requests 2 and 9):
+  1. An entry of `exitCodes.errors` is a bare error name or an object `{error: Name, message: path}`, where `path` is a
+     dotted path into JSON on stderr. A pattern of `stderr` may have the same `message` key.
+  2. The message of the error is stderr as text. With a `message` path it is the text at that path. When a path is named
+     and does not lead to text (stderr is not JSON, or the path is missing), the message is the declared one. The raw
+     stderr stays available to the shim as the cause of the error.
+  3. The fields of the error are read from JSON on stderr by name, when it is JSON, and are absent or zero otherwise.
+  4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
+
+- **EX-D11** *(approved; modifies EX-D6)* **A method may return a plugin as a handle.**
+  This completes `EX-D6` point 2, for a method whose result is a plugin (`ES-D20`, `P-C13` request 6):
+  1. The `result` has `encoding: handle`. The handle is the trimmed stdout text, or the text at a dotted `path` into JSON
+     on stdout.
+  2. The `result` has a nested `methods`, the methods of the child, keyed by the schema names of the methods
+     (`ES-D19`). A child does not reuse the methods of its parent. `{handle}` is a placeholder in the `args`, the `env`
+     and the `stdin` of those methods.
+  3. The nested binding may have `release`, a command that frees the handle when the child stops.
+  4. A program that gives the same handle twice gets two children (`EO-D25`), and keeps the thing alive until both are
+     released.
 
 ## Questions
 

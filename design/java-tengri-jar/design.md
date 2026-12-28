@@ -71,6 +71,16 @@ further shims, so that more shims can be installed.
      new config, under the same instance id; if the constructor fails the shim raises `PluginFailed` and the instance
      keeps its old object and config (`EO-D14` point 4).
 
+- **JT-D8** *(approved)* **The JAR shim wraps a plugin that returns plugins and asks for capabilities.**
+  The Tengri JAR shim implements `EO-D23`, `EO-D25` and `EO-D26` for a plugin of a JAR (`P-C13` requests 4 and 6):
+  1. For an interface that carries `@TengriReturnsPlugin` (`JH-D31`), it puts the proxy of the core API around the plugin
+     object that it made. Another interface gets the real object, as before.
+  2. When a marked method returns an object that the host knows (`Tengri.instanceOf`), it returns that instance
+     (`EO-D26`). Otherwise it registers the object as a child (`EO-D25`) and gives the caller its wrapped object. When the
+     child stops, the shim closes its object if it is `AutoCloseable`.
+  3. When the interface has `instanceCapabilities`, the shim calls `capabilities(described)` on the plugin object after
+     `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
+
 ## Questions
 
 - **JT-Q1** *(done; by JT-D7)* **How a plugin object receives its config.**

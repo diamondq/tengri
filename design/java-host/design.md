@@ -28,7 +28,7 @@
   A Java host builds an object with a builder and passes it around, and gets a `TengriProvider` for a plugin interface
   from that object. There is no global state.
 
-- **JH-D7** *(approved; settles P-C4 question 6)* **Tengri's own errors are unchecked in Java.**
+- **JH-D7** *(approved; settles P-C4 question 6; modified by JH-D28)* **Tengri's own errors are unchecked in Java.**
   An error that tengri itself raises (an invalid call, an unknown method) is a `RuntimeException`. Whether the errors
   that an interface declares are checked is set by the schema (`P-C3`), and Java honours it.
 
@@ -53,7 +53,7 @@
   folders of the package. A schema that is refused makes the command fail with a non-zero exit code and a message
   that names the fault.
 
-- **JH-D12** *(approved)* **The type expressions of the schema and their Java types.**
+- **JH-D12** *(approved; modified by JH-D33)* **The type expressions of the schema and their Java types.**
   A type is written in a schema as a string (`ES-D2`). The names are case-sensitive.
   1. The primitives are `bool` (Java `boolean`), `int` (a 64-bit integer, Java `long`) and `float` (a 64-bit float,
      Java `double`); `text` is a Java `String` and `bytes` is a Java `byte[]`. In a list, a map or an optional value
@@ -170,5 +170,106 @@
   3. A `requires` entry is matched by the capability `pluginId`, which the host adds to the values of every instance
      (`EO-D17`): the filter is `(pluginId=<id>)`, so that `get` with `StartPolicy.IF_NONE` (a shared entry) or
      `ALWAYS` (`shared: false`) gives the instance.
+
+- **JH-D25** *(approved)* **Rules are checked in Java by a CEL engine of the core API.**
+  This is the Java side of `ES-D15` (`P-C13` request 1):
+  1. `tengri-java-core` carries a CEL engine (`cel-java`) and a checker that takes a rule list and a map of name to
+     value, compiles each expression once per record type and evaluates it. `JH-D2` forbids only a dependency on a shim,
+     so core may carry the engine.
+  2. A generated record has a compact constructor that calls the checker with its components. A violated rule raises
+     `TengriInvalidCallException`, whose message names the rule.
+  3. The schema reader uses the same engine to type-check each expression against the field types.
+  4. A Java value is a CEL value as follows: `long` an int, `double` a double, `boolean`, `String`, `List`, `Map` and
+     `byte[]` their CEL types, a record the map of its fields, an enum its name, and an `any` the pair `{type, value}`
+     (`JH-D32`). A null and an empty `Optional` are absent, so `has(field)` is false for both.
+
+- **JH-D26** *(approved)* **The generator takes options, and writes an Optional on request.**
+  The generator has had no option until now (`P-C13` request 3):
+  1. `JavaGenerator.generate` takes an options record beside the schema and the package. With no options the output is as
+     before. The CLI takes the flags `--optional=null|optional` and `--package-info=auto|never` (`JH-D27`) before its three
+     positional arguments.
+  2. With `optional`, a `T?` is `java.util.Optional<T>` in the components of a record, the fields of an error and the
+     result of a method. The inner type is boxed (`int?` is `Optional<Long>`), and an optional element of a list or a
+     map is an `Optional` too.
+  3. A parameter that is optional stays nullable in both modes (`ES-D7`).
+  4. The Javadoc of every optional component, field and parameter says "may be null" or "empty when absent".
+
+- **JH-D27** *(approved)* **Generated code is marked for null with JSpecify.**
+  The generated code assumes a package that is `@NullMarked` (`P-C13` request 3):
+  1. Every parameter, component, field, result or element that can be null carries `org.jspecify.annotations.@Nullable`.
+     The annotation is a type-use one, and the generator writes library types in full, so it goes inside the name
+     (`java.lang.@Nullable String`, `java.util.List<java.lang.@Nullable Long>`, `byte @Nullable []`). With `optional`
+     (`JH-D26`) it is only the optional parameters, and the message and the cause of an error (`JH-D28`).
+  2. `org.jspecify:jspecify` is on the compile class path of the core API and of the generator tests that compile its
+     output. A missing JSpecify at run time is harmless.
+  3. `generate` returns a `package-info.java` with `@NullMarked` among the files. The CLI writes it only when the output
+     folder has no `package-info.java` for that package, and leaves an existing one as it is. `--package-info=never`
+     leaves it out, for a package whose `package-info.java` is in another source folder.
+
+- **JH-D28** *(approved; modifies JH-D7)* **A generated error has a message, a cause and a family.**
+  This is the Java side of `ES-D16` and `ES-D17`, and completes `JH-D7` (`P-C13` requests 2 and 9):
+  1. The class of an error is not `final` when another error extends it, and it extends the class of its base. An error
+     with no base extends `Exception` or `RuntimeException`, as its `checked` says.
+  2. It has two public constructors: `(fields)`, with the declared message, and `(fields, @Nullable String message,
+     @Nullable Throwable cause)`. The fields are those of the base first, then its own. A null message is the declared
+     one, and a null cause is none. A protected constructor passes the message and the cause up to the base.
+  3. The cause is set safely: the constructor calls `super(message)`, and then `initCause(cause)` only when the cause is
+     not null, because `super(message, null)` counts as a cause and a later `initCause` fails.
+  4. `public static final String MESSAGE` holds the declared message, for translation and for tools.
+  5. The reader refuses an error field named `cause`, as well as the names of `Throwable` and `Object` methods and
+     `message` (`ES-D17`).
+  6. A shim that makes an error from the wire uses the constructor whose last parameter is a `Throwable`. No field can
+     be one, so it is unambiguous.
+
+- **JH-D29** *(approved)* **The generated interface and record of the capabilities of an instance.**
+  This is the Java side of `ES-D18`, `ES-D21` and `ES-D22` (`P-C13` requests 4 and 7):
+  1. An interface with `instanceCapabilities` has the method `capabilities(<Interface>Capabilities described)`. It is a
+     `default` method that returns null (an empty `Optional` with `optional`), so a plugin that has only static values
+     implements nothing. It carries `@TengriMethod("capabilities")` (`JH-D30`).
+  2. The typed record `<Interface>Capabilities` has `toValues()`, which gives the `{text: CapabilityValue}` of `ES-D13`,
+     and the static `fromValues(...)`, the reverse, which raises `TengriInvalidCallException` for a value of the wrong
+     type or an enum name that the enum does not have.
+  3. A capability of an enum type is a component of that Java enum, and a list of an enum is an unmodifiable
+     `List<Enum>`.
+  4. The record has a constant map `TYPES` from the name of a capability to its type, which the provider gives the filter
+     (`JH-D33`).
+
+- **JH-D30** *(approved)* **An overload is a Java method, found by its schema name.**
+  This is the Java side of `ES-D19` (`P-C13` request 5):
+  1. The generated interface names a method by its `as:`, so two methods may share a Java name. Each method carries
+     `@TengriMethod("<schema name>")`, an annotation of the core API beside `@TengriInterface` (`JH-D20`). A method with
+     no annotation uses its Java name, so code that was generated before still works.
+  2. A proxy of a remote shim reads the schema name from the annotation and finds its binding with it.
+  3. The generator refuses two overloads whose Java signatures are the same after erasure, such as `List<A>` and
+     `List<B>`.
+  4. The embedded shim and the JAR shim need nothing, because the plugin object implements the interface.
+
+- **JH-D31** *(approved)* **A returned plugin in Java, and what the core API gives the shims.**
+  This is the Java side of `ES-D20`, `EO-D25` and `EO-D26` (`P-C13` request 6):
+  1. The generated method returns the interface itself, and `Optional<Interface>` with `optional` and a `plugin(Name)?`
+     result. A generated interface that has such a method carries the annotation `@TengriReturnsPlugin` of the core API.
+  2. The core API has `Tengri.instanceOf(Object)`, which gives the `PluginInstance` of a plugin object that the host
+     knows, or empty. It decides `EO-D26`, and gives a caller the instance to stop.
+  3. The core API has a proxy that the in-JVM shims put around the plugin object of a marked interface. It intercepts the
+     marked methods, registers the child (`EO-D25`) and gives the caller the plugin object of the child. The shims hand
+     the host the real object for an interface that is not marked.
+  4. The host stops the children of an instance before it, and everything when it closes. `running()` lists the children
+     with their `parentInstanceId`, and the provider's `find` and `get` skip them.
+
+- **JH-D32** *(approved)* **An any is an Object in Java, tagged by TengriAny.**
+  This is the Java side of `ES-D23` (`P-C13` request 8):
+  1. `any` is `java.lang.Object`, and `any?` is `@Nullable Object` (`java.util.Optional<Object>` with `optional`).
+  2. The core API has `TengriAny`. It gives the tag of a Java value (`Long` is `int`, `Double` is `float`, `Boolean` is
+     `bool`, `String` is `text`, `byte[]` is `bytes`, `Path` is `file`, a `List` is `[any]`, a `Map` is `{text: any}`,
+     and a generated record or enum its name), refuses any other class, and checks a tag against a value. The shims use
+     it to write and read the envelope.
+  3. A generated record checks its `any` components in its compact constructor, with the rules (`JH-D25`).
+
+- **JH-D33** *(approved; modifies JH-D12)* **A map keyed by an enum, and the filter on an enum.**
+  This is the Java side of `ES-D21` and `ES-D22` (`P-C13` request 7):
+  1. A map `{Name: T}` is `Map<Name, T>`, with `Name` the generated enum. `{text: T}` stays `Map<String, T>`.
+  2. `CapabilityFilter` of the core API takes the capability types of an interface (`TYPES` of `JH-D29`) when it is
+     given them, and then `>=` and `<=` are false on an enum capability. With no types it compares text as before. The
+     provider of an interface gives its types.
 
 ## Questions

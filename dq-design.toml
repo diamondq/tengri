@@ -23,5 +23,8 @@ url = "https://github.com/diamondq/medialy"
 html = "design-output/design-overview.html"
 json = "design-output/design-overview.json"
 
+[checks]
+modification_chain_depth = 0
+
 [notify]
 glyph = "🔌"

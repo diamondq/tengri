@@ -35,7 +35,7 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
      parameter is a file part) or `bytes` (`param`, sent as it is). The shim sets `Content-Type` from the encoding
      unless `headers` sets it.
 
-- **EH-D4** *(approved; settles P-C7 question 6)* **The response of a method and the health check in a binding.**
+- **EH-D4** *(approved; settles P-C7 question 6; modified by EH-D7, EH-D8)* **The response of a method and the health check in a binding.**
   1. `response` has `ok` (the statuses that succeed, `200` when absent), `result` and `errors`. `result` has an
      `encoding`: `json` (a record made from the fields of the JSON body by name, or from `path`, a dotted path into the
      body, and `headers` may add fields from response headers), `text`, `bytes`, or `none` for no result.
@@ -74,5 +74,25 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
   or a file reference is a file part: its `filename` is the `name`, its `Content-Type` is `application/octet-stream`.
   Any other parameter is a text part of its text (the rule for a text in a placeholder, `EH-D3` point 1), with no
   `Content-Type`. A part whose parameter is absent (null) is left out. The parts are sent in the order of the list.
+
+- **EH-D7** *(approved; modifies EH-D4)* **The error of a status has a message and may name a family.**
+  This completes `EH-D4` point 2, with `ES-D16` and `ES-D17` (`P-C13` requests 2 and 9):
+  1. An entry of `errors` is a bare error name (`400: InvalidText`) or an object `{error: Name, message: path}`, where
+     `path` is a dotted path into the JSON body, as `result.path` is.
+  2. The message of the error is the body as text. With a `message` path it is the text at that path. When a path is
+     named and does not lead to text (the body is not JSON, or the path is missing), the message is the declared one,
+     and not the raw JSON. The raw body stays available to the shim as the cause of the error.
+  3. The fields of the error are read from the same body by name, as before.
+  4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
+
+- **EH-D8** *(approved; modifies EH-D4)* **A method may return a plugin as a handle.**
+  This completes `EH-D4` point 1, for a method whose result is a plugin (`ES-D20`, `P-C13` request 6):
+  1. The `result` has `encoding: handle` and a dotted `path` into the JSON body, which gives the handle as text.
+  2. The response has a nested `binding` with the `methods` of the child, keyed by the schema names of the methods
+     (`ES-D19`). A child does not reuse the methods of its parent. `{handle}` is a placeholder in a path, a query, a
+     header or a body of those methods.
+  3. The nested `binding` may have `release`, a request that frees the handle when the child stops.
+  4. A server that gives the same handle twice gets two children (`EO-D25`), and keeps the thing alive until both are
+     released.
 
 ## Questions

@@ -6,18 +6,18 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (2)
+### open (1)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
-| [P-C13](changes/2026/P-C13-schema-additions-from-medialy.md) | Schema and generator additions from medialy's plugin APIs | project | 2026-12-28 |  |  |
 
-### accepted (1)
+### accepted (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C8](changes/2026/P-C8-configuration-store-interface.md) | A Configuration store interface in tengri-interfaces | project | 2026-12-27 |  | `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24` |
+| [P-C13](changes/2026/P-C13-schema-additions-from-medialy.md) | Schema and generator additions from medialy's plugin APIs | project | 2026-12-28 |  | `ES-D15`, `ES-D16`, `ES-D17`, `ES-D18`, `ES-D19`, `ES-D20`, `ES-D21`, `ES-D22`, `ES-D23`, `ES-D24`, `EO-D23`, `EO-D24`, `EO-D25`, `EO-D26`, `EH-D7`, `EH-D8`, `EX-D10`, `EX-D11`, `JH-D25`, `JH-D26`, `JH-D27`, `JH-D28`, `JH-D29`, `JH-D30`, `JH-D31`, `JH-D32`, `JH-D33`, `JP-D15`, `JP-D16`, `JP-D17`, `JX-D9`, `JX-D10`, `JX-D11`, `JE-D4`, `JT-D8`, `JH-I32`, `JH-I33`, `JH-I34`, `JH-I35`, `JH-I36`, `JH-I37`, `JH-I38`, `JH-I39`, `JH-I40`, `JH-I41`, `JH-I42`, `JH-I43`, `JH-I44`, `JP-I7`, `JP-I8`, `JP-I9`, `JP-I10`, `JX-I7`, `JX-I8`, `JX-I9`, `JX-I10`, `JE-I3`, `JE-I4`, `JT-I3`, `JT-I4`, `EH-I2`, `EX-I2` |
 
 ### done (10)
 

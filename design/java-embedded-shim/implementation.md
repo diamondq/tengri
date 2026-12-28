@@ -37,6 +37,34 @@ Summary: JE-I2 Status: done Blocked By: Desc: The manual page `manual/embedded-p
 - *Evidence:* `manual/embedded-plugins.md` (the record, registering and removing, the factory and the config, auto start, closing the object, the order of the shims, a worked example, and the notes on `Tengri.builder()` needing the JAR shim and an existing `folder`, and on `find` and `get` rejecting a blank filter); `EmbeddedPluginManualExampleTest` (`je_d1_*`) runs the worked example; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
+### JE-I3 The embedded shim asks an instance for its capabilities
+
+Summary: JE-I3 Status: blocked Blocked By: JH-I41, JH-I43 Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the embedded shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
+
+- *Covers:* `EO-D23`, `JE-D4`
+- *Deliverables:*
+  - Code: the call of `capabilities(described)` on the plugin object of an interface with `instanceCapabilities`, with the described values of the `EmbeddedPlugin` (as the shim adjusts them), before `start` returns and after `restart` and `reconfigure`; the answer converted with `toValues()` and replacing the whole set; no answer when the method returns null or an empty `Optional`
+  - Unit tests: an answer that replaces the values, a plugin that does not override the method, `restart` and `reconfigure` giving new answers, and `find` seeing the answer (`eo_d23_*`, `je_d4_*`)
+  - Manual: `manual/embedded-plugins.md` gets the method and when it is called
+- *Done when:*
+  - an embedded plugin that answers shows its own values in `running()` and in `find`
+- *Implementation Item Dependencies:* `JH-I41`, `JH-I43`
+- *Manual:* `manual/embedded-plugins.md`
+
+### JE-I4 The embedded shim wraps a plugin that returns plugins
+
+Summary: JE-I4 Status: blocked Blocked By: JH-I44, JE-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+
+- *Covers:* `EO-D25`, `EO-D26`, `JE-D4`
+- *Deliverables:*
+  - Code: the proxy around the plugin object of a marked interface only, `Tengri.instanceOf` for an object that the host knows (no child), the registration of any other as a child with `parentInstanceId`, and the close of an `AutoCloseable` child object when the child stops
+  - Unit tests: a plugin that returns a new object, one that returns itself, one that returns an instance from the provider, an unmarked interface that gets the real object, the stop of a child and of its parent, and the close of the child object (`eo_d25_*`, `eo_d26_*`, `je_d4_*`)
+  - Manual: `manual/embedded-plugins.md` gets the plugins that return plugins
+- *Done when:*
+  - an embedded `withModel` returns a child that `stop` closes and that `find` does not list
+- *Implementation Item Dependencies:* `JH-I44`, `JE-I3`
+- *Manual:* `manual/embedded-plugins.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -44,3 +72,4 @@ Summary: JE-I2 Status: done Blocked By: Desc: The manual page `manual/embedded-p
 | `JE-D1` | `JE-I2` | `je_d1_*` |
 | `JE-D2` | `JE-I1`, `JE-I2` | `je_d2_*` |
 | `JE-D3` | `JE-I1`, `JE-I2` | `je_d3_*` |
+| `JE-D4` | `JE-I3`, `JE-I4` | `je_d4_*` |

@@ -2,7 +2,7 @@
 
 *Subsystem `EX` (Process Binding). Design: `design.md`. Implementation item IDs are `EX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -20,6 +20,18 @@ Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 - *Evidence:* `manual/process-binding.md` and the example bindings `py-transcriber.yaml`, `docker-tts.yaml`, `docker-kokoro-service.yaml`, `tool-example.yaml` and `web-example.yaml` in `java/shims/tengri-java-shim-process/src/test/resources/examples/`; `ProcessBindingExamplesTest` (`ex_i1_*`, 11 tests) loads all five with the shim, runs the method example (groups, a quoted number, `env`, `cwdFromParameter`, the `text`, `json` path and `file` results, an exit code and a stderr pattern mapped to declared errors) and the service example (the child web server, two instances sharing one process, `shared: false`), checks the config entries of the script, `docker run` and docker service examples, and checks that the page shows each of the five files word for word; the three examples of `EX-R1` need Python and Docker, so the tests load them and do not run them; the full suite passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
+### EX-I2 The manual page for the process binding: errors with a message and a returned plugin
+
+Summary: EX-I2 Status: blocked Blocked By: JX-I8, JX-I10 Desc: The manual page of the process binding gets the object form of an exit-code error with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
+
+- *Covers:* `EX-D10`, `EX-D11`
+- *Deliverables:*
+  - Manual: `manual/process-binding.md` gets the entry `{error, message}` of an exit code and of a stderr pattern, the rule for a path that does not lead to text, the errors that a method declares through the family of a listed error, the `handle` result, the nested `methods` with `{handle}` and `release`, and an example of a program with a `withModel`
+- *Done when:*
+  - the examples of the page are the bindings that the tests of `JX-I8` and `JX-I10` read
+- *Implementation Item Dependencies:* `JX-I8`, `JX-I10`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -33,3 +45,5 @@ Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 | `EX-D7` | `JX-I5` | `ex_d7_*` |
 | `EX-D9` | `JX-I5` | `ex_d9_*` |
 | `EX-D8` | `JX-I6` | `ex_d8_*` |
+| `EX-D10` | `EX-I2`, `JX-I8` | `ex_d10_*` |
+| `EX-D11` | `EX-I2`, `JX-I10` | `ex_d11_*` |

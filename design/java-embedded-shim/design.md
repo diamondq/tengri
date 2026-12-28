@@ -41,4 +41,14 @@ available, but it loads only embedded plugins, so it cannot have new shims added
   4. A plugin with `autoStart` is started with an empty config, as `JT-D5` says: when `configShim` succeeds, and when
      it is registered later. The instance is in `running()`, and a failure is a logged warning.
 
+- **JE-D4** *(approved)* **The embedded shim wraps a plugin that returns plugins and asks for capabilities.**
+  The embedded shim implements `EO-D23`, `EO-D25` and `EO-D26` for an embedded plugin (`P-C13` requests 4 and 6):
+  1. For an interface that carries `@TengriReturnsPlugin` (`JH-D31`), it puts the proxy of the core API around the plugin
+     object. Another interface gets the real object, as before (`JE-D3`).
+  2. When a marked method returns an object that the host knows (`Tengri.instanceOf`), it returns that instance
+     (`EO-D26`). Otherwise it registers the object as a child (`EO-D25`) and gives the caller its wrapped object. When the
+     child stops, the shim closes its object if it is `AutoCloseable`.
+  3. When the interface has `instanceCapabilities`, the shim calls `capabilities(described)` on the plugin object after
+     `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
+
 ## Questions

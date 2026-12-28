@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -36,6 +36,34 @@ Summary: JT-I2 Status: done Blocked By: Desc: The Tengri JAR shim reworked to im
 - *Evidence:* `JarPluginShim` (a `JavaPluginShim`, `AutoCloseable`, public constructor without parameters) in `java/shims/tengri-java-shim-jar/src/main/java/com/diamondq/tengri/shim/jar/`; `JarPluginShimTest` (`jt_d1_*`, `jt_d3_*`, `jt_d4_*`, `jt_d5_*`, `jt_d6_*`, `jt_d7_*`, 29 tests) runs the shim directly and, in `jt_d1_several_jars_through_the_host`, through `Tengri.builder().jarShimConfig(...)`, which loads the shim by its name (both are on the class path of this module); the test interfaces `Greeter` and `Namer` carry `@TengriInterface`; passed with `./mvnw.cmd -q install`; the page is `manual/jar-plugins.md`
 - *Builds On:* `P-C6`
 
+### JT-I3 The Tengri JAR shim asks an instance for its capabilities
+
+Summary: JT-I3 Status: blocked Blocked By: JH-I41, JH-I43 Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the Tengri JAR shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
+
+- *Covers:* `EO-D23`, `JT-D8`
+- *Deliverables:*
+  - Code: the call of `capabilities(described)` on the plugin object of an interface with `instanceCapabilities`, with the described values of the manifest `Capabilities` header (as the shim adjusts them), before `start` returns and after `restart` and `reconfigure`; the answer converted with `toValues()` and replacing the whole set; no answer when the method returns null or an empty `Optional`
+  - Unit tests: an answer that replaces the values, a plugin that does not override the method, `restart` and `reconfigure` giving new answers, and `find` seeing the answer (`eo_d23_*`, `jt_d8_*`)
+  - Manual: `manual/jar-plugins.md` gets the method and when it is called
+- *Done when:*
+  - a plugin of a JAR that answers shows its own values in `running()` and in `find`
+- *Implementation Item Dependencies:* `JH-I41`, `JH-I43`
+- *Manual:* `manual/jar-plugins.md`
+
+### JT-I4 The Tengri JAR shim wraps a plugin that returns plugins
+
+Summary: JT-I4 Status: blocked Blocked By: JH-I44, JT-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+
+- *Covers:* `EO-D25`, `EO-D26`, `JT-D8`
+- *Deliverables:*
+  - Code: the proxy around the plugin object of a marked interface only, `Tengri.instanceOf` for an object that the host knows (no child), the registration of any other as a child with `parentInstanceId`, and the close of an `AutoCloseable` child object when the child stops; the class loader of the JAR stays open while a child of its plugin runs
+  - Unit tests: a plugin that returns a new object, one that returns itself, an unmarked interface that gets the real object, the stop of a child and of its parent, the close of the child object, and the last instance of a JAR stopping with a child still running (`eo_d25_*`, `eo_d26_*`, `jt_d8_*`)
+  - Manual: `manual/jar-plugins.md` gets the plugins that return plugins
+- *Done when:*
+  - a `withModel` of a JAR plugin returns a child that `stop` closes and that `find` does not list
+- *Implementation Item Dependencies:* `JH-I44`, `JT-I3`
+- *Manual:* `manual/jar-plugins.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -46,3 +74,4 @@ Summary: JT-I2 Status: done Blocked By: Desc: The Tengri JAR shim reworked to im
 | `JT-D5` | `JT-I2` | `jt_d5_*` |
 | `JT-D6` | `JT-I2` | `jt_d6_*` |
 | `JT-D7` | `JT-I2` | `jt_d7_*` |
+| `JT-D8` | `JT-I3`, `JT-I4` | `jt_d8_*` |

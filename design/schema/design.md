@@ -8,7 +8,7 @@
 - **ES-D1** *(approved; settles P-C3 question 1)* **YAML syntax.**
   A schema is written in YAML with a shape that tengri defines. It is not a text format of tengri's own.
 
-- **ES-D2** *(approved; settles P-C3 question 2)* **Allowed value types.**
+- **ES-D2** *(approved; settles P-C3 question 2; modified by ES-D20, ES-D22, ES-D23)* **Allowed value types.**
   The value types of the first version are:
   1. the primitives, text and bytes;
   2. lists and maps;
@@ -23,12 +23,12 @@
   is the error that tengri raises for an invalid call. Each language's generator converts a name to that language's
   style.
 
-- **ES-D4** *(approved; settles P-C3 question 4)* **Errors.**
+- **ES-D4** *(approved; settles P-C3 question 4; modified by ES-D16, ES-D17)* **Errors.**
   An error has a name, a message and optional fields of the allowed value types. A method lists the errors it may
   raise. Tengri has one built-in error, which every language maps, for an invalid call or an unknown method. A declared
   error says whether it is checked or unchecked, as decided in `P-C4` question 6.
 
-- **ES-D5** *(approved; settles P-C3 question 5)* **Capabilities.**
+- **ES-D5** *(approved; settles P-C3 question 5; modified by ES-D21)* **Capabilities.**
   A capability is a name with a single value, which is a boolean, an integer, text or a list of text. The interface
   fixes the type of each capability name.
 
@@ -50,7 +50,7 @@
   The plugin shim interface and the `TengriProvider` of `P-C2` are written in the schema. Each is shown, on paper, to
   map to OpenAPI and to Protobuf.
 
-- **ES-D11** *(approved; settles P-C2 question 3; modified by ES-D12)* **The capability filter.**
+- **ES-D11** *(approved; settles P-C2 question 3; modified by ES-D12, ES-D21)* **The capability filter.**
   The criteria of `select` are a string in the style of an OSGi service filter, such as
   `(&(gpu=true)(version>=2))`, that is parsed in the same way in every language. It compares the capabilities of a
   descriptor (`ES-D5`) with the operators `=`, `>=` and `<=`, and combines them with `&`, `|` and `!`. The filter reads
@@ -64,7 +64,7 @@
   (`EO-D10`) that delegates to another shim is called `handOver`. The behaviour of the method stays as `EO-D9` and
   `ES-D11` say.
 
-- **ES-D13** *(approved; modified by EO-D17)* **Capability values travel as a record.**
+- **ES-D13** *(approved; modified by EO-D17, ES-D24)* **Capability values travel as a record.**
   The interface of a plugin declares its capability names and types (`ES-D5`), and the plugin shim interface declares
   none (`P-C5`). A shim reports the values of a plugin, which are those of its descriptor (`ES-D6`), as
   `{text: CapabilityValue}` in the plugin description of `EO-D15`. A `CapabilityValue` has four optional fields, `flag`,
@@ -84,5 +84,113 @@
   3. An entry that the store does not know is absent from `values`, which is not an error. A value is text, as the
      `settings` of a config are (`EO-D15`), and a secret entry is answered as any other.
   4. It has one capability, `priority` (a number, `ES-D5`). An implementation with no value has priority 0.
+
+- **ES-D15** *(approved)* **Rules on a record.**
+  A record may have a `rules:` list, which says what makes a value of the record valid (`P-C13` request 1):
+  1. A rule is a name and an expression in CEL, the Common Expression Language: `inRange: "value >= 0.0 && value <= 1.0"`.
+     The expression is over the names of the fields of the record, written bare, and is true for a valid record.
+  2. The reader type-checks each expression against the field types, and refuses one that names an unknown field or is
+     not boolean. A field that is optional is tested with `has(field)`, and a value of type `any` is the pair
+     `{type, value}` (`ES-D23`).
+  3. A record that breaks a rule is the invalid-call error of `ES-D4`, whose message names the rule. The rule holds
+     wherever the record is made, including when a binding reads it.
+  4. Only a record has rules. A rule on one field is a rule that names only that field, and the schema has no other
+     field constraints. The schema has no hook for a hand-written validator, which `EO-D1` would forbid.
+  5. A binding may carry a rule: Protobuf as protovalidate, which takes CEL, and OpenAPI as the extension `x-cel`. The
+     receiver enforces it whether the binding carries it or not.
+
+- **ES-D16** *(approved; modifies ES-D4)* **An error may extend another error.**
+  A family of errors has a common base that a caller can catch (`P-C13` request 2):
+  1. A declared error may have `extends: Name`, which names another declared error of the same schema. The base is an
+     error that can itself be raised. Inheritance is single, has no cycles and has no limit of depth.
+  2. A derived error has the `checked` of its base. It may leave it out, and if it states it, it must match the base.
+  3. A derived error has the fields of its base before its own, and does not repeat them. Its declared message replaces
+     the declared message of the base.
+  4. A method that lists an error may raise that error or any error that extends it. A binding maps a concrete error,
+     and an error that a method "declares" includes every member of the family of an error that it lists.
+  5. The wire carries the name of the concrete error and all its fields, so a binding needs no inheritance.
+
+- **ES-D17** *(approved; modifies ES-D4)* **An error carries a message of its own.**
+  The declared message of an error (`ES-D4`) is the default, and whoever raises the error may give another message for
+  that occurrence (`P-C13` request 9):
+  1. The message is text for people. A caller matches an error by its name and its fields, and never by its message.
+  2. A binding that carries an error carries its message: the HTTP binding the body (`EH-D7`), the process binding
+     stderr (`EX-D10`).
+  3. A field of an error may not be named `message`.
+
+- **ES-D18** *(approved)* **An instance may answer for its own capabilities.**
+  An interface that declares capabilities (`ES-D5`) may say that an instance has values of its own (`EO-D17`; `P-C13`
+  request 4):
+  1. The schema has the key `instanceCapabilities: true`, beside `capabilities:`.
+  2. The interface then has the method `capabilities(described)`. The parameter is the typed record of the described
+     values (the values of the descriptor, `ES-D6`, as the shim adjusted them) and the result is the typed record of the
+     instance's own values, or absent, which means that the described values stand. The record is an ordinary record on
+     the wire.
+  3. The name `capabilities` is reserved for this method: no other method may have it or use it as its `as:`
+     (`ES-D19`), and it has no overload.
+  4. A binding maps the method as any other, and a binding that leaves it unmapped means "no answer".
+  5. `EO-D23` says when the shim calls it, and what the answer does.
+
+- **ES-D19** *(approved)* **Methods may share a name in a language.**
+  A method name in a schema is unique, and is the identity of the method wherever it crosses a boundary: in a binding,
+  an OpenAPI operation, a Protobuf `rpc` and the unknown-method error (`P-C13` request 5):
+  1. A method may have `as: name`, the name that a generator for a language with overloads gives the call. A method with
+     no `as:` presents its own name.
+  2. `as:` follows the naming rule of `ES-D3`. A method name that is also the `as:` of another method is refused.
+  3. Methods that share an `as:` must differ in the types of their parameters, and not only in their names.
+  4. A language without overloads uses the schema name and treats `as:` as a hint. The bindings stay keyed by the
+     schema name.
+
+- **ES-D20** *(approved; modifies ES-D2)* **A method may return a plugin.**
+  A method result may be a plugin of an interface, written `plugin(Name)` (`P-C13` request 6):
+  1. It is allowed only as the result of a method, plain or optional (`plugin(Name)?`). A parameter, a field, a list or a
+     map cannot hold a plugin.
+  2. `Name` must be the interface that the schema itself declares. A reference to another interface is not part of the
+     first version.
+  3. In OpenAPI and Protobuf the result is an opaque `handle` of type text. `EO-D25` says what the host makes of the
+     returned plugin, and `EH-D8` and `EX-D11` how a remote shim carries it.
+
+- **ES-D21** *(approved; modifies ES-D5, ES-D11)* **An enum may be a capability type.**
+  A capability may have the type of an enum that the schema declares, or a list of one (`P-C13` request 7):
+  1. The value is the name of the enum value. It is text in the descriptor, in `CapabilityValue.text` and, for a list,
+     in `CapabilityValue.texts` (`ES-D13`). The receiver checks it against the enum, and an unknown name is the
+     invalid-call error, with no fallback value.
+  2. The filter (`ES-D11`) compares an enum by name. `=` works, and `>=` and `<=` are false on an enum value, as on a
+     boolean. A list matches when any element has the name. A name that is not in the enum never matches. The values
+     of an instance are plain `CapabilityValue`s, so the filter knows that a capability is an enum only when it is
+     given the capability types of the interface, which the provider of an interface has. A filter evaluated with no
+     interface compares an enum name as any other text.
+  3. There is no set type: a list of an enum is a list, and a language turns it into a set.
+
+- **ES-D22** *(approved; modifies ES-D2)* **A map may be keyed by an enum.**
+  A map may be written `{Name: T}`, where `Name` is an enum that the schema declares, as well as `{text: T}`
+  (`P-C13` request 7):
+  1. A key is the name of an enum value. Not every value of the enum has to be present.
+  2. In JSON the keys are the names, and a key that is not a value of the enum is the invalid-call error on read.
+  3. In OpenAPI 3.1 the keys are `propertyNames` with the `enum` list, and a 3.0 document says it in the description. In
+     Protobuf the map is `map<string, T>` with the name as the key. The receiver checks the key in both.
+
+- **ES-D23** *(approved; modifies ES-D2)* **The any type.**
+  The type `any` is a value of one of the allowed types of `ES-D2`, tagged so that every language and every binding
+  can carry which type it is (`P-C13` request 8):
+  1. It may appear wherever a type may, as `any`, `any?`, `[any]` or `{text: any}`, but not as a capability type and
+     not as a map key.
+  2. It holds a bool, an int, a float, text, bytes, a file reference, a list, a map, or a record or enum that the
+     interface itself declares. It does not hold another `any` directly or an optional: absence is `any?`.
+  3. The wire form is the envelope `{type, value}`, in every binding. The `type` is the text of the type in the schema
+     notation, such as `int`, `[text]` or `Gender`, and `value` is encoded as that type is. A list or a map of `any` has
+     an envelope for each element. A writer that has only a Java list or map tags it `[any]` or `{text: any}`, and a
+     reader also accepts a typed tag.
+  4. The receiver checks the tag: the type must be allowed, the value must fit it, and a record or enum must be one that
+     the interface declares, or it is the invalid-call error.
+  5. It is not a union, which `ES-D2` still forbids: it is one built-in, its members are all the allowed types, and it
+     gives no named alternatives to branch on. In a rule (`ES-D15`) it is the pair `{type, value}`.
+
+- **ES-D24** *(approved; modifies ES-D13)* **A CapabilityValue says in the schema that one field is set.**
+  `CapabilityValue` stays a record of four optional fields, `flag`, `number`, `text` and `texts`, and is not rewritten
+  as an `any` (`P-C13` request 8). The rule that exactly one is set is a rule of `CapabilityValue` in the interface of the
+  plugin shim (`ES-D15`), and not a sentence of `ES-D13`:
+  `[has(flag), has(number), has(text), has(texts)].filter(x, x).size() == 1`. An enum value travels as `text`
+  (`ES-D21`).
 
 ## Questions
