@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="tengri-java-shim-jar" />
+        <module name="tengri-java-core" />
+        <module name="tengri-java-schema-generator" />
+        <module name="tengri-java-test-support" />
+        <module name="tengri-interfaces" />
+        <module name="tengri-java-shim-embedded" />
+      </profile>
+    </annotationProcessing>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="tengri-interfaces" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-core" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-schema-generator" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-shim-embedded" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-shim-jar" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-test-support" options="-parameters -Xlint:unchecked" />
+    </option>
+  </component>
+</project>
