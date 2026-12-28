@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, JH-I44 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, JH-I44 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
@@ -118,5 +118,32 @@ generated with the annotation `@TengriReturnsPlugin` (`interface-schema-mappings
 API gives a shim for this (JH-I44) is `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`: a plugin that such a
 method returns is a child instance, which the host does not list in `find` and `get`, which the caller stops with
 `Tengri.stop` (after `Tengri.instanceOf` has given its instance), and which ends with its parent. A method that returns
-the plugin itself, or an instance that it got from the provider, makes no child. The Tengri JAR shim's own use of this
-comes with JT-I4, so this page gets its details then.
+the plugin itself, or an instance that it got from the provider, makes no child.
+
+The Tengri JAR shim does this for a plugin of a JAR (JT-D8). It finds the marked plugin interface from the `InterfaceId`
+header and the interfaces of the plugin object, and gives the host the proxy of the core API around the object. A plugin
+whose interface is not marked gets the real object, as before. Then:
+
+- A method that returns a new object makes a child instance. Its plugin id is `<pluginId>/<method>` (for example
+  `a/withModel`), its interface is that of its parent, its `parentInstanceId` is the instance that made it, and its
+  capability values start as those of its parent. When the interface has `instanceCapabilities`, the new object is asked
+  `capabilities(parentValues)` and its answer replaces them. The caller gets the object, wrapped. The object comes from
+  the class loader of the JAR, which stays open until the parent has stopped, because the stop of a parent stops its
+  children first.
+- A method that returns the plugin itself, or an object that the host already knows (an instance from the provider,
+  `Tengri.instanceOf`), returns that instance as it is: no child, no `parentInstanceId`, still listed by `find`, and the
+  stop of the producer does not stop it.
+- `Tengri.stop` of a child closes its object when it is an `AutoCloseable`, and a call on the stopped child raises
+  `IllegalStateException`. The stop of a parent (also the last instance of its JAR, which then closes the class loader)
+  and the close of the host stop the children first.
+- `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `get` skip it.
+
+```java
+HandleApi translator = provider.get("(pluginId=translator)", StartPolicy.IF_NONE).orElseThrow().plugin();
+HandleApi french = translator.withModel("fr");           // a new object: a child instance
+PluginInstance childInstance = tengri.instanceOf(french).orElseThrow();   // its parentInstanceId is the translator's
+provider.find("(pluginId=translator)").size();            // 1: the child is not listed
+tengri.stop(childInstance);                               // closes the object of french if it is AutoCloseable
+```
+
+The test `JarPluginShimChildrenTest` in `tengri-java-shim-jar` runs these cases.

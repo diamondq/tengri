@@ -1,6 +1,12 @@
 package com.diamondq.tengri.shim.jar;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.PluginChildren;
+import com.diamondq.tengri.Tengri;
+import com.diamondq.tengri.TengriAware;
+import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
@@ -62,7 +68,7 @@ import java.util.regex.Pattern;
  * The class has a public constructor without parameters, because the Tengri object loads it by name (JH-D19).
  */
 public final class JarPluginShim
-  implements JavaPluginShim, AutoCloseable {
+  implements JavaPluginShim, TengriAware, AutoCloseable {
 
   /** The main-section header that lists the plugin ids (JT-D3). */
   public static final String HEADER_PLUGINS = "Tengri-Plugins";
@@ -91,8 +97,73 @@ public final class JarPluginShim
 
   private long mCounter;
 
+  private volatile Tengri mTengri;
+
+  /** The child instances: the plugins that a method of a marked plugin returned (EO-D25, EO-D26, JT-D8 point 2). */
+  private final PluginChildren mChildren = new PluginChildren(() -> mTengri, this::nextChildId,
+    this::childCapabilities);
+
   /** Makes a shim that is not configured. */
   public JarPluginShim() {
+  }
+
+  @Override
+  public void attach(Tengri tengri) {
+    mTengri = tengri;
+  }
+
+  private String nextChildId() {
+    synchronized (mLock) {
+      return "c" + (++mCounter);
+    }
+  }
+
+  /**
+   * The capability values of a new child (EO-D25 point 3): its object answers {@code capabilities(parentValues)} when its
+   * interface has {@code instanceCapabilities}. The object is closed when the call fails, because no child is made.
+   */
+  private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
+    try {
+      return askCapabilities(child.getClass().getName(), child, parentValues);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      closeObject(child, child.getClass().getName());
+      if (ex instanceof RuntimeException runtime) throw runtime;
+      throw new TengriException(ex.getMessage(), ex);
+    }
+  }
+
+  /**
+   * Gives the object that the host gets: the proxy of the core API around the real object when the plugin interface
+   * carries {@code @TengriReturnsPlugin} (JT-D8 point 1), and the real object otherwise.
+   */
+  private Object present(Instance inst, Object target) {
+    Class<?> iface = interfaceOf(inst.def.interfaceId, target.getClass());
+    if (iface == null) return target;
+    return wrap(iface, target, inst);
+  }
+
+  private <T> Object wrap(Class<T> iface, Object target, Instance inst) {
+    return mChildren.wrap(iface, iface.cast(target), () -> {
+      synchronized (mLock) {
+        return mInstances.get(inst.id) == inst ? inst.toInstance() : null;
+      }
+    });
+  }
+
+  /** Finds the interface of a class whose {@code @TengriInterface} has the interface id of the plugin. */
+  private static Class<?> interfaceOf(String interfaceId, Class<?> type) {
+    for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+      if (c.isInterface()) {
+        TengriInterface a = c.getAnnotation(TengriInterface.class);
+        if (a != null && a.value().equals(interfaceId)) return c;
+      }
+      for (Class<?> i : c.getInterfaces()) {
+        Class<?> found = interfaceOf(interfaceId, i);
+        if (found != null) return found;
+      }
+    }
+    return null;
   }
 
   // ---- shim config ----
@@ -504,14 +575,19 @@ public final class JarPluginShim
 
     PluginConfig config;
 
+    /** The real plugin object, which the constructor made. */
+    Object target;
+
+    /** The object that the host gets: the proxy of a marked interface (JT-D8 point 1), else the target. */
     Object object;
 
-    Instance(String id, PluginDef def, PluginConfig config, Object object, Map<String, CapabilityValue> capabilities) {
+    Instance(String id, PluginDef def, PluginConfig config, Object target, Map<String, CapabilityValue> capabilities) {
       this.id = id;
       this.def = def;
       this.capabilities = capabilities;
       this.config = config;
-      this.object = object;
+      this.target = target;
+      this.object = target;
     }
 
     PluginInstance toInstance() {
@@ -602,7 +678,7 @@ public final class JarPluginShim
     Map<String, CapabilityValue> caps;
     try {
       // EO-D23 point 1: the object answers before start returns
-      caps = askCapabilities(def, object);
+      caps = askCapabilities(def.id, object, def.capabilities);
     }
     catch (PluginFailedException | RuntimeException ex) {
       closeObject(object, def.id);
@@ -610,19 +686,9 @@ public final class JarPluginShim
       throw ex;
     }
     Instance inst = new Instance("i" + (++mCounter), def, cfg, object, caps);
+    inst.object = present(inst, object);
     mInstances.put(inst.id, inst);
     return inst;
-  }
-
-  /**
-   * Asks the plugin object for its own capability values with the described values of its plugin (EO-D23, JT-D8
-   * point 3).
-   *
-   * @see #askCapabilities(PluginDef, Object, Map)
-   */
-  private static Map<String, CapabilityValue> askCapabilities(PluginDef def, Object object)
-    throws PluginFailedException {
-    return askCapabilities(def, object, def.capabilities);
   }
 
   /**
@@ -632,13 +698,13 @@ public final class JarPluginShim
    * the given values stand. For the start of a child (EO-D25 point 3, the {@code capabilities} function of
    * {@code PluginChildren}), the given values are those of its parent.
    *
-   * @param def the plugin of the object
+   * @param pluginId the plugin id, for an error (the class name for a child)
    * @param object the plugin object
    * @param described the values to pass: the described values, or the values of the parent of a child
    * @return the values of the instance
    * @throws PluginFailedException when the values do not fit the typed record, or the call fails
    */
-  private static Map<String, CapabilityValue> askCapabilities(PluginDef def, Object object,
+  private static Map<String, CapabilityValue> askCapabilities(String pluginId, Object object,
     Map<String, CapabilityValue> described) throws PluginFailedException {
     Method method = null;
     for (Method m : object.getClass().getMethods())
@@ -659,10 +725,10 @@ public final class JarPluginShim
       return result;
     }
     catch (InvocationTargetException ex) {
-      throw new PluginFailedException(def.id, "The capabilities of the instance failed: " + ex.getCause());
+      throw new PluginFailedException(pluginId, "The capabilities of the instance failed: " + ex.getCause());
     }
     catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new PluginFailedException(def.id, "The capabilities of the instance cannot be asked: " + ex);
+      throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
     }
   }
 
@@ -707,15 +773,24 @@ public final class JarPluginShim
   public void stop(PluginInstance instance) {
     synchronized (mLock) {
       folder();
+    }
+    String id = instance == null ? null : instance.instanceId();
+    // EO-D25 point 4: the children of an instance stop first, and a child stops alone
+    mChildren.stopChildrenOf(id);
+    if (mChildren.stop(id)) return;
+    synchronized (mLock) {
       Instance inst = instance == null ? null : mInstances.remove(instance.instanceId());
       if (inst == null) return;
-      closeObject(inst.object, inst.id);
+      closeObject(inst.target, inst.id);
       release(inst.def.jar);
     }
   }
 
   @Override
-  public void restart(PluginInstance instance) throws PluginInstanceNotFoundException, PluginFailedException {
+  public void restart(PluginInstance instance)
+    throws PluginInstanceNotFoundException, NotRestartableException, PluginFailedException {
+    // EO-D25 point 6: the shim cannot rebuild a child from a config
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     synchronized (mLock) {
       folder();
       replace(instance(instance), null);
@@ -724,7 +799,8 @@ public final class JarPluginShim
 
   @Override
   public void reconfigure(PluginInstance instance, PluginConfig config)
-    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    throws PluginInstanceNotFoundException, NotRestartableException, PluginFailedException, ConfigInvalidException {
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     synchronized (mLock) {
       folder();
       Instance inst = instance(instance);
@@ -742,14 +818,15 @@ public final class JarPluginShim
     Map<String, CapabilityValue> caps;
     try {
       // EO-D23 point 1: the new object answers after a restart and a reconfigure, from the described values
-      caps = askCapabilities(inst.def, made);
+      caps = askCapabilities(inst.def.id, made, inst.def.capabilities);
     }
     catch (PluginFailedException | RuntimeException ex) {
       closeObject(made, inst.id);
       throw ex;
     }
-    Object old = inst.object;
-    inst.object = made;
+    Object old = inst.target;
+    inst.target = made;
+    inst.object = present(inst, made);
     inst.config = cfg;
     inst.capabilities = caps;
     closeObject(old, inst.id);
@@ -762,6 +839,7 @@ public final class JarPluginShim
       List<PluginInstance> result = new ArrayList<>();
       for (Instance inst : mInstances.values())
         result.add(inst.toInstance());
+      result.addAll(mChildren.running());
       return result;
     }
   }
@@ -770,6 +848,8 @@ public final class JarPluginShim
   public Object resolve(PluginInstance instance) throws PluginInstanceNotFoundException {
     synchronized (mLock) {
       folder();
+      Optional<Object> child = mChildren.resolve(instance == null ? null : instance.instanceId());
+      if (child.isPresent()) return child.get();
       return instance(instance).object;
     }
   }
@@ -777,10 +857,11 @@ public final class JarPluginShim
   /** Stops every instance, which closes the class loaders. */
   @Override
   public void close() {
+    mChildren.closeAll();
     synchronized (mLock) {
       for (Instance inst : new ArrayList<>(mInstances.values())) {
         mInstances.remove(inst.id);
-        closeObject(inst.object, inst.id);
+        closeObject(inst.target, inst.id);
         release(inst.def.jar);
       }
     }

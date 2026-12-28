@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -53,7 +53,7 @@ Summary: JT-I3 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 ### JT-I4 The Tengri JAR shim wraps a plugin that returns plugins
 
-Summary: JT-I4 Status: todo Blocked By: Desc: For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+Summary: JT-I4 Status: done Blocked By: Desc: For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 - *Covers:* `EO-D25`, `EO-D26`, `JT-D8`
 - *Deliverables:*
@@ -63,6 +63,7 @@ Summary: JT-I4 Status: todo Blocked By: Desc: For an interface that carries `@Te
 - *Done when:*
   - a `withModel` of a JAR plugin returns a child that `stop` closes and that `find` does not list
 - *Implementation Item Dependencies:* `JH-I44`, `JT-I3`
+- *Evidence:* `JarPluginShim` in `java/shims/tengri-java-shim-jar` (it implements `TengriAware` and keeps a `PluginChildren`; it finds the marked interface from the interface id of the plugin and the interfaces of the plugin object, and `PluginChildren.wrap` gives the proxy of a marked interface and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `close()` stops the children before the instances, so the class loader of a JAR closes only after its children have; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `JarPluginShimChildrenTest` (`eo_d25_*`, `eo_d26_*`, `jt_d8_*`) and the section "A plugin that returns plugins" of `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
 ## Coverage
