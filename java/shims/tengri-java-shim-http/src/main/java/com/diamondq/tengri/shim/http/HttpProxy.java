@@ -2,12 +2,14 @@ package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
+import com.diamondq.tengri.TengriMethod;
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -15,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -58,10 +61,11 @@ final class HttpProxy
         default -> throw new UnsupportedOperationException(method.getName());
       };
     }
-    if (!(mMethods.get(method.getName()) instanceof Map<?, ?> binding)) throw new TengriException(
-      "The binding of the plugin '" + mPluginId + "' has no method '" + method.getName() + "'");
+    String schemaName = schemaName(method);
+    if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
+      "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
     if (!(binding.get("request") instanceof Map<?, ?> request)) throw new TengriException("The binding of the method '"
-      + method.getName() + "' has no request");
+      + schemaName + "' has no request");
     Map<String, Object> values = parameters(method, args);
     HttpTransport transport = mTransport.get();
     HttpRequest httpRequest = transport.request(request, new BindingRequest.Scope() {
@@ -86,15 +90,28 @@ final class HttpProxy
     return answer(method, responseBinding, response);
   }
 
-  /** The parameters by their Java names (JP-D8 point 1). */
-  private static Map<String, Object> parameters(Method method, Object[] args) {
+  /** The name of a method in the schema: its {@code @TengriMethod}, or its Java name (JP-D15 point 4, JH-D30). */
+  private static String schemaName(Method method) {
+    TengriMethod annotation = method.getAnnotation(TengriMethod.class);
+    return annotation == null ? method.getName() : annotation.value();
+  }
+
+  /**
+   * The parameters by their Java names (JP-D8 point 1). A parameter whose type holds an {@code any} is already the JSON
+   * with its envelopes (JP-D15 point 3).
+   */
+  private Map<String, Object> parameters(Method method, Object[] args) {
     Map<String, Object> values = new HashMap<>();
     Parameter[] parameters = method.getParameters();
     for (int i = 0; i < parameters.length; i++) {
       if (!parameters[i].isNamePresent()) throw new TengriInvalidCallException("The interface "
         + method.getDeclaringClass().getName() + " was not compiled with -parameters, so the parameter " + i
         + " of the method '" + method.getName() + "' has no name");
-      values.put(parameters[i].getName(), args == null ? null : args[i]);
+      Object value = args == null ? null : args[i];
+      Type type = method.getGenericParameterTypes()[i];
+      if (value != null && Values.holdsAny(type)) value = Values.toJson(value, type, mInterface, parameters[i]
+        .getName());
+      values.put(parameters[i].getName(), value);
     }
     return values;
   }
@@ -159,7 +176,7 @@ final class HttpProxy
         Object field = json instanceof Map<?, ?> map ? map.get(parameters[i].getName()) : null;
         Type type = constructors[0].getGenericParameterTypes()[i];
         try {
-          values[i] = Values.fromJson(field, type);
+          values[i] = Values.fromJson(field, type, mInterface);
         }
         catch (IllegalArgumentException ex) {
           values[i] = Values.fromJson(null, constructors[0].getParameterTypes()[i]);
@@ -185,8 +202,13 @@ final class HttpProxy
       encoding = e;
     }
     Class<?> returnType = method.getReturnType();
+    // an Optional<T> result holds the T that the encoding gives, and is empty when there is none (JP-D15 point 1)
+    boolean optional = returnType == Optional.class;
+    if (optional && method.getGenericReturnType() instanceof ParameterizedType p && p
+      .getActualTypeArguments()[0] instanceof Class<?> inner) returnType = inner;
     switch (encoding) {
       case "none" -> {
+        if (optional) return Optional.empty();
         if (returnType.isPrimitive() && returnType != void.class) throw new TengriException("The method '" + method
           .getName() + "' returns " + returnType.getName() + " but its result is none");
         return null;
@@ -194,12 +216,12 @@ final class HttpProxy
       case "text" -> {
         if (returnType == void.class) return null;
         if (returnType != String.class) throw mismatch(method, "text");
-        return body;
+        return optional ? Optional.of(body) : body;
       }
       case "bytes" -> {
         if (returnType == void.class) return null;
         if (returnType != byte[].class) throw mismatch(method, "bytes");
-        return response.body();
+        return optional ? Optional.of(response.body()) : response.body();
       }
       case "json" -> {
         if (returnType == void.class) return null;
@@ -232,12 +254,15 @@ final class HttpProxy
         else if (tree != null) throw new IllegalArgumentException("the JSON is not an object, so it cannot take headers");
         for (Map.Entry<?, ?> e : headers.entrySet()) {
           List<String> values = response.headers().allValues(String.valueOf(e.getValue()));
-          if (!values.isEmpty()) merged.put(String.valueOf(e.getKey()), Values.fromHeader(method.getReturnType(), String
-            .valueOf(e.getKey()), values.get(0)));
+          Class<?> record = method.getReturnType();
+          if (record == Optional.class && method.getGenericReturnType() instanceof ParameterizedType p && p
+            .getActualTypeArguments()[0] instanceof Class<?> inner) record = inner;
+          if (!values.isEmpty()) merged.put(String.valueOf(e.getKey()), Values.fromHeader(record, String.valueOf(e
+            .getKey()), values.get(0)));
         }
         tree = merged;
       }
-      return Values.fromJson(tree, method.getGenericReturnType());
+      return Values.fromJson(tree, method.getGenericReturnType(), mInterface);
     }
     catch (IllegalArgumentException ex) {
       throw new HttpFailureException("The answer to '" + method.getName() + "' does not fit " + method

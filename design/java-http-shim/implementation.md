@@ -93,7 +93,7 @@ Summary: JP-I6 Status: done Blocked By: Desc: The `requires` list of a plugin fi
 
 ### JP-I7 Optional, enum keys, any and overloads in the HTTP shim
 
-Summary: JP-I7 Status: todo Blocked By: Desc: `Values` and the proxy of the HTTP shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
+Summary: JP-I7 Status: done Blocked By: Desc: `Values` and the proxy of the HTTP shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
 
 - *Covers:* `JP-D15`
 - *Deliverables:*
@@ -103,6 +103,7 @@ Summary: JP-I7 Status: todo Blocked By: Desc: `Values` and the proxy of the HTTP
 - *Done when:*
   - a call between a host generated with `optional` and a plugin generated without it gives the same results as two hosts in one mode
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I38`, `JH-I40`
+- *Evidence:* `Values` (`toJson` and `fromJson` by the declared type, the any envelope through `TengriAny`, the records and enums of the interface taken from its package and its nested classes) and `HttpProxy` (the binding found by `@TengriMethod`, an `Optional<T>` result) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimValuesTest` (`jp_d15_*`, 12 tests, with `OptionalApi` and `NullableApi` as the two modes against one mock `HttpServer`) passed with `./mvnw.cmd -q install`; bytes and a file reference in an `any` are refused with `TengriInvalidCallException`, because JSON carries neither; an empty `Optional` component is left out of an object, and a null component is still written as null
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ### JP-I8 Errors with a message, a cause and a family in the HTTP shim
@@ -121,7 +122,7 @@ Summary: JP-I8 Status: todo Blocked By: Desc: `HttpProxy` makes a declared error
 
 ### JP-I9 The HTTP shim asks an instance for its capabilities
 
-Summary: JP-I9 Status: blocked Blocked By: JP-I7 Desc: After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
+Summary: JP-I9 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JP-D17`
 - *Deliverables:*
@@ -135,7 +136,7 @@ Summary: JP-I9 Status: blocked Blocked By: JP-I7 Desc: After `start`, `restart` 
 
 ### JP-I10 A returned plugin as a handle in the HTTP shim
 
-Summary: JP-I10 Status: blocked Blocked By: JP-I7, JP-I9 Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
+Summary: JP-I10 Status: blocked Blocked By: JP-I9 Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
 
 - *Covers:* `EH-D8`, `EO-D25`, `JP-D17`
 - *Deliverables:*
