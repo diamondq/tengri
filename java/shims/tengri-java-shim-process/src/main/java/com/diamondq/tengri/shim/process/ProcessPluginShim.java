@@ -8,6 +8,7 @@ import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.PluginConfig;
 import com.diamondq.tengri.shim.PluginDescription;
+import com.diamondq.tengri.shim.PluginFailedException;
 import com.diamondq.tengri.shim.PluginInstance;
 import com.diamondq.tengri.shim.PluginInstanceNotFoundException;
 import com.diamondq.tengri.shim.PluginNotFoundException;
@@ -31,8 +32,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -45,8 +48,9 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * <p>
  * A plugin is one YAML file {@code <pluginId>.yaml} that holds the descriptor of the plugin, which is {@code pluginId},
  * {@code interfaceId} and the optional {@code capabilities}, and, under the key {@code binding}, a map with
- * {@code methods} or {@code service} (EX-D1, EX-D4). This class reads the descriptor and checks that shape; the
- * instances, the config entries of a plugin and the calls are not part of this class yet.
+ * {@code methods} or {@code service} (EX-D1, EX-D4). This class reads the descriptor and checks that shape, describes
+ * the config entries of a plugin (JX-D2) and keeps the instances: {@code start} resolves the program (EX-D3) and makes
+ * the health check. The calls of a method and the service processes are not part of this class yet.
  *
  * <p>
  * The one config entry of the shim, {@code folders}, is a text with one folder on each line; blank lines are ignored.
@@ -74,6 +78,18 @@ public final class ProcessPluginShim
 
   /** The key of the methods in the binding (EX-D1). */
   public static final String KEY_METHODS = "methods";
+
+  /** The key of the defaults of the config entries in a plugin file (JX-D2 point 1). */
+  public static final String KEY_DEFAULTS = "defaults";
+
+  /** The optional config entry with the working directory of the instance (EX-D2, JX-D2). */
+  public static final String ENTRY_WORK_DIR = "workDir";
+
+  /** The optional config entry with the folders searched for a bare program name, one on each line (EX-D3). */
+  public static final String ENTRY_PROGRAM_SEARCH_PATH = "programSearchPath";
+
+  /** The optional flag config entry that adds the host's PATH to the search, false by default (EX-D3). */
+  public static final String ENTRY_INHERIT_PATH = "inheritPath";
 
   /** The key of the service in the binding (EX-D4). */
   public static final String KEY_SERVICE = "service";
@@ -143,7 +159,8 @@ public final class ProcessPluginShim
     }
   }
 
-  private record PluginDef(String id, String interfaceId, Map<String, CapabilityValue> capabilities, FileInfo file) {
+  private record PluginDef(String id, String interfaceId, Map<String, CapabilityValue> capabilities,
+    Map<String, String> defaults, Map<?, ?> binding, FileInfo file) {
 
     PluginRef ref() {
       return new PluginRef(id, interfaceId);
@@ -216,7 +233,31 @@ public final class ProcessPluginShim
       throw new IllegalArgumentException("the binding has both a methods and a service key (JX-D5)");
     if (!(binding.get(KEY_METHODS) instanceof Map<?, ?>) && !(binding.get(KEY_SERVICE) instanceof Map<?, ?>))
       throw new IllegalArgumentException("the binding has neither a methods map nor a service map");
-    return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), info);
+    return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
+      binding, info);
+  }
+
+  /**
+   * Reads the {@code defaults} of a plugin file (JX-D2 point 1, JP-D5 point 1): a map from the name of an entry to a
+   * text, a whole number or a boolean, which is given as text.
+   *
+   * @param value the YAML value, or null
+   * @return the defaults, empty for null
+   * @throws IllegalArgumentException when it is not a map or a value is of another type
+   */
+  static Map<String, String> defaults(Object value) {
+    Map<String, String> result = new LinkedHashMap<>();
+    if (value == null) return result;
+    if (!(value instanceof Map<?, ?> map)) throw new IllegalArgumentException("the defaults are not a map");
+    for (Map.Entry<?, ?> e : map.entrySet()) {
+      if (!(e.getKey() instanceof String name) || name.isBlank())
+        throw new IllegalArgumentException("a default name is not text");
+      Object v = e.getValue();
+      if (v instanceof String || v instanceof Boolean || v instanceof Integer || v instanceof Long)
+        result.put(name, v.toString());
+      else throw new IllegalArgumentException("the default '" + name + "' is not a text, a whole number or a boolean");
+    }
+    return result;
   }
 
   private static String text(Map<?, ?> map, String key) {
@@ -337,46 +378,383 @@ public final class ProcessPluginShim
     PluginDef def;
     synchronized (mLock) {
       folders();
-      if (plugin == null) throw new PluginNotFoundException(null);
-      def = scan().plugins.get(plugin.pluginId());
-      if (def == null || !def.interfaceId.equals(plugin.interfaceId()))
-        throw new PluginNotFoundException(plugin.pluginId());
+      def = find(plugin);
     }
-    // The config entries of a plugin (JX-D2) are added by the item that makes the instances.
-    return new PluginDescription(def.ref(), List.of(), new LinkedHashMap<>(def.capabilities));
+    List<ConfigEntryDescription> entries = entries(def);
+    warnUnknownDefaults(def, entries);
+    return new PluginDescription(def.ref(), entries, new LinkedHashMap<>(def.capabilities));
   }
 
-  // ---- instances: not part of this class yet ----
+  private PluginDef find(PluginRef plugin)
+    throws PluginNotFoundException {
+    if (plugin == null) throw new PluginNotFoundException(null);
+    PluginDef def = scan().plugins.get(plugin.pluginId());
+    if (def == null || !def.interfaceId.equals(plugin.interfaceId()))
+      throw new PluginNotFoundException(plugin.pluginId());
+    return def;
+  }
+
+  // ---- config entries (JX-D2) ----
+
+  private static final Pattern CONFIG_PLACEHOLDER = Pattern.compile("\\{config\\.([A-Za-z0-9_-]+)\\}");
+
+  private static final Pattern START_PLACEHOLDER = Pattern.compile("\\{(?:config\\.([A-Za-z0-9_-]+)|(tempDir)|"
+    + "(instanceId))\\}");
+
+  /** The name of the entry that holds the program, from {@code binding.program.config}, or null when there is none. */
+  private static String programEntry(PluginDef def) {
+    if (def.binding.get("program") instanceof Map<?, ?> program && program.get("config") instanceof String s
+      && !s.isBlank()) return s.trim();
+    return null;
+  }
+
+  private static boolean isReserved(String name) {
+    return name.equals(ENTRY_WORK_DIR) || name.equals(ENTRY_PROGRAM_SEARCH_PATH) || name.equals(ENTRY_INHERIT_PATH);
+  }
+
+  /**
+   * The config entries of a plugin (JX-D2 point 1): the one that {@code program.config} names (text, required);
+   * {@code workDir}; {@code programSearchPath}; {@code inheritPath} (false); and each {@code {config.name}} that the
+   * binding uses (text, required), secret when its placeholder is used only in an {@code env} value. Each takes its
+   * default from the {@code defaults} of the file.
+   */
+  private static List<ConfigEntryDescription> entries(PluginDef def) {
+    List<ConfigEntryDescription> result = new ArrayList<>();
+    String program = programEntry(def);
+    if (program != null) result.add(new ConfigEntryDescription(program, "The program to run: an absolute path, or a "
+      + "name searched in " + ENTRY_PROGRAM_SEARCH_PATH + " and, with " + ENTRY_INHERIT_PATH + ", in the host's PATH",
+      ConfigEntryKind.text, true, false, def.defaults.get(program)));
+    result.add(new ConfigEntryDescription(ENTRY_WORK_DIR, "The working directory of the program; with none, each call "
+      + "has a fresh temporary directory", ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_WORK_DIR)));
+    result.add(new ConfigEntryDescription(ENTRY_PROGRAM_SEARCH_PATH, "The folders searched for a bare program name, "
+      + "one folder on each line", ConfigEntryKind.texts, false, false, def.defaults.get(
+        ENTRY_PROGRAM_SEARCH_PATH)));
+    result.add(new ConfigEntryDescription(ENTRY_INHERIT_PATH, "Whether the PATH of the host is searched for a bare "
+      + "program name", ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_INHERIT_PATH, "false")));
+    Map<String, Boolean> named = new LinkedHashMap<>();
+    collect(def.binding, false, named);
+    for (Map.Entry<String, Boolean> e : named.entrySet()) {
+      String name = e.getKey();
+      if (isReserved(name) || name.equals(program)) continue;
+      result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding",
+        ConfigEntryKind.text, true, e.getValue(), def.defaults.get(name)));
+    }
+    return result;
+  }
+
+  /**
+   * Finds the {@code {config.name}} placeholders of a part of the binding. A name is secret (true in the result) when
+   * every place that names it is a value of an {@code env} map (JX-D2 point 1).
+   *
+   * @param node the part of the binding
+   * @param inEnv true when the node is an {@code env} map, or a value in one
+   * @param named the names found so far, with whether each is still secret
+   */
+  private static void collect(Object node, boolean inEnv, Map<String, Boolean> named) {
+    if (node instanceof String s) {
+      Matcher m = CONFIG_PLACEHOLDER.matcher(s);
+      while (m.find())
+        named.merge(m.group(1), inEnv, (a, b) -> a && b);
+    }
+    else if (node instanceof Map<?, ?> map) {
+      for (Map.Entry<?, ?> e : map.entrySet())
+        collect(e.getValue(), inEnv || "env".equals(e.getKey()), named);
+    }
+    else if (node instanceof List<?> list) {
+      for (Object item : list)
+        collect(item, inEnv, named);
+    }
+  }
+
+  private static void warnUnknownDefaults(PluginDef def, List<ConfigEntryDescription> entries) {
+    Set<String> names = new LinkedHashSet<>();
+    for (ConfigEntryDescription e : entries)
+      names.add(e.name());
+    for (String name : def.defaults.keySet())
+      if (!names.contains(name)) LOG.log(Level.WARNING, "Plugin file {0}: the default ''{1}'' is no config entry and "
+        + "is ignored", new Object[] {def.file.path(), name});
+  }
+
+  /** The config of an instance after the defaults and the checks (JX-D2 point 4), and what start needs from it. */
+  private record Effective(Map<String, String> values, Path program, Path workDir, boolean inheritPath) {
+  }
+
+  /**
+   * Applies a config over the defaults, checks it and resolves the program (EX-D3).
+   *
+   * @throws ConfigInvalidException for a required entry with no value, a bad value, and a program that is not found
+   *   or is a {@code .cmd} or {@code .bat}
+   */
+  private static Effective effective(PluginDef def, PluginConfig config)
+    throws ConfigInvalidException {
+    Map<String, String> given = config == null || config.settings() == null ? Map.of() : config.settings();
+    List<ConfigEntryDescription> entries = entries(def);
+    warnUnknownDefaults(def, entries);
+    Set<String> names = new LinkedHashSet<>();
+    for (ConfigEntryDescription e : entries)
+      names.add(e.name());
+    for (String name : given.keySet())
+      if (!names.contains(name)) LOG.log(Level.WARNING, "Plugin {0}: the config ''{1}'' is no config entry and is "
+        + "ignored", new Object[] {def.id, name});
+    Map<String, String> values = new LinkedHashMap<>();
+    for (ConfigEntryDescription e : entries) {
+      String value = given.get(e.name());
+      if (value == null || value.isBlank()) value = e.defaultValue();
+      if (value == null || value.isBlank()) {
+        if (e.required()) throw new ConfigInvalidException(e.name(), "A value is required");
+        continue;
+      }
+      values.put(e.name(), value);
+    }
+    String programEntry = programEntry(def);
+    if (programEntry == null) throw new ConfigInvalidException("program", "The binding has no program.config");
+    boolean inheritPath = false;
+    String flag = values.get(ENTRY_INHERIT_PATH);
+    if (flag != null) {
+      String t = flag.trim();
+      if (t.equalsIgnoreCase("true")) inheritPath = true;
+      else if (!t.equalsIgnoreCase("false"))
+        throw new ConfigInvalidException(ENTRY_INHERIT_PATH, "Not true or false: " + t);
+      values.put(ENTRY_INHERIT_PATH, Boolean.toString(inheritPath));
+    }
+    Path workDir = null;
+    String work = values.get(ENTRY_WORK_DIR);
+    if (work != null) {
+      try {
+        workDir = Path.of(work.trim()).toAbsolutePath().normalize();
+      }
+      catch (InvalidPathException ex) {
+        throw new ConfigInvalidException(ENTRY_WORK_DIR, "Not a valid path: " + work);
+      }
+      if (!Files.isDirectory(workDir)) throw new ConfigInvalidException(ENTRY_WORK_DIR, "Not a folder: " + work);
+      values.put(ENTRY_WORK_DIR, workDir.toString());
+    }
+    List<Path> searchPath = new ArrayList<>();
+    String search = values.get(ENTRY_PROGRAM_SEARCH_PATH);
+    if (search != null) {
+      for (String line : search.split("\\R", -1)) {
+        String text = line.trim();
+        if (text.isEmpty()) continue;
+        try {
+          searchPath.add(Path.of(text).toAbsolutePath().normalize());
+        }
+        catch (InvalidPathException ex) {
+          throw new ConfigInvalidException(ENTRY_PROGRAM_SEARCH_PATH, "Not a valid path: " + text);
+        }
+      }
+    }
+    Path program = ProgramResolver.resolve(programEntry, values.get(programEntry), searchPath, inheritPath,
+      System.getenv(CommandRunner.isWindows() ? "Path" : "PATH"), CommandRunner.isWindows(), System.getenv("PATHEXT"));
+    return new Effective(values, program, workDir, inheritPath);
+  }
+
+  // ---- the health check (EX-D7 point 5) ----
+
+  /**
+   * Makes the check of {@code start} (JX-D2 point 2): the {@code health} command of the binding, run with the resolved
+   * program. A binding with no {@code health} only needs the program to resolve. The process is run outside the lock.
+   */
+  private static void check(PluginDef def, String instanceId, Effective effective)
+    throws PluginFailedException {
+    if (!(def.binding.get("health") instanceof Map<?, ?> health)) {
+      if (def.binding.containsKey("health"))
+        throw new PluginFailedException(def.id, "The health of the binding is not a map");
+      return;
+    }
+    List<String> args = new ArrayList<>();
+    Path temp = null;
+    try {
+      Path dir = effective.workDir;
+      if (dir == null) {
+        temp = Files.createTempDirectory("tengri-health-");
+        dir = temp;
+      }
+      if (!(health.get("args") instanceof List<?> items))
+        throw new PluginFailedException(def.id, "The health of the binding has no args list");
+      for (Object item : items) {
+        if (!(item instanceof String text))
+          throw new PluginFailedException(def.id, "An item of the health args is not text");
+        args.add(substitute(text, effective, instanceId, dir));
+      }
+      Set<Integer> ok = okCodes(def, health.get("ok"));
+      long timeout = timeoutSeconds(def, health.get("timeoutSeconds"));
+      CommandRunner.Result result = CommandRunner.run(effective.program, args, CommandRunner.minimalEnvironment(
+        effective.inheritPath), dir, timeout);
+      if (result.timedOut()) throw new PluginFailedException(def.id, "The health command did not end in " + timeout
+        + " seconds" + tailOf(result));
+      if (!ok.contains(result.exitCode())) throw new PluginFailedException(def.id, "The health command exited with "
+        + result.exitCode() + tailOf(result));
+    }
+    catch (IOException ex) {
+      throw new PluginFailedException(def.id, "The health command could not run: " + ex.getMessage());
+    }
+    catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      throw new PluginFailedException(def.id, "The health command was interrupted");
+    }
+    finally {
+      if (temp != null) CommandRunner.deleteTree(temp);
+    }
+  }
+
+  private static String tailOf(CommandRunner.Result result) {
+    return result.tail().isEmpty() ? "" : ": " + result.tail();
+  }
+
+  private static String substitute(String text, Effective effective, String instanceId, Path tempDir) {
+    Matcher m = START_PLACEHOLDER.matcher(text);
+    StringBuilder out = new StringBuilder();
+    while (m.find()) {
+      String value;
+      if (m.group(1) != null) {
+        String v = effective.values.get(m.group(1));
+        value = v == null ? m.group(0) : v;
+      }
+      else if (m.group(2) != null) value = tempDir.toString();
+      else value = instanceId;
+      m.appendReplacement(out, Matcher.quoteReplacement(value));
+    }
+    m.appendTail(out);
+    return out.toString();
+  }
+
+  private static Set<Integer> okCodes(PluginDef def, Object value)
+    throws PluginFailedException {
+    Set<Integer> codes = new LinkedHashSet<>();
+    if (value == null) codes.add(0);
+    else if (value instanceof Integer i) codes.add(i);
+    else if (value instanceof List<?> list) {
+      for (Object item : list) {
+        if (!(item instanceof Integer i)) throw new PluginFailedException(def.id, "The health ok is not a list of "
+          + "whole numbers");
+        codes.add(i);
+      }
+    }
+    else throw new PluginFailedException(def.id, "The health ok is not a list of whole numbers");
+    return codes;
+  }
+
+  private static long timeoutSeconds(PluginDef def, Object value)
+    throws PluginFailedException {
+    if (value == null) return DEFAULT_HEALTH_TIMEOUT_SECONDS;
+    if (value instanceof Integer i && i > 0) return i;
+    throw new PluginFailedException(def.id, "The health timeoutSeconds is not a positive whole number");
+  }
+
+  /** The timeout of the health command in seconds when the binding gives none (EX-D7 point 5). */
+  static final long DEFAULT_HEALTH_TIMEOUT_SECONDS = 10;
+
+  // ---- instances (JX-D2, EO-D14, EO-D17, EO-D20) ----
+
+  /** An instance that this shim started: its plugin, its capability values, its effective config and its program. */
+  private static final class Instance {
+
+    final String id = UUID.randomUUID().toString();
+
+    final PluginDef def;
+
+    final Map<String, CapabilityValue> capabilities;
+
+    Effective effective;
+
+    Instance(PluginDef pDef, Effective pEffective) {
+      def = pDef;
+      capabilities = new LinkedHashMap<>(pDef.capabilities);
+      effective = pEffective;
+    }
+
+    PluginInstance view() {
+      return new PluginInstance(id, def.ref(), new LinkedHashMap<>(capabilities));
+    }
+  }
+
+  /** The instances, by instance id, in the order of their start. */
+  private final Map<String, Instance> mInstances = new LinkedHashMap<>();
+
+  private Instance instance(PluginInstance instance)
+    throws PluginInstanceNotFoundException {
+    String id = instance == null ? null : instance.instanceId();
+    Instance found;
+    synchronized (mLock) {
+      folders();
+      found = id == null ? null : mInstances.get(id);
+    }
+    if (found == null) throw new PluginInstanceNotFoundException(id);
+    return found;
+  }
 
   @Override
-  public PluginInstance start(PluginRef plugin, PluginConfig config) {
-    throw new UnsupportedOperationException("start is not implemented yet");
+  public PluginInstance start(PluginRef plugin, PluginConfig config)
+    throws PluginNotFoundException, PluginFailedException, ConfigInvalidException {
+    PluginDef def;
+    synchronized (mLock) {
+      folders();
+      def = find(plugin);
+    }
+    Effective effective = effective(def, config);
+    Instance made = new Instance(def, effective);
+    check(def, made.id, effective);
+    synchronized (mLock) {
+      mInstances.put(made.id, made);
+    }
+    return made.view();
   }
 
   @Override
   public void stop(PluginInstance instance) {
-    throw new UnsupportedOperationException("stop is not implemented yet");
+    synchronized (mLock) {
+      folders();
+      if (instance != null && instance.instanceId() != null) mInstances.remove(instance.instanceId());
+    }
   }
 
   @Override
-  public void restart(PluginInstance instance) {
-    throw new UnsupportedOperationException("restart is not implemented yet");
+  public void restart(PluginInstance instance)
+    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    Instance found = instance(instance);
+    Map<String, String> stored;
+    synchronized (mLock) {
+      stored = found.effective.values;
+    }
+    // EO-D20: the stored config may no longer be valid (the program was removed), which is ConfigInvalid
+    Effective effective = effective(found.def, new PluginConfig(stored));
+    check(found.def, found.id, effective);
+    swap(found, effective);
   }
 
   @Override
-  public void reconfigure(PluginInstance instance, PluginConfig config) {
-    throw new UnsupportedOperationException("reconfigure is not implemented yet");
+  public void reconfigure(PluginInstance instance, PluginConfig config)
+    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    Instance found = instance(instance);
+    Effective effective = effective(found.def, config);
+    check(found.def, found.id, effective);
+    swap(found, effective);
+  }
+
+  /** Gives an instance the config that passed the checks; a failed check never reaches here (EO-D14 point 4). */
+  private void swap(Instance found, Effective effective)
+    throws PluginInstanceNotFoundException {
+    synchronized (mLock) {
+      if (!mInstances.containsKey(found.id)) throw new PluginInstanceNotFoundException(found.id);
+      found.effective = effective;
+    }
   }
 
   @Override
   public List<PluginInstance> running() {
-    folders();
-    return List.of();
+    synchronized (mLock) {
+      folders();
+      List<PluginInstance> result = new ArrayList<>();
+      for (Instance i : mInstances.values())
+        result.add(i.view());
+      return result;
+    }
   }
 
   @Override
   public Object resolve(PluginInstance instance)
     throws PluginInstanceNotFoundException {
-    throw new PluginInstanceNotFoundException(instance == null ? null : instance.instanceId());
+    instance(instance);
+    throw new UnsupportedOperationException("the calls of a method are not implemented yet");
   }
 }

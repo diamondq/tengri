@@ -37,7 +37,7 @@ Summary: JX-I2 Status: done Blocked By: Desc: The new module `tengri-java-shim-p
 
 ### JX-I3 The instances, the config entries and the program
 
-Summary: JX-I3 Status: todo Blocked By: Desc: The instances of `ProcessPluginShim`: the config entries of a plugin, the resolution of the program, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+Summary: JX-I3 Status: done Blocked By: Desc: The instances of `ProcessPluginShim`: the config entries of a plugin, the resolution of the program, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
 - *Covers:* `EX-D2`, `EX-D3`, `JX-D2`
 - *Deliverables:*
@@ -47,11 +47,12 @@ Summary: JX-I3 Status: todo Blocked By: Desc: The instances of `ProcessPluginShi
   - a host starts an instance of a plugin with the JDK `java` as its program, and a wrong program path fails the start with `ConfigInvalid`
 - *Implementation Item Dependencies:* `JX-I2`
 - *Builds On:* `EX-D7`
+- *Evidence:* `ProgramResolver`, `CommandRunner` and the instance table of `ProcessPluginShim` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProgramResolverTest` (`ex_d3_*`, 12 tests) and `ProcessPluginShimInstanceTest` (`jx_d2_*`, `ex_d3_*`, `ex_d2_*`, 29 tests, with the JDK `java` as the program) passed with `./mvnw.cmd -q install`; `describe` returns the program entry (named by `program.config`), `workDir`, `programSearchPath`, `inheritPath` and each `{config.name}` of the binding, secret when used only in `env`, with the `defaults` of the file; `start` resolves the program, runs `binding.health` (`args`, `ok` of `[0]` by default, `timeoutSeconds` of 10) with a minimal environment in the `workDir` or a fresh temporary directory, and a failed health command is `PluginFailed`; a `.cmd` or `.bat` is refused on Windows only; `resolve` of a known instance throws `UnsupportedOperationException` until `JX-I4`
 - *Manual:* none: the config entries are written up by `EX-I1`
 
 ### JX-I4 The calls of a method: arguments, environment, stdin and result
 
-Summary: JX-I4 Status: blocked Blocked By: JX-I3 Desc: The call of a method: the `args` with their groups and placeholders, `env`, `cwd`, `stdin` and the `result`, the proxy that `resolve` returns, the limits and the adapter class.
+Summary: JX-I4 Status: todo Blocked By: Desc: The call of a method: the `args` with their groups and placeholders, `env`, `cwd`, `stdin` and the `result`, the proxy that `resolve` returns, the limits and the adapter class.
 
 - *Covers:* `EX-D2`, `EX-D5`, `EX-D6`, `JX-D3`
 - *Deliverables:*
