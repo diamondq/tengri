@@ -637,7 +637,7 @@ Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `PluginInst
   - the build of `tengri-interfaces` passes with the three changes
 - *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml`; `PluginShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/interface-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-core` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `PluginInstance` for the core API and the shims, which `JH-I44` does.
 - *Known gaps:*
-  - `NotRestartable` is a checked error, a choice that `EO-D25` does not make [tracked: P-C15]
+  - `NotRestartable` is a checked error, which `EO-D27` now says [accepted: the schema was built as `EO-D27` decides]
 - *Implementation Item Dependencies:* `JH-I32`
 - *Manual:* none: the plugin shim interface has no manual page
 

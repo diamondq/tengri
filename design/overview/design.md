@@ -179,7 +179,7 @@
   3. The descriptor values are a first filter that says what a plugin may offer, and the answer of the instance is the
      truth. A mismatch is not remembered, because an answer can change with the config.
 
-- **EO-D25** *(approved; modifies EO-D14)* **A plugin that a method returns is a child instance.**
+- **EO-D25** *(approved; modifies EO-D14; modified by EO-D27)* **A plugin that a method returns is a child instance.**
   A method whose result is a plugin (`ES-D20`) makes an instance of its own (`P-C13` request 6):
   1. The instance is ordinary: it has its own `instanceId`, and `stop` works on it. Its `PluginRef` has the plugin id
      `<parentPluginId>/<method>`, with the schema name of the method, and the interface of its parent.
@@ -201,5 +201,9 @@
      the stop of the producer does not stop it.
   2. This applies to a shim that runs in the host process. A remote plugin returns a handle (`EH-D8`, `EX-D11`), and
      the shim makes a child for each call.
+
+- **EO-D27** *(approved; modifies EO-D25)* **NotRestartable is a checked error.**
+  The declared error `NotRestartable` of the plugin shim interface (`EO-D25` point 6) is checked, as `ES-D4` lets each
+  declared error say. Whether a declared error is checked stays the choice of its schema, with no general rule.
 
 ## Questions
