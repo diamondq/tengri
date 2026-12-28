@@ -21,3 +21,6 @@ agent-hooks = "yes"
 [output]
 html = "design-output/design-overview.html"
 json = "design-output/design-overview.json"
+
+[notify]
+glyph = "🔌"
