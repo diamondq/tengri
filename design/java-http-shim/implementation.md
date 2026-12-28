@@ -38,9 +38,9 @@ Summary: JP-I2 Status: done Blocked By: Desc: The instances of `HttpPluginShim`:
 
 ### JP-I3 The calls: the binding, the proxy, the errors and the adapter
 
-Summary: JP-I3 Status: todo Blocked By: Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
+Summary: JP-I3 Status: blocked Blocked By: JP-D7, JP-D8, JP-D9, JP-D10 Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
 
-- *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `JP-D3`, `JP-D4`
+- *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `JP-D3`, `JP-D4`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`
 - *Deliverables:*
   - Code: the reading of the `binding` part of a plugin file, the placeholders, the request and the response of `EH-D3`, the proxy of `resolve`, `HttpShimUnavailable`, `AuthenticationFailed` and `HttpFailure`, the file reference read and sent as `bytes`, the trust store and timeout, and the `adapter` class
   - Unit tests against a mock HTTP server started in the test (`com.sun.net.httpserver.HttpServer`): the path, query, headers and body of each encoding, each result encoding, a mapped error, a 401, an unmapped status, a refused connection, a timeout and a file reference (`eh_d3_*`, `jp_d3_*`), the adapter and the proxy (`jp_d4_*`), and the example binding of `EH-D3` end to end (`eh_d2_*`)
@@ -77,3 +77,7 @@ Summary: JP-I4 Status: blocked Blocked By: JP-D6, EH-D5 Desc: The tests that nam
 | `EH-D4` | `JP-I3` | `eh_d4_*` |
 | `JP-D3` | `JP-I3` | `jp_d3_*` |
 | `JP-D4` | `JP-I3` | `jp_d4_*` |
+| `JP-D7` | `JP-I3` | `jp_d7_*` |
+| `JP-D8` | `JP-I3` | `jp_d8_*` |
+| `JP-D9` | `JP-I3` | `jp_d9_*` |
+| `JP-D10` | `JP-I3` | `jp_d10_*` |
