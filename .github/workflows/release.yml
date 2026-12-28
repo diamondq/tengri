@@ -21,7 +21,7 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the version
         run: python3 -I .github/scripts/ci_tools.py check-version "$VERSION"
       - name: Check that the tag is free
@@ -30,12 +30,12 @@ jobs:
             echo "The tag v$VERSION exists: a released version is never overwritten (EO-D22 point 3)"
             exit 1
           fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install dq-design
