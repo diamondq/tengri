@@ -401,10 +401,28 @@ Summary: JH-I25 Status: done Blocked By: Desc: `restart` of the plugin shim inte
 - *Evidence:* `restart` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` declares `ConfigInvalid`; `PluginShim.java` generated again with the generator CLI (only `restart` changed); `HttpPluginShim.restart` raises it for a stored trust store that no longer opens (`eo_d20_*` in `HttpPluginShimTrustTest`); passed with `./mvnw.cmd -q install`
 - *Manual:* none: the interface is generated and the HTTP shim page `manual/http-binding.md` does not describe the shim interface errors
 
+### JH-I26 The embedded plugins in the host
+
+Summary: JH-I26 Status: todo Blocked By: Desc: The `EmbeddedPlugin` record, the `EmbeddedPluginRegistry` interface and the registration methods of the builder and of the Tengri object, and `build()` that makes the embedded shim before the Tengri JAR shim.
+
+- *Covers:* `JE-D1`, `JE-D2`, `JH-D22`
+- *Deliverables:*
+  - Code: in the core API module, in the package `com.diamondq.tengri`, the record `EmbeddedPlugin` (with the helper that fills the `interfaceId` from the `@TengriInterface` of the interface) and the interface `EmbeddedPluginRegistry`, both with good comments; the builder method `embeddedPlugin(EmbeddedPlugin)`; the methods `embeddedPlugin(EmbeddedPlugin)` and `removeEmbeddedPlugin(String)` of the Tengri object, which stop the running instances of a removed plugin; `build()` loads `com.diamondq.tengri.shim.embedded.EmbeddedPluginShim` by name, registers the plugins, calls `configShim` and puts it before the Tengri JAR shim; a duplicate plugin id raises a `TengriException`; `CoreApiDependencyTest` still fails for a Maven dependency on a shim
+  - Unit tests: with a fake `JavaPluginShim` that also implements the registry, the builder registers each plugin before `configShim`, a duplicate fails at `build()` and at a later call, a later registration and a removal reach the registry, a removal stops the instances, the helper fills the `interfaceId`, and `find` lists the embedded instances first (`je_d1_*`, `je_d2_*`, `jh_d22_*`)
+  - Manual: none: the page `manual/embedded-plugins.md` is `JE-I2`
+- *Done when:*
+  - a host built with a fake embedded shim registers a plugin before `build()` and after it, and removes it
+- *Implementation Item Dependencies:* `JH-I19`, `JH-I22`
+- *Builds On:* `P-C11`
+- *Manual:* none: the page is written by `JE-I2`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JE-D1` | `JH-I26` | `je_d1_*` |
+| `JE-D2` | `JH-I26` | `je_d2_*` |
+| `JH-D22` | `JH-I26` | `jh_d22_*` |
 | `JH-D1` | `JH-I1` | none |
 | `JH-D2` | `JH-I1` | `jh_d2_*` |
 | `JH-D3` | `JH-I1` | none |

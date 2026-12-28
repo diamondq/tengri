@@ -1,9 +1,9 @@
 # P-C11 The Java embedded shim
 
-Summary: P-C11 Status: open Scope: JE Desc: Design and build the embedded shim (`JE-`): the always-available Java shim for plugins that are objects in the host's own process, registered by the host in code, so that a host and the tests use a plugin without a JAR, a server or a program. The Tengri object makes it with the Tengri JAR shim.
+Summary: P-C11 Status: accepted Scope: JE Desc: Design and build the embedded shim (`JE-`): the always-available Java shim for plugins that are objects in the host's own process, registered by the host in code, so that a host and the tests use a plugin without a JAR, a server or a program. The Tengri object makes it with the Tengri JAR shim.
 
 - *Created:* 2026-12-28
-- *Spawned:*
+- *Spawned:* `JE-D1`, `JE-D2`, `JE-D3`, `JH-D22`, `JH-I26`, `JE-I1`, `JE-I2`
 
 Source: the user's request of 2026-12-28 to write a change that implements the embedded shim (`JE`) from the existing
 design. `P-C4` named it and left it unbuilt; `JH-D19` point 5 says the Tengri object makes only the Tengri JAR shim
@@ -56,39 +56,39 @@ shim (`P-C9`). The embedded shim is only a module with a `package-info` and a su
 
 ## Questions to settle when accepted
 
-1. How does the host register an embedded plugin? A proposal: the builder of the Tengri object has
+1. *(done; by JE-D1)* How does the host register an embedded plugin? A proposal: the builder of the Tengri object has
    `embeddedPlugin(EmbeddedPlugin)`, repeatable, where `EmbeddedPlugin` is a record in the core API (so the core API
    needs no dependency on the shim, `JH-D2`): the `pluginId`, the `interfaceId`, the capability values, the config
    entries, and a factory `PluginConfig -> Object`. A plugin class annotated with `@TengriInterface` gets a helper
    that fills the `interfaceId` from the annotation of its interface.
-2. How does the Tengri object hand the registrations to a shim that it loads by name (`JH-D19` point 2)? A proposal:
+2. *(done; by JE-D2)* How does the Tengri object hand the registrations to a shim that it loads by name (`JH-D19` point 2)? A proposal:
    the core API defines a small Java interface, `EmbeddedPluginRegistry`, that the embedded shim implements next to
    `JavaPluginShim`; `build()` loads the shim by name, and calls `register` for each `EmbeddedPlugin` before
    `configShim`. Another option is a constructor of the shim that takes the list, called by reflection.
-3. Does `start` make a new object each time, as the JAR shim does (`JT-D6` point 3, `EO-D14` point 3), or may a host
+3. *(done; by JE-D3)* Does `start` make a new object each time, as the JAR shim does (`JT-D6` point 3, `EO-D14` point 3), or may a host
    register one existing object (a singleton that every instance shares)? A proposal: the factory form only. A host
    that wants one object returns it from the factory, and then `stop` does not close it. A plugin object that is
    `AutoCloseable` is closed by `stop` only when the registration says it owns the object.
-4. How does an embedded plugin receive its config? A proposal: the factory takes the `PluginConfig`, as the entry
+4. *(done; by JE-D3)* How does an embedded plugin receive its config? A proposal: the factory takes the `PluginConfig`, as the entry
    class of the JAR shim does (`JT-D7`); `restart` calls it again with the instance's config and `reconfigure` with the
    new one, and a failed `reconfigure` keeps the old object and config (`EO-D14` point 4).
-5. What does `describeShim` return, and may the shim be configured at all? A proposal: no entries, and `configShim` of
+5. *(done; by JE-D3)* What does `describeShim` return, and may the shim be configured at all? A proposal: no entries, and `configShim` of
    an empty config succeeds (`EO-D15` point 1). The plugins are registered before it, not through it.
-6. Does `discover` use a seed? A proposal: the list of plugins changes only by a `register` call before `configShim`,
+6. *(done; by JE-D2)* Does `discover` use a seed? A proposal: the list of plugins changes only by a `register` call before `configShim`,
    so `discover` always returns the same plugins, with a constant seed and `full` true when the seed differs, as
    `EO-D15` point 2 allows for a shim that does not scan.
-7. May a plugin be registered or removed after the Tengri object is built? A proposal: no. The registrations are fixed
+7. *(done; by JE-D1)* May a plugin be registered or removed after the Tengri object is built? A proposal: no. The registrations are fixed
    at `build()`; a later change is a new Tengri object. This keeps `discover` simple and matches the "cannot have new
    shims added dynamically" of the subsystem.
-8. Is there an auto start, as `JT-D5` has? A proposal: yes, a registration may say `autoStart`, with the same rules as
+8. *(done; by JE-D3)* Is there an auto start, as `JT-D5` has? A proposal: yes, a registration may say `autoStart`, with the same rules as
    `JT-D5` (an empty config, in `running()`, a failure is a logged warning), so that a host can have a service-like
    plugin running from the start.
-9. What happens on a duplicate plugin id? A proposal: `build()` fails with a `TengriException`, since the host wrote
+9. *(done; by JE-D1)* What happens on a duplicate plugin id? A proposal: `build()` fails with a `TengriException`, since the host wrote
    both registrations itself, unlike two JAR files in a folder, where the first wins (`JT-D4`).
-10. What is the order of the shims, when the same plugin id could be in the JAR shim and in the embedded shim? A
+10. *(done; by JH-D22)* What is the order of the shims, when the same plugin id could be in the JAR shim and in the embedded shim? A
     proposal: the instance id carries the name of the shim (`JH-D19` point 3), so there is no clash, and `find` lists
     the embedded instances first.
-11. Are there changes to `JH-D19`? Yes: point 5 is dropped and `build()` makes the embedded shim as well. A proposal:
+11. *(done; by JH-D22)* Are there changes to `JH-D19`? Yes: point 5 is dropped and `build()` makes the embedded shim as well. A proposal:
     `JH-D19` is modified by a new `JH-` decision that says so, and the JAR shim stays as it is.
 
 ## Implementation outline (to become items once accepted)

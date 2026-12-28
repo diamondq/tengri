@@ -103,7 +103,7 @@
   3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
      start of an instance, such as an auto start (`JT-D5`), is not made by the host and is not checked by it.
 
-- **JH-D19** *(approved; modifies JH-D2, JH-D16)* **The Tengri object makes the two always-available shims.**
+- **JH-D19** *(approved; modifies JH-D2, JH-D16; modified by JH-D22)* **The Tengri object makes the two always-available shims.**
   This modifies `JH-D2` and `JH-D16` (`P-C6`):
   1. The builder of the Tengri object takes the `PluginShimConfig` of the Tengri JAR shim (its `folder`), and no shim
      object. `build()` makes the embedded shim and the Tengri JAR shim, checks their configs (`JH-D18`) and calls
@@ -139,5 +139,12 @@
      object finds the `Configuration` instances through the shims and queries them as `EO-D19` says.
   3. The lookup is part of the host's check of the config, so a start that a shim makes itself (an auto start,
      `JT-D5`) does not use it.
+
+- **JH-D22** *(approved; modifies JH-D19)* **The Tengri object makes the embedded shim.**
+  This modifies `JH-D19` (`P-C11`):
+  1. Point 5 of `JH-D19` is dropped. `build()` makes the embedded shim (`JE-D2`) as well as the Tengri JAR shim, and
+     the builder takes the embedded plugins (`JE-D1`).
+  2. The embedded shim comes first, so `find` lists the embedded instances first. A plugin id that is in both shims is
+     no clash, because the instance id carries the name of the shim (`JH-D19` point 3).
 
 ## Questions
