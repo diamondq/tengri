@@ -50,4 +50,9 @@ The Java shim for plugins that are local executables, read from the process bind
   that the shim started, and the shim ends the whole process tree (`ProcessHandle.descendants()`), never only the
   child. A start that fails, or a process that is ended, leaves no process of the shim behind.
 
+- **JX-D5** *(approved)* **A file with both `methods` and `service` is skipped.**
+  This completes `JX-D1` with `EX-D4` point 1 (`binding.service` is "in place of" `binding.methods`). A file whose
+  `binding` holds both `methods` and `service` is not a plugin: `discover` skips it with a logged warning, as it does
+  any other file that is not a plugin.
+
 ## Questions

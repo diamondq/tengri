@@ -22,21 +22,22 @@ Summary: JX-I1 Status: todo Blocked By: Desc: The `Service` interface, with its 
 
 ### JX-I2 The module, the plugin files, the folders and discovery
 
-Summary: JX-I2 Status: todo Blocked By: Desc: The new module `tengri-java-shim-process` with `ProcessPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
+Summary: JX-I2 Status: done Blocked By: Desc: The new module `tengri-java-shim-process` with `ProcessPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
 
-- *Covers:* `EX-D1`, `JX-D1`
+- *Covers:* `EX-D1`, `JX-D1`, `JX-D5`
 - *Deliverables:*
   - Code: the module `java/shims/tengri-java-shim-process` (added to the reactor and the bom, with the profile markers `type-java-21` and `junit5`), `ProcessPluginShim` with a public constructor without parameters, the `folders` entry, the reading of the descriptor, the `methods` or `service` key of the binding, `discover` with its seed, and `describe`
-  - Unit tests: the `folders` entry and `ConfigInvalid`, several files in several folders, a malformed file, a file with neither `methods` nor `service`, two files with one id, and a scan with a seed, a stale seed, and a changed, a removed and an added file (`jx_d1_*`, `ex_d1_*`)
+  - Unit tests: the `folders` entry and `ConfigInvalid`, several files in several folders, a malformed file, a file with neither `methods` nor `service`, two files with one id, and a scan with a seed, a stale seed, and a changed, a removed and an added file (`jx_d1_*`, `jx_d5_*`, `ex_d1_*`)
 - *Done when:*
   - a host given a folder of plugin files finds their plugins through `discover`, with their capability values
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I21`
 - *Builds On:* `P-C9`, `JP-I1`
+- *Evidence:* `ProcessPluginShim` (a `JavaPluginShim`, public constructor without parameters) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`, with the module in the reactor and the bom; `ProcessPluginShimTest` (`jx_d1_*`, `jx_d5_*`, `ex_d1_*`, 26 tests) passed with `./mvnw.cmd -q install`; the `folders` text is one folder on each line, a file is a plugin when its `binding` holds a `methods` map or a `service` map and not both (a file with both is skipped with a logged warning, `JX-D5`), `describe` returns no config entries and `start`, `stop`, `restart` and `reconfigure` throw `UnsupportedOperationException` until `JX-I3`
 - *Manual:* none: the plugin file is written up by `EX-I1`
 
 ### JX-I3 The instances, the config entries and the program
 
-Summary: JX-I3 Status: blocked Blocked By: JX-I2 Desc: The instances of `ProcessPluginShim`: the config entries of a plugin, the resolution of the program, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+Summary: JX-I3 Status: todo Blocked By: Desc: The instances of `ProcessPluginShim`: the config entries of a plugin, the resolution of the program, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
 - *Covers:* `EX-D2`, `EX-D3`, `JX-D2`
 - *Deliverables:*
@@ -94,6 +95,7 @@ Summary: JX-I6 Status: blocked Blocked By: JX-I1, JX-I5 Desc: The `service` bind
 |---|---|---|
 | `EX-D1` | `JX-I2` | `ex_d1_*` |
 | `JX-D1` | `JX-I2` | `jx_d1_*` |
+| `JX-D5` | `JX-I2` | `jx_d5_*` |
 | `EX-D2` | `JX-I3`, `JX-I4` | `ex_d2_*` |
 | `EX-D3` | `JX-I3` | `ex_d3_*` |
 | `JX-D2` | `JX-I3` | `jx_d2_*` |
