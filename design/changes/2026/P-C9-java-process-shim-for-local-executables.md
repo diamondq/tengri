@@ -1,9 +1,9 @@
 # P-C9 A Java shim for plugins that are local executables
 
-Summary: P-C9 Status: open Scope: project Desc: Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched.
+Summary: P-C9 Status: accepted Scope: project Desc: Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched.
 
 - *Created:* 2026-12-27
-- *Spawned:*
+- *Spawned:* `EX-D1`, `EX-D2`, `EX-D3`, `EX-D4`, `EX-Q1`, `EX-R1`, `P-C10`
 
 Source: the user's request of 2026-12-27 for a shim that calls a local executable (such as `docker run --rm ubuntu bash
 echo Hi` or `python3 my_python.py`), like the HTTP shim (`P-C7`), and the user's agreement on the design thoughts below.
@@ -112,29 +112,29 @@ as an embedded, JAR or HTTP plugin of that interface (`EO-D3`: where a plugin ru
 
 ## Questions to settle when accepted
 
-1. *(todo)* Which subsystem prefixes and folders? A proposal: `EX-` for the process binding (layer `E`, folder
+1. *(done; by EX-D1)* Which subsystem prefixes and folders? A proposal: `EX-` for the process binding (layer `E`, folder
    `process-binding/`) and `JX-` for the Java process shim (layer `J`, folder `java-process-shim/`), and the
    module name `tengri-java-shim-process`.
-2. *(todo)* Does the shim only run the process, or offer optional wrappers (docker, firejail)? A proposal: it only
+2. *(done; by EX-D1)* Does the shim only run the process, or offer optional wrappers (docker, firejail)? A proposal: it only
    runs the process.
-3. *(todo)* Are persistent, interactive processes with a stdin/stdout protocol in scope? A proposal: no. A managed
+3. *(done; by EX-D1)* Are persistent, interactive processes with a stdin/stdout protocol in scope? A proposal: no. A managed
    service that is reached over the network is in scope (direction 12).
-4. *(todo)* Is `error-if-nonempty` on stderr off by default? A proposal: yes, `ignore` is the default, since many tools
+4. *(done; by EX-D2)* Is `error-if-nonempty` on stderr off by default? A proposal: yes, `ignore` is the default, since many tools
    print warnings to stderr and still succeed.
-5. *(todo)* Does the child get a minimal environment by default, or the host's environment? A proposal: a minimal one,
+5. *(done; by EX-D2)* Does the child get a minimal environment by default, or the host's environment? A proposal: a minimal one,
    plus the mapped entries, with an explicit way to inherit.
-6. *(todo)* What is the default for `cwd` when nothing is bound? A proposal: a fresh temporary directory per call,
+6. *(done; by EX-D2)* What is the default for `cwd` when nothing is bound? A proposal: a fresh temporary directory per call,
    exposed as `{tempDir}` and deleted afterwards, and a parameter-supplied `cwd` only when the binding opts in.
-7. *(todo)* Are `inheritPath` and the opt-in for `.cmd` and `.bat` in the first version? A proposal: `inheritPath` is
+7. *(done; by EX-D3)* Are `inheritPath` and the opt-in for `.cmd` and `.bat` in the first version? A proposal: `inheritPath` is
    in (off by default), and `.cmd` and `.bat` are refused in the first version, so that nothing goes through
    `cmd.exe`.
-8. *(todo)* When two plugins require the same service, is it one process counted by its users, or one process per
+8. *(done; by EX-D4)* When two plugins require the same service, is it one process counted by its users, or one process per
    requirer? A proposal: one process, counted, with `shared: false` in the requirer for its own process.
-9. *(todo)* What is the `Service` interface exactly (the type of `endpoints()`, and whether it also reports the
+9. *(done; by EX-D4)* What is the `Service` interface exactly (the type of `endpoints()`, and whether it also reports the
    state of the process)? A proposal: `endpoints()` returns a map of text to text, and nothing else.
-10. *(todo)* How do the HTTP shim and its binding declare and use a service (`requires`)? A proposal: the HTTP
+10. *(done; by EX-D4)* How do the HTTP shim and its binding declare and use a service (`requires`)? A proposal: the HTTP
     expansion of `JP-D3` settles it, in its own change, and this change only provides the `service` binding.
-11. *(todo)* How are the details written: how a group of arguments is left out for an absent optional parameter, the
+11. *(done; by EX-Q1)* How are the details written: how a group of arguments is left out for an absent optional parameter, the
     `file` result, the stderr patterns, and the `ready` checks and `exports` of a service? This needs worked
     examples (a Python script, a `docker run`, and a docker image that exposes a web server as a service) before the
     format is fixed.
