@@ -1,6 +1,7 @@
 package com.diamondq.tengri.schema.generator.parameters;
 
 import com.diamondq.tengri.schema.generator.GeneratedFile;
+import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.errors.Errors;
 import com.diamondq.tengri.schema.generator.model.MethodDecl;
@@ -65,8 +66,19 @@ public final class Parameters {
    * @return its Java type: the boxed type when it is optional, so that it can be null when absent (ES-D7)
    */
   public static String javaType(ParameterDecl parameter) {
-    return parameter.optional() ? JavaGenerator.boxedJavaType(parameter.type(), parameter.position())
-      : JavaGenerator.javaType(parameter.type(), parameter.position());
+    return javaType(parameter, OptionalStyle.NULL);
+  }
+
+  /**
+   * @param parameter a parameter whose type was checked
+   * @param style how an optional element of a list or map is written (JH-D26)
+   * @return its Java type: the boxed type when it is optional, in both styles, so that it stays nullable when absent
+   *         (ES-D7, JH-D26 point 3)
+   */
+  public static String javaType(ParameterDecl parameter, OptionalStyle style) {
+    boolean nullable = parameter.optional() || JavaGenerator.isOptionalType(parameter.type(), parameter.position());
+    return nullable ? JavaGenerator.boxedJavaType(parameter.type(), parameter.position(), style)
+      : JavaGenerator.javaType(parameter.type(), parameter.position(), style);
   }
 
   /**
@@ -77,13 +89,24 @@ public final class Parameters {
    *         <code>Point find(java.lang.String id, java.lang.Long limit) throws NotFoundException;</code>
    */
   public static String signature(Schema schema, MethodDecl method, String javaPackage) {
+    return signature(schema, method, javaPackage, OptionalStyle.NULL);
+  }
+
+  /**
+   * @param schema a schema that was checked
+   * @param method one of its methods
+   * @param javaPackage the Java package of the generated types
+   * @param style how an optional value is written (JH-D26)
+   * @return the Java method declaration without a body
+   */
+  public static String signature(Schema schema, MethodDecl method, String javaPackage, OptionalStyle style) {
     String result = switch (method.output()) {
       case MethodOutput.NoOutput n -> "void";
-      case MethodOutput.SingleOutput s -> JavaGenerator.javaType(s.type(), method.position());
+      case MethodOutput.SingleOutput s -> JavaGenerator.javaType(s.type(), method.position(), style);
     };
     List<String> parameters = new ArrayList<>();
     for (ParameterDecl parameter : method.parameters())
-      parameters.add(javaType(parameter) + " " + parameter.name());
+      parameters.add(javaType(parameter, style) + " " + parameter.name());
     return result + " " + method.name() + "(" + String.join(", ", parameters) + ")"
       + Errors.throwsClause(schema, method, javaPackage) + ";";
   }
@@ -96,6 +119,18 @@ public final class Parameters {
    * @return the source file, or null if the interface declares no method
    */
   public static GeneratedFile generate(Schema schema, String javaPackage) {
+    return generate(schema, javaPackage, OptionalStyle.NULL);
+  }
+
+  /**
+   * Generates the Java interface with a method for each declared method (JH-D26).
+   *
+   * @param schema a schema that was checked
+   * @param javaPackage the Java package of the generated types
+   * @param style how an optional value is written
+   * @return the source file, or null if the interface declares no method
+   */
+  public static GeneratedFile generate(Schema schema, String javaPackage, OptionalStyle style) {
     if (schema.methods().isEmpty())
       return null;
     StringBuilder source = new StringBuilder();
@@ -109,12 +144,13 @@ public final class Parameters {
       if (!method.parameters().isEmpty())
         source.append("   *\n");
       for (ParameterDecl parameter : method.parameters())
-        source.append("   * @param ").append(parameter.name()).append(parameter.optional() ? " optional, null when absent"
-          : " required").append("\n");
-      if (method.output() instanceof MethodOutput.SingleOutput)
-        source.append("   * @return the result\n");
+        source.append("   * @param ").append(parameter.name()).append((parameter.optional() || JavaGenerator.isOptionalType(parameter.type(), parameter.position())
+          ? " optional, may be null" : " required")).append("\n");
+      if (method.output() instanceof MethodOutput.SingleOutput single)
+        source.append("   * @return the result").append(JavaGenerator.isOptionalType(single.type(), method.position())
+          ? ", " + JavaGenerator.optionalNote(style) : "").append("\n");
       source.append("   */\n");
-      source.append("  ").append(signature(schema, method, javaPackage)).append("\n");
+      source.append("  ").append(signature(schema, method, javaPackage, style)).append("\n");
     }
     source.append("}\n");
     return new GeneratedFile(javaPackage.replace('.', '/') + "/" + schema.name() + ".java", source.toString());

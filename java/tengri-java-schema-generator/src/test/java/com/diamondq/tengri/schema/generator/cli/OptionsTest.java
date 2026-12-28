@@ -76,10 +76,13 @@ class OptionsTest {
     assertEquals(0, run(schema.toString(), plain.toString(), "com.acme.store"), err());
     assertEquals(0, run("--optional=optional", "--package-info=never", schema.toString(), flagged.toString(),
       "com.acme.store"), err());
-    assertEquals(Files.readString(plain.resolve("com/acme/store/Point.java")),
-      Files.readString(flagged.resolve("com/acme/store/Point.java")));
+    // JH-D26 (JH-I34): the optional style changes the type of the optional component.
+    assertTrue(Files.readString(flagged.resolve("com/acme/store/Point.java")).contains(
+      "java.util.Optional<java.lang.Long> y"));
     assertEquals(0, run("--optional=null", "--package-info=auto", schema.toString(), flagged.toString(),
       "com.acme.store"), err());
+    assertEquals(Files.readString(plain.resolve("com/acme/store/Point.java")),
+      Files.readString(flagged.resolve("com/acme/store/Point.java")));
   }
 
   @Test

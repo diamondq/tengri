@@ -2,6 +2,7 @@ package com.diamondq.tengri.schema.generator;
 
 import com.diamondq.tengri.schema.generator.capabilities.Capabilities;
 import com.diamondq.tengri.schema.generator.errors.Errors;
+import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
@@ -26,8 +27,8 @@ import javax.lang.model.SourceVersion;
  * <code>long</code>, <code>float</code> is <code>double</code>, <code>text</code> is <code>String</code>,
  * <code>bytes</code> is <code>byte[]</code>, <code>file</code> is <code>java.nio.file.Path</code> (ES-D8, JH-D13),
  * <code>[T]</code> is <code>List&lt;T&gt;</code>, <code>{text: T}</code> is
- * <code>Map&lt;String, T&gt;</code> and <code>T?</code> is the Java type of <code>T</code>. In a list, a map or an
- * optional value the boxed type is used. The generated code names every library type in full, so a declared type
+ * <code>Map&lt;String, T&gt;</code> and <code>T?</code> is the Java type of <code>T</code>, or with the optional style
+ * <code>java.util.Optional&lt;T&gt;</code> (JH-D26). In a list, a map or an optional value the boxed type is used. The generated code names every library type in full, so a declared type
  * cannot clash with one.
  */
 public final class JavaGenerator {
@@ -54,9 +55,8 @@ public final class JavaGenerator {
   }
 
   /**
-   * Like {@link #generate(Schema, String)}, with options (JH-D26). The options are accepted here; the optional style
-   * and the package-info policy take effect in the items that implement them (JH-I34, JH-I35), so the output does not
-   * change with them yet.
+   * Like {@link #generate(Schema, String)}, with options (JH-D26). The optional style takes effect here (JH-I34);
+   * the package-info policy takes effect in the item that implements it (JH-I35).
    *
    * @param schema the schema
    * @param javaPackage the Java package of the generated types, such as <code>com.acme.store</code>
@@ -78,13 +78,13 @@ public final class JavaGenerator {
     for (TypeDecl type : schema.types()) {
       String body = switch (type) {
         case EnumDecl e -> enumSource(e);
-        case RecordDecl r -> recordSource(r);
+        case RecordDecl r -> recordSource(r, options.optionalStyle());
       };
       String source = "package " + javaPackage + ";\n\n" + body;
       files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + type.name() + ".java", source));
     }
-    files.addAll(Errors.generate(schema, javaPackage));
-    GeneratedFile methods = Parameters.generate(schema, javaPackage);
+    files.addAll(Errors.generate(schema, javaPackage, options.optionalStyle()));
+    GeneratedFile methods = Parameters.generate(schema, javaPackage, options.optionalStyle());
     if (methods != null)
       files.add(methods);
     GeneratedFile capabilities = Capabilities.generate(schema, javaPackage);
@@ -100,7 +100,18 @@ public final class JavaGenerator {
    * @throws SchemaException if the type is not allowed
    */
   public static String javaType(String type, Position position) {
-    return javaType(TypeParser.parse(type, position), false);
+    return javaType(type, position, OptionalStyle.NULL);
+  }
+
+  /**
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @param style how an optional value is written (JH-D26)
+   * @return the Java type, as it is written for a record component, an error field or a result
+   * @throws SchemaException if the type is not allowed
+   */
+  public static String javaType(String type, Position position, OptionalStyle style) {
+    return javaType(TypeParser.parse(type, position), false, style);
   }
 
   /**
@@ -110,10 +121,46 @@ public final class JavaGenerator {
    * @throws SchemaException if the type is not allowed
    */
   public static String boxedJavaType(String type, Position position) {
-    return javaType(TypeParser.parse(type, position), true);
+    return boxedJavaType(type, position, OptionalStyle.NULL);
   }
 
-  private static String javaType(TypeExpr expr, boolean boxed) {
+  /**
+   * The type of a parameter that is optional (ES-D7, JH-D26 point 3): it stays nullable in both modes, so the top
+   * level of the type is the boxed type of the value and never an <code>Optional</code>; the elements of a list or a
+   * map follow the style.
+   *
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @param style how an optional element is written (JH-D26)
+   * @return the Java type with the primitives boxed
+   * @throws SchemaException if the type is not allowed
+   */
+  public static String boxedJavaType(String type, Position position, OptionalStyle style) {
+    TypeExpr expr = TypeParser.parse(type, position);
+    if (expr instanceof TypeExpr.Optional o)
+      expr = o.inner();
+    return javaType(expr, true, style);
+  }
+
+  /**
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @return true if the type is written <code>T?</code>
+   * @throws SchemaException if the type is not allowed
+   */
+  public static boolean isOptionalType(String type, Position position) {
+    return TypeParser.parse(type, position) instanceof TypeExpr.Optional;
+  }
+
+  /**
+   * @param style how an optional value is written
+   * @return the words of the Javadoc for an optional component, field, parameter or result (JH-D26 point 4)
+   */
+  public static String optionalNote(OptionalStyle style) {
+    return style == OptionalStyle.OPTIONAL ? "empty when absent" : "may be null";
+  }
+
+  private static String javaType(TypeExpr expr, boolean boxed, OptionalStyle style) {
     return switch (expr) {
       case TypeExpr.Primitive p -> switch (p.kind()) {
         case BOOL -> boxed ? "java.lang.Boolean" : "boolean";
@@ -124,9 +171,11 @@ public final class JavaGenerator {
         // ES-D8, JH-D13: the file reference is a Path (a class, so the boxed type is the same), never byte[].
         case FILE -> "java.nio.file.Path";
       };
-      case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true) + ">";
-      case TypeExpr.MapOf m -> "java.util.Map<java.lang.String, " + javaType(m.value(), true) + ">";
-      case TypeExpr.Optional o -> javaType(o.inner(), true);
+      case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true, style) + ">";
+      case TypeExpr.MapOf m -> "java.util.Map<java.lang.String, " + javaType(m.value(), true, style) + ">";
+      // JH-D26 point 2: with the optional style the inner type is boxed, and an optional element is an Optional too.
+      case TypeExpr.Optional o -> style == OptionalStyle.OPTIONAL
+        ? "java.util.Optional<" + javaType(o.inner(), true, style) + ">" : javaType(o.inner(), true, style);
       case TypeExpr.Reference r -> r.name();
     };
   }
@@ -145,15 +194,19 @@ public final class JavaGenerator {
       + String.join(",\n  ", type.values()) + "\n}\n";
   }
 
-  private static String recordSource(RecordDecl type) {
+  private static String recordSource(RecordDecl type, OptionalStyle style) {
     List<String> components = new ArrayList<>();
+    StringBuilder notes = new StringBuilder();
     for (FieldDecl field : type.fields()) {
       if (FORBIDDEN_COMPONENTS.contains(field.name()))
         throw new SchemaException(field.position(), "The field name '" + field.name() + "' of the record '"
           + type.name() + "' cannot be a Java record component, because it is a method of Object");
-      components.add(javaType(TypeParser.parse(field.type(), field.position()), false) + " " + field.name());
+      components.add(javaType(field.type(), field.position(), style) + " " + field.name());
+      if (isOptionalType(field.type(), field.position()))
+        notes.append(" * @param ").append(field.name()).append(" optional, ").append(optionalNote(style)).append("\n");
     }
-    return "/**\n * The record " + type.name() + " (ES-D2, JH-D12).\n */\npublic record " + type.name() + "("
+    String paramDocs = notes.isEmpty() ? "" : " *\n" + notes;
+    return "/**\n * The record " + type.name() + " (ES-D2, JH-D12).\n" + paramDocs + " */\npublic record " + type.name() + "("
       + String.join(", ", components) + ") {\n}\n";
   }
 }

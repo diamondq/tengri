@@ -507,7 +507,7 @@ Summary: JH-I33 Status: done Blocked By: Desc: An options record for `JavaGenera
 
 ### JH-I34 The optional mode of the generator
 
-Summary: JH-I34 Status: todo Blocked By: Desc: With `--optional=optional`, a `T?` is a `java.util.Optional<T>` in the components of a record, the fields of an error and the result of a method.
+Summary: JH-I34 Status: done Blocked By: Desc: With `--optional=optional`, a `T?` is a `java.util.Optional<T>` in the components of a record, the fields of an error and the result of a method.
 
 - *Covers:* `JH-D26`
 - *Deliverables:*
@@ -517,11 +517,12 @@ Summary: JH-I34 Status: todo Blocked By: Desc: With `--optional=optional`, a `T?
 - *Done when:*
   - the three medialy schemas generate and compile in both modes
 - *Implementation Item Dependencies:* `JH-I33`
+- *Evidence:* the optional style in `JavaGenerator`, `errors/Errors.java` and `parameters/Parameters.java` in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `OptionalStyleTest` (`jh_d26_*`, 9 tests; three medialy-style schemas compiled in both modes) and the changed `OptionsTest` passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I35 JSpecify nullness and the package-info of the generator
 
-Summary: JH-I35 Status: blocked Blocked By: JH-I34 Desc: The JSpecify `@Nullable` on whatever the generated code can leave null, the JSpecify dependency, and the generated `package-info.java` with `@NullMarked`.
+Summary: JH-I35 Status: todo Blocked By: Desc: The JSpecify `@Nullable` on whatever the generated code can leave null, the JSpecify dependency, and the generated `package-info.java` with `@NullMarked`.
 
 - *Covers:* `JH-D27`
 - *Deliverables:*
@@ -535,7 +536,7 @@ Summary: JH-I35 Status: blocked Blocked By: JH-I34 Desc: The JSpecify `@Nullable
 
 ### JH-I36 Errors with a family, a message and a cause
 
-Summary: JH-I36 Status: blocked Blocked By: JH-I34, JH-I35 Desc: The `extends:` of an error in the reader, and the generated exception classes with the two constructors, the safe cause and the `MESSAGE` constant.
+Summary: JH-I36 Status: blocked Blocked By: JH-I35 Desc: The `extends:` of an error in the reader, and the generated exception classes with the two constructors, the safe cause and the `MESSAGE` constant.
 
 - *Covers:* `ES-D16`, `ES-D17`, `JH-D28`
 - *Deliverables:*
@@ -589,7 +590,7 @@ Summary: JH-I39 Status: blocked Blocked By: JH-I38, JH-I41 Desc: `CapabilityFilt
 
 ### JH-I40 The any type
 
-Summary: JH-I40 Status: blocked Blocked By: JH-I32, JH-I34, JH-I35 Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
+Summary: JH-I40 Status: blocked Blocked By: JH-I32, JH-I35 Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
 
 - *Covers:* `ES-D23`, `JH-D32`
 - *Deliverables:*
@@ -603,7 +604,7 @@ Summary: JH-I40 Status: blocked Blocked By: JH-I32, JH-I34, JH-I35 Desc: The `an
 
 ### JH-I41 The capabilities method of an instance
 
-Summary: JH-I41 Status: blocked Blocked By: JH-I34, JH-I35, JH-I37, JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
+Summary: JH-I41 Status: blocked Blocked By: JH-I35, JH-I37, JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
 
 - *Covers:* `ES-D18`, `JH-D29`
 - *Deliverables:*
@@ -645,7 +646,7 @@ Summary: JH-I43 Status: blocked Blocked By: JH-I39, JH-I41 Desc: After a start, 
 
 ### JH-I44 A method that returns a plugin, in the host
 
-Summary: JH-I44 Status: blocked Blocked By: JH-I34, JH-I37, JH-I41, JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
+Summary: JH-I44 Status: blocked Blocked By: JH-I37, JH-I41, JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
 
 - *Covers:* `ES-D20`, `EO-D25`, `EO-D26`, `JH-D31`
 - *Deliverables:*

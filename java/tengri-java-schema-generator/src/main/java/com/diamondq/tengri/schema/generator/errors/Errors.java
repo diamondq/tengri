@@ -1,6 +1,7 @@
 package com.diamondq.tengri.schema.generator.errors;
 
 import com.diamondq.tengri.schema.generator.GeneratedFile;
+import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.model.ErrorDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
@@ -148,15 +149,27 @@ public final class Errors {
    * @return one source file per declared error
    */
   public static List<GeneratedFile> generate(Schema schema, String javaPackage) {
+    return generate(schema, javaPackage, OptionalStyle.NULL);
+  }
+
+  /**
+   * Generates the exception class of every declared error, with an optional field written in the given style (JH-D26).
+   *
+   * @param schema a schema that was checked
+   * @param javaPackage the Java package of the generated types
+   * @param style how an optional field is written
+   * @return one source file per declared error
+   */
+  public static List<GeneratedFile> generate(Schema schema, String javaPackage, OptionalStyle style) {
     List<GeneratedFile> files = new ArrayList<>();
     for (ErrorDecl error : schema.errors()) {
       String name = javaClassName(error);
-      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source(error, javaPackage)));
+      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source(error, javaPackage, style)));
     }
     return files;
   }
 
-  private static String source(ErrorDecl error, String javaPackage) {
+  private static String source(ErrorDecl error, String javaPackage, OptionalStyle style) {
     String name = javaClassName(error);
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
@@ -166,13 +179,14 @@ public final class Errors {
     source.append("  private static final long serialVersionUID = 1L;\n");
     List<String> parameters = new ArrayList<>();
     for (FieldDecl field : error.fields()) {
-      String type = JavaGenerator.javaType(field.type(), field.position());
+      String type = JavaGenerator.javaType(field.type(), field.position(), style);
       source.append("\n  private final ").append(type).append(' ').append(field.name()).append(";\n");
       parameters.add(type + " " + field.name());
     }
     source.append("\n  /**\n   * Makes the error with the declared message.\n   *\n");
     for (FieldDecl field : error.fields())
-      source.append("   * @param ").append(field.name()).append(" the field of the same name\n");
+      source.append("   * @param ").append(field.name()).append(" the field of the same name").append(note(field, style))
+        .append("\n");
     source.append("   */\n");
     source.append("  public ").append(name).append("(").append(String.join(", ", parameters)).append(") {\n");
     source.append("    super(").append(literal(error.message())).append(");\n");
@@ -180,13 +194,18 @@ public final class Errors {
       source.append("    this.").append(field.name()).append(" = ").append(field.name()).append(";\n");
     source.append("  }\n");
     for (FieldDecl field : error.fields()) {
-      String type = JavaGenerator.javaType(field.type(), field.position());
-      source.append("\n  /**\n   * @return the field ").append(field.name()).append("\n   */\n");
+      String type = JavaGenerator.javaType(field.type(), field.position(), style);
+      source.append("\n  /**\n   * @return the field ").append(field.name()).append(note(field, style)).append("\n   */\n");
       source.append("  public ").append(type).append(' ').append(field.name()).append("() {\n");
       source.append("    return ").append(field.name()).append(";\n  }\n");
     }
     source.append("}\n");
     return source.toString();
+  }
+
+  private static String note(FieldDecl field, OptionalStyle style) {
+    return JavaGenerator.isOptionalType(field.type(), field.position())
+      ? ", " + JavaGenerator.optionalNote(style) : "";
   }
 
   private static String literal(String text) {

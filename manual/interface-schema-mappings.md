@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -15,6 +15,19 @@ The generator makes one Java interface for the schema, with a method for each de
 `@TengriInterface` of the core API (`com.diamondq.tengri`) on that interface, and the annotation holds the interface id
 (ES-D6) of the schema, such as `@TengriInterface("PluginShim")`. The id does not depend on the Java name or package of
 the interface. The annotation is kept at run time, and the host matches the interface id of a plugin to it (JH-D20).
+
+### The Java type of an optional value
+
+The generator writes an optional value `T?` in one of two ways, chosen by the option `--optional` (JH-D26, JH-I34).
+
+| Place | `--optional=null` (the default) | `--optional=optional` |
+|---|---|---|
+| component of a record, field of an error, result of a method | the boxed type of `T`, which may be null (`int?` is `java.lang.Long`) | `java.util.Optional<T>` with `T` boxed (`int?` is `java.util.Optional<java.lang.Long>`) |
+| optional element of a list or map | the boxed type of `T` (`[int?]` is `java.util.List<java.lang.Long>`) | an `Optional` too (`[int?]` is `java.util.List<java.util.Optional<java.lang.Long>>`) |
+| optional parameter of a method (`optional: true`, or `T?`) | the boxed type of `T`, null when absent (ES-D7) | the same: the parameter stays nullable and is never an `Optional` |
+
+The Javadoc of every optional component, field and parameter says "may be null" (`null` mode, and a parameter in both
+modes) or "empty when absent" (`optional` mode).
 
 ## Rules
 
