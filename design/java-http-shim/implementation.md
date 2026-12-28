@@ -38,7 +38,7 @@ Summary: JP-I2 Status: done Blocked By: Desc: The instances of `HttpPluginShim`:
 
 ### JP-I3 The calls: the binding, the proxy, the errors and the adapter
 
-Summary: JP-I3 Status: blocked Blocked By: JP-D7, JP-D8, JP-D9, JP-D10 Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
+Summary: JP-I3 Status: todo Blocked By: Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
 
 - *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `JP-D3`, `JP-D4`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`
 - *Deliverables:*
@@ -52,7 +52,7 @@ Summary: JP-I3 Status: blocked Blocked By: JP-D7, JP-D8, JP-D9, JP-D10 Desc: The
 
 ### JP-I4 The tests of the folders text and of a file with no binding map
 
-Summary: JP-I4 Status: blocked Blocked By: JP-D6, EH-D5 Desc: The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
+Summary: JP-I4 Status: todo Blocked By: Desc: The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
 
 - *Covers:* `EH-D5`, `JP-D6`
 - *Deliverables:*

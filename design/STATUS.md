@@ -6,17 +6,17 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 61 | 6 | · | · | · | 26 | · | · | 3 | · | 90% |
+| **P: All of tengri** |  | 1 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 67 | · | · | · | · | 26 | · | 2 | 1 | · | 90% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 5 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 30 | 1 | · | · | · | · | · | · | 1 | · | 0% |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 31 | · | · | · | · | · | · | · | 1 | · | 0% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | 1 | · | · | · | · | · | · | 1 | · | 0% |
-| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 31 | 5 | · | · | · | 26 | · | · | 2 | · | 93% |
+| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | · | · | · | 1 | · | 0% |
+| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 26 | · | 2 | · | · | 93% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 20 | · | · | · | · | 22 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 2 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | 5 | · | · | · | 2 | · | · | 2 | · | 50% |
+| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 2 | · | 2 | · | · | 50% |
 
 ## Changes: open and accepted
 
@@ -29,51 +29,23 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 <details><summary>HTTP Binding (<code>EH-</code>): 1 blocked</summary>
 
-- `EH-I1` waits on `JP-I3` (item (blocked)): The manual page that tells an author of a server plugin how to write the plugin file, with the binding of each method and a worked example.
-
-</details>
-
-<details><summary>HTTP Shim (<code>JP-</code>): 2 blocked</summary>
-
-- `JP-I3` waits on `JP-D7` (proposed decision), `JP-D8` (proposed decision), `JP-D9` (proposed decision), `JP-D10` (proposed decision): The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
-- `JP-I4` waits on `JP-D6` (proposed decision), `EH-D5` (proposed decision): The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
+- `EH-I1` waits on `JP-I3` (item (todo)): The manual page that tells an author of a server plugin how to write the plugin file, with the binding of each method and a worked example.
 
 </details>
 
 ## Waiting on a person
 
-<details><summary>Proposed decisions: HTTP Binding (<code>EH-</code>): 1</summary>
-
-- `EH-D5` (`design/http-binding/design.md:66`) A file with no binding map is not a plugin.
-
-</details>
-
-<details><summary>Proposed decisions: HTTP Shim (<code>JP-</code>): 5</summary>
-
-- `JP-D6` (`design/java-http-shim/design.md:74`) The folders text is one folder on each line.
-- `JP-D7` (`design/java-http-shim/design.md:80`) The Java interface and the adapter of a plugin file.
-- `JP-D8` (`design/java-http-shim/design.md:93`) The proxy: the parameters of a call.
-- `JP-D9` (`design/java-http-shim/design.md:105`) The proxy: the result of a call.
-- `JP-D10` (`design/java-http-shim/design.md:115`) The proxy: the declared errors and the errors of the shim.
-
-</details>
+Nothing is waiting on a person.
 
 ## Decide next: what blocks the most implementation items
 
-| Blocker | Kind | Blocks | Items | Defined at |
-|---|---|---:|---|---|
-| `EH-D5` | proposed decision | 1 | `JP-I4` | `design/http-binding/design.md:66` |
-| `JP-D10` | proposed decision | 1 | `JP-I3` | `design/java-http-shim/design.md:115` |
-| `JP-D6` | proposed decision | 1 | `JP-I4` | `design/java-http-shim/design.md:74` |
-| `JP-D7` | proposed decision | 1 | `JP-I3` | `design/java-http-shim/design.md:80` |
-| `JP-D8` | proposed decision | 1 | `JP-I3` | `design/java-http-shim/design.md:93` |
-| `JP-D9` | proposed decision | 1 | `JP-I3` | `design/java-http-shim/design.md:105` |
+Nothing blocked waits on a person.
 
 ### Other things implementation items wait on
 
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
-| `JP-I3` | item (blocked) | 1 | `EH-I1` |  |
+| `JP-I3` | item (todo) | 1 | `EH-I1` |  |
 
 ## Build order
 

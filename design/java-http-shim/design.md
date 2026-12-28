@@ -71,13 +71,13 @@ the server by the binding of each plugin (`EH-`).
      and is required raises `ConfigInvalid` for it. A `timeoutSeconds` that is not a positive whole number, and a
      `baseUrl` that is not an absolute `http` or `https` URL, raise `ConfigInvalid` for that entry.
 
-- **JP-D6** *(proposed)* **The folders text is one folder on each line.**
+- **JP-D6** *(approved)* **The folders text is one folder on each line.**
   This completes `JP-D1`. The schema gives a config value of kind `texts` as one text and leaves the way a
   shim reads the list to the shim. The `folders` text is read as one folder on each line: a line is trimmed, a blank
   line is ignored, and a line is not split at a path separator, because a folder name may hold any other character.
   The text with no folder left is empty, which `JP-D1` makes `ConfigInvalid` for `folders`.
 
-- **JP-D7** *(proposed)* **The Java interface and the adapter of a plugin file.**
+- **JP-D7** *(approved)* **The Java interface and the adapter of a plugin file.**
   This completes `JP-D4`. `resolve` has only the instance, so the shim needs the Java interface of the plugin from the
   file. Two optional top-level keys of a plugin file are only for the Java shim, and another shim ignores them:
   1. `javaInterface` is the fully qualified name of the Java interface of the plugin. The shim loads it with its own
@@ -90,7 +90,7 @@ the server by the binding of each plugin (`EH-`).
      not the interface, raises the same.
   4. A file that has an `adapter` still holds the `binding` map (`EH-D5`), which may be empty.
 
-- **JP-D8** *(proposed)* **The proxy: the parameters of a call.**
+- **JP-D8** *(approved)* **The proxy: the parameters of a call.**
   This completes `EH-D3` for the Java proxy of `JP-D4`:
   1. A parameter is named by its Java parameter name (`Parameter.getName()`), so the interface must be compiled with
      `-parameters`, as the schema generator output of the DiamondQ build is; a method whose parameter names are
@@ -102,7 +102,7 @@ the server by the binding of each plugin (`EH-`).
      boolean or a text, a list as a JSON array, a map as an object, a record as an object of its component names, an
      enum as its name. A null parameter leaves the field out.
 
-- **JP-D9** *(proposed)* **The proxy: the result of a call.**
+- **JP-D9** *(approved)* **The proxy: the result of a call.**
   This completes `EH-D4` point 1 for the Java proxy of `JP-D4`:
   1. A `result` of encoding `json` is read from the body, or from the `path` into it, into the return type. A record
      is made from the fields of the object by the names of its components, a missing field is null (the zero of a
@@ -112,7 +112,7 @@ the server by the binding of each plugin (`EH-`).
      text is that field.
   3. The result `text` is a `String`, `bytes` a `byte[]`, and `none` a `void` method or a null.
 
-- **JP-D10** *(proposed)* **The proxy: the declared errors and the errors of the shim.**
+- **JP-D10** *(approved)* **The proxy: the declared errors and the errors of the shim.**
   This completes `EH-D4` point 2 and `JP-D3` point 3 for the Java proxy of `JP-D4`:
   1. An error named in `errors` is the generated class `<package of the interface>.<name>Exception`. The shim calls
      its public constructor and gives each declared field the field of the same name of a JSON body (null, or the zero
