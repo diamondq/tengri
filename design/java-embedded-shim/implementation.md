@@ -83,7 +83,7 @@ Summary: JE-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfi
 
 ### JE-I6 The embedded shim checks the tag of an any in a call
 
-Summary: JE-I6 Status: blocked Blocked By: JH-I46 Desc: A call on an embedded plugin checks the tag of its `any` parameters and result, so that an embedded plugin behaves as a remote one.
+Summary: JE-I6 Status: todo Blocked By: Desc: A call on an embedded plugin checks the tag of its `any` parameters and result, so that an embedded plugin behaves as a remote one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*

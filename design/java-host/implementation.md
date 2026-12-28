@@ -688,7 +688,7 @@ Summary: JH-I45 Status: done Blocked By: Desc: `Tengri` implements `AutoCloseabl
 
 ### JH-I46 The tag check of an any in errors, calls and nested records
 
-Summary: JH-I46 Status: todo Blocked By: Desc: A generated error checks its `any` fields, the core API gives the shims the tag check of the `any` parameters and results of a call, and a nested record shows its `any` fields as pairs in the rules of the outer record.
+Summary: JH-I46 Status: done Blocked By: Desc: A generated error checks its `any` fields, the core API gives the shims the tag check of the `any` parameters and results of a call, and a nested record shows its `any` fields as pairs in the rules of the outer record.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -698,6 +698,7 @@ Summary: JH-I46 Status: todo Blocked By: Desc: A generated error checks its `any
 - *Done when:*
   - an error and a call with a value that is not an allowed type raise the invalid-call error
 - *Implementation Item Dependencies:* `JH-I40`
+- *Evidence:* `AnyCallCheck` (`arguments` and `result`, from the declared types of the Java method) and the pair of a nested record's `any` in `RecordRules.toCel`, in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; the `TengriAny.checkValue` call in the constructor of a generated error in `Errors` of the generator; `AnyCallCheckTest` (`jh_d35_*`, 4 tests) and `AnyTagCheckTest` (`jh_d35_*`, 3 tests: an error and an error that extends one, the nested record in the rules) passed with `./mvnw.cmd -q install`. The section "The any type" of `manual/interface-schema-mappings.md` describes them.
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I47 The provider describes one candidate at a time

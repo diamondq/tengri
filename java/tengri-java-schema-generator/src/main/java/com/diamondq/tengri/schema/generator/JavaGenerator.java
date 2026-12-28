@@ -302,6 +302,16 @@ public final class JavaGenerator {
     return source.append("  }\n").toString();
   }
 
+  /**
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @return true if the type is, or holds in a list, a map or an optional, an <code>any</code>
+   * @throws SchemaException if the type is not allowed
+   */
+  public static boolean hasAny(String type, Position position) {
+    return hasAny(TypeParser.parse(type, position));
+  }
+
   private static boolean hasAny(TypeExpr expr) {
     return switch (expr) {
       case TypeExpr.Primitive p -> p.kind() == TypeExpr.Kind.ANY;

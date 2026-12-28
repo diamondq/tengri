@@ -82,7 +82,7 @@ Summary: JT-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfi
 
 ### JT-I6 The Tengri JAR shim checks the tag of an any in a call
 
-Summary: JT-I6 Status: blocked Blocked By: JH-I46 Desc: A call on a JAR plugin checks the tag of its `any` parameters and result, so that a JAR plugin behaves as a remote one.
+Summary: JT-I6 Status: todo Blocked By: Desc: A call on a JAR plugin checks the tag of its `any` parameters and result, so that a JAR plugin behaves as a remote one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
