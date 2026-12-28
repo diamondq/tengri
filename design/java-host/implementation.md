@@ -300,9 +300,9 @@ Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that exte
 
 ### JH-I19 The host takes plugin shims
 
-Summary: JH-I19 Status: todo Blocked By: Desc: The Tengri object takes plugin shims in place of `TengriPluginSource`, and a provider finds, selects, starts and resolves the plugins through them.
+Summary: JH-I19 Status: blocked Blocked By: JH-D19 Desc: The Tengri object takes plugin shims in place of `TengriPluginSource`, and a provider finds, selects, starts and resolves the plugins through them.
 
-- *Covers:* `JH-D16`, `JH-D18`
+- *Covers:* `JH-D16`, `JH-D18`, `JH-D19`
 - *Deliverables:*
   - Code: in the core API module, the builder of `Tengri` takes `JavaPluginShim` objects (`shim(...)` in place of `source(...)`); `TengriProvider` finds plugins through `discover` and `describe`, selects them by capability values, calls `start` and returns what `resolve` gives; before `configShim`, `start` and `reconfigure` the host checks the required entries (`JH-D18`); `TengriPluginSource` is deleted, with no adapter
   - Unit tests: `TengriHostApiTest` moved to a fake `JavaPluginShim`, keeping `jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*` and `eo_d9_*`, and with `jh_d16_*` for a provider that finds plugins in two shims, selects by capability values and finds none, and `jh_d18_*` for a config that lacks a required entry (with and without a default) in `configShim`, `start` and `reconfigure`, which raises `ConfigInvalid` naming the entry and does not call the fake shim
@@ -311,6 +311,21 @@ Summary: JH-I19 Status: todo Blocked By: Desc: The Tengri object takes plugin sh
   - a host built with a fake shim gets its plugins from a provider, selected by their capabilities, and `TengriPluginSource` is no longer in the code
 - *Implementation Item Dependencies:* `JH-I2`, `JH-I17`, `JH-I18`
 - *Builds On:* `P-C6`
+
+### JH-I20 Take the TengriProvider out of the interface schemas
+
+Summary: JH-I20 Status: done Blocked By: Desc: `TengriProvider.yaml` leaves `tengri-interfaces`, so that the module holds only the plugin shim interface, and the Java `TengriProvider<T>` is the reference for other languages.
+
+- *Covers:* `EO-D16`
+- *Deliverables:*
+  - Code: delete the schema file of the `TengriProvider` from the schemas folder of `tengri-interfaces`; the description in `tengri-interfaces/pom.xml` names only the plugin shim interface; `InterfacesModuleTest` and `FirstVersionProofTest` read and generate `PluginShim` alone; the Javadoc of `TengriProvider` names `EO-D16` as the reference for other languages
+  - Unit tests: the module holds the one schema file and no code (`jh_d15_*`), the plugin shim interface is read and generates compiling Java (`es_d10_*`), and no method is named `select` or `delegate` (`es_d12_*`)
+  - Manual: `manual/interface-schema-mappings.md` loses the section on the `TengriProvider`, and `CLAUDE.md` says the module holds the plugin shim interface
+- *Done when:*
+  - no schema file of the `TengriProvider` is left, and the build passes
+- *Implementation Item Dependencies:* `JH-I12`
+- *Builds On:* `P-C6`
+- *Evidence:* `TengriProvider.yaml` is deleted from `tengri-interfaces`; `InterfacesModuleTest` (`jh_d15_*`, 2 tests: the one schema file, no code, no TengriProvider schema) and `FirstVersionProofTest` (`es_d10_*`, `es_d12_*`, `eo_d16_*`, 9 tests) passed with `./mvnw.cmd -q install`; `manual/interface-schema-mappings.md` has no TengriProvider section; the Javadoc of `TengriProvider` and `CLAUDE.md` name `EO-D16`
 
 ## Coverage
 
@@ -353,3 +368,5 @@ Summary: JH-I19 Status: todo Blocked By: Desc: The Tengri object takes plugin sh
 | `JH-D17` | `JH-I18` | `jh_d17_*` |
 | `JH-D16` | `JH-I19` | `jh_d16_*` |
 | `JH-D18` | `JH-I19` | `jh_d18_*` |
+| `JH-D19` | `JH-I19` | `jh_d19_*` |
+| `EO-D16` | `JH-I20` | `jh_d15_*` |

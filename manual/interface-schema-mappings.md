@@ -1,16 +1,17 @@
-<!-- covers: JH-I12, JH-I16, ES-D10, ES-D13, EO-D14, EO-D15, JH-D15 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, JH-D15 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
-The first version of the interface schema is proved by two interfaces (ES-D10): the plugin shim interface (EO-D10) and
-the `TengriProvider` (P-C2). Both are written in the schema, in
-`tengri-interfaces/src/main/resources/schemas/` (the module `tengri-interfaces`, JH-D15), and the generator makes
-compiling Java from each, reading them from the class path (`FirstVersionProofTest`, `es_d10_*`). This page shows on paper that each also maps to OpenAPI (for a shim that talks
+The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
+schema, in `tengri-interfaces/src/main/resources/schemas/` (the module `tengri-interfaces`, JH-D15), and the generator
+makes compiling Java from it, reading it from the class path (`FirstVersionProofTest`, `es_d10_*`). The `TengriProvider`
+is not here: it is a host API that each language implements in its own way, with the Java interface as the reference
+(EO-D16). This page shows on paper that the plugin shim interface also maps to OpenAPI (for a shim that talks
 HTTP) and to Protobuf (for a shim that talks to a distributed plugin). The mappings are derived from the schema and do
 not define it, and no generator for them exists yet. The wire form of a shim is that shim's own choice (EO-D12).
 
 ## Rules
 
-These rules are the same for both interfaces.
+These rules are the rules of the mapping, and a later interface follows them too.
 
 | Schema | OpenAPI 3.1 | Protobuf (proto3) |
 |---|---|---|
@@ -94,26 +95,3 @@ HTTP request or the `rpc` stays open until then (EO-D14); asynchronous start is 
 The interface has none (EO-D15). The capability values of a plugin are data, in the `capabilities` map of
 `PluginDescription` (ES-D13), and are mapped as that type above; the names and types of those capabilities are declared
 by the interface of the plugin and are written in its descriptor (ES-D6), not in this interface.
-
-## TengriProvider
-
-Schema: `TengriProvider.yaml`. It has no declared type, its error is `SelectionFailed`, it has no capability, and its
-one method is `find`. The schema has no generics (ES-D2), so `find` returns the ids of the matching plugins as
-`[text]`, and each language turns them into its own list of instances (EO-D9; in Java `List<T>`, JH-D14), which is a
-rule of the language binding and is not in the schema or in either mapping. The schema names the method `find` and the
-shim operation `handOver` of the first version, because `select` and `delegate` are reserved words of other languages (ES-D3, ES-D12); the Java
-`TengriProvider<T>` of JH-D14 has the same method, `List<T> find(String criteria)`.
-
-### Methods
-
-| Method | OpenAPI | Protobuf |
-|---|---|---|
-| `find` | `POST /TengriProvider/find`, body `{criteria}` (`string`, required, the filter of ES-D11), response `200` with `{result}` an `array` of `string` | `rpc Find(FindRequest) returns (FindResponse)`, the request is `string criteria = 1;`, the response is `repeated string result = 1;` |
-
-### Errors
-
-| Error | Checked | Raised by | OpenAPI | Protobuf |
-|---|---|---|---|---|
-| `SelectionFailed` | no | `find` | status 409, `Error` with the fields `criteria` and `reason` | `message SelectionFailed { string criteria = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-
-A malformed filter is not a declared error: it is the built-in error for an invalid call (see the rules above).

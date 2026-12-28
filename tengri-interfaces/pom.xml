@@ -11,5 +11,5 @@
   </parent>
   <artifactId>tengri-interfaces</artifactId>
   <name>DiamondQ: Tengri: Interfaces</name>
-  <description>The interface schemas that tengri defines (JH-D15): the plugin shim interface and the TengriProvider</description>
+  <description>The interface schemas that tengri defines (JH-D15): the plugin shim interface</description>
 </project>

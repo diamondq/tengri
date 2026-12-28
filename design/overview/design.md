@@ -18,7 +18,7 @@
   define it. The user chooses a placement by installing or configuring the shim. There is no separate placement
   policy.
 
-- **EO-D9** *(approved; settles P-C2 question 9; modified by ES-D12)* **A provider selects instances of an interface.**
+- **EO-D9** *(approved; settles P-C2 question 9; modified by ES-D12, EO-D16)* **A provider selects instances of an interface.**
   A provider is for one plugin interface. Its `select` takes the criteria (`ES-D11`) and returns the language's list of
   the available instances of that interface, not a tengri type. The list is a snapshot of what is available when `select` is called.
   The provider does not report instances that come and go, and a host calls `select` again to see changes. A listener
@@ -80,5 +80,16 @@
      is secret and a default. The values are passed as text in the `settings` of a `PluginShimConfig` or a
      `PluginConfig`. A bad value raises `ConfigInvalid`, which names the entry.
   5. An instance that is not found raises `PluginInstanceNotFound`. The shim interface has no capabilities.
+
+- **EO-D16** *(approved; modifies EO-D9, ES-D10, ES-D12, JH-D15)* **The TengriProvider is a host API, not a schema interface.**
+  The `TengriProvider` is how a host finds the instances of one plugin interface (`EO-D9`). It is not a contract that
+  crosses a plugin boundary, so it is not written in the interface schema and `tengri-interfaces` does not hold it:
+  1. Each language implements it in its own way. What every implementation has: it is for one plugin interface, and its
+     one method, `find(criteria)`, takes the capability filter (`ES-D11`) and returns the language's list of the
+     available instances, as a snapshot (`EO-D9`).
+  2. The Java `TengriProvider<T>` (`JH-D14`) is the reference. An implementation in another language follows it and
+     fits it to the language, without a schema file.
+  3. The proof of the schema (`ES-D10`) is the plugin shim interface alone. The name `find` of `ES-D12` stays, in the
+     host API of every language.
 
 ## Questions

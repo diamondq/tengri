@@ -3,7 +3,8 @@ package com.diamondq.tengri;
 import java.util.List;
 
 /**
- * The provider of one plugin interface (EO-D9, JH-D14).
+ * The provider of one plugin interface (EO-D9, JH-D14). It is a host API and not a schema interface: this Java
+ * interface is the reference that the providers of other languages follow (EO-D16).
  *
  * @param <T> the plugin interface
  */

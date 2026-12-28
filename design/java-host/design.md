@@ -75,7 +75,7 @@
   `List<T> select(String criteria)` (`EO-D9`, `ES-D11`). The host gets a provider for an interface from the Tengri
   object (`JH-D6`) by naming the interface class.
 
-- **JH-D15** *(approved; modifies JH-D2)* **The interface schemas of tengri are in a module of their own.**
+- **JH-D15** *(approved; modifies JH-D2; modified by EO-D16)* **The interface schemas of tengri are in a module of their own.**
   This modifies `JH-D2`. The reactor has one more module, `tengri-interfaces`, in the folder `tengri-interfaces` at the
   root of the repository, with the group id `com.diamondq.tengri`. It is not part of the Java tree, so its artifact id
   does not start with `tengri-java` (`JH-D9`). It holds the interface schemas that tengri itself defines (the plugin
@@ -102,5 +102,21 @@
      `ConfigInvalid`, which names the entry, and does not call the shim.
   3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
      start of an instance, such as an auto start (`JT-D5`), is not made by the host and is not checked by it.
+
+- **JH-D19** *(proposed)* **How the host reaches the shims: config, interface id and instances.**
+  This fills what `JH-D16` and `JH-D18` leave open (`P-C6`):
+  1. The builder method is `shim(JavaPluginShim shim, PluginShimConfig config)`. `build()` checks the config
+     (`JH-D18`) and calls `configShim`; a `ConfigInvalid` makes it raise an unchecked `TengriException` with that
+     cause.
+  2. The interface id of a provider for `T` is the simple name of `T`, the name of its schema (`ES-D6`).
+  3. `find` calls `discover` with no seed on each shim, `describe` on each plugin of that interface, and keeps those
+     whose capability values satisfy the criteria (`ES-D11`).
+  4. For each kept plugin, `find` uses the first instance in `running()`, or else starts one with an empty
+     `PluginConfig` after the check of `JH-D18`; a plugin with a required entry that has no default is skipped with a
+     logged warning. It returns what `resolve` gives.
+  5. The Tengri object has `reconfigure(JavaPluginShim, PluginInstance, PluginConfig)`, which checks the config
+     against `describe` (`JH-D18`) and calls the shim; a missing entry raises an unchecked `TengriException` with the
+     `ConfigInvalid` as cause. The host never stops an instance.
+  6. `JH-I19` deletes `JarPluginSource` and its test; `JT-I2` writes the shim again.
 
 ## Questions

@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ES-D10: the plugin shim interface and the TengriProvider are written in the schema, generated in Java, and the
- * written mappings to OpenAPI and Protobuf name every method, type and error of both.
+ * ES-D10, EO-D16: the plugin shim interface is written in the schema, generated in Java, and the written mappings to
+ * OpenAPI and Protobuf name every method, type and error of it. The TengriProvider is a host API and has no schema.
  */
 class FirstVersionProofTest {
 
@@ -138,40 +138,29 @@ class FirstVersionProofTest {
   }
 
   @Test
-  void es_d10_tengri_provider_is_read_and_generated() throws IOException {
-    Schema schema = read("TengriProvider");
-    assertEquals(List.of("find"), schema.methods().stream().map(MethodDecl::name).toList());
-    List<GeneratedFile> files = JavaGenerator.generate(schema, PACKAGE);
-    GeneratedFile provider = files.stream().filter(f -> f.path().endsWith("/TengriProvider.java")).findFirst()
-      .orElseThrow();
-    assertTrue(provider.content().contains("java.util.List<java.lang.String> find(java.lang.String criteria)"),
-      provider.content());
+  void eo_d16_the_tengri_provider_is_not_a_schema() {
+    assertTrue(FirstVersionProofTest.class.getResource("/schemas/TengriProvider.yaml") == null,
+      "the TengriProvider is a host API and not a schema in tengri-interfaces (EO-D16)");
   }
 
   @Test
   void es_d12_no_method_is_named_select_or_delegate() throws IOException {
-    for (String name : List.of("PluginShim", "TengriProvider")) {
-      List<String> methods = read(name).methods().stream().map(MethodDecl::name).toList();
-      assertTrue(!methods.contains("select") && !methods.contains("delegate"), name + ": " + methods);
-    }
+    List<String> methods = read("PluginShim").methods().stream().map(MethodDecl::name).toList();
+    assertTrue(!methods.contains("select") && !methods.contains("delegate"), methods.toString());
   }
 
   @Test
-  void es_d10_both_interfaces_generate_compiling_java(@TempDir Path classes) throws IOException {
-    // The two interfaces are generated into separate packages, as two modules would be.
-    for (String name : List.of("PluginShim", "TengriProvider")) {
-      Path out = Files.createDirectories(classes.resolve(name));
-      List<String> errors = compile(JavaGenerator.generate(read(name), PACKAGE), out);
-      assertTrue(errors.isEmpty(), name + ": " + String.join("\n", errors));
-      assertTrue(Files.exists(out.resolve("com/acme/proof/" + name + ".class")));
-    }
+  void es_d10_the_plugin_shim_generates_compiling_java(@TempDir Path classes) throws IOException {
+    List<String> errors = compile(JavaGenerator.generate(read("PluginShim"), PACKAGE), classes);
+    assertTrue(errors.isEmpty(), String.join("\n", errors));
+    assertTrue(Files.exists(classes.resolve("com/acme/proof/PluginShim.class")));
   }
 
   @Test
-  void es_d10_the_mappings_cover_every_method_type_and_error_of_both() throws IOException {
+  void es_d10_the_mappings_cover_every_method_type_and_error() throws IOException {
     String manual = Files.readString(manualPage(), StandardCharsets.UTF_8);
     String[] sections = manual.split("(?m)^## ");
-    for (String name : List.of("PluginShim", "TengriProvider")) {
+    for (String name : List.of("PluginShim")) {
       Schema schema = read(name);
       String section = null;
       for (String candidate : sections)

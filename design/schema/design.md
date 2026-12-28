@@ -46,7 +46,7 @@
 - **ES-D9** *(approved; settles P-C3 question 9)* **No streaming yet.**
   A method does not stream in the first version. The model must not prevent adding streaming later.
 
-- **ES-D10** *(approved; settles P-C3 question 10)* **Proof of the first version.**
+- **ES-D10** *(approved; settles P-C3 question 10; modified by EO-D16)* **Proof of the first version.**
   The plugin shim interface and the `TengriProvider` of `P-C2` are written in the schema. Each is shown, on paper, to
   map to OpenAPI and to Protobuf.
 
@@ -56,7 +56,7 @@
   descriptor (`ES-D5`) with the operators `=`, `>=` and `<=`, and combines them with `&`, `|` and `!`. The filter reads
   only the descriptor, so it does not need the plugin to be started.
 
-- **ES-D12** *(approved; modifies EO-D9, ES-D11, JH-D14; modified by EO-D14)* **The first interfaces avoid reserved words in their names.**
+- **ES-D12** *(approved; modifies EO-D9, ES-D11, JH-D14; modified by EO-D14, EO-D16)* **The first interfaces avoid reserved words in their names.**
   The rule of `ES-D3` applies to the two interfaces of `ES-D10`, and `select` (Go) and `delegate` (C#) are reserved
   words of a major language. This modifies `EO-D9`, `ES-D11` and `JH-D14`: the method of the `TengriProvider` that
   they call `select` is called `find` everywhere, in the schema and in every language binding including the Java
