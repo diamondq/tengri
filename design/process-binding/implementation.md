@@ -24,7 +24,7 @@ Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 
 Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process binding gets the object form of an exit-code error with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
 
-- *Covers:* `EX-D10`, `EX-D11`
+- *Covers:* `EX-D10`, `EX-D11`, `EX-D12`
 - *Deliverables:*
   - Manual: `manual/process-binding.md` gets the entry `{error, message}` of an exit code and of a stderr pattern, the rule for a path that does not lead to text, the errors that a method declares through the family of a listed error, the `handle` result, the nested `methods` with `{handle}` and `release`, and an example of a program with a `withModel`
 - *Done when:*
@@ -48,3 +48,5 @@ Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process bin
 | `EX-D8` | `JX-I6` | `ex_d8_*` |
 | `EX-D10` | `EX-I2`, `JX-I8` | `ex_d10_*` |
 | `EX-D11` | `EX-I2`, `JX-I10` | `ex_d11_*` |
+| `EX-D12` | `EX-I2` | `ex_d12_*` |
+| `EX-D13` | `JX-I11` | `ex_d13_*` |

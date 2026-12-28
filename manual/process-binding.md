@@ -247,6 +247,8 @@ withModel:
 - A new child is asked for its own capabilities, as an instance is. When that fails, the child is closed, which runs its
   `release`, and the call that returned it fails.
 - A child cannot be restarted or reconfigured on its own; it is made again by calling the method.
+- A `service` binding maps no methods, so it has no handle and returns no plugin. The shim that uses the service serves
+  a plugin that the service gives.
 
 ### Example: a program with a `withModel`
 

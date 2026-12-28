@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -154,6 +154,20 @@ Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle f
 - *Evidence:* `ProcessProxy` (the result `handle`: the trimmed stdout, or the text at a dotted `path` into the JSON on stdout; the nested `methods` and the `release` command are keys of the `result`, beside `encoding`; `{handle}` is a parameter of every command of the child, in `args`, `env`, `stdin` and `cwd`; the child is a proxy of the same interface that is also `AutoCloseable` and runs `release` once on close, with a time limit of ten seconds when the command gives none, a failed release only logged), `BindingCheck` (the encoding `handle`, the nested `methods` checked against the parameters of the same method of the interface plus `handle`, nested to any depth, and the `release` checked with `handle` as its only parameter; `methods` or `release` on another encoding is an error) and `ProcessPluginShim` (a `PluginChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the plugin object wrapped for an interface marked `@TengriReturnsPlugin`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` run fails is released and not kept; the shim is now `TengriAware` and `AutoCloseable`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimHandleTest` with `HandleApi` (`ex_d11_*`, `eo_d25_*`, `jx_d11_*`, 17 tests, against the `args`, `capture`, `cat`, `env` and `json` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; a method of an interface that is not marked `@TengriReturnsPlugin`, or that does not return the interface itself or an `Optional` of it, fails with `TengriException` on a `handle` result; an empty handle is an empty `Optional` or a `ProcessShimFailureException`
 - *Manual:* none: the binding page is updated by `EX-I2`
 
+### JX-I11 A message path for error-if-nonempty in the process shim
+
+Summary: JX-I11 Status: todo Blocked By: Desc: A `stderr` of policy `error-if-nonempty` may have a `message` path, which the binding check accepts and the proxy uses for the message of the error.
+
+- *Covers:* `EX-D13`
+- *Deliverables:*
+  - Code: in `BindingCheck`, the key `message` of `stderr` allowed with the policy `error-if-nonempty` and checked as a dotted path, and still refused with another policy; in `ProcessProxy`, the path passed to the declared error of an `error-if-nonempty`
+  - Unit tests: a JSON stderr after a success gives the text at the path as the message, a stderr that is not JSON or a path that is missing gives the declared message, no `message` gives stderr as before, an invalid path or a `message` with another policy skips the file (`ex_d13_*`)
+  - Manual: `manual/process-binding.md`, where the policy `error-if-nonempty` and the section "The errors of a method" say that it takes only `error`
+- *Done when:*
+  - a program that exits 0 and writes JSON to stderr raises the declared error with the text at the `message` path
+- *Implementation Item Dependencies:* `JX-I8`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -179,3 +193,4 @@ Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle f
 | `EX-D10` | `JX-I8` | `ex_d10_*` |
 | `JX-D10` | `JX-I8` | `jx_d10_*` |
 | `JX-D11` | `JX-I9`, `JX-I10` | `jx_d11_*` |
+| `EX-D13` | `JX-I11` | `ex_d13_*` |

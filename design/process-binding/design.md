@@ -99,7 +99,7 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   5. `restartPolicy`: `never` (the default) or `on-failure`. A process that exits while the instance runs fails the
      next call with the tail of its output. A JVM shutdown hook ends the services that the shim started.
 
-- **EX-D9** *(approved)* **The error of `error-if-nonempty` and the regex subset.**
+- **EX-D9** *(approved; modified by EX-D13)* **The error of `error-if-nonempty` and the regex subset.**
   This completes `EX-D7` points 2 and 3.
   1. A `stderr` of policy `error-if-nonempty` has `error`, the declared error (`ES-D4`) that a non-empty stderr after
      a success (an exit code in `ok`) raises, with stderr as its message. The `error` is required for this policy, and
@@ -117,7 +117,7 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   3. The fields of the error are read from JSON on stderr by name, when it is JSON, and are absent or zero otherwise.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EX-D11** *(approved; modifies EX-D6)* **A method may return a plugin as a handle.**
+- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12)* **A method may return a plugin as a handle.**
   This completes `EX-D6` point 2, for a method whose result is a plugin (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle`. The handle is the trimmed stdout text, or the text at a dotted `path` into JSON
      on stdout.
@@ -128,19 +128,32 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   4. A program that gives the same handle twice gets two children (`EO-D25`), and keeps the thing alive until both are
      released.
 
+- **EX-D12** *(approved; modifies EX-D11; settles EX-Q2)* **Where the nested binding of a returned plugin sits.**
+  1. The nested binding is part of the `result` of the method, with `encoding: handle`: the nested `methods` and the
+     optional `release` of `EX-D11` sit in the `result`, beside `encoding` and `path`, and not in the method.
+  2. A `service` binding (`EX-D8`) maps no methods, so it has no handle and returns no plugin. A plugin that a service
+     plugin gives is served by the shim that uses the service (`EH-D8`).
+
+- **EX-D13** *(approved; modifies EX-D9; settles EX-Q3)* **error-if-nonempty may name a message path.**
+  A `stderr` of policy `error-if-nonempty` may have a `message`, a dotted path into JSON on stderr, as an entry of
+  `errors` and a pattern of `stderr` have (`EX-D10` points 1 and 2). With it, the message of the error is the text at
+  that path. With no `message`, or when the path does not lead to text (stderr is not JSON, or the path is missing), the
+  message is as before: stderr (`EX-D9` point 1) for no `message`, and the declared message for a path that fails. The
+  key is not allowed with another policy, as `error` is not (`EX-D9` point 1).
+
 ## Questions
 
 - **EX-Q1** *(done; by EX-D5, EX-D6, EX-D7, EX-D8)* **The details of the binding format.**
   How is a group of arguments left out for an absent optional parameter, and how are the `file` result, the stderr
   patterns, and the `ready` checks and `exports` of a service written? It needs the worked examples of `EX-R1`.
 
-- **EX-Q2** *(todo)* **Where the nested binding of a returned plugin sits.**
+- **EX-Q2** *(done; by EX-D12)* **Where the nested binding of a returned plugin sits.**
   `EX-D11` does not say where the nested binding of a method that returns a plugin sits. `JX-I10` put it under
   `result`, with `methods` and `release` beside `encoding` and `path`, and documented it in
   `manual/process-binding.md`. Should `EX-D11` state that, or is another place wanted? A service binding has no handle
   support; is that intended?
 
-- **EX-Q3** *(todo)* **The message of an error-if-nonempty stderr.**
+- **EX-Q3** *(done; by EX-D13)* **The message of an error-if-nonempty stderr.**
   A stderr rule `error-if-nonempty` takes no message key, because `EX-D10` names only `errors` entries and patterns.
   Should it take a message, or use the text of stderr? Found during `JX-I8` (`P-C13`).
 

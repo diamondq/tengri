@@ -6,20 +6,20 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | 12 | · | · | · | · | 3 | 11 | · | · | · | 1 | · | · | · | 138 | · | · | · | · | 72 | · | 3 | 1 | · | 95% |
+| **P: All of tengri** |  | 1 | 2 | 12 | · | · | · | · | 5 | 9 | · | · | · | 1 | · | · | · | 140 | · | · | · | · | 72 | · | 4 | 1 | · | 94% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 8 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 1 | 2 | · | · | · | 1 | · | · | · | 65 | · | · | · | · | 4 | · | · | · | · | 100% |
+| **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 67 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 22 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 8 | · | · | · | · | 2 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | 2 | · | · | · | 1 | · | · | · | 11 | · | · | · | · | 2 | · | · | · | · | 100% |
-| **J: Java** |  | · | 1 | 2 | · | · | · | · | 2 | 9 | · | · | · | · | · | · | · | 73 | · | · | · | · | 68 | · | 3 | 1 | · | 94% |
+| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 13 | · | · | · | · | 2 | · | · | · | · | 100% |
+| **J: Java** |  | · | 1 | 2 | · | · | · | · | 2 | 9 | · | · | · | · | · | · | · | 73 | · | · | · | · | 68 | · | 4 | 1 | · | 93% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | 1 | · | · | · | · | · | · | 5 | · | · | · | · | · | · | · | 34 | · | · | · | · | 40 | · | 3 | 1 | · | 91% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | · | 3 | · | · | · | · | · | · | · | 17 | · | · | · | · | 10 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 1 | 1 | · | · | · | · | · | · | · | 11 | · | · | · | · | 10 | · | · | · | · | 100% |
+| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 1 | 1 | · | · | · | · | · | · | · | 11 | · | · | · | · | 10 | · | 1 | · | · | 91% |
 
 ## Changes: open and accepted
 
@@ -38,13 +38,6 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 </details>
 
 ## Waiting on a person
-
-<details><summary>Todo questions: Process Binding (<code>EX-</code>): 2</summary>
-
-- `EX-Q2` (`design/process-binding/design.md:137`) Where the nested binding of a returned plugin sits.
-- `EX-Q3` (`design/process-binding/design.md:143`) The message of an error-if-nonempty stderr.
-
-</details>
 
 <details><summary>Todo questions: Host (<code>JH-</code>): 5</summary>
 
@@ -90,7 +83,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | 2 | `JE` | `JH` | 4 / 4 |
 | 3 | `JP` | `JH` | 10 / 10 |
 | 4 | `JT` | `JH` | 4 / 4 |
-| 5 | `JX` | `JH` | 10 / 10 |
+| 5 | `JX` | `JH` | 10 / 11 |
 | 6 | `EH` | `JP` | 2 / 2 |
 | 7 | `EX` | `JX` | 2 / 2 |
 
