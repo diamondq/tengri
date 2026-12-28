@@ -53,13 +53,14 @@ Summary: JP-I3 Status: done Blocked By: Desc: The calls of an instance: the bind
 
 ### JP-I4 The tests of the folders text and of a file with no binding map
 
-Summary: JP-I4 Status: todo Blocked By: Desc: The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
+Summary: JP-I4 Status: done Blocked By: Desc: The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
 
 - *Covers:* `EH-D5`, `JP-D6`
 - *Deliverables:*
   - Unit tests: a folders text of several lines, with blank and padded lines and a folder name that holds a path separator character (`jp_d6_*`), and a file with no `binding` key and a file whose `binding` is not a map, each skipped with a warning (`eh_d5_*`)
 - *Done when:*
   - the tests pass and `JP-D6` and `EH-D5` are approved
+- *Evidence:* `HttpPluginShimRulesTest` (`jp_d6_*`, `eh_d5_*`, 6 tests) in `java/shims/tengri-java-shim-http/src/test/java/com/diamondq/tengri/shim/http/` passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JP-I1`
 - *Manual:* none: the plugin file is written up by `EH-I1`
 
