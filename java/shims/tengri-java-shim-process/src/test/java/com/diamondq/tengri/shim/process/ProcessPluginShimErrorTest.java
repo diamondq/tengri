@@ -205,8 +205,12 @@ class ProcessPluginShimErrorTest {
 
   @Test
   void ex_d7_a_launch_failure_is_a_shim_failure() throws Exception {
+    // The program must exist (the shim checks it at start) but must not launch. On Windows a text file named .exe does
+    // not. On Linux a plain text file is run through /bin/sh (exit code 127, not a launch failure), but a script whose
+    // interpreter does not exist is refused by the kernel.
     Path fake = mTemp.resolve(CommandRunner.isWindows() ? "fake.exe" : "fake");
-    Files.writeString(fake, "not a program", StandardCharsets.UTF_8);
+    Files.writeString(fake, CommandRunner.isWindows() ? "not a program" : "#!/nonexistent/interpreter\n",
+      StandardCharsets.UTF_8);
     assertTrue(fake.toFile().setExecutable(true));
     ToolApi api = start(method("failing", args("args", "x"), TEXT), "java", fake.toString());
     ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::failing);
