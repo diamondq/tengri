@@ -187,6 +187,14 @@ public final class ToolHelper {
           out("line " + i + "\n");
         System.exit(Integer.parseInt(args[2]));
       }
+      case "capture" -> {
+        // capture <seenFile> <replyFile>: appends stdin and a newline to the seen file, prints the reply file or null
+        Path seen = Path.of(args[1]);
+        Files.writeString(seen, new String(System.in.readAllBytes(), StandardCharsets.UTF_8) + "\n",
+          StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        Path reply = Path.of(args[2]);
+        out(Files.exists(reply) ? Files.readString(reply, StandardCharsets.UTF_8) : "null");
+      }
       case "exit" -> {
         out("out");
         System.err.print("err");

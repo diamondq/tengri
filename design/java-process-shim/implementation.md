@@ -125,7 +125,7 @@ Summary: JX-I8 Status: todo Blocked By: Desc: `ProcessProxy` makes a declared er
 
 ### JX-I9 The process shim asks an instance for its capabilities
 
-Summary: JX-I9 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
+Summary: JX-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reconfigure`, the shim runs the `capabilities` method of the binding and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JX-D11`
 - *Deliverables:*
@@ -135,11 +135,12 @@ Summary: JX-I9 Status: todo Blocked By: Desc: After `start`, `restart` and `reco
 - *Done when:*
   - a process plugin of an interface with `instanceCapabilities` that answers shows its own values in `running()`
 - *Implementation Item Dependencies:* `JH-I41`, `JH-I43`, `JX-I7`
+- *Evidence:* `askCapabilities` of `ProcessPluginShim` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/` (called in `start` before the instance is kept, and after `restart` and `reconfigure`; it sets the values to the described ones, then an answer replaces them); `ProcessPluginShimCapabilitiesTest` with `CapApi` and the `capture` mode of `ToolHelper` (`eo_d23_*`, `jx_d11_*`, 6 tests) passed with `./mvnw.cmd -q install`; `find` is the host's filter over `running()`, which is tested in `ProviderRecheckTest`, so the shim tests check `running()`; a `capabilities` run that fails makes `start` fail with `PluginFailed`, ends the process of a service it acquired and keeps no instance; a service plugin has no `methods` binding, so it gives no answer
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ### JX-I10 A returned plugin as a handle in the process shim
 
-Summary: JX-I10 Status: blocked Blocked By: JX-I9 Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
+Summary: JX-I10 Status: todo Blocked By: Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
 
 - *Covers:* `EX-D11`, `EO-D25`, `JX-D11`
 - *Deliverables:*
