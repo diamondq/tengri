@@ -121,6 +121,9 @@ public final class Main {
     try {
       for (GeneratedFile file : files) {
         Path target = root.resolve(file.path());
+        // JH-D27 point 3: an existing package-info.java is left as it is.
+        if (file.path().endsWith("/" + JavaGenerator.PACKAGE_INFO) && Files.exists(target))
+          continue;
         Files.createDirectories(target.getParent());
         Files.writeString(target, file.content(), StandardCharsets.UTF_8);
         out.println("Wrote " + target);

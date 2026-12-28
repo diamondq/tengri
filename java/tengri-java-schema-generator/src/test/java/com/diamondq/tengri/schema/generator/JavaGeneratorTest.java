@@ -136,20 +136,21 @@ class JavaGeneratorTest {
     assertEquals("byte[]", JavaGenerator.javaType("bytes", POS));
     assertEquals("java.util.List<java.lang.Long>", JavaGenerator.javaType("[int]", POS));
     assertEquals("java.util.Map<java.lang.String, java.lang.Boolean>", JavaGenerator.javaType("{text: bool}", POS));
-    assertEquals("java.lang.Double", JavaGenerator.javaType("float?", POS));
-    assertEquals("java.util.List<java.util.Map<java.lang.String, Color>>",
+    assertEquals("java.lang.@org.jspecify.annotations.Nullable Double", JavaGenerator.javaType("float?", POS));
+    assertEquals("java.util.List<java.util.Map<java.lang.String, @org.jspecify.annotations.Nullable Color>>",
       JavaGenerator.javaType("[{text: Color?}]", POS));
   }
 
   @Test
   void es_d2_declared_enum_and_record_are_generated() {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(ALL_TYPES), "com.acme.store");
-    assertEquals(List.of("com/acme/store/Color.java", "com/acme/store/Point.java", "com/acme/store/Everything.java"),
+    assertEquals(List.of("com/acme/store/Color.java", "com/acme/store/Point.java", "com/acme/store/Everything.java",
+      "com/acme/store/package-info.java"),
       files.stream().map(GeneratedFile::path).toList());
     assertTrue(files.get(0).content().contains("public enum Color {\n  red,\n  green\n}"), files.get(0).content());
     assertTrue(files.get(1).content().contains("public record Point(long x, double y)"), files.get(1).content());
-    assertTrue(files.get(2).content().contains("java.util.List<java.util.Map<java.lang.String, Color>> colors"));
-    assertTrue(files.get(2).content().contains("java.lang.Long counts"));
+    assertTrue(files.get(2).content().contains("java.util.List<java.util.Map<java.lang.String, @org.jspecify.annotations.Nullable Color>> colors"));
+    assertTrue(files.get(2).content().contains("java.lang.@org.jspecify.annotations.Nullable Long counts"));
     assertTrue(files.get(2).content().contains("byte[] data"));
   }
 
@@ -233,10 +234,10 @@ class JavaGeneratorTest {
   void es_d8_jh_d13_file_is_a_path_and_bytes_stays_byte_array() {
     assertEquals("java.nio.file.Path", JavaGenerator.javaType("file", POS));
     assertEquals("byte[]", JavaGenerator.javaType("bytes", POS));
-    assertEquals("java.nio.file.Path", JavaGenerator.javaType("file?", POS));
+    assertEquals("java.nio.file.@org.jspecify.annotations.Nullable Path", JavaGenerator.javaType("file?", POS));
     assertEquals("java.util.List<java.nio.file.Path>", JavaGenerator.javaType("[file]", POS));
     assertEquals("java.util.Map<java.lang.String, java.nio.file.Path>", JavaGenerator.javaType("{text: file}", POS));
-    assertEquals("java.util.List<java.util.Map<java.lang.String, java.nio.file.Path>>",
+    assertEquals("java.util.List<java.util.Map<java.lang.String, java.nio.file.@org.jspecify.annotations.Nullable Path>>",
       JavaGenerator.javaType("[{text: file?}]", POS));
   }
 
@@ -254,7 +255,7 @@ class JavaGeneratorTest {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(FILE_SCHEMA), "com.acme.store");
     String content = files.get(0).content();
     assertTrue(content.contains("java.nio.file.Path content"), content);
-    assertTrue(content.contains("java.nio.file.Path copy"), content);
+    assertTrue(content.contains("java.nio.file.@org.jspecify.annotations.Nullable Path copy"), content);
     assertTrue(content.contains("java.util.List<java.nio.file.Path> parts"), content);
     assertTrue(content.contains("java.util.Map<java.lang.String, java.nio.file.Path> byName"), content);
     assertTrue(content.contains("byte[] raw"), content);

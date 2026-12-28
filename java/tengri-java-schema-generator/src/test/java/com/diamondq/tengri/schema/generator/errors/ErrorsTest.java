@@ -146,8 +146,9 @@ class ErrorsTest {
     assertEquals("java.lang.RuntimeException", Errors.BUILT_IN_JAVA_TYPE);
     assertTrue(RuntimeException.class.getName().equals(Errors.BUILT_IN_JAVA_TYPE));
     Schema schema = SchemaReader.read("interface: Store\nmethods:\n  find:\n    errors: [TengriError]\n");
-    // Only the generated interface Store (ES-D7): the built-in error has no class and adds no throws clause.
-    assertEquals(1, JavaGenerator.generate(schema, "com.acme").size());
+    // Only the generated interface Store (ES-D7) and the package-info: the built-in error has no class and adds no
+    // throws clause.
+    assertEquals(2, JavaGenerator.generate(schema, "com.acme").size());
     assertTrue(JavaGenerator.generate(schema, "com.acme").get(0).content().contains("void find();"));
     assertEquals("", Errors.throwsClause(schema, schema.methods().get(0), "com.acme"));
   }

@@ -13,4 +13,12 @@
   <artifactId>tengri-java-core</artifactId>
   <name>DiamondQ: Tengri: Core API</name>
   <description>The core API of tengri for Java: it depends on no shim (JH-D2)</description>
+  <dependencies>
+    <!-- JH-D27: the nullness annotations of the generated code; a missing JSpecify at run time is harmless -->
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <version>1.0.0</version>
+    </dependency>
+  </dependencies>
 </project>

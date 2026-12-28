@@ -144,16 +144,16 @@ class OptionalStyleTest {
   void jh_d26_optional_parameter_stays_nullable_in_both_modes() {
     for (GeneratorOptions options : List.of(GeneratorOptions.DEFAULTS, OPTIONAL)) {
       String store = file(generate(SPEECH, options), "Speech");
-      assertTrue(store.contains("java.lang.String text, java.lang.Long limit, "), store);
+      assertTrue(store.contains("java.lang.String text, java.lang.@org.jspecify.annotations.Nullable Long limit, "), store);
       // the top level is never an Optional; the element of the list follows the style
       assertFalse(store.contains("Optional<java.lang.Long> limit"), store);
       assertFalse(store.contains("Optional<java.lang.String> seed"), store);
-      assertTrue(store.contains(" java.lang.String seed)"), store);
+      assertTrue(store.contains(" java.lang.@org.jspecify.annotations.Nullable String seed)"), store);
     }
     assertTrue(file(generate(SPEECH, OPTIONAL), "Speech").contains(
-      "java.util.List<java.util.Optional<java.lang.String>> voices"));
+      "java.util.@org.jspecify.annotations.Nullable List<java.util.Optional<java.lang.String>> voices"));
     assertTrue(file(generate(SPEECH, GeneratorOptions.DEFAULTS), "Speech").contains(
-      "java.util.List<java.lang.String> voices"));
+      "java.util.@org.jspecify.annotations.Nullable List<java.lang.@org.jspecify.annotations.Nullable String> voices"));
   }
 
   @Test
@@ -161,7 +161,7 @@ class OptionalStyleTest {
     for (String name : List.of("Voice", "VoiceBusyException", "Speech"))
       assertFalse(file(generate(SPEECH, GeneratorOptions.DEFAULTS), name).contains("java.util.Optional"), name);
     String voice = file(generate(SPEECH, GeneratorOptions.DEFAULTS), "Voice");
-    assertTrue(voice.contains("java.lang.Long pitch"), voice);
+    assertTrue(voice.contains("java.lang.@org.jspecify.annotations.Nullable Long pitch"), voice);
   }
 
   @Test

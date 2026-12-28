@@ -59,8 +59,10 @@ class ParametersTest {
   @Test
   void es_d7_the_parameters_are_generated_in_the_declared_order() {
     String source = store(JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.store"));
-    assertTrue(source.contains("Point find(java.lang.String id, java.lang.Long limit, Point point, "
-      + "java.lang.Boolean flag, java.util.List<java.lang.String> tags) throws com.acme.store.NotFoundException;"),
+    assertTrue(source.contains("Point find(java.lang.String id, java.lang.@org.jspecify.annotations.Nullable Long limit, "
+      + "Point point, java.lang.@org.jspecify.annotations.Nullable Boolean flag, "
+      + "java.util.@org.jspecify.annotations.Nullable List<java.lang.String> tags) "
+      + "throws com.acme.store.NotFoundException;"),
       source);
     assertTrue(source.contains("void ping();"), source);
   }
@@ -154,6 +156,6 @@ class ParametersTest {
   @Test
   void es_d7_no_interface_is_generated_without_methods() {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read("interface: Store\n"), "com.acme.store");
-    assertTrue(files.isEmpty());
+    assertEquals(List.of("com/acme/store/package-info.java"), files.stream().map(GeneratedFile::path).toList());
   }
 }

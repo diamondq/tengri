@@ -1,6 +1,7 @@
 package com.diamondq.tengri.schema.generator.capabilities;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -40,7 +41,7 @@ class CapabilitiesTest {
 
   private static GeneratedFile form(String yaml) {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(yaml), "com.acme.store");
-    return files.get(files.size() - 1);
+    return files.stream().filter(f -> f.path().endsWith("Capabilities.java")).findFirst().orElseThrow();
   }
 
   private static SchemaException refused(String yaml) {
@@ -58,13 +59,16 @@ class CapabilitiesTest {
   void es_d5_each_of_the_four_types_is_generated() {
     GeneratedFile file = form(ALL);
     assertEquals("com/acme/store/StoreCapabilities.java", file.path());
+    // JH-D27: a capability value is never null, so it carries no annotation
+    assertFalse(file.content().contains("Nullable"), file.content());
     assertTrue(file.content().contains("public record StoreCapabilities(boolean secure, long maxItems, "
       + "java.lang.String region, java.util.List<java.lang.String> formats)"), file.content());
   }
 
   @Test
   void es_d5_schema_without_capabilities_generates_no_typed_form() {
-    assertTrue(JavaGenerator.generate(SchemaReader.read("interface: Store\n"), "com.acme").isEmpty());
+    assertEquals(List.of("com/acme/package-info.java"), JavaGenerator.generate(SchemaReader.read("interface: Store\n"),
+      "com.acme").stream().map(GeneratedFile::path).toList());
     assertNull(Capabilities.generate(SchemaReader.read("interface: Store\n"), "com.acme"));
   }
 

@@ -522,7 +522,7 @@ Summary: JH-I34 Status: done Blocked By: Desc: With `--optional=optional`, a `T?
 
 ### JH-I35 JSpecify nullness and the package-info of the generator
 
-Summary: JH-I35 Status: todo Blocked By: Desc: The JSpecify `@Nullable` on whatever the generated code can leave null, the JSpecify dependency, and the generated `package-info.java` with `@NullMarked`.
+Summary: JH-I35 Status: done Blocked By: Desc: The JSpecify `@Nullable` on whatever the generated code can leave null, the JSpecify dependency, and the generated `package-info.java` with `@NullMarked`.
 
 - *Covers:* `JH-D27`
 - *Deliverables:*
@@ -532,11 +532,12 @@ Summary: JH-I35 Status: todo Blocked By: Desc: The JSpecify `@Nullable` on whate
 - *Done when:*
   - the generated code of the three medialy schemas compiles with JSpecify and has no `package-info.java` clash
 - *Implementation Item Dependencies:* `JH-I33`, `JH-I34`
+- *Evidence:* `nullable` and the package-info in `JavaGenerator`, the skip of an existing file in `cli/Main.java`, and the JSpecify dependency in `java/tengri-java-core/pom.xml`; `NullMarkedTest` (`jh_d27_*`, three medialy-style schemas compiled with JSpecify in both modes and through the CLI into one package) and the updated generator tests passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/schema-generator-cli.md`
 
 ### JH-I36 Errors with a family, a message and a cause
 
-Summary: JH-I36 Status: blocked Blocked By: JH-I35 Desc: The `extends:` of an error in the reader, and the generated exception classes with the two constructors, the safe cause and the `MESSAGE` constant.
+Summary: JH-I36 Status: todo Blocked By: Desc: The `extends:` of an error in the reader, and the generated exception classes with the two constructors, the safe cause and the `MESSAGE` constant.
 
 - *Covers:* `ES-D16`, `ES-D17`, `JH-D28`
 - *Deliverables:*
@@ -590,7 +591,7 @@ Summary: JH-I39 Status: blocked Blocked By: JH-I38, JH-I41 Desc: `CapabilityFilt
 
 ### JH-I40 The any type
 
-Summary: JH-I40 Status: blocked Blocked By: JH-I32, JH-I35 Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
+Summary: JH-I40 Status: blocked Blocked By: JH-I32 Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
 
 - *Covers:* `ES-D23`, `JH-D32`
 - *Deliverables:*
@@ -604,7 +605,7 @@ Summary: JH-I40 Status: blocked Blocked By: JH-I32, JH-I35 Desc: The `any` type 
 
 ### JH-I41 The capabilities method of an instance
 
-Summary: JH-I41 Status: blocked Blocked By: JH-I35, JH-I37, JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
+Summary: JH-I41 Status: blocked Blocked By: JH-I37, JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
 
 - *Covers:* `ES-D18`, `JH-D29`
 - *Deliverables:*

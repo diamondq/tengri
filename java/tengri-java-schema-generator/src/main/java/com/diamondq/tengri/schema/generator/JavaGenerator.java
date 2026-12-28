@@ -37,6 +37,12 @@ public final class JavaGenerator {
   private static final Set<String> FORBIDDEN_COMPONENTS = Set.of("clone", "finalize", "getClass", "hashCode", "notify",
     "notifyAll", "toString", "wait");
 
+  /** The file name of the package description (JH-D27 point 3). */
+  public static final String PACKAGE_INFO = "package-info.java";
+
+  /** The JSpecify annotation for a value that can be null (JH-D27). */
+  private static final String NULLABLE = "org.jspecify.annotations.Nullable";
+
   private JavaGenerator() {
   }
 
@@ -55,8 +61,9 @@ public final class JavaGenerator {
   }
 
   /**
-   * Like {@link #generate(Schema, String)}, with options (JH-D26). The optional style takes effect here (JH-I34);
-   * the package-info policy takes effect in the item that implements it (JH-I35).
+   * Like {@link #generate(Schema, String)}, with options (JH-D26, JH-D27). The files include a
+   * <code>package-info.java</code> with <code>@NullMarked</code> unless the policy is <code>never</code>; the CLI
+   * leaves out the one that the output folder already has.
    *
    * @param schema the schema
    * @param javaPackage the Java package of the generated types, such as <code>com.acme.store</code>
@@ -90,6 +97,12 @@ public final class JavaGenerator {
     GeneratedFile capabilities = Capabilities.generate(schema, javaPackage);
     if (capabilities != null)
       files.add(capabilities);
+    // JH-D27 point 3: the package is marked @NullMarked, unless the policy is never.
+    if (options.packageInfo() == GeneratorOptions.PackageInfo.AUTO)
+      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + PACKAGE_INFO,
+        "/**\n * The generated types of the interface (JH-D27): the package is null-marked, so only a value marked "
+          + "with <code>@Nullable</code> can be null.\n */\n@org.jspecify.annotations.NullMarked\npackage " + javaPackage
+          + ";\n"));
     return files;
   }
 
@@ -139,7 +152,24 @@ public final class JavaGenerator {
     TypeExpr expr = TypeParser.parse(type, position);
     if (expr instanceof TypeExpr.Optional o)
       expr = o.inner();
-    return javaType(expr, true, style);
+    return nullable(javaType(expr, true, style));
+  }
+
+  /**
+   * Marks a Java type as one that can be null (JH-D27 point 1): the JSpecify type-use annotation goes inside the name,
+   * in front of the simple name (<code>java.lang.@org.jspecify.annotations.Nullable String</code>), and in front of the
+   * brackets of an array (<code>byte @org.jspecify.annotations.Nullable []</code>). The annotation is written in full,
+   * so a declared type cannot clash with it.
+   *
+   * @param type a Java type as the generator writes it
+   * @return the type with the annotation
+   */
+  public static String nullable(String type) {
+    if (type.endsWith("[]"))
+      return type.substring(0, type.length() - 2) + " @" + NULLABLE + " []";
+    int generic = type.indexOf('<');
+    int dot = type.lastIndexOf('.', generic < 0 ? type.length() : generic);
+    return type.substring(0, dot + 1) + "@" + NULLABLE + " " + type.substring(dot + 1);
   }
 
   /**
@@ -174,8 +204,9 @@ public final class JavaGenerator {
       case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true, style) + ">";
       case TypeExpr.MapOf m -> "java.util.Map<java.lang.String, " + javaType(m.value(), true, style) + ">";
       // JH-D26 point 2: with the optional style the inner type is boxed, and an optional element is an Optional too.
+      // JH-D27 point 1: in the null style the value can be null, so it is marked; an Optional is never null.
       case TypeExpr.Optional o -> style == OptionalStyle.OPTIONAL
-        ? "java.util.Optional<" + javaType(o.inner(), true, style) + ">" : javaType(o.inner(), true, style);
+        ? "java.util.Optional<" + javaType(o.inner(), true, style) + ">" : nullable(javaType(o.inner(), true, style));
       case TypeExpr.Reference r -> r.name();
     };
   }
