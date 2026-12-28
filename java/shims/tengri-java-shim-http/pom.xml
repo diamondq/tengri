@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.diamondq.tengri</groupId>
+    <artifactId>tengri-parent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../../../tengri-parent</relativePath>
+  </parent>
+  <groupId>com.diamondq.tengri.java.shims</groupId>
+  <artifactId>tengri-java-shim-http</artifactId>
+  <name>DiamondQ: Tengri: HTTP Shim</name>
+  <description>The shim for plugins that are servers reached over HTTP(S), described by plugin files (JP-D1)</description>
+  <dependencies>
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+      <version>2.6</version>
+    </dependency>
+  </dependencies>
+</project>

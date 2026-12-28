@@ -33,6 +33,11 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>com.diamondq.tengri.java.shims</groupId>
+        <artifactId>tengri-java-shim-http</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>com.diamondq.tengri.java</groupId>
         <artifactId>tengri-java-schema-generator</artifactId>
         <version>${project.version}</version>

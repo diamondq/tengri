@@ -19,6 +19,7 @@
     <module>java/tengri-java-core</module>
     <module>java/shims/tengri-java-shim-jar</module>
     <module>java/shims/tengri-java-shim-embedded</module>
+    <module>java/shims/tengri-java-shim-http</module>
     <module>java/tengri-java-schema-generator</module>
     <module>java/tengri-java-test-support</module>
   </modules>

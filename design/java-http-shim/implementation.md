@@ -8,7 +8,7 @@
 
 ### JP-I1 The plugin files, the folders and discovery
 
-Summary: JP-I1 Status: todo Blocked By: Desc: The new module `tengri-java-shim-http` with `HttpPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
+Summary: JP-I1 Status: done Blocked By: Desc: The new module `tengri-java-shim-http` with `HttpPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
 
 - *Covers:* `EH-D1`, `JP-D1`
 - *Deliverables:*
@@ -18,11 +18,12 @@ Summary: JP-I1 Status: todo Blocked By: Desc: The new module `tengri-java-shim-h
   - a host given a folder of plugin files finds their plugins through `discover`, with their capability values
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I21`
 - *Builds On:* `P-C7`, `JT-I2`
+- *Evidence:* `HttpPluginShim` (a `JavaPluginShim`, `AutoCloseable`, public constructor without parameters) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, with the module in the reactor and the bom; `HttpPluginShimTest` (`jp_d1_*`, `eh_d1_*`, 21 tests) passed with `./mvnw.cmd -q install`; the `folders` text is one folder on each line, as the schema leaves the reading of `texts` to the shim; a file with no `binding` map is not a plugin; the instance operations are stubs until `JP-I2`
 - *Manual:* none: the plugin file is written up by `EH-I1`
 
 ### JP-I2 The instances and the config of an instance
 
-Summary: JP-I2 Status: blocked Blocked By: JP-I1 Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+Summary: JP-I2 Status: todo Blocked By: Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
 - *Covers:* `JP-D2`
 - *Deliverables:*
