@@ -195,13 +195,13 @@ the server by the binding of each plugin (`EH-`).
   Should start fail, or should the instance run without capability values? Found during `JP-I9` (`P-C13`); `JX-I9`
   has the same choice.
 
-- **JP-Q2** *(todo)* **A record rule that a binding read violates.**
+- **JP-Q2** *(done; by ES-D15)* **A record rule that a binding read violates.**
   `Values.fromJson` of the HTTP and process shims wraps a failure of a record constructor in
   `IllegalArgumentException`, so a violated record rule on a value read from a binding does not surface as
   `TengriInvalidCallException`. Which error should the host see? Found during `JH-I32` (`P-C13`); it applies to the
   process shim as well.
 
-- **JP-Q3** *(todo)* **The form of release, and a parameter named handle.**
+- **JP-Q3** *(done; by EH-D9, EX-D14)* **The form of release, and a parameter named handle.**
   The HTTP binding accepts `release` as `{request, ok}` or as a bare request map, and a method parameter named `handle`
   is shadowed inside a child. Both are documented on the manual page but settled by no decision. Should one form of
   `release` be the rule, and should the name `handle` be refused as a parameter? Found during `JP-I10` (`P-C13`).

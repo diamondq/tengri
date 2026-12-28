@@ -44,3 +44,4 @@ Summary: EH-I2 Status: done Blocked By: Desc: The manual page of the HTTP bindin
 | `EH-D6` | `JP-I3` | `eh_d6_*` |
 | `EH-D7` | `EH-I2`, `JP-I8` | `eh_d7_*` |
 | `EH-D8` | `EH-I2`, `JP-I10` | `eh_d8_*` |
+| `EH-D9` | `JP-I15` | `eh_d9_*` |

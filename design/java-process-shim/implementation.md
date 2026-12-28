@@ -196,6 +196,34 @@ Summary: JX-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 - *Implementation Item Dependencies:* `JX-I9`
 - *Manual:* `manual/process-binding.md`
 
+### JX-I14 A record rule that a value read from a binding breaks is the invalid-call error
+
+Summary: JX-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the process shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
+
+- *Covers:* `ES-D15`
+- *Deliverables:*
+  - Code: in `Values.fromJson`, a record constructor that raises `TengriInvalidCallException` (a violated rule, `JH-D25`) has that error reach the caller, with the message that names the rule; a failure of any other kind keeps its current error
+  - Unit tests: stdout JSON whose record breaks a rule raises `TengriInvalidCallException` that names the rule, for a result, a nested record and a record in a list; a record that is made well and a value that does not fit the type behave as before (`es_d15_*`)
+  - Manual: `manual/process-binding.md`, where it describes the errors of a result
+- *Done when:*
+  - an output that breaks a record rule gives the caller `TengriInvalidCallException`
+- *Implementation Item Dependencies:* `JH-I32`
+- *Manual:* `manual/process-binding.md`
+
+### JX-I15 No parameter named handle in the process shim
+
+Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding whose nested method has a parameter named `handle`.
+
+- *Covers:* `EX-D14`
+- *Deliverables:*
+  - Code: in `BindingCheck`, a nested method whose interface method has a parameter named `handle` makes the file be skipped with a logged warning, at any depth
+  - Unit tests: a nested method with a `handle` parameter is skipped, also in a grandchild, and a binding with none is loaded (`ex_d14_*`)
+  - Manual: `manual/process-binding.md`, the section "A method that returns a plugin", says that a parameter named `handle` is refused
+- *Done when:*
+  - a binding with a `handle` parameter in a nested method is not loaded
+- *Implementation Item Dependencies:* `JX-I10`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -224,3 +252,4 @@ Summary: JX-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 | `EX-D13` | `JX-I11` | `ex_d13_*` |
 | `EO-D28` | `JX-I12` | `eo_d28_*` |
 | `EO-D30` | `JX-I13` | `eo_d30_*` |
+| `EX-D14` | `JX-I15` | `ex_d14_*` |

@@ -786,7 +786,7 @@ Summary: JH-I48 Status: todo Blocked By: Desc: One helper in the core API asks a
 | `EO-D22` | `JH-I29`, `JH-I30` | `eo_d22_*` |
 | `JH-D23` | `JH-I29`, `JH-I30` | `jh_d23_*` |
 | `JH-D24` | `JH-I31` | `jh_d24_*` |
-| `ES-D15` | `JH-I32` | `es_d15_*` |
+| `ES-D15` | `JH-I32`, `JP-I14`, `JX-I14` | `es_d15_*` |
 | `JH-D25` | `JH-I32` | `jh_d25_*` |
 | `JH-D26` | `JH-I33`, `JH-I34` | `jh_d26_*` |
 | `JH-D27` | `JH-I35` | `jh_d27_*` |

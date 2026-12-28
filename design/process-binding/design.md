@@ -117,7 +117,7 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   3. The fields of the error are read from JSON on stderr by name, when it is JSON, and are absent or zero otherwise.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12)* **A method may return a plugin as a handle.**
+- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12, EX-D14)* **A method may return a plugin as a handle.**
   This completes `EX-D6` point 2, for a method whose result is a plugin (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle`. The handle is the trimmed stdout text, or the text at a dotted `path` into JSON
      on stdout.
@@ -140,6 +140,11 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   that path. With no `message`, or when the path does not lead to text (stderr is not JSON, or the path is missing), the
   message is as before: stderr (`EX-D9` point 1) for no `message`, and the declared message for a path that fails. The
   key is not allowed with another policy, as `error` is not (`EX-D9` point 1).
+
+- **EX-D14** *(approved; modifies EX-D11; settles JP-Q3)* **A method with a parameter named handle is refused.**
+  `{handle}` always stands for the handle in the nested binding (`EX-D11` point 2). A method of the nested binding whose
+  method in the interface has a parameter named `handle` makes the file be skipped with a logged warning, so that no
+  value is shadowed (`P-C16`, as `EH-D9` point 2 does for the HTTP binding).
 
 ## Questions
 

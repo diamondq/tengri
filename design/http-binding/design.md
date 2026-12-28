@@ -85,7 +85,7 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
   3. The fields of the error are read from the same body by name, as before.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EH-D8** *(approved; modifies EH-D4)* **A method may return a plugin as a handle.**
+- **EH-D8** *(approved; modifies EH-D4; modified by EH-D9)* **A method may return a plugin as a handle.**
   This completes `EH-D4` point 1, for a method whose result is a plugin (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle` and a dotted `path` into the JSON body, which gives the handle as text.
   2. The response has a nested `binding` with the `methods` of the child, keyed by the schema names of the methods
@@ -94,5 +94,14 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
   3. The nested `binding` may have `release`, a request that frees the handle when the child stops.
   4. A server that gives the same handle twice gets two children (`EO-D25`), and keeps the thing alive until both are
      released.
+
+- **EH-D9** *(approved; modifies EH-D8; settles JP-Q3)* **The form of release, and a method with a parameter named handle.**
+  This completes `EH-D8` points 2 and 3 (`P-C16`):
+  1. `release` has one form, the form of `health`: `{request, ok}`, with `ok` a status or a list of statuses (any 2xx
+     when absent). A bare request in place of the pair is not allowed, and a file with one is skipped with a logged
+     warning.
+  2. `{handle}` always stands for the handle in the nested binding. A method of the nested binding whose method in the
+     interface has a parameter named `handle` makes the file be skipped with a logged warning, so that no value is
+     shadowed.
 
 ## Questions

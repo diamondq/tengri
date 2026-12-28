@@ -3,13 +3,13 @@
 Summary: P-C16 Status: accepted Scope: project Desc: Settle the questions that the run of `P-C13` raised, one at a time with the user, and carry each answer into a decision and the implementation items that it needs.
 
 - *Created:* 2026-12-28
-- *Spawned:* `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12`
+- *Spawned:* `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `JP-Q2`, `JP-I14`, `JX-I14`, `JX-Q2`, `JP-Q3`, `EH-D9`, `EX-D14`, `JP-I15`, `JX-I15`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12`
 
 Source: the questions that the user asked to be recorded from the observations of the run of `P-C13` (2026-12-28), and the user's answers to them, taken one by one. The observations that became their own changes are `P-C14` and `P-C15`.
 
 ## Why
 
-The run of `P-C13` left observations that the approved decisions did not settle. The user asked for a question for each, to go through individually. Each answer is a decision, and an answer that changes behaviour has an implementation item. This change collects what those answers produce, so that the work can be found in one place. It stays open to the questions still to be answered (`JP-Q2`, `JP-Q3` and `JX-Q2`): each one settled adds its decision and items to `Spawned:`.
+The run of `P-C13` left observations that the approved decisions did not settle. The user asked for a question for each, to go through individually. Each answer is a decision, and an answer that changes behaviour has an implementation item. This change collects what those answers produce, so that the work can be found in one place. Every question that the run raised is now answered. The change is finished when its items are.
 
 ## Questions to settle when accepted
 
@@ -21,6 +21,9 @@ The run of `P-C13` left observations that the approved decisions did not settle.
 6. *(done; by EO-D29)* Does the provider describe every plugin before it starts the first? No: it takes the plugins of each shim once and describes them one at a time.
 7. *(done; by JH-D36)* Should the capabilities routine of the shims be one helper in the core API? Yes.
 8. *(done; by EO-D30)* What does a failing `capabilities` call do? It fails `start`, `restart` and `reconfigure` with `PluginFailed`, and a failed restart or reconfigure keeps the old state.
+9. *(done; by ES-D15)* Which error does a record rule that a binding read breaks raise? The invalid-call error, as `ES-D15` point 3 says; the two shims wrap it in `IllegalArgumentException` and are the gap.
+10. *(done; by EH-D9, EX-D14)* What is the form of `release`, and what happens to a nested method with a parameter named `handle`? One form, `{request, ok}`, and the file is skipped for a `handle` parameter.
+11. *(done; by EX-D4)* Can a service plugin answer `capabilities`? The question does not arise: `EX-D4` point 2 says the `Service` interface has `endpoints()` and nothing else, so a service plugin has no `instanceCapabilities`.
 
 ## Answers so far
 
@@ -32,3 +35,6 @@ The run of `P-C13` left observations that the approved decisions did not settle.
 6. `JH-Q4` (the provider describes every matching shim before the first start): `EO-D29`. The item is `JH-I47`.
 7. `JH-Q5` (a shared helper for asking capabilities): `JH-D36`. The items are `JH-I48` (the helper) and `JE-I7`, `JT-I7` and `JP-I12` (the three shims that use it).
 8. `JP-Q1` (a failing capabilities call): `EO-D30`. The items are `JP-I13` and `JX-I13`, the roll back of the HTTP and process shims.
+9. `JP-Q2` (a record rule that a binding read violates): already settled by `ES-D15`, with no new decision. The items are `JP-I14` and `JX-I14`.
+10. `JP-Q3` (the form of `release`, and a parameter named `handle`): `EH-D9` for the HTTP binding and `EX-D14` for the process binding. The items are `JP-I15` and `JX-I15`.
+11. `JX-Q2` (a service plugin and the capabilities call): already settled by `EX-D4`, with no new decision and no item.

@@ -193,6 +193,34 @@ Summary: JP-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 - *Implementation Item Dependencies:* `JP-I9`
 - *Manual:* `manual/http-binding.md`
 
+### JP-I14 A record rule that a value read from a binding breaks is the invalid-call error
+
+Summary: JP-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the HTTP shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
+
+- *Covers:* `ES-D15`
+- *Deliverables:*
+  - Code: in `Values.fromJson`, a record constructor that raises `TengriInvalidCallException` (a violated rule, `JH-D25`) has that error reach the caller, with the message that names the rule; a failure of any other kind keeps its current error
+  - Unit tests: a response whose record breaks a rule raises `TengriInvalidCallException` that names the rule, for a result, a nested record and a record in a list; a record that is made well and a value that does not fit the type behave as before (`es_d15_*`)
+  - Manual: `manual/http-binding.md`, where it describes the errors of a result
+- *Done when:*
+  - a response that breaks a record rule gives the caller `TengriInvalidCallException`
+- *Implementation Item Dependencies:* `JH-I32`
+- *Manual:* `manual/http-binding.md`
+
+### JP-I15 One form of release, and no parameter named handle in the HTTP shim
+
+Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` only as `{request, ok}` and skips a binding whose nested method has a parameter named `handle`.
+
+- *Covers:* `EH-D9`
+- *Deliverables:*
+  - Code: in the binding check of the HTTP shim, a `release` that is a bare request, or a nested method whose interface method has a parameter named `handle`, makes the file be skipped with a logged warning; the code that accepted the bare request is removed
+  - Unit tests: `{request, ok}` with and without `ok` is accepted, a bare request is skipped, and a nested method with a `handle` parameter is skipped, also in a grandchild (`eh_d9_*`; the tests that used the bare form are changed)
+  - Manual: `manual/http-binding.md` drops the bare form of `release` and says that a parameter named `handle` is refused
+- *Done when:*
+  - a binding with a bare `release`, and one with a `handle` parameter in a nested method, are not loaded
+- *Implementation Item Dependencies:* `JP-I10`
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -223,3 +251,4 @@ Summary: JP-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 | `EO-D28` | `JP-I11` | `eo_d28_*` |
 | `JH-D36` | `JP-I12` | `jh_d36_*` |
 | `EO-D30` | `JP-I13` | `eo_d30_*` |
+| `EH-D9` | `JP-I15` | `eh_d9_*` |
