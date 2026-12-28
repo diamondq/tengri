@@ -23,11 +23,11 @@ Summary: JT-I1 Status: done Blocked By: Desc: The always-available shim that loa
 
 ### JT-I2 The Tengri JAR shim as a plugin shim
 
-Summary: JT-I2 Status: blocked Blocked By: JH-I19 Desc: The Tengri JAR shim reworked to implement the plugin shim interface, configured with the folder to scan, with the headers `InterfaceId`, `Config` and `AutoStart`, in place of `JarPluginSource`.
+Summary: JT-I2 Status: todo Blocked By: Desc: The Tengri JAR shim reworked to implement the plugin shim interface, configured with the folder to scan, with the headers `InterfaceId`, `Config` and `AutoStart`, in place of `JarPluginSource`.
 
 - *Covers:* `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`
 - *Deliverables:*
-  - Code: in the Tengri JAR shim module, `JarPluginShim`, which implements `JavaPluginShim` (`JH-D17`) with the folder entry, the scan and seed of `discover`, `describe` from the manifest, the instances of `start`, `stop`, `restart`, `reconfigure` and `running`, the class loaders opened and closed with the first and the last instance, and the auto start at `configShim`; `JarPluginSource` is deleted
+  - Code: in the Tengri JAR shim module, `JarPluginShim`, which implements `JavaPluginShim` (`JH-D17`) with the folder entry, the scan and seed of `discover`, `describe` from the manifest, the instances of `start`, `stop`, `restart`, `reconfigure` and `running`, the class loaders opened and closed with the first and the last instance, and the auto start at `configShim`; `JarPluginSource` is deleted (by `JH-I19`); the class is named `com.diamondq.tengri.shim.jar.JarPluginShim` and has a public constructor without parameters, because the Tengri object loads it by that name (`JH-D19`); the capability values of an instance are those of the descriptor of its plugin (`EO-D17`)
   - Unit tests: the tests of `JT-I1` moved to the new shim (`jt_d1_*`, `jt_d3_*`), and tests for the id of a plugin and the first of two JARs with one id, the required `InterfaceId`, the config entries and a malformed one (`jt_d4_*`), an auto start, one that fails and one with another value (`jt_d5_*`), the folder entry and `ConfigInvalid`, a scan with a seed, a stale seed and a removed JAR, two instances of one plugin and the class loader that closes with the last (`jt_d6_*`), and the constructor that takes the `PluginConfig` (a class without it skipped, an empty config for an auto start, `restart` and `reconfigure` making a new object, and a failed `reconfigure` keeping the old one) (`jt_d7_*`)
   - Manual: `manual/jar-plugins.md` updated for the headers `InterfaceId`, `Config` and `AutoStart` and for the `folder` entry
 - *Done when:*

@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -300,7 +300,7 @@ Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that exte
 
 ### JH-I19 The host takes plugin shims
 
-Summary: JH-I19 Status: todo Blocked By: Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
+Summary: JH-I19 Status: done Blocked By: Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
 
 - *Covers:* `JH-D16`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D18`
 - *Deliverables:*
@@ -311,6 +311,7 @@ Summary: JH-I19 Status: todo Blocked By: Desc: The Tengri object makes the Tengr
   - a host built with fake shims finds the running instances that match, gets or starts one by each policy and stops it, and `TengriPluginSource` is no longer in the code
 - *Implementation Item Dependencies:* `JH-I2`, `JH-I17`, `JH-I18`, `JH-I21`, `JH-I22`
 - *Builds On:* `P-C6`
+- *Evidence:* in `java/tengri-java-core`, `Tengri` (the builder takes `jarShimConfig(PluginShimConfig)`; `build()` loads `com.diamondq.tengri.shim.jar.JarPluginShim` by name, which `JT-I2` writes, and raises an unchecked `TengriException` that says the Tengri JAR shim is not on the class path while the class is absent; it checks the configs and calls `configShim`; the package-private `shimForTest` gives a test a fake `JavaPluginShim`; instance ids are `<shim name>:<id>` and `stop` and `reconfigure(PluginInstance, PluginConfig)` strip the name and reach the right shim), `TengriProvider<T>` (`find`, two forms of `get`, `stop`), `TengriInstance<T>` and `StartPolicy`; `TengriPluginSource` is deleted with no adapter, and `JarPluginSource` and its test are deleted from `java/shims/tengri-java-shim-jar`, which keeps its `package-info` and the test interfaces `Greeter` and `Namer`; `TengriHostApiTest` runs fake shims (`jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`, `jh_d16_*`, `jh_d18_*`, `jh_d19_*`, `jh_d20_*`, `eo_d18_*`), and `CoreApiDependencyTest` (`jh_d2_*`) is unchanged and still fails for a Maven dependency on a shim; passed with `./mvnw.cmd -q install`
 
 ### JH-I21 The capability values of a plugin instance
 
