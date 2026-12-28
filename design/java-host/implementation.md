@@ -465,6 +465,19 @@ Summary: JH-I30 Status: done Blocked By: Desc: The workflows that build and test
 - *Manual:* none: the process is for the maintainers, described in the workflow files
 - *Evidence:* `.github/workflows/build.yml` (build and test job on every push and pull request with the Temurin 21 toolchain, `dq-design build --strict`, and a snapshot job only for a push to `main`) and `.github/workflows/release.yml` (`workflow_dispatch` with the version, on `main`: version check, free tag check, key import, `set-revision`, `dq-design build --strict`, `-Djenkins=true deploy` with `MAVEN_GPG_PASSPHRASE`, tag `vX.Y.Z` after the deploy, `gh release create` with the schema zip, `revision` moved to the next `-SNAPSHOT`); `.github/scripts/ci_tools.py` (settings from the secrets, version handling) with `.github/scripts/test_ci_tools.py` (`eo_d22_*`, `jh_d23_*`, 5 tests, run by both workflows and passing with `python -I -m unittest discover .github/scripts`); both workflow files parse as YAML; the secrets are described in `README.md`. A real release run needs GitHub Actions, the secrets and the Nexus server, so it has not been run here
 
+### JH-I31 The Tengri object attaches itself to a shim that needs it
+
+Summary: JH-I31 Status: done Blocked By: Desc: The `TengriAware` interface of the core API, which the Tengri object calls on a shim that implements it before `configShim`, and the `pluginId` capability of every plugin and instance.
+
+- *Covers:* `JH-D24`
+- *Deliverables:*
+  - `TengriAware` in the core API and its call in `build()`, and the `pluginId` capability that the host adds, with tests (`jh_d24_*`)
+- *Done when:*
+  - the tests pass and `JH-D24` is approved
+- *Implementation Item Dependencies:* `JH-I26`
+- *Manual:* none: a host API for shims
+- *Evidence:* `TengriAware` and its call in `Tengri.Builder.build()` (after the shims are made, before `describeShim` and `configShim`), and the `pluginId` entry that `plain` adds to the values of `find`, `get` and the start search, in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `TengriAwareTest` (`jh_d24_*`, 5 tests) passed with `./mvnw.cmd -q install`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -521,3 +534,4 @@ Summary: JH-I30 Status: done Blocked By: Desc: The workflows that build and test
 | `EO-D20` | `JH-I25` | `eo_d20_*` |
 | `EO-D22` | `JH-I29`, `JH-I30` | `eo_d22_*` |
 | `JH-D23` | `JH-I29`, `JH-I30` | `jh_d23_*` |
+| `JH-D24` | `JH-I31` | `jh_d24_*` |

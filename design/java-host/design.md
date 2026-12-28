@@ -159,4 +159,16 @@
   3. A release is started by hand (`workflow_dispatch`) with the version as input. The tag `vX.Y.Z` is made only after
      the deploy succeeded.
 
+- **JH-D24** *(approved; see JP-D13)* **A shim that needs another plugin is given the Tengri object.**
+  `JP-D13` has the HTTP shim ask the `TengriProvider` for a service, but a shim is made by name with no parameters
+  (`JH-D19`) and has no provider. The proposal:
+  1. The core API has the interface `TengriAware` with one method, `attach(Tengri tengri)`. After `build()` has made
+     the shims, and before it calls `configShim`, the Tengri object calls it on each shim that implements it.
+  2. The shim gets the provider with `tengri.provider(Class)`, so it finds the instances that run and starts one in the
+     normal way (`EO-D14` point 8). The class is the `Service` that the host generated from `tengri-interfaces`
+     (`JH-D15`); the HTTP shim module depends on it, the core API does not.
+  3. A `requires` entry is matched by the capability `pluginId`, which the host adds to the values of every instance
+     (`EO-D17`): the filter is `(pluginId=<id>)`, so that `get` with `StartPolicy.IF_NONE` (a shared entry) or
+     `ALWAYS` (`shared: false`) gives the instance.
+
 ## Questions

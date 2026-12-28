@@ -293,9 +293,15 @@ public final class Tengri {
     return new TengriException("The config is not valid: " + e.entry() + ": " + e.reason(), e);
   }
 
-  /** Turns the capability values of an instance or a plugin into what {@link CapabilityFilter} compares. */
-  private static Map<String, Object> plain(Map<String, CapabilityValue> values) {
+  /**
+   * Turns the capability values of an instance or a plugin into what {@link CapabilityFilter} compares, with the
+   * capability {@code pluginId} that the host adds (JH-D24 point 3).
+   */
+  private static Map<String, Object> plain(Map<String, CapabilityValue> values, String pluginId) {
     Map<String, Object> result = new HashMap<>();
+    if (pluginId != null) {
+      result.put("pluginId", pluginId);
+    }
     if (values != null) {
       for (Map.Entry<String, CapabilityValue> entry : values.entrySet()) {
         CapabilityValue value = entry.getValue();
@@ -431,6 +437,13 @@ public final class Tengri {
           registry.register(plugin);
         }
       }
+      Tengri tengri = new Tengri(made, embeddedShim, byId.keySet());
+      // a shim that needs other plugins is given the object before configShim (JH-D24 point 1)
+      for (Shim shim : made.values()) {
+        if (shim.shim() instanceof TengriAware aware) {
+          aware.attach(tengri);
+        }
+      }
       for (Shim shim : made.values()) {
         PluginShimConfig config = configs.get(shim.name());
         try {
@@ -441,7 +454,7 @@ public final class Tengri {
           throw invalid(e);
         }
       }
-      return new Tengri(made, embeddedShim, byId.keySet());
+      return tengri;
     }
 
     /**
@@ -551,7 +564,7 @@ public final class Tengri {
         }
         for (PluginInstance instance : instances) {
           if (instance.plugin() == null || !interfaceId.equals(instance.plugin().interfaceId())
-            || !filter.matches(plain(instance.capabilities()))) {
+            || !filter.matches(plain(instance.capabilities(), instance.plugin().pluginId()))) {
             continue;
           }
           try {
@@ -581,7 +594,7 @@ public final class Tengri {
           }
           try {
             PluginDescription description = shim.shim().describe(plugin);
-            if (!filter.matches(plain(description.capabilities()))) {
+            if (!filter.matches(plain(description.capabilities(), plugin.pluginId()))) {
               continue;
             }
             checkConfig(description.entries(), config.settings());
