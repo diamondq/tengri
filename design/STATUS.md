@@ -6,19 +6,19 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 3 | 2 | 6 | · | · | · | · | 2 | · | · | · | · | 1 | · | · | · | 87 | · | · | · | · | 33 | · | 3 | 4 | · | 82% |
+| **P: All of tengri** |  | 3 | 2 | 6 | · | · | · | · | 2 | 1 | · | · | · | 1 | · | · | · | 87 | · | · | · | · | 34 | · | 3 | 3 | · | 85% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 6 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 43 | · | · | · | · | 1 | · | · | 1 | · | 50% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 1 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | · | · | · | · | 1 | · | · | · | 8 | · | · | · | · | · | · | · | 1 | · | 0% |
-| **J: Java** |  | 2 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 44 | · | · | · | · | 32 | · | 3 | 3 | · | 84% |
+| **J: Java** |  | 2 | · | · | · | · | · | · | 1 | 1 | · | · | · | · | · | · | · | 44 | · | · | · | · | 33 | · | 3 | 2 | · | 87% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 21 | · | · | · | · | 23 | · | 1 | 1 | · | 92% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 5 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | 2 | · | 2 | 2 | · | 33% |
+| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | 5 | · | · | · | · | 3 | · | 2 | 1 | · | 50% |
 
 ## Changes: open and accepted
 
@@ -26,7 +26,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 not-pending, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
-| [P-C9 A Java shim for plugins that are local executables](changes/2026/P-C9-java-process-shim-for-local-executables.md) | accepted | project | 16 not-pending, `JX-I1`, `JX-I4`, `JX-I5`, `JX-I6`, `EX-I1`, `P-C10` | Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched. |
+| [P-C9 A Java shim for plugins that are local executables](changes/2026/P-C9-java-process-shim-for-local-executables.md) | accepted | project | 17 not-pending, `JX-I1`, `JX-I5`, `JX-I6`, `EX-I1`, `P-C10` | Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched. |
 | [P-C10 The HTTP shim uses a service that the process shim launched](changes/2026/P-C10-http-shim-requires-a-service.md) | open | JP |  | Let an HTTP plugin declare `requires`, so that the HTTP shim asks the `TengriProvider` for the plugin that implements `Service`, starts it and reads `endpoints()` to fill `baseUrl`. |
 | [P-C11 The Java embedded shim](changes/2026/P-C11-java-embedded-shim.md) | open | JE |  | Design and build the embedded shim (`JE-`): the always-available Java shim for plugins that are objects in the host's own process, registered by the host in code, so that a host and the tests use a plugin without a JAR, a server or a program. The Tengri object makes it with the Tengri JAR shim. |
 
@@ -44,16 +44,19 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 </details>
 
-<details><summary>Process Shim (<code>JX-</code>): 2 blocked</summary>
+<details><summary>Process Shim (<code>JX-</code>): 1 blocked</summary>
 
-- `JX-I5` waits on `JX-I4` (item (todo)): The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
-- `JX-I6` waits on `JX-I1` (item (todo)), `JX-I5` (item (blocked)): The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
+- `JX-I6` waits on `JX-I1` (item (todo)), `JX-I5` (item (todo)): The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
 
 </details>
 
 ## Waiting on a person
 
-Nothing is waiting on a person.
+<details><summary>Todo questions: Process Shim (<code>JX-</code>): 1</summary>
+
+- `JX-Q1` (`design/java-process-shim/design.md:60`) How a binding opts in to a working directory taken from a parameter.
+
+</details>
 
 ## Decide next: what blocks the most implementation items
 
@@ -65,8 +68,7 @@ Nothing blocked waits on a person.
 |---|---|---:|---|---|
 | `JH-I23` | item (todo) | 1 | `JH-I24` |  |
 | `JX-I1` | item (todo) | 1 | `JX-I6` |  |
-| `JX-I4` | item (todo) | 1 | `JX-I5` |  |
-| `JX-I5` | item (blocked) | 1 | `JX-I6` |  |
+| `JX-I5` | item (todo) | 1 | `JX-I6` |  |
 | `JX-I6` | item (blocked) | 1 | `EX-I1` |  |
 
 ## Build order
@@ -78,7 +80,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | 1 | `JH` | nothing | 23 / 25 |
 | 2 | `JP` | `JH` | 5 / 5 |
 | 3 | `JT` | `JH` | 2 / 2 |
-| 4 | `JX` | `JH` | 2 / 6 |
+| 4 | `JX` | `JH` | 3 / 6 |
 | 5 | `EH` | `JP` | 1 / 1 |
 | 6 | `EX` | `JX` | 0 / 1 |
 

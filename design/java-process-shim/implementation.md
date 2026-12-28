@@ -52,7 +52,7 @@ Summary: JX-I3 Status: done Blocked By: Desc: The instances of `ProcessPluginShi
 
 ### JX-I4 The calls of a method: arguments, environment, stdin and result
 
-Summary: JX-I4 Status: todo Blocked By: Desc: The call of a method: the `args` with their groups and placeholders, `env`, `cwd`, `stdin` and the `result`, the proxy that `resolve` returns, the limits and the adapter class.
+Summary: JX-I4 Status: done Blocked By: Desc: The call of a method: the `args` with their groups and placeholders, `env`, `cwd`, `stdin` and the `result`, the proxy that `resolve` returns, the limits and the adapter class.
 
 - *Covers:* `EX-D2`, `EX-D5`, `EX-D6`, `JX-D3`
 - *Deliverables:*
@@ -61,11 +61,12 @@ Summary: JX-I4 Status: todo Blocked By: Desc: The call of a method: the `args` w
 - *Done when:*
   - a host calls a method of a test interface through the shim, and the helper program receives the arguments, environment and stdin that the binding describes and the host gets the result
 - *Implementation Item Dependencies:* `JX-I3`
+- *Evidence:* `ProcessProxy` (the call of a method), `BindingCheck` (the checks of the `methods` when the file is loaded), `ProcessShimFailureException`, `CommandRunner.execute`, and `Json` and `Values` (as in the HTTP shim) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`, with `resolve` of `ProcessPluginShim` giving the `Proxy` of the `javaInterface` of the file or its `adapter` class (the keys of `JP-D7`); `ProcessPluginShimCallTest` (`ex_d2_*`, `ex_d5_*`, `ex_d6_*`, `jx_d3_*`, 40 tests, with the JDK `java` running `ToolHelper`) passed with `./mvnw.cmd -q install`; the load-time check knows an optional parameter from a boxed Java type (`Long`, `Double`, `Boolean`) and from a `when` or `unless` that names it, so an optional text used outside a group is found at the call as `TengriInvalidCallException`; a `cwd` from a parameter skips the file, since no opt-in is defined; the binding `cwd` wins over the `workDir` entry; `maxOutputBytes` counts stdout and stderr together; a non-`ok` exit code is a `ProcessShimFailureException` with the exit code and the tail of stderr, and the mapping of `exitCodes.errors` and `stderr` is `JX-I5`; on Windows an argument that is empty or holds a quote, a space or a tab is quoted by the rules of the C runtime
 - *Manual:* none: the binding is written up by `EX-I1`
 
 ### JX-I5 The failures: exit codes and stderr
 
-Summary: JX-I5 Status: blocked Blocked By: JX-I4 Desc: The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
+Summary: JX-I5 Status: todo Blocked By: Desc: The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
 
 - *Covers:* `EX-D7`, `JX-D3`
 - *Deliverables:*

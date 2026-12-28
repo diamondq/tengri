@@ -1,6 +1,8 @@
 package com.diamondq.tengri.shim.process;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInterface;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
@@ -18,6 +20,8 @@ import com.diamondq.tengri.shim.PluginShimConfigDescription;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
 import java.io.IOException;
 import java.io.Reader;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -50,7 +54,9 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * {@code interfaceId} and the optional {@code capabilities}, and, under the key {@code binding}, a map with
  * {@code methods} or {@code service} (EX-D1, EX-D4). This class reads the descriptor and checks that shape, describes
  * the config entries of a plugin (JX-D2) and keeps the instances: {@code start} resolves the program (EX-D3) and makes
- * the health check. The calls of a method and the service processes are not part of this class yet.
+ * the health check. {@code resolve} gives the proxy of the Java interface, or the adapter class, of the plugin (JX-D3),
+ * whose calls run one process by the binding of the method (EX-D5, EX-D6, see {@link ProcessProxy}). The service
+ * processes are not part of this class yet.
  *
  * <p>
  * The one config entry of the shim, {@code folders}, is a text with one folder on each line; blank lines are ignored.
@@ -90,6 +96,12 @@ public final class ProcessPluginShim
 
   /** The optional flag config entry that adds the host's PATH to the search, false by default (EX-D3). */
   public static final String ENTRY_INHERIT_PATH = "inheritPath";
+
+  /** The key of the Java interface of the plugin in a plugin file, for the Java shim only (JP-D7 point 1). */
+  public static final String KEY_JAVA_INTERFACE = "javaInterface";
+
+  /** The key of the adapter class of the plugin in a plugin file, for the Java shim only (JP-D7 point 2, JX-D3). */
+  public static final String KEY_ADAPTER = "adapter";
 
   /** The key of the service in the binding (EX-D4). */
   public static final String KEY_SERVICE = "service";
@@ -160,7 +172,7 @@ public final class ProcessPluginShim
   }
 
   private record PluginDef(String id, String interfaceId, Map<String, CapabilityValue> capabilities,
-    Map<String, String> defaults, Map<?, ?> binding, FileInfo file) {
+    Map<String, String> defaults, Map<?, ?> binding, String javaInterface, String adapter, FileInfo file) {
 
     PluginRef ref() {
       return new PluginRef(id, interfaceId);
@@ -233,8 +245,25 @@ public final class ProcessPluginShim
       throw new IllegalArgumentException("the binding has both a methods and a service key (JX-D5)");
     if (!(binding.get(KEY_METHODS) instanceof Map<?, ?>) && !(binding.get(KEY_SERVICE) instanceof Map<?, ?>))
       throw new IllegalArgumentException("the binding has neither a methods map nor a service map");
+    String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
+    BindingCheck.check(binding, javaInterface == null ? null : knownInterface(javaInterface, interfaceId));
     return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
-      binding, info);
+      binding, javaInterface, optionalText(map, KEY_ADAPTER), info);
+  }
+
+  private static String optionalText(Map<?, ?> map, String key) {
+    return map.get(key) == null ? null : text(map, key);
+  }
+
+  /** The Java interface of a file for the checks of the load (EX-D5 point 3), or null when it cannot be used here. */
+  private static Class<?> knownInterface(String name, String interfaceId) {
+    try {
+      Class<?> c = Class.forName(name, false, ProcessPluginShim.class.getClassLoader());
+      return c.isInterface() && hasInterfaceId(c, interfaceId) ? c : null;
+    }
+    catch (ClassNotFoundException | LinkageError ex) {
+      return null;
+    }
   }
 
   /**
@@ -476,7 +505,7 @@ public final class ProcessPluginShim
   }
 
   /** The config of an instance after the defaults and the checks (JX-D2 point 4), and what start needs from it. */
-  private record Effective(Map<String, String> values, Path program, Path workDir, boolean inheritPath) {
+  record Effective(Map<String, String> values, Path program, Path workDir, boolean inheritPath) {
   }
 
   /**
@@ -657,6 +686,12 @@ public final class ProcessPluginShim
 
     Effective effective;
 
+    /** The Java object that {@code resolve} gave, or null. */
+    Object object;
+
+    /** True once the instance is stopped: a call through its proxy fails (JX-D3 point 3). */
+    boolean stopped;
+
     Instance(PluginDef pDef, Effective pEffective) {
       def = pDef;
       capabilities = new LinkedHashMap<>(pDef.capabilities);
@@ -704,7 +739,10 @@ public final class ProcessPluginShim
   public void stop(PluginInstance instance) {
     synchronized (mLock) {
       folders();
-      if (instance != null && instance.instanceId() != null) mInstances.remove(instance.instanceId());
+      if (instance != null && instance.instanceId() != null) {
+        Instance gone = mInstances.remove(instance.instanceId());
+        if (gone != null) gone.stopped = true;
+      }
     }
   }
 
@@ -754,7 +792,90 @@ public final class ProcessPluginShim
   @Override
   public Object resolve(PluginInstance instance)
     throws PluginInstanceNotFoundException {
-    instance(instance);
-    throw new UnsupportedOperationException("the calls of a method are not implemented yet");
+    Instance found = instance(instance);
+    synchronized (mLock) {
+      if (found.object == null) found.object = makeObject(found);
+      return found.object;
+    }
+  }
+
+  /**
+   * Makes the Java object of an instance (JX-D3 point 2, JP-D7): the adapter, or a proxy of the Java interface whose
+   * call runs one process by the binding of the method.
+   *
+   * @throws TengriException when the file names no usable class
+   */
+  private Object makeObject(Instance instance) {
+    PluginDef def = instance.def;
+    Class<?> iface = null;
+    if (def.javaInterface != null) iface = loadInterface(def, def.javaInterface);
+    if (def.adapter != null) return makeAdapter(instance, iface);
+    if (iface == null) throw new TengriException("The plugin file " + def.file.path() + " names neither '"
+      + KEY_JAVA_INTERFACE + "' nor '" + KEY_ADAPTER + "', so the plugin has no Java object");
+    ProcessProxy handler = new ProcessProxy(def.id, iface, def.binding, instance.id, () -> stateForCall(instance));
+    return Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] {iface}, handler);
+  }
+
+  private Effective stateForCall(Instance instance) {
+    synchronized (mLock) {
+      if (instance.stopped) throw new ProcessShimFailureException("The instance of the plugin '" + instance.def.id
+        + "' is stopped", null, "");
+      return instance.effective;
+    }
+  }
+
+  private static Class<?> loadInterface(PluginDef def, String name) {
+    Class<?> c = load(def, name);
+    if (!c.isInterface()) throw new TengriException("The class '" + name + "' of the plugin '" + def.id
+      + "' is not an interface");
+    if (!hasInterfaceId(c, def.interfaceId)) throw new TengriException("The interface '" + name + "' of the plugin '"
+      + def.id + "' is not annotated @TengriInterface(\"" + def.interfaceId + "\")");
+    return c;
+  }
+
+  private static boolean hasInterfaceId(Class<?> c, String interfaceId) {
+    TengriInterface annotation = c.getAnnotation(TengriInterface.class);
+    return annotation != null && annotation.value().equals(interfaceId);
+  }
+
+  private static Class<?> load(PluginDef def, String name) {
+    try {
+      return Class.forName(name, true, ProcessPluginShim.class.getClassLoader());
+    }
+    catch (ClassNotFoundException | LinkageError ex) {
+      throw new TengriException("The class '" + name + "' of the plugin '" + def.id + "' cannot be loaded: " + ex, ex);
+    }
+  }
+
+  /** Makes the adapter of a plugin with the effective config of the instance, secrets included (JP-D7 point 2). */
+  private static Object makeAdapter(Instance instance, Class<?> iface) {
+    PluginDef def = instance.def;
+    Class<?> c = load(def, def.adapter);
+    if (iface != null && !iface.isAssignableFrom(c)) throw new TengriException("The adapter '" + def.adapter
+      + "' of the plugin '" + def.id + "' does not implement " + iface.getName());
+    if (iface == null && !implementsInterfaceId(c, def.interfaceId)) throw new TengriException("The adapter '"
+      + def.adapter + "' of the plugin '" + def.id + "' does not implement an interface annotated @TengriInterface(\""
+      + def.interfaceId + "\")");
+    try {
+      return c.getConstructor(PluginConfig.class).newInstance(new PluginConfig(new LinkedHashMap<>(instance.effective
+        .values())));
+    }
+    catch (InvocationTargetException ex) {
+      throw new TengriException("The adapter '" + def.adapter + "' of the plugin '" + def.id + "' failed to start: "
+        + ex.getCause(), ex.getCause());
+    }
+    catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+      throw new TengriException("The adapter '" + def.adapter + "' of the plugin '" + def.id + "' cannot be made, "
+        + "it needs a public constructor with one PluginConfig parameter: " + ex, ex);
+    }
+  }
+
+  private static boolean implementsInterfaceId(Class<?> c, String interfaceId) {
+    for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+      if (hasInterfaceId(k, interfaceId)) return true;
+      for (Class<?> i : k.getInterfaces())
+        if (implementsInterfaceId(i, interfaceId)) return true;
+    }
+    return false;
   }
 }

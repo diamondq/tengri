@@ -56,3 +56,7 @@ The Java shim for plugins that are local executables, read from the process bind
   any other file that is not a plugin.
 
 ## Questions
+
+- **JX-Q1** *(todo)* **How a binding opts in to a working directory taken from a parameter.**
+  `EX-D2` point 3 says the binding must opt in, but no key is defined. Until it is settled, the shim skips a file
+  whose `cwd` placeholder names a parameter. Found during `JX-I4`; the item does not wait on it.
