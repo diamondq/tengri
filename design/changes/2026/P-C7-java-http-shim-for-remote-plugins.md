@@ -1,9 +1,10 @@
 # P-C7 A Java shim for plugins behind an HTTP(S) server
 
-Summary: P-C7 Status: accepted Scope: project Desc: Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface.
+Summary: P-C7 Status: done Scope: project Desc: Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface.
 
 - *Created:* 2026-12-27
-- *Spawned:* `EH-D1`, `EH-D2`, `EH-D3`, `EH-D4`, `JP-D1`, `JP-D2`, `JP-D3`, `JP-D4`, `JP-I1`, `JP-I2`, `JP-I3`, `EH-I1`
+- *Spawned:* `EH-D1`, `EH-D2`, `EH-D3`, `EH-D4`, `EH-D5`, `EH-D6`, `JP-D1`, `JP-D2`, `JP-D3`, `JP-D4`, `JP-D5`, `JP-D6`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`, `JP-I1`, `JP-I2`, `JP-I3`, `JP-I4`, `EH-I1`
+- *Outcome:* The HTTP binding (`EH-D1` to `EH-D6`) and the Java HTTP shim `tengri-java-shim-http` (`JP-D1` to `JP-D10`) are built and tested against a mock HTTP server and an HTTPS server; the manual page is `manual/http-binding.md`.
 
 Source: the user's request of 2026-12-27 for a shim that communicates with a plugin over an HTTP(S) connection, and the
 user's answers on the design: one change, a declarative binding, and a mock HTTP server for testing.

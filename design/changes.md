@@ -12,13 +12,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 
-### accepted (1)
-
-| Change | Title | Scope | Created | Source | Spawned |
-|---|---|---|---|---|---|
-| [P-C7](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | A Java shim for plugins behind an HTTP(S) server | project | 2026-12-27 |  | `EH-D1`, `EH-D2`, `EH-D3`, `EH-D4`, `JP-D1`, `JP-D2`, `JP-D3`, `JP-D4`, `JP-I1`, `JP-I2`, `JP-I3`, `EH-I1` |
-
-### done (5)
+### done (6)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -27,3 +21,4 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C4](changes/2026/P-C4-java-as-the-first-supported-language.md) | Java as the first supported language | project | 2026-12-27 |  | `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1`, `JH-D15`, `ES-D12` |
 | [P-C5](changes/2026/P-C5-plugin-shim-instances-discovery-and-config.md) | Plugin shim: instances, discovery and configuration | project | 2026-12-27 |  | `EO-D14`, `EO-D15`, `ES-D13`, `JH-I16`, `JH-I17` |
 | [P-C6](changes/2026/P-C6-tengri-jar-shim-as-a-plugin-shim.md) | The Tengri JAR shim implements the plugin shim interface | project | 2026-12-27 |  | `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D17`, `EO-D18`, `JH-I18`, `JH-I19`, `JH-I21`, `JH-I22` |
+| [P-C7](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | A Java shim for plugins behind an HTTP(S) server | project | 2026-12-27 |  | `EH-D1`, `EH-D2`, `EH-D3`, `EH-D4`, `EH-D5`, `EH-D6`, `JP-D1`, `JP-D2`, `JP-D3`, `JP-D4`, `JP-D5`, `JP-D6`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`, `JP-I1`, `JP-I2`, `JP-I3`, `JP-I4`, `EH-I1` |
