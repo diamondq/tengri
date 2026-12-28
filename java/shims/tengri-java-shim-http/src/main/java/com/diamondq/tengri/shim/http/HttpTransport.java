@@ -2,29 +2,24 @@ package com.diamondq.tengri.shim.http;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 
 /**
  * The transport of one instance of the HTTP shim: the JDK {@link HttpClient} with the trust store and the timeout of
- * the config (JP-D3), and the checks that {@code start} and {@code restart} make (JP-D2).
+ * the config (JP-D3), the checks that {@code start} and {@code restart} make (JP-D2) and the requests of the calls.
  */
 final class HttpTransport
   implements AutoCloseable {
@@ -34,8 +29,6 @@ final class HttpTransport
 
   /** A placeholder in a text value of the binding (EH-D3). */
   static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)\\}");
-
-  private static final Set<String> VERBS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE");
 
   private final HttpClient mClient;
 
@@ -79,6 +72,50 @@ final class HttpTransport
   }
 
   /**
+   * @param name the name of a config entry
+   * @return its effective value, or null
+   */
+  String config(String name) {
+    return mConfig.get(name);
+  }
+
+  /**
+   * Makes the HTTP request of a {@code request} of the binding.
+   *
+   * @param request the {@code request} map
+   * @param scope the values of the placeholders
+   * @return the request
+   */
+  HttpRequest request(Map<?, ?> request, BindingRequest.Scope scope) {
+    return BindingRequest.build(mBase, mTimeout, request, scope);
+  }
+
+  /**
+   * Sends a request and reads the whole response (JP-D3 point 4).
+   *
+   * @param request the request
+   * @return the response, with its body as bytes
+   * @throws HttpShimUnavailableException when the server cannot be reached or the request timed out (JP-D3 point 3)
+   */
+  HttpResponse<byte[]> send(HttpRequest request) {
+    try {
+      return mClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+    }
+    catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      throw new HttpShimUnavailableException("The request was interrupted", ex);
+    }
+    catch (IOException ex) {
+      throw new HttpShimUnavailableException("The server " + mBase + " cannot be reached: " + describe(ex), ex);
+    }
+  }
+
+  private static String describe(IOException ex) {
+    return ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getClass().getSimpleName() + ": " + ex
+      .getMessage();
+  }
+
+  /**
    * Runs the check of {@code start} (JP-D2): the {@code health} request of the binding, which must get one of its
    * {@code ok} statuses, or, with no {@code health}, a connection to the base URL, where any HTTP status counts.
    *
@@ -96,7 +133,23 @@ final class HttpTransport
     else {
       if (!(health instanceof Map<?, ?> h)) throw new IllegalArgumentException("the health is not a map");
       if (!(h.get("request") instanceof Map<?, ?> r)) throw new IllegalArgumentException("the health has no request");
-      request = request(r);
+      request = request(r, new BindingRequest.Scope() {
+
+        @Override
+        public String config(String name) {
+          return mConfig.get(name);
+        }
+
+        @Override
+        public boolean hasParam(String name) {
+          return false;
+        }
+
+        @Override
+        public Object param(String name) {
+          return null;
+        }
+      });
       if (h.containsKey("ok")) ok = statuses(h.get("ok"));
     }
     HttpResponse<Void> response;
@@ -111,7 +164,14 @@ final class HttpTransport
       throw new IOException("the health request got the status " + response.statusCode());
   }
 
-  private static Set<Long> statuses(Object value) {
+  /**
+   * Reads the {@code ok} of a binding: one status or a list of them.
+   *
+   * @param value the YAML value
+   * @return the statuses
+   * @throws IllegalArgumentException when a status is not a whole number
+   */
+  static Set<Long> statuses(Object value) {
     Set<Long> result = new HashSet<>();
     if (value instanceof List<?> list) {
       for (Object item : list)
@@ -124,162 +184,5 @@ final class HttpTransport
   private static long status(Object value) {
     if (value instanceof Integer || value instanceof Long) return ((Number) value).longValue();
     throw new IllegalArgumentException("the ok is not a whole number or a list of them");
-  }
-
-  /**
-   * Turns a {@code request} of the binding that holds only config placeholders into an HTTP request (EH-D3): the verb,
-   * the path, the query, the headers and a {@code json} or {@code form} body of {@code fields}.
-   */
-  private HttpRequest request(Map<?, ?> request) {
-    String verb = text(request.get("verb"), "verb");
-    if (!VERBS.contains(verb)) throw new IllegalArgumentException("the verb '" + verb + "' is not supported");
-    String path = substitute(text(request.get("path"), "path"), true);
-    StringBuilder url = new StringBuilder(mBase.toString());
-    if (url.charAt(url.length() - 1) == '/') url.setLength(url.length() - 1);
-    if (!path.startsWith("/")) url.append('/');
-    url.append(path);
-    Map<String, String> query = textMap(request.get("query"), "query");
-    boolean first = true;
-    for (Map.Entry<String, String> e : query.entrySet()) {
-      url.append(first ? '?' : '&').append(encode(e.getKey())).append('=').append(substitute(e.getValue(), true));
-      first = false;
-    }
-    Map<String, String> headers = new LinkedHashMap<>();
-    for (Map.Entry<String, String> e : textMap(request.get("headers"), "headers").entrySet())
-      headers.put(e.getKey(), substitute(e.getValue(), false));
-    HttpRequest.BodyPublisher body = HttpRequest.BodyPublishers.noBody();
-    String contentType = null;
-    if (request.get("body") != null) {
-      if (!(request.get("body") instanceof Map<?, ?> b)) throw new IllegalArgumentException("the body is not a map");
-      String encoding = text(b.get("encoding"), "encoding");
-      Map<String, Object> fields = fields(b.get("fields"));
-      if (encoding.equals("json")) {
-        Map<String, Object> out = new LinkedHashMap<>();
-        for (Map.Entry<String, Object> e : fields.entrySet())
-          out.put(e.getKey(), e.getValue() instanceof String s ? substitute(s, false) : e.getValue());
-        body = HttpRequest.BodyPublishers.ofString(json(out), StandardCharsets.UTF_8);
-        contentType = "application/json";
-      }
-      else if (encoding.equals("form")) {
-        List<String> parts = new ArrayList<>();
-        for (Map.Entry<String, Object> e : fields.entrySet())
-          parts.add(encode(e.getKey()) + "=" + encode(substitute(String.valueOf(e.getValue()), false)));
-        body = HttpRequest.BodyPublishers.ofString(String.join("&", parts), StandardCharsets.UTF_8);
-        contentType = "application/x-www-form-urlencoded";
-      }
-      else throw new IllegalArgumentException("the body encoding '" + encoding + "' is not supported in a health "
-        + "request");
-    }
-    HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url.toString())).timeout(mTimeout).method(verb, body);
-    boolean hasContentType = false;
-    for (Map.Entry<String, String> e : headers.entrySet()) {
-      if (e.getKey().equalsIgnoreCase("Content-Type")) hasContentType = true;
-      builder.header(e.getKey(), e.getValue());
-    }
-    if (contentType != null && !hasContentType) builder.header("Content-Type", contentType);
-    return builder.build();
-  }
-
-  /**
-   * Replaces each {@code {config.name}} with the value of the entry, and each other placeholder is an error, because a
-   * health request has no parameters.
-   */
-  private String substitute(String template, boolean encode) {
-    Matcher m = PLACEHOLDER.matcher(template);
-    StringBuilder out = new StringBuilder();
-    while (m.find()) {
-      String name = m.group(1);
-      String value = name.startsWith(CONFIG_PREFIX) ? mConfig.get(name.substring(CONFIG_PREFIX.length())) : null;
-      if (value == null) throw new IllegalArgumentException("the placeholder {" + name + "} has no value in a health "
-        + "request");
-      m.appendReplacement(out, Matcher.quoteReplacement(encode ? encode(value) : value));
-    }
-    m.appendTail(out);
-    return out.toString();
-  }
-
-  private static String encode(String s) {
-    return URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20");
-  }
-
-  private static String text(Object value, String what) {
-    if (!(value instanceof String s) || s.isBlank()) throw new IllegalArgumentException("there is no text " + what);
-    return s;
-  }
-
-  private static Map<String, String> textMap(Object value, String what) {
-    Map<String, String> result = new LinkedHashMap<>();
-    if (value == null) return result;
-    if (!(value instanceof Map<?, ?> map)) throw new IllegalArgumentException("the " + what + " is not a map");
-    for (Map.Entry<?, ?> e : map.entrySet()) {
-      if (!(e.getKey() instanceof String k) || !(e.getValue() instanceof String v))
-        throw new IllegalArgumentException("the " + what + " is not a map of text to text");
-      result.put(k, v);
-    }
-    return result;
-  }
-
-  private static Map<String, Object> fields(Object value) {
-    Map<String, Object> result = new LinkedHashMap<>();
-    if (!(value instanceof Map<?, ?> map)) throw new IllegalArgumentException("the body has no fields");
-    for (Map.Entry<?, ?> e : map.entrySet()) {
-      if (!(e.getKey() instanceof String k)) throw new IllegalArgumentException("a body field name is not text");
-      result.put(k, e.getValue());
-    }
-    return result;
-  }
-
-  /** Writes a map of scalars and nested maps and lists as JSON. */
-  static String json(Object value) {
-    StringBuilder sb = new StringBuilder();
-    json(value, sb);
-    return sb.toString();
-  }
-
-  private static void json(Object value, StringBuilder sb) {
-    if (value == null) sb.append("null");
-    else if (value instanceof Boolean || value instanceof Number) sb.append(value);
-    else if (value instanceof Map<?, ?> map) {
-      sb.append('{');
-      boolean first = true;
-      for (Map.Entry<?, ?> e : map.entrySet()) {
-        if (!first) sb.append(',');
-        first = false;
-        string(String.valueOf(e.getKey()), sb);
-        sb.append(':');
-        json(e.getValue(), sb);
-      }
-      sb.append('}');
-    }
-    else if (value instanceof List<?> list) {
-      sb.append('[');
-      boolean first = true;
-      for (Object item : list) {
-        if (!first) sb.append(',');
-        first = false;
-        json(item, sb);
-      }
-      sb.append(']');
-    }
-    else string(String.valueOf(value), sb);
-  }
-
-  private static void string(String s, StringBuilder sb) {
-    sb.append('"');
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      switch (c) {
-        case '"' -> sb.append("\\\"");
-        case '\\' -> sb.append("\\\\");
-        case '\n' -> sb.append("\\n");
-        case '\r' -> sb.append("\\r");
-        case '\t' -> sb.append("\\t");
-        default -> {
-          if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
-          else sb.append(c);
-        }
-      }
-    }
-    sb.append('"');
   }
 }

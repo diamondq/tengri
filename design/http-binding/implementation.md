@@ -8,7 +8,7 @@
 
 ### EH-I1 The manual page for the HTTP binding
 
-Summary: EH-I1 Status: blocked Blocked By: JP-I3 Desc: The manual page that tells an author of a server plugin how to write the plugin file, with the binding of each method and a worked example.
+Summary: EH-I1 Status: todo Blocked By: Desc: The manual page that tells an author of a server plugin how to write the plugin file, with the binding of each method and a worked example.
 
 - *Covers:* `EH-D1`, `EH-D2`, `EH-D3`, `EH-D4`
 - *Deliverables:*
@@ -27,3 +27,4 @@ Summary: EH-I1 Status: blocked Blocked By: JP-I3 Desc: The manual page that tell
 | `EH-D3` | `EH-I1` | `eh_d3_*` |
 | `EH-D4` | `EH-I1` | `eh_d4_*` |
 | `EH-D5` | `JP-I4` | `eh_d5_*` |
+| `EH-D6` | `JP-I3` | `eh_d6_*` |

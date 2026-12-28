@@ -6,32 +6,28 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 67 | · | · | · | · | 26 | · | 2 | 1 | · | 90% |
+| **P: All of tengri** |  | 1 | 1 | 5 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 68 | · | · | · | · | 27 | · | 2 | · | · | 93% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 5 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 31 | · | · | · | · | · | · | · | 1 | · | 0% |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 32 | · | · | · | · | · | · | 1 | · | · | 0% |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | · | · | · | 1 | · | 0% |
-| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 26 | · | 2 | · | · | 93% |
+| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | · | · | 1 | · | · | 0% |
+| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 27 | · | 1 | · | · | 96% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 20 | · | · | · | · | 22 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 2 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 2 | · | 2 | · | · | 50% |
+| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 3 | · | 1 | · | · | 75% |
 
 ## Changes: open and accepted
 
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
-| [P-C7 A Java shim for plugins behind an HTTP(S) server](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | accepted | project | 10 not-pending, `JP-I3`, `EH-I1` | Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface. |
+| [P-C7 A Java shim for plugins behind an HTTP(S) server](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | accepted | project | 11 not-pending, `EH-I1` | Add a language-neutral HTTP binding that maps the methods of a plugin interface to the endpoints of an HTTP(S) server, and a Java shim that reads it, so a host calls a server such as Kokoro TTS through an ordinary interface. |
 
 ## Blocked items
 
-<details><summary>HTTP Binding (<code>EH-</code>): 1 blocked</summary>
-
-- `EH-I1` waits on `JP-I3` (item (todo)): The manual page that tells an author of a server plugin how to write the plugin file, with the binding of each method and a worked example.
-
-</details>
+Nothing is blocked.
 
 ## Waiting on a person
 
@@ -41,12 +37,6 @@ Nothing is waiting on a person.
 
 Nothing blocked waits on a person.
 
-### Other things implementation items wait on
-
-| Blocker | Kind | Blocks | Items | Defined at |
-|---|---|---:|---|---|
-| `JP-I3` | item (todo) | 1 | `EH-I1` |  |
-
 ## Build order
 
 Derived from the `Implementation Item Dependencies` of every implementation item, rolled up to subsystems; nothing here is written by hand. A step builds on the steps above it. Subsystems that depend on each other share a step and are built together behind their seams. Only subsystems with an `implementation.md` are listed.
@@ -54,7 +44,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
 | 1 | `JH` | nothing | 22 / 22 |
-| 2 | `JP` | `JH` | 2 / 4 |
+| 2 | `JP` | `JH` | 3 / 4 |
 | 3 | `JT` | `JH` | 2 / 2 |
 | 4 | `EH` | `JP` | 0 / 1 |
 

@@ -38,17 +38,18 @@ Summary: JP-I2 Status: done Blocked By: Desc: The instances of `HttpPluginShim`:
 
 ### JP-I3 The calls: the binding, the proxy, the errors and the adapter
 
-Summary: JP-I3 Status: todo Blocked By: Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
+Summary: JP-I3 Status: done Blocked By: Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
 
-- *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `JP-D3`, `JP-D4`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`
+- *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `EH-D6`, `JP-D3`, `JP-D4`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`
 - *Deliverables:*
   - Code: the reading of the `binding` part of a plugin file, the placeholders, the request and the response of `EH-D3`, the proxy of `resolve`, `HttpShimUnavailable`, `AuthenticationFailed` and `HttpFailure`, the file reference read and sent as `bytes`, the trust store and timeout, and the `adapter` class
   - Unit tests against a mock HTTP server started in the test (`com.sun.net.httpserver.HttpServer`): the path, query, headers and body of each encoding, each result encoding, a mapped error, a 401, an unmapped status, a refused connection, a timeout and a file reference (`eh_d3_*`, `jp_d3_*`), the adapter and the proxy (`jp_d4_*`), and the example binding of `EH-D3` end to end (`eh_d2_*`)
 - *Done when:*
   - a host calls a method of a test interface through the shim, and the mock server receives the request that the binding describes and the host gets the result or the error
+- *Evidence:* `HttpProxy`, `BindingRequest`, `Values`, `Json`, `HttpTransport`, `HttpShimUnavailableException`, `HttpFailureException` and the `resolve` and adapter code of `HttpPluginShim` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimCallTest` (`eh_d2_*` to `eh_d6_*`, `jp_d3_*` to `jp_d10_*`, 46 tests, against a mock `HttpServer` and an `HttpsServer`) passed with `./mvnw.cmd -q install`; the example binding of `EH-D3` is `src/test/resources/kokoro-tts.yaml`
 - *Implementation Item Dependencies:* `JP-I2`
 - *Builds On:* `EO-D12`
-- *Manual:* `manual/http-binding.md`
+- *Manual:* none: the plugin file and the binding are written up by `EH-I1`
 
 ### JP-I4 The tests of the folders text and of a file with no binding map
 

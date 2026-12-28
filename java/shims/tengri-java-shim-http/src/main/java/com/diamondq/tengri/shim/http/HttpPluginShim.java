@@ -1,6 +1,8 @@
 package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInterface;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
@@ -18,6 +20,8 @@ import com.diamondq.tengri.shim.PluginShimConfigDescription;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
 import java.io.IOException;
 import java.io.Reader;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLDecoder;
@@ -80,6 +84,12 @@ public final class HttpPluginShim
 
   /** The key of the defaults of the config entries in a plugin file (JP-D5). */
   public static final String KEY_DEFAULTS = "defaults";
+
+  /** The key of the Java interface of the plugin in a plugin file, for the Java shim only (JP-D7). */
+  public static final String KEY_JAVA_INTERFACE = "javaInterface";
+
+  /** The key of the adapter class of the plugin in a plugin file, for the Java shim only (JP-D7). */
+  public static final String KEY_ADAPTER = "adapter";
 
   /** The config entry with the base URL of the server (JP-D2). */
   public static final String ENTRY_BASE_URL = "baseUrl";
@@ -158,7 +168,7 @@ public final class HttpPluginShim
   }
 
   private record PluginDef(String id, String interfaceId, Map<String, CapabilityValue> capabilities,
-    Map<String, String> defaults, Map<?, ?> binding, FileInfo file) {
+    Map<String, String> defaults, Map<?, ?> binding, String javaInterface, String adapter, FileInfo file) {
 
     PluginRef ref() {
       return new PluginRef(id, interfaceId);
@@ -225,7 +235,11 @@ public final class HttpPluginShim
       throw new IllegalArgumentException("the interface id '" + interfaceId + "' is malformed");
     if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
     return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
-      binding, info);
+      binding, optionalText(map, KEY_JAVA_INTERFACE), optionalText(map, KEY_ADAPTER), info);
+  }
+
+  private static String optionalText(Map<?, ?> map, String key) {
+    return map.get(key) == null ? null : text(map, key);
   }
 
   /**
@@ -515,10 +529,25 @@ public final class HttpPluginShim
 
     Map<String, String> config;
 
-    Instance(PluginDef pDef, Map<String, String> pConfig) {
+    /** The transport of the instance, or null once the instance is stopped. */
+    volatile HttpTransport transport;
+
+    /** The plugin object that {@code resolve} gave, or null before the first {@code resolve}. */
+    Object object;
+
+    Instance(PluginDef pDef, Map<String, String> pConfig, HttpTransport pTransport) {
       def = pDef;
       capabilities = new LinkedHashMap<>(pDef.capabilities);
       config = pConfig;
+      transport = pTransport;
+    }
+
+    /** The transport for a call; raises {@link HttpShimUnavailableException} when the instance is stopped. */
+    HttpTransport transportForCall() {
+      HttpTransport t = transport;
+      if (t == null) throw new HttpShimUnavailableException("The instance " + id + " of the plugin '" + def.id
+        + "' is stopped");
+      return t;
     }
 
     PluginInstance view() {
@@ -532,13 +561,19 @@ public final class HttpPluginShim
   /**
    * Makes the check of {@code start} (JP-D2): the health request of the binding, or a connection to the base URL.
    * The network is used outside the lock.
+   *
+   * @return the transport that made the check, for the calls of the instance
    */
-  private static void check(PluginDef def, Map<String, String> config)
+  private static HttpTransport open(PluginDef def, Map<String, String> config)
     throws PluginFailedException {
-    try (HttpTransport transport = new HttpTransport(config)) {
+    HttpTransport transport = null;
+    try {
+      transport = new HttpTransport(config);
       transport.check(def.binding);
+      return transport;
     }
     catch (IOException | GeneralSecurityException | RuntimeException ex) {
+      if (transport != null) transport.close();
       String reason = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getClass().getSimpleName() + ": "
         + ex.getMessage();
       throw new PluginFailedException(def.id, reason);
@@ -566,8 +601,8 @@ public final class HttpPluginShim
       def = find(plugin);
     }
     Map<String, String> effective = effective(def, config);
-    check(def, effective);
-    Instance made = new Instance(def, effective);
+    HttpTransport transport = open(def, effective);
+    Instance made = new Instance(def, effective, transport);
     synchronized (mLock) {
       mInstances.put(made.id, made);
     }
@@ -576,10 +611,19 @@ public final class HttpPluginShim
 
   @Override
   public void stop(PluginInstance instance) {
+    Instance removed = null;
     synchronized (mLock) {
       folders();
-      if (instance != null && instance.instanceId() != null) mInstances.remove(instance.instanceId());
+      if (instance != null && instance.instanceId() != null) removed = mInstances.remove(instance.instanceId());
     }
+    if (removed != null) release(removed);
+  }
+
+  /** Closes the transport of an instance that is no longer kept; its calls then raise HttpShimUnavailable. */
+  private static void release(Instance instance) {
+    HttpTransport transport = instance.transport;
+    instance.transport = null;
+    if (transport != null) transport.close();
   }
 
   @Override
@@ -590,7 +634,7 @@ public final class HttpPluginShim
     synchronized (mLock) {
       config = found.config;
     }
-    check(found.def, config);
+    swap(found, config, open(found.def, config));
   }
 
   @Override
@@ -598,11 +642,23 @@ public final class HttpPluginShim
     throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
     Instance found = instance(instance);
     Map<String, String> effective = effective(found.def, config);
-    check(found.def, effective);
+    swap(found, effective, open(found.def, effective));
+  }
+
+  /** Gives an instance the config and the transport that passed the check, and closes the transport it had. */
+  private void swap(Instance found, Map<String, String> config, HttpTransport transport)
+    throws PluginInstanceNotFoundException {
+    HttpTransport old;
     synchronized (mLock) {
-      if (!mInstances.containsKey(found.id)) throw new PluginInstanceNotFoundException(found.id);
-      found.config = effective;
+      if (!mInstances.containsKey(found.id)) {
+        transport.close();
+        throw new PluginInstanceNotFoundException(found.id);
+      }
+      found.config = config;
+      old = found.transport;
+      found.transport = transport;
     }
+    if (old != null) old.close();
   }
 
   @Override
@@ -619,15 +675,92 @@ public final class HttpPluginShim
   @Override
   public Object resolve(PluginInstance instance)
     throws PluginInstanceNotFoundException {
-    instance(instance);
-    throw new UnsupportedOperationException("The plugin object of an instance is made by JP-I3");
+    Instance found = instance(instance);
+    synchronized (mLock) {
+      if (found.object == null) found.object = makeObject(found);
+      return found.object;
+    }
+  }
+
+  /**
+   * Makes the Java object of an instance (JP-D4, JP-D7): the adapter, or a proxy of the Java interface.
+   *
+   * @throws TengriException when the file names no usable class
+   */
+  private static Object makeObject(Instance instance) {
+    PluginDef def = instance.def;
+    Class<?> iface = null;
+    if (def.javaInterface != null) iface = loadInterface(def, def.javaInterface);
+    if (def.adapter != null) return makeAdapter(instance, iface);
+    if (iface == null) throw new TengriException("The plugin file " + def.file.path() + " names neither '"
+      + KEY_JAVA_INTERFACE + "' nor '" + KEY_ADAPTER + "', so the plugin has no Java object");
+    HttpProxy handler = new HttpProxy(def.id, iface, def.binding, instance::transportForCall);
+    return Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] {iface}, handler);
+  }
+
+  private static Class<?> loadInterface(PluginDef def, String name) {
+    Class<?> c = load(def, name);
+    if (!c.isInterface()) throw new TengriException("The class '" + name + "' of the plugin '" + def.id
+      + "' is not an interface");
+    if (!hasInterfaceId(c, def.interfaceId)) throw new TengriException("The interface '" + name + "' of the plugin '"
+      + def.id + "' is not annotated @TengriInterface(\"" + def.interfaceId + "\")");
+    return c;
+  }
+
+  private static boolean hasInterfaceId(Class<?> c, String interfaceId) {
+    TengriInterface annotation = c.getAnnotation(TengriInterface.class);
+    return annotation != null && annotation.value().equals(interfaceId);
+  }
+
+  private static Class<?> load(PluginDef def, String name) {
+    try {
+      return Class.forName(name, true, HttpPluginShim.class.getClassLoader());
+    }
+    catch (ClassNotFoundException | LinkageError ex) {
+      throw new TengriException("The class '" + name + "' of the plugin '" + def.id + "' cannot be loaded: " + ex, ex);
+    }
+  }
+
+  /** Makes the adapter of a plugin with the effective config of the instance, secrets included (JP-D7 point 2). */
+  private static Object makeAdapter(Instance instance, Class<?> iface) {
+    PluginDef def = instance.def;
+    Class<?> c = load(def, def.adapter);
+    if (iface != null && !iface.isAssignableFrom(c)) throw new TengriException("The adapter '" + def.adapter
+      + "' of the plugin '" + def.id + "' does not implement " + iface.getName());
+    if (iface == null && !implementsInterfaceId(c, def.interfaceId)) throw new TengriException("The adapter '"
+      + def.adapter + "' of the plugin '" + def.id + "' does not implement an interface annotated @TengriInterface(\""
+      + def.interfaceId + "\")");
+    try {
+      return c.getConstructor(PluginConfig.class).newInstance(new PluginConfig(new LinkedHashMap<>(instance.config)));
+    }
+    catch (InvocationTargetException ex) {
+      throw new TengriException("The adapter '" + def.adapter + "' of the plugin '" + def.id + "' failed to start: "
+        + ex.getCause(), ex.getCause());
+    }
+    catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+      throw new TengriException("The adapter '" + def.adapter + "' of the plugin '" + def.id + "' cannot be made, "
+        + "it needs a public constructor with one PluginConfig parameter: " + ex, ex);
+    }
+  }
+
+  private static boolean implementsInterfaceId(Class<?> c, String interfaceId) {
+    for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+      if (hasInterfaceId(k, interfaceId)) return true;
+      for (Class<?> i : k.getInterfaces())
+        if (implementsInterfaceId(i, interfaceId)) return true;
+    }
+    return false;
   }
 
   /** Drops every instance. The servers are not touched (JP-D3). */
   @Override
   public void close() {
+    List<Instance> dropped;
     synchronized (mLock) {
+      dropped = new ArrayList<>(mInstances.values());
       mInstances.clear();
     }
+    for (Instance i : dropped)
+      release(i);
   }
 }

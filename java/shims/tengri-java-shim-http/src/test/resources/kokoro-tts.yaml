@@ -1,0 +1,18 @@
+pluginId: kokoro-tts
+interfaceId: TextToSpeech
+capabilities: {streaming: false}
+javaInterface: com.diamondq.tengri.shim.http.TextToSpeech
+binding:
+  health: {request: {verb: GET, path: /health}}
+  methods:
+    synthesize:
+      request:
+        verb: POST
+        path: /v1/audio/speech
+        headers: {Authorization: "Bearer {config.token}"}
+        body:
+          encoding: json
+          fields: {input: "{text}", voice: "{voice}", response_format: wav}
+      response:
+        result: {encoding: bytes}
+        errors: {400: InvalidText}
