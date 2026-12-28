@@ -134,6 +134,16 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   How is a group of arguments left out for an absent optional parameter, and how are the `file` result, the stderr
   patterns, and the `ready` checks and `exports` of a service written? It needs the worked examples of `EX-R1`.
 
+- **EX-Q2** *(todo)* **Where the nested binding of a returned plugin sits.**
+  `EX-D11` does not say where the nested binding of a method that returns a plugin sits. `JX-I10` put it under
+  `result`, with `methods` and `release` beside `encoding` and `path`, and documented it in
+  `manual/process-binding.md`. Should `EX-D11` state that, or is another place wanted? A service binding has no handle
+  support; is that intended?
+
+- **EX-Q3** *(todo)* **The message of an error-if-nonempty stderr.**
+  A stderr rule `error-if-nonempty` takes no message key, because `EX-D10` names only `errors` entries and patterns.
+  Should it take a message, or use the text of stderr? Found during `JX-I8` (`P-C13`).
+
 ## Research
 
 - **EX-R1** *(done; findings research/EX-R1-worked-examples.md)* **Worked examples of the binding details.**

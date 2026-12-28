@@ -636,6 +636,8 @@ Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `PluginInst
 - *Done when:*
   - the build of `tengri-interfaces` passes with the three changes
 - *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml`; `PluginShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/interface-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-core` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `PluginInstance` for the core API and the shims, which `JH-I44` does.
+- *Known gaps:*
+  - `NotRestartable` is a checked error, a choice that `EO-D25` does not make [tracked: P-C15]
 - *Implementation Item Dependencies:* `JH-I32`
 - *Manual:* none: the plugin shim interface has no manual page
 
@@ -666,6 +668,8 @@ Summary: JH-I44 Status: done Blocked By: Desc: The `plugin(Name)` type, the gene
 - *Done when:*
   - a medialy-style `withModel` returns a stoppable child that `find` does not list
 - *Evidence:* `TypeExpr.Plugin`, `TypeParser`, `TypeChecker` (a plugin only as the result of a method, and only of the interface of the schema), `JavaGenerator` and `Parameters` (the interface as the result, and `@TengriReturnsPlugin`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriReturnsPlugin`, `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`, `Tengri.knownInstance`, the stop of children in `Tengri.stop`, the skip of children in the provider and the `NotRestartable` of `Tengri.reconfigure` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; the generated types of `com.diamondq.tengri.shim` regenerated from `PluginShim.yaml` (`parentInstanceId` of `PluginInstance`, `NotRestartableException`, the rule of `CapabilityValue`, `@TengriMethod`), with the call sites of `new PluginInstance(` updated in the shims and the tests; `PluginReturnTest` (`es_d20_*`, `jh_d31_*`, with `Medialy` generated, compiled and checked for both styles) and `PluginReturnHostTest` (`jh_d31_*`, `eo_d25_*`, `eo_d26_*`, with a fake in-JVM shim built on `PluginChildren`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the type and what the host does; `manual/embedded-plugins.md` and `manual/jar-plugins.md` get their sections from `JE-I4` and `JT-I4`, as the deliverable says, after the two shim items.
+- *Known gaps:*
+  - `Tengri` has no `close()` of its own, though `JH-D31` point 4 and `EO-D25` point 4 say closing the host stops everything [tracked: P-C14]
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I41`, `JH-I42`
 - *Manual:* `manual/interface-schema-mappings.md`
 

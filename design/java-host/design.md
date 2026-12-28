@@ -273,3 +273,29 @@
      provider of an interface gives its types.
 
 ## Questions
+
+- **JH-Q1** *(todo)* **Restart of a parent plugin and its children.**
+  When a plugin that returned plugins is restarted or reconfigured, its existing children keep running. Should they be
+  stopped, restarted with it, or left, and does the answer differ for a parent that is itself a child? Found during
+  `JE-I4` and `JT-I4` (`P-C13`); `EO-D25` does not say.
+
+- **JH-Q2** *(todo)* **A blank or null criteria in ShimProvider.parse.**
+  `EO-D21` says a blank criteria matches every instance, but `ShimProvider.parse` still throws for a null or blank
+  criteria, and `manual/embedded-plugins.md` repeats the old rule. Should `parse` accept it (and the manual change), or
+  does the blank case never reach `parse`? Found during `JH-I36` (`P-C13`).
+
+- **JH-Q3** *(todo)* **The tag check on any in generated errors and parameters.**
+  Generated error classes and method parameters accept `Object` for `any` but do not run the tag check of `JH-D25`, and a
+  nested record with `any` fields appears raw (not as pairs) in the rules of an outer record. Should they check, and
+  should the nested record be unfolded? Found during `JH-I40` (`P-C13`), which asked only for the record compact
+  constructor.
+
+- **JH-Q4** *(todo)* **The provider describes every matching shim before the first start.**
+  Since `JH-I43` the provider describes every matching shim before it starts the first one (`EO-D24` point 2). That is a
+  small change of behaviour for a provider with several shims. Is it wanted, or should a shim be described only when it
+  is needed?
+
+- **JH-Q5** *(todo)* **A shared helper for asking capabilities in the shims.**
+  `EmbeddedPluginShim` and `JarPluginShim` hold a near-identical reflection routine for `askCapabilities` and
+  `hasValues`. Should it become a helper of the core API (so the shims share it), or stay in each shim? Found during
+  `JE-I3` and `JT-I3` (`P-C13`).

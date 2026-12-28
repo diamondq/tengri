@@ -115,3 +115,8 @@ The Java shim for plugins that are local executables, read from the process bind
 
 - **JX-Q1** *(done; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**
   `EX-D2` point 3 says the binding must opt in, but no key is defined. Found during `JX-I4`.
+
+- **JX-Q2** *(todo)* **A service plugin and the capabilities call.**
+  A service plugin in the process shim never answers `capabilities`, because `ServiceProxy` handles only `endpoints`.
+  Should a service binding be able to map `capabilities`, or is an interface with `instanceCapabilities` refused for
+  a service? Found during `JX-I9` (`P-C13`).

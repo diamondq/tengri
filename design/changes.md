@@ -6,11 +6,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (1)
+### open (3)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
+| [P-C14](changes/2026/P-C14-host-close.md) | A close for the Tengri host | JH | 2026-12-28 |  |  |
+| [P-C15](changes/2026/P-C15-notrestartable-is-checked.md) | Is NotRestartable a checked error | ES | 2026-12-28 |  |  |
 
 ### accepted (1)
 

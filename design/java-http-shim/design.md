@@ -188,3 +188,20 @@ the server by the binding of each plugin (`EH-`).
      gives no answer.
 
 ## Questions
+
+- **JP-Q1** *(todo)* **A failing capabilities call.**
+  When the `capabilities` call fails after `start`, the HTTP shim fails the start with `PluginFailed`. `restart` and
+  `reconfigure` also throw, and the new transport stays on HTTP. `JP-D17` point 3 does not say what a failure does.
+  Should start fail, or should the instance run without capability values? Found during `JP-I9` (`P-C13`); `JX-I9`
+  has the same choice.
+
+- **JP-Q2** *(todo)* **A record rule that a binding read violates.**
+  `Values.fromJson` of the HTTP and process shims wraps a failure of a record constructor in
+  `IllegalArgumentException`, so a violated record rule on a value read from a binding does not surface as
+  `TengriInvalidCallException`. Which error should the host see? Found during `JH-I32` (`P-C13`); it applies to the
+  process shim as well.
+
+- **JP-Q3** *(todo)* **The form of release, and a parameter named handle.**
+  The HTTP binding accepts `release` as `{request, ok}` or as a bare request map, and a method parameter named `handle`
+  is shadowed inside a child. Both are documented on the manual page but settled by no decision. Should one form of
+  `release` be the rule, and should the name `handle` be refused as a parameter? Found during `JP-I10` (`P-C13`).
