@@ -38,7 +38,7 @@ Summary: JT-I2 Status: done Blocked By: Desc: The Tengri JAR shim reworked to im
 
 ### JT-I3 The Tengri JAR shim asks an instance for its capabilities
 
-Summary: JT-I3 Status: blocked Blocked By: JH-I43 Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the Tengri JAR shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
+Summary: JT-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the Tengri JAR shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JT-D8`
 - *Deliverables:*

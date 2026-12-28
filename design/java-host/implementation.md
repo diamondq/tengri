@@ -638,7 +638,7 @@ Summary: JH-I42 Status: todo Blocked By: Desc: `parentInstanceId` of `PluginInst
 
 ### JH-I43 The provider checks the criteria again and gives the filter its types
 
-Summary: JH-I43 Status: todo Blocked By: Desc: After a start, `get` of the provider applies the criteria to the values of the new instance and goes on to the next candidate when they do not match.
+Summary: JH-I43 Status: done Blocked By: Desc: After a start, `get` of the provider applies the criteria to the values of the new instance and goes on to the next candidate when they do not match.
 
 - *Covers:* `EO-D23`, `EO-D24`
 - *Deliverables:*
@@ -647,6 +647,7 @@ Summary: JH-I43 Status: todo Blocked By: Desc: After a start, `get` of the provi
   - Manual: none: a host API
 - *Done when:*
   - `get` with `ALWAYS` never returns an instance whose own values do not match, and never starts a candidate twice
+- *Evidence:* `candidates` and `start` of `ShimProvider`, and `plain` (adds `pluginId` last), in `java/tengri-java-core/src/main/java/com/diamondq/tengri/Tengri.java`; `ProviderRecheckTest` (`eo_d23_*`, `eo_d24_*`) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I39`, `JH-I41`
 - *Manual:* none: a host API
 

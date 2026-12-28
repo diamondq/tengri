@@ -39,7 +39,7 @@ Summary: JE-I2 Status: done Blocked By: Desc: The manual page `manual/embedded-p
 
 ### JE-I3 The embedded shim asks an instance for its capabilities
 
-Summary: JE-I3 Status: blocked Blocked By: JH-I43 Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the embedded shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
+Summary: JE-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the embedded shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JE-D4`
 - *Deliverables:*

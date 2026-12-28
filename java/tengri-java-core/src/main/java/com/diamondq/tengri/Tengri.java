@@ -299,9 +299,6 @@ public final class Tengri {
    */
   private static Map<String, Object> plain(Map<String, CapabilityValue> values, String pluginId) {
     Map<String, Object> result = new HashMap<>();
-    if (pluginId != null) {
-      result.put("pluginId", pluginId);
-    }
     if (values != null) {
       for (Map.Entry<String, CapabilityValue> entry : values.entrySet()) {
         CapabilityValue value = entry.getValue();
@@ -318,6 +315,10 @@ public final class Tengri {
           result.put(entry.getKey(), value.texts());
         }
       }
+    }
+    // the host adds pluginId after the values, so it is never in an answer (EO-D23 point 3)
+    if (pluginId != null) {
+      result.put("pluginId", pluginId);
     }
     return result;
   }
@@ -602,7 +603,13 @@ public final class Tengri {
       return result;
     }
 
-    private Optional<TengriInstance<T>> start(CapabilityFilter filter, PluginConfig config) {
+    /** A plugin whose descriptor values match, with the shim that has it and its description. */
+    private record Candidate(Shim shim, PluginRef plugin, PluginDescription description) {
+    }
+
+    /** Takes the candidates once, in the order of the shims and of their plugins (EO-D24 point 2). */
+    private List<Candidate> candidates(CapabilityFilter filter) {
+      List<Candidate> result = new ArrayList<>();
       for (Shim shim : shims.values()) {
         DiscoverResult found;
         try {
@@ -617,21 +624,39 @@ public final class Tengri {
           }
           try {
             PluginDescription description = shim.shim().describe(plugin);
-            if (!filter.matches(plain(description.capabilities(), plugin.pluginId()), types)) {
-              continue;
+            if (filter.matches(plain(description.capabilities(), plugin.pluginId()), types)) {
+              result.add(new Candidate(shim, plugin, description));
             }
-            checkConfig(description.entries(), config.settings());
-            PluginInstance made = shim.shim().start(plugin, config);
-            Object object = shim.shim().resolve(made);
-            return Optional.of(new TengriInstance<>(qualify(shim, made), pluginInterface.cast(object)));
           }
-          catch (ConfigInvalidException e) {
-            throw invalid(e);
+          catch (ShimNotConfiguredException | PluginNotFoundException | AuthenticationFailedException e) {
+            throw new TengriException("The plugin " + plugin.pluginId() + " cannot be described", e);
           }
-          catch (ShimNotConfiguredException | PluginNotFoundException | PluginFailedException
-            | AuthenticationFailedException | PluginInstanceNotFoundException e) {
-            throw new TengriException("The plugin " + plugin.pluginId() + " did not start", e);
+        }
+      }
+      return result;
+    }
+
+    private Optional<TengriInstance<T>> start(CapabilityFilter filter, PluginConfig config) {
+      for (Candidate candidate : candidates(filter)) {
+        Shim shim = candidate.shim();
+        PluginRef plugin = candidate.plugin();
+        try {
+          checkConfig(candidate.description().entries(), config.settings());
+          PluginInstance made = shim.shim().start(plugin, config);
+          // the own values of the instance are the truth (EO-D24 point 3): a mismatch stops it and tries the next
+          if (!filter.matches(plain(made.capabilities(), plugin.pluginId()), types)) {
+            shim.shim().stop(made);
+            continue;
           }
+          Object object = shim.shim().resolve(made);
+          return Optional.of(new TengriInstance<>(qualify(shim, made), pluginInterface.cast(object)));
+        }
+        catch (ConfigInvalidException e) {
+          throw invalid(e);
+        }
+        catch (ShimNotConfiguredException | PluginNotFoundException | PluginFailedException
+          | AuthenticationFailedException | PluginInstanceNotFoundException e) {
+          throw new TengriException("The plugin " + plugin.pluginId() + " did not start", e);
         }
       }
       return Optional.empty();
