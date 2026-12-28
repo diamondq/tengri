@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -195,8 +195,8 @@ that adds streaming later adds a stream marker to the method, which maps to `str
 
 Schema: `PluginShim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ConfigEntryKind`, `PluginRef`, `PluginInstance`,
 `PluginConfig`, `PluginShimConfig`, `ConfigEntryDescription`, `PluginShimConfigDescription`, `CapabilityValue`,
-`PluginDescription` and `DiscoverResult`. Its errors are `PluginNotFound`, `PluginInstanceNotFound`, `PluginFailed`,
-`AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
+`PluginDescription` and `DiscoverResult`. Its errors are `PluginNotFound`, `PluginInstanceNotFound`, `NotRestartable`,
+`PluginFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
 `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`.
 
 ### Types
@@ -208,7 +208,7 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 |---|---|---|
 | `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; }` |
 | `PluginRef` (`pluginId`, `interfaceId`, both `text`) | object, both properties `string` and required | `message PluginRef { string pluginId = 1; string interfaceId = 2; }` |
-| `PluginInstance` (`instanceId` `text`, `plugin` `PluginRef`, `capabilities` `{text: CapabilityValue}`, EO-D17) | object, `instanceId` a `string`, `plugin` a `$ref` to `PluginRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its plugin | `message PluginInstance { string instanceId = 1; PluginRef plugin = 2; map<string, CapabilityValue> capabilities = 3; }` |
+| `PluginInstance` (`instanceId` `text`, `plugin` `PluginRef`, `capabilities` `{text: CapabilityValue}`, EO-D17; `parentInstanceId` `text?`, EO-D25) | object, `instanceId` a `string`, `plugin` a `$ref` to `PluginRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its plugin; `parentInstanceId` a `string`, not required, set only for a child instance | `message PluginInstance { string instanceId = 1; PluginRef plugin = 2; map<string, CapabilityValue> capabilities = 3; optional string parentInstanceId = 4; }` |
 | `PluginConfig` (`settings`, `{text: text}`) | object, `settings` an object with `additionalProperties` of `string`, required | `message PluginConfig { map<string, string> settings = 1; }` |
 | `PluginShimConfig` (`settings`, `{text: text}`) | the same as `PluginConfig` | `message PluginShimConfig { map<string, string> settings = 1; }` |
 | `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue`) | object, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, `defaultValue` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; }` |
@@ -227,7 +227,7 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 | `describe` | `POST /PluginShim/describe`, body `{plugin}` a `PluginRef`, response `200` with `{result}` a `PluginDescription` | `rpc Describe(DescribeRequest) returns (DescribeResponse)`, the request is `PluginRef plugin = 1;`, the response is `PluginDescription result = 1;` |
 | `start` | `POST /PluginShim/start`, body `{plugin, config}` a `PluginRef` and a `PluginConfig`, both required, response `200` with `{result}` a `PluginInstance` | `rpc Start(StartRequest) returns (StartResponse)`, the request is `PluginRef plugin = 1; PluginConfig config = 2;`, the response is `PluginInstance result = 1;` |
 | `stop` | `POST /PluginShim/stop`, body `{instance}` a `PluginInstance`, response `204`, also for an instance that is gone | `rpc Stop(StopRequest) returns (StopResponse)`, the request is `PluginInstance instance = 1;`, the response is empty |
-| `restart` | `POST /PluginShim/restart`, body `{instance}`, response `204` | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `PluginInstance instance = 1;`, the response is empty |
+| `restart` | `POST /PluginShim/restart`, body `{instance}`, response `204`, or `NotRestartable` for a child instance | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `PluginInstance instance = 1;`, the response is empty |
 | `reconfigure` | `POST /PluginShim/reconfigure`, body `{instance, config}`, response `204` | `rpc Reconfigure(ReconfigureRequest) returns (ReconfigureResponse)`, the request is `PluginInstance instance = 1; PluginConfig config = 2;`, the response is empty |
 | `running` | `POST /PluginShim/running`, no body properties, response `200` with `{result}` an `array` of `$ref` `PluginInstance` | `rpc Running(RunningRequest) returns (RunningResponse)`, the request is empty, the response is `repeated PluginInstance result = 1;` |
 
@@ -241,6 +241,7 @@ HTTP request or the `rpc` stays open until then (EO-D14); asynchronous start is 
 |---|---|---|---|---|
 | `PluginNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `pluginId` | `message PluginNotFound { string pluginId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `PluginInstanceNotFound` | yes | `restart`, `reconfigure` (not `stop`) | status 409, `Error` with the field `instanceId` | `message PluginInstanceNotFound { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `NotRestartable` | yes | `restart`, `reconfigure` of a child instance (EO-D25) | status 409, `Error` with the field `instanceId` | `message NotRestartable { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `PluginFailed` | yes | `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `pluginId` and `reason` | `message PluginFailed { string pluginId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `AuthenticationFailed` | no | every method but `describeShim` and `configShim` | status 401, `Error` with the field `pluginId` | `message AuthenticationFailed { string pluginId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
 | `ShimNotConfigured` | no | every method but `describeShim` and `configShim` | status 409, `Error` with no field | `message ShimNotConfigured {}` in the `details` of a `Status` with `FAILED_PRECONDITION` |

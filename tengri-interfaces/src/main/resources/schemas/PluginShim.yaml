@@ -54,6 +54,9 @@ types:
       # gives the current ones. An operation names an instance by its instanceId alone, so it ignores the values in a
       # PluginInstance that a caller passes.
       capabilities: "{text: CapabilityValue}"
+      # The instance that made this one, set only for a child instance: an instance that a method of its parent returned
+      # (EO-D25 point 2). It is absent for an instance that start made.
+      parentInstanceId: "text?"
 
   # The values for the config entries of a plugin, given to start and reconfigure (EO-D15 point 4). Which entries a
   # plugin has is told by describe. It is required, because no shim is assumed to keep long-term storage (EO-D14 point
@@ -108,6 +111,9 @@ types:
       text: text?
       # A list of text value.
       texts: "[text]?"
+    # Exactly one field is set (ES-D24). An enum value travels as text (ES-D21).
+    rules:
+      - exactlyOne: "[has(flag), has(number), has(text), has(texts)].filter(x, x).size() == 1"
 
   # What a plugin needs and what it offers, the answer of describe (EO-D15 point 3).
   PluginDescription:
@@ -164,6 +170,12 @@ errors:
     message: "The shim could not authenticate to the plugin"
     fields:
       pluginId: text
+  # restart or reconfigure of a child instance (EO-D25 point 6): the shim cannot rebuild it from a config.
+  NotRestartable:
+    checked: true
+    message: "The instance cannot be restarted or reconfigured"
+    fields:
+      instanceId: text
   # configShim has not been called yet (EO-D15 point 1). Every method but describeShim and configShim may raise it.
   ShimNotConfigured:
     checked: false
@@ -232,14 +244,14 @@ methods:
   restart:
     params:
       - {name: instance, type: PluginInstance}
-    errors: [ShimNotConfigured, PluginInstanceNotFound, PluginFailed, AuthenticationFailed, ConfigInvalid]
+    errors: [ShimNotConfigured, PluginInstanceNotFound, NotRestartable, PluginFailed, AuthenticationFailed, ConfigInvalid]
 
   # Gives a running instance a new config (EO-D14 point 4). If it fails, the instance keeps the old config.
   reconfigure:
     params:
       - {name: instance, type: PluginInstance}
       - {name: config, type: PluginConfig}
-    errors: [ShimNotConfigured, PluginInstanceNotFound, PluginFailed, AuthenticationFailed, ConfigInvalid]
+    errors: [ShimNotConfigured, PluginInstanceNotFound, NotRestartable, PluginFailed, AuthenticationFailed, ConfigInvalid]
 
   # The instances that run now, including any that the shim started itself (EO-D14 point 5).
   running:

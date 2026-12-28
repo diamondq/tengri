@@ -60,7 +60,7 @@ class FirstVersionProofTest {
     List<String> methods = schema.methods().stream().map(MethodDecl::name).toList();
     assertTrue(!methods.contains("handOver") && !methods.contains("isReady"), methods.toString());
     assertEquals(List.of("pluginId", "interfaceId"), fields(schema, "PluginRef"));
-    assertEquals(List.of("instanceId", "plugin", "capabilities"), fields(schema, "PluginInstance"));
+    assertEquals(List.of("instanceId", "plugin", "capabilities", "parentInstanceId"), fields(schema, "PluginInstance"));
     MethodDecl start = method(schema, "start");
     assertEquals(List.of("plugin", "config"), start.parameters().stream().map(p -> p.name()).toList());
     assertTrue(start.parameters().stream().noneMatch(p -> p.optional()), "the config of start is required");
@@ -76,7 +76,7 @@ class FirstVersionProofTest {
   @Test
   void eo_d17_an_instance_has_its_own_capability_values() throws IOException {
     Schema schema = read("PluginShim");
-    assertEquals(List.of("instanceId", "plugin", "capabilities"), fields(schema, "PluginInstance"));
+    assertEquals(List.of("instanceId", "plugin", "capabilities", "parentInstanceId"), fields(schema, "PluginInstance"));
     for (TypeDecl t : schema.types())
       if (t.name().equals("PluginInstance"))
         assertEquals("{text: CapabilityValue}",

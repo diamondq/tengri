@@ -625,7 +625,7 @@ Summary: JH-I41 Status: done Blocked By: Desc: The `instanceCapabilities` flag, 
 
 ### JH-I42 The changes to the plugin shim interface
 
-Summary: JH-I42 Status: todo Blocked By: Desc: `parentInstanceId` of `PluginInstance`, the error `NotRestartable`, and the rule of `CapabilityValue`, in `tengri-interfaces`.
+Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `PluginInstance`, the error `NotRestartable`, and the rule of `CapabilityValue`, in `tengri-interfaces`.
 
 - *Covers:* `ES-D24`, `EO-D25`
 - *Deliverables:*
@@ -634,6 +634,7 @@ Summary: JH-I42 Status: todo Blocked By: Desc: `parentInstanceId` of `PluginInst
   - Manual: none: the plugin shim interface is described in the design
 - *Done when:*
   - the build of `tengri-interfaces` passes with the three changes
+- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml`; `PluginShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/interface-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-core` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `PluginInstance` for the core API and the shims, which `JH-I44` does.
 - *Implementation Item Dependencies:* `JH-I32`
 - *Manual:* none: the plugin shim interface has no manual page
 
@@ -654,7 +655,7 @@ Summary: JH-I43 Status: done Blocked By: Desc: After a start, `get` of the provi
 
 ### JH-I44 A method that returns a plugin, in the host
 
-Summary: JH-I44 Status: blocked Blocked By: JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
+Summary: JH-I44 Status: todo Blocked By: Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
 
 - *Covers:* `ES-D20`, `EO-D25`, `EO-D26`, `JH-D31`
 - *Deliverables:*
