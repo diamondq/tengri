@@ -69,6 +69,12 @@ class PluginShimTest {
     private static final ConfigEntryDescription COUNT =
       new ConfigEntryDescription("count", "How many times", ConfigEntryKind.number, false, false, "1");
 
+    /** The values of an instance: those of the descriptor, with the tier adjusted from the config (EO-D17). */
+    private static Map<String, CapabilityValue> values(PluginConfig config) {
+      return Map.of("kind", new CapabilityValue(null, null, "greeter", null), "tier",
+        new CapabilityValue(null, null, config.settings().getOrDefault("tier", "standard"), null));
+    }
+
     private static void check(PluginConfig config) throws ConfigInvalidException {
       String name = config.settings().get("name");
       if (name == null || name.isEmpty())
@@ -132,7 +138,7 @@ class PluginShimTest {
       check(config);
       if (instances.isEmpty())
         shimStarts++;
-      PluginInstance made = new PluginInstance("i" + (++counter), plugin);
+      PluginInstance made = new PluginInstance("i" + (++counter), plugin, values(config));
       instances.put(made.instanceId(), made);
       configs.put(made.instanceId(), config);
       calls.add("start");
@@ -165,6 +171,7 @@ class PluginShimTest {
       instance(instance);
       check(config);
       configs.put(instance.instanceId(), config);
+      instances.put(instance.instanceId(), new PluginInstance(instance.instanceId(), instance.plugin(), values(config)));
       calls.add("reconfigure");
     }
 
@@ -226,7 +233,7 @@ class PluginShimTest {
   @Test
   void eo_d12_authenticationFailureOnAnInstance() throws Exception {
     FakeShim shim = configured("locked");
-    PluginInstance instance = new PluginInstance("i9", ref("locked"));
+    PluginInstance instance = new PluginInstance("i9", ref("locked"), Map.of());
     shim.instances.put("i9", instance);
     assertThrows(AuthenticationFailedException.class, () -> shim.restart(instance));
     assertThrows(AuthenticationFailedException.class, () -> shim.reconfigure(instance, config("a")));
@@ -270,14 +277,14 @@ class PluginShimTest {
     PluginInstance instance = shim.start(ref("p1"), config("a"));
     shim.stop(instance);
     shim.stop(instance);
-    shim.stop(new PluginInstance("never", ref("p1")));
+    shim.stop(new PluginInstance("never", ref("p1"), Map.of()));
     assertTrue(shim.running().isEmpty());
   }
 
   @Test
   void eo_d14_restartOrReconfigureOfAGoneInstanceIsNotFound() throws Exception {
     FakeShim shim = configured("p1");
-    PluginInstance gone = new PluginInstance("gone", ref("p1"));
+    PluginInstance gone = new PluginInstance("gone", ref("p1"), Map.of());
     PluginInstanceNotFoundException error = assertThrows(PluginInstanceNotFoundException.class, () -> shim.restart(gone));
     assertEquals("gone", error.instanceId());
     assertThrows(PluginInstanceNotFoundException.class, () -> shim.reconfigure(gone, config("a")));
@@ -295,7 +302,7 @@ class PluginShimTest {
   @Test
   void eo_d14_runningIncludesInstancesTheShimStartedItself() throws Exception {
     FakeShim shim = configured("p1");
-    PluginInstance own = new PluginInstance("own", ref("p1"));
+    PluginInstance own = new PluginInstance("own", ref("p1"), Map.of());
     shim.instances.put("own", own);
     PluginInstance made = shim.start(ref("p1"), config("a"));
     assertEquals(List.of(own, made), shim.running());
@@ -321,11 +328,67 @@ class PluginShimTest {
     }
   }
 
+  private static PluginConfig tiered(String name, String tier) {
+    return new PluginConfig(Map.of("name", name, "tier", tier));
+  }
+
+  private static CapabilityValue text(String value) {
+    return new CapabilityValue(null, null, value, null);
+  }
+
+  @Test
+  void eo_d17_twoInstancesOfOnePluginReportDifferentValues() throws Exception {
+    FakeShim shim = configured("p1");
+    PluginInstance gold = shim.start(ref("p1"), tiered("a", "gold"));
+    PluginInstance plain = shim.start(ref("p1"), config("b"));
+    assertEquals(text("gold"), gold.capabilities().get("tier"));
+    assertEquals(text("standard"), plain.capabilities().get("tier"));
+    assertEquals(text("greeter"), gold.capabilities().get("kind"));
+    List<PluginInstance> running = shim.running();
+    assertEquals(List.of(gold, plain), running);
+    assertEquals(text("gold"), running.get(0).capabilities().get("tier"));
+    assertEquals(text("standard"), running.get(1).capabilities().get("tier"));
+  }
+
+  @Test
+  void eo_d17_theValuesOfThePluginStayThoseOfItsDescriptor() throws Exception {
+    FakeShim shim = configured("p1");
+    shim.start(ref("p1"), tiered("a", "gold"));
+    assertEquals(Map.of("kind", text("greeter")), shim.describe(ref("p1")).capabilities());
+  }
+
+  @Test
+  void eo_d17_anInstanceKeepsItsValuesAcrossRestart() throws Exception {
+    FakeShim shim = configured("p1");
+    PluginInstance gold = shim.start(ref("p1"), tiered("a", "gold"));
+    shim.restart(gold);
+    assertEquals(gold, shim.running().get(0));
+    assertEquals(text("gold"), shim.running().get(0).capabilities().get("tier"));
+  }
+
+  @Test
+  void eo_d17_afterReconfigureRunningGivesTheCurrentValues() throws Exception {
+    FakeShim shim = configured("p1");
+    PluginInstance gold = shim.start(ref("p1"), tiered("a", "gold"));
+    shim.reconfigure(gold, tiered("a", "silver"));
+    assertEquals(text("silver"), shim.running().get(0).capabilities().get("tier"));
+  }
+
+  @Test
+  void eo_d17_anOperationIgnoresTheValuesThatACallerPasses() throws Exception {
+    FakeShim shim = configured("p1");
+    PluginInstance gold = shim.start(ref("p1"), tiered("a", "gold"));
+    PluginInstance forged = new PluginInstance(gold.instanceId(), gold.plugin(), Map.of("tier", text("fake")));
+    shim.restart(forged);
+    shim.stop(forged);
+    assertTrue(shim.running().isEmpty());
+  }
+
   @Test
   void eo_d15_everyOperationButTheTwoRaisesShimNotConfigured() {
     FakeShim shim = new FakeShim(Set.of());
     shim.plugins.put("p1", ref("p1"));
-    PluginInstance instance = new PluginInstance("i", ref("p1"));
+    PluginInstance instance = new PluginInstance("i", ref("p1"), Map.of());
     assertEquals(1, shim.describeShim().entries().size());
     assertThrows(ShimNotConfiguredException.class, () -> shim.discover(null));
     assertThrows(ShimNotConfiguredException.class, () -> shim.describe(ref("p1")));

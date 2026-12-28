@@ -15,7 +15,8 @@
 #   3. start makes an instance, and stop, restart, reconfigure and running manage the instances.
 #
 # The interface has no capabilities of its own (EO-D15 point 5, ES-D13): the shim is chosen by the host, not selected
-# by a filter. The capabilities of a plugin are reported as values in PluginDescription.
+# by a filter. The capabilities of a plugin are reported as values in PluginDescription, and an instance has its own
+# values in PluginInstance (EO-D17).
 #
 # Every method may also raise the built-in error of ES-D4 for an invalid call or an unknown method.
 # Leasing of heavy resources and asynchronous start are not in this version (EO-D14 point 7).
@@ -46,6 +47,13 @@ types:
       instanceId: text
       # The plugin that the instance runs.
       plugin: PluginRef
+      # The capability values of this instance by capability name (EO-D17, ES-D13). The shim sets them when it starts the
+      # instance, from the values of the plugin descriptor, which it may adjust, for example from the config given to
+      # start. The values of two instances of one plugin can differ. start and running give them, and the capability
+      # filter (ES-D11) is applied to them. An instance keeps its values across restart, and after reconfigure running
+      # gives the current ones. An operation names an instance by its instanceId alone, so it ignores the values in a
+      # PluginInstance that a caller passes.
+      capabilities: "{text: CapabilityValue}"
 
   # The values for the config entries of a plugin, given to start and reconfigure (EO-D15 point 4). Which entries a
   # plugin has is told by describe. It is required, because no shim is assumed to keep long-term storage (EO-D14 point
@@ -108,7 +116,8 @@ types:
       plugin: PluginRef
       # The config entries that start needs for this plugin.
       entries: "[ConfigEntryDescription]"
-      # The capability values of the plugin by capability name: those of its descriptor (ES-D6, ES-D13). The names and
+      # The capability values of the plugin by capability name: those of its descriptor (ES-D6, ES-D13), not those of an
+      # instance, which has its own in PluginInstance (EO-D17). The names and
       # types are declared by the interface of the plugin (ES-D5), not here. The placement of a plugin is not reported,
       # because it stays hidden from the host (EO-D3).
       capabilities: "{text: CapabilityValue}"

@@ -300,7 +300,7 @@ Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that exte
 
 ### JH-I19 The host takes plugin shims
 
-Summary: JH-I19 Status: blocked Blocked By: JH-I21, JH-I22 Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
+Summary: JH-I19 Status: blocked Blocked By: JH-I22 Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
 
 - *Covers:* `JH-D16`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D18`
 - *Deliverables:*
@@ -314,7 +314,7 @@ Summary: JH-I19 Status: blocked Blocked By: JH-I21, JH-I22 Desc: The Tengri obje
 
 ### JH-I21 The capability values of a plugin instance
 
-Summary: JH-I21 Status: todo Blocked By: Desc: `PluginInstance` of the plugin shim schema has its own capability values, in the schema, the generated Java, the written mappings and the fake shims.
+Summary: JH-I21 Status: done Blocked By: Desc: `PluginInstance` of the plugin shim schema has its own capability values, in the schema, the generated Java, the written mappings and the fake shims.
 
 - *Covers:* `EO-D17`
 - *Deliverables:*
@@ -325,6 +325,7 @@ Summary: JH-I21 Status: todo Blocked By: Desc: `PluginInstance` of the plugin sh
   - two instances of one fake plugin report different capability values through `running`
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I17`, `JH-I18`
 - *Builds On:* `P-C6`
+- *Evidence:* `PluginInstance` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` has `capabilities` (`{text: CapabilityValue}`) with a comment, and the header and `PluginDescription` comments say that an instance has its own values; the package `com.diamondq.tengri.shim` in `java/tengri-java-core` generated again with the generator CLI (only `PluginInstance` changed); `FirstVersionProofTest` (`eo_d17_an_instance_has_its_own_capability_values`) and `PluginShimTest` (`eo_d17_*`: two instances of one fake plugin report different values through `running`, the plugin keeps the values of its descriptor, values kept across `restart`, current after `reconfigure`, caller-passed values ignored) passed with `./mvnw.cmd -q install`, and the fake shims of `PluginShimTest` and `JavaPluginShimTest` are updated; the `PluginInstance` row of `manual/interface-schema-mappings.md` gives the OpenAPI and Protobuf forms
 
 ### JH-I22 The interface id annotation
 

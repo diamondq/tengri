@@ -57,7 +57,7 @@ class JavaPluginShimTest {
 
     @Override
     public PluginInstance start(PluginRef plugin, PluginConfig config) {
-      PluginInstance made = new PluginInstance("i" + (++counter), plugin);
+      PluginInstance made = new PluginInstance("i" + (++counter), plugin, Map.of());
       objects.put(made.instanceId(), new Greeter(config.settings().get("name")));
       return made;
     }
@@ -128,7 +128,7 @@ class JavaPluginShimTest {
       assertThrows(PluginInstanceNotFoundException.class, () -> shim.resolve(instance));
     assertEquals(instance.instanceId(), stopped.instanceId());
     PluginInstanceNotFoundException never = assertThrows(PluginInstanceNotFoundException.class,
-      () -> shim.resolve(new PluginInstance("never", PLUGIN)));
+      () -> shim.resolve(new PluginInstance("never", PLUGIN, Map.of())));
     assertEquals("never", never.instanceId());
   }
 }
