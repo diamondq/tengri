@@ -1,0 +1,296 @@
+package com.diamondq.tengri.shim.process;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.diamondq.tengri.shim.PluginConfig;
+import com.diamondq.tengri.shim.PluginInstance;
+import com.diamondq.tengri.shim.PluginRef;
+import com.diamondq.tengri.shim.PluginShimConfig;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * EX-D7, EX-D9 and JX-D7: the exit codes and the stderr of a call mapped to declared errors, and the failures of the
+ * shim itself, against a small helper program that the JDK {@code java} launcher runs ({@link ToolHelper}).
+ */
+class ProcessPluginShimErrorTest {
+
+  private static final String JAVA = Path.of(System.getProperty("java.home"), "bin", CommandRunner.isWindows()
+    ? "java.exe" : "java").toString();
+
+  private static final String HELPER = ToolHelper.class.getName();
+
+  private static final String CP = classesDir();
+
+  private static final String TEXT = "result: {encoding: text}";
+
+  @TempDir
+  Path mTemp;
+
+  private Path mFolder;
+
+  private final ProcessPluginShim mShim = new ProcessPluginShim();
+
+  @BeforeEach
+  void setUp() throws Exception {
+    mFolder = Files.createDirectory(mTemp.resolve("plugins"));
+    mShim.configShim(new PluginShimConfig(Map.of(ProcessPluginShim.ENTRY_FOLDERS, mFolder.toString())));
+  }
+
+  private static String classesDir() {
+    try {
+      return Path.of(ToolHelper.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
+    }
+    catch (URISyntaxException ex) {
+      throw new IllegalStateException(ex);
+    }
+  }
+
+  // ---- helpers ----
+
+  private static String args(String mode, String... rest) {
+    List<String> items = new ArrayList<>(List.of("-cp", "\"{config.cp}\"", HELPER, mode));
+    items.addAll(Arrays.asList(rest));
+    return "args: [" + String.join(", ", items) + "]";
+  }
+
+  private static String method(String name, String... props) {
+    StringBuilder sb = new StringBuilder("    ").append(name).append(":\n");
+    for (String prop : props)
+      sb.append("      ").append(prop).append('\n');
+    return sb.toString();
+  }
+
+  private void write(String id, String methods) throws Exception {
+    Files.writeString(mFolder.resolve(id + ".yaml"), "pluginId: " + id + "\ninterfaceId: Tool\njavaInterface: "
+      + ToolApi.class.getName() + "\nbinding:\n  program: {name: java, config: java}\n  methods:\n" + methods,
+      StandardCharsets.UTF_8);
+  }
+
+  private ToolApi start(String methods, String... configPairs) throws Exception {
+    write("tool", methods);
+    Map<String, String> config = new LinkedHashMap<>();
+    config.put("java", JAVA);
+    config.put("cp", CP);
+    for (int i = 0; i < configPairs.length; i += 2)
+      config.put(configPairs[i], configPairs[i + 1]);
+    PluginInstance instance = mShim.start(new PluginRef("tool", "Tool"), new PluginConfig(config));
+    return (ToolApi) mShim.resolve(instance);
+  }
+
+  private boolean loads(String id) throws Exception {
+    return mShim.discover(null).plugins().stream().anyMatch(p -> p.pluginId().equals(id));
+  }
+
+  private static String fail(String code, String stderr) {
+    return args("fail", "\"" + code + "\"", "\"" + stderr + "\"");
+  }
+
+  // ---- EX-D7 point 1: exitCodes ----
+
+  @Test
+  void ex_d7_a_mapped_exit_code_gives_the_declared_error_with_stderr_as_the_message_of_its_cause() throws Exception {
+    ToolApi api = start(method("failing", fail("7", "boom text"), "exitCodes: {errors: {7: BadInput}}", TEXT));
+    BadInputException ex = assertThrows(BadInputException.class, api::failing);
+    assertEquals("The input is bad", ex.getMessage());
+    ProcessShimFailureException cause = assertInstanceOf(ProcessShimFailureException.class, ex.getCause());
+    assertEquals(7, cause.exitCode());
+    assertEquals("boom text", cause.getMessage());
+  }
+
+  @Test
+  void ex_d7_the_ok_list_defaults_to_zero_and_a_listed_code_is_a_success() throws Exception {
+    ToolApi api = start(method("failing", fail("0", ""), "exitCodes: {errors: {0: BadInput}}", TEXT) + method("slow",
+      fail("3", ""), "exitCodes: {ok: [0, 3], errors: {3: BadInput}}", TEXT));
+    assertEquals("", api.slow());
+    assertEquals("", api.failing());
+  }
+
+  @Test
+  void ex_d7_an_unmapped_exit_code_is_a_shim_failure_with_the_tail_of_stderr() throws Exception {
+    ToolApi api = start(method("failing", fail("9", "unmapped reason"), "exitCodes: {errors: {7: BadInput}}", TEXT));
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::failing);
+    assertEquals(9, ex.exitCode());
+    assertEquals("unmapped reason", ex.stderrTail());
+    assertTrue(ex.getMessage().contains("unmapped reason"), ex.getMessage());
+  }
+
+  @Test
+  void ex_d7_the_fields_of_a_declared_error_are_null_or_zero() throws Exception {
+    ToolApi api = start(method("detailed", fail("4", "x"), "exitCodes: {errors: {4: Detailed}}", TEXT));
+    DetailedException ex = assertThrows(DetailedException.class, api::detailed);
+    assertNull(ex.detail());
+    assertEquals(0L, ex.code());
+  }
+
+  // ---- EX-D7 points 2 and 3: stderr ----
+
+  @Test
+  void ex_d7_error_if_nonempty_raises_the_error_after_a_success_only_when_stderr_has_text() throws Exception {
+    ToolApi api = start(method("failing", args("stderr", "\"{config.text}\""), "stderr: {policy: error-if-nonempty, "
+      + "error: BadInput}", TEXT) + method("slow", args("args", "fine"), "stderr: {policy: error-if-nonempty, error: "
+        + "BadInput}", TEXT), "text", "warning here");
+    BadInputException ex = assertThrows(BadInputException.class, api::failing);
+    assertEquals("warning here", ex.getCause().getMessage());
+    assertEquals("fine", api.slow());
+  }
+
+  @Test
+  void ex_d7_error_if_nonempty_is_not_checked_after_a_failure() throws Exception {
+    ToolApi api = start(method("failing", fail("5", "some text"), "exitCodes: {errors: {5: Detailed}}", "stderr: "
+      + "{policy: error-if-nonempty, error: BadInput}", TEXT));
+    assertThrows(ProcessShimFailureException.class, () -> api.failing());
+  }
+
+  @Test
+  void ex_d7_a_pattern_is_a_search_and_the_first_match_wins() throws Exception {
+    ToolApi api = start(method("failing", fail("5", "the disk full now"), "stderr: {policy: patterns, patterns: ["
+      + "{match: \"disk (full|low)\", error: BadInput}, {match: \"disk\", error: Detailed}]}", TEXT));
+    assertThrows(BadInputException.class, api::failing);
+  }
+
+  @Test
+  void ex_d7_a_pattern_wins_over_an_exit_code() throws Exception {
+    ToolApi api = start(method("failing", fail("7", "disk full"), "exitCodes: {errors: {7: Detailed}}", "stderr: "
+      + "{policy: patterns, patterns: [{match: \"disk full\", error: BadInput}]}", TEXT));
+    BadInputException ex = assertThrows(BadInputException.class, api::failing);
+    assertEquals(7, ((ProcessShimFailureException) ex.getCause()).exitCode());
+  }
+
+  @Test
+  void ex_d7_an_exit_code_applies_when_no_pattern_matches() throws Exception {
+    ToolApi api = start(method("detailed", fail("7", "other"), "exitCodes: {errors: {7: Detailed}}", "stderr: "
+      + "{policy: patterns, patterns: [{match: \"disk full\", error: BadInput}]}", TEXT));
+    assertThrows(DetailedException.class, api::detailed);
+  }
+
+  @Test
+  void ex_d7_a_failure_that_no_pattern_and_no_code_maps_is_a_shim_failure() throws Exception {
+    ToolApi api = start(method("failing", fail("8", "other"), "stderr: {policy: patterns, patterns: [{match: "
+      + "\"disk full\", error: BadInput}]}", TEXT));
+    assertThrows(ProcessShimFailureException.class, api::failing);
+  }
+
+  @Test
+  void ex_d7_patterns_are_not_checked_after_a_success() throws Exception {
+    ToolApi api = start(method("slow", args("stderr", "\"disk full\""), "stderr: {policy: patterns, patterns: [{match: "
+      + "\"disk full\", error: BadInput}]}", TEXT));
+    assertEquals("", api.slow());
+  }
+
+  @Test
+  void ex_d7_a_warning_on_a_success_under_ignore_is_no_error() throws Exception {
+    ToolApi api = start(method("slow", args("stderr", "\"a warning\""), TEXT) + method("failing", args("stderr",
+      "\"a warning\""), "stderr: {policy: ignore}", TEXT));
+    assertEquals("", api.slow());
+    assertEquals("", api.failing());
+  }
+
+  // ---- EX-D7 point 4 and JX-D3 point 3: the failures of the shim ----
+
+  @Test
+  void ex_d7_a_launch_failure_is_a_shim_failure() throws Exception {
+    Path fake = mTemp.resolve(CommandRunner.isWindows() ? "fake.exe" : "fake");
+    Files.writeString(fake, "not a program", StandardCharsets.UTF_8);
+    assertTrue(fake.toFile().setExecutable(true));
+    ToolApi api = start(method("failing", args("args", "x"), TEXT), "java", fake.toString());
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::failing);
+    assertNull(ex.exitCode());
+    assertTrue(ex.getMessage().contains("could not be launched"), ex.getMessage());
+  }
+
+  @Test
+  void ex_d7_a_timeout_is_a_shim_failure_with_the_tail_of_stderr() throws Exception {
+    ToolApi api = start(method("slow", args("stderrSleep", "\"still working\""), "timeoutSeconds: 2",
+      "exitCodes: {errors: {0: BadInput}}", TEXT));
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::slow);
+    assertTrue(ex.getMessage().contains("2 seconds"), ex.getMessage());
+    assertTrue(ex.getMessage().contains("still working"), ex.getMessage());
+  }
+
+  @Test
+  void ex_d7_a_missing_result_file_is_a_shim_failure_with_the_tail_of_stderr() throws Exception {
+    ToolApi api = start(method("fileText", args("stderr", "\"no file written\""), "result: {encoding: file, path: "
+      + "\"{tempDir}/none.txt\", as: text}"));
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::fileText);
+    assertTrue(ex.getMessage().contains("did not write"), ex.getMessage());
+    assertTrue(ex.getMessage().contains("no file written"), ex.getMessage());
+  }
+
+  @Test
+  void ex_d7_the_health_timeout_is_ten_seconds_by_default() {
+    assertEquals(10, ProcessPluginShim.DEFAULT_HEALTH_TIMEOUT_SECONDS);
+  }
+
+  // ---- EX-D9: the file is checked when it is loaded ----
+
+  @Test
+  void ex_d9_error_if_nonempty_needs_an_error_and_another_policy_allows_none() throws Exception {
+    write("noerror", method("failing", args("args", "x"), "stderr: {policy: error-if-nonempty}"));
+    write("extra", method("failing", args("args", "x"), "stderr: {policy: ignore, error: BadInput}"));
+    write("extra2", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [], error: BadInput}"));
+    write("good", method("failing", args("args", "x"), "stderr: {policy: error-if-nonempty, error: BadInput}"));
+    for (String id : List.of("noerror", "extra", "extra2"))
+      assertFalse(loads(id), id);
+    assertTrue(loads("good"));
+  }
+
+  @Test
+  void ex_d9_a_match_that_is_not_portable_skips_the_file() throws Exception {
+    List<String> bad = List.of("(unclosed", "(?<=a)b", "(?<!a)b", "(a)\\1", "(?>a+)b", "a++", "a*+", "a?+",
+      "a{2,3}+", "(?<n>a)\\k<n>");
+    int i = 0;
+    for (String regex : bad)
+      write("bad" + i++, method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [{match: '" + regex
+        + "', error: BadInput}]}"));
+    write("good", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [{match: 'a+?b|[+]+\\+|"
+      + "(?:x)+|(?i)y{2}|(?<n>z)', error: BadInput}]}"));
+    for (int k = 0; k < bad.size(); k++)
+      assertFalse(loads("bad" + k), bad.get(k));
+    assertTrue(loads("good"));
+  }
+
+  @Test
+  void ex_d9_a_malformed_stderr_or_exit_codes_skips_the_file() throws Exception {
+    write("policy", method("failing", args("args", "x"), "stderr: {policy: shout}"));
+    write("nomatch", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [{error: BadInput}]}"));
+    write("nopatterns", method("failing", args("args", "x"), "stderr: {policy: patterns}"));
+    write("badcode", method("failing", args("args", "x"), "exitCodes: {errors: {seven: BadInput}}"));
+    write("badname", method("failing", args("args", "x"), "exitCodes: {errors: {7: [BadInput]}}"));
+    for (String id : List.of("policy", "nomatch", "nopatterns", "badcode", "badname"))
+      assertFalse(loads(id), id);
+  }
+
+  // ---- JX-D7: the error classes ----
+
+  @Test
+  void jx_d7_an_error_the_method_does_not_declare_is_a_shim_failure() throws Exception {
+    ToolApi api = start(method("undeclared", fail("7", "boom"), "exitCodes: {errors: {7: BadInput}}", TEXT));
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::undeclared);
+    assertEquals(7, ex.exitCode());
+    assertTrue(ex.getMessage().contains("does not declare"), ex.getMessage());
+  }
+
+  @Test
+  void jx_d7_an_error_class_that_does_not_exist_is_a_shim_failure() throws Exception {
+    ToolApi api = start(method("failing", fail("7", "boom"), "exitCodes: {errors: {7: NoSuchThing}}", TEXT));
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::failing);
+    assertEquals(7, ex.exitCode());
+    assertTrue(ex.getMessage().contains("NoSuchThing"), ex.getMessage());
+  }
+}

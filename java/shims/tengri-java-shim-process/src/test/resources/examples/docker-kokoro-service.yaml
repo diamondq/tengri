@@ -1,0 +1,24 @@
+pluginId: docker-kokoro-service
+interfaceId: Service
+binding:
+  program: {name: docker, config: docker}
+  service:
+    launch:
+      args:
+        - run
+        - --rm
+        - --name
+        - "tengri-{instanceId}"
+        - -p
+        - "127.0.0.1:{port}:8880"
+        - "{config.image}"
+    ready:
+      http: {url: "http://127.0.0.1:{port}/health", ok: [200]}
+      timeoutSeconds: 120
+      intervalMillis: 500
+    stop:
+      args: [stop, "tengri-{instanceId}"]
+      graceSeconds: 10
+    exports:
+      baseUrl: "http://127.0.0.1:{port}"
+    restartPolicy: on-failure

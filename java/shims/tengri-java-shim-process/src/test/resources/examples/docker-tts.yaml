@@ -1,0 +1,32 @@
+pluginId: docker-tts
+interfaceId: TextToSpeech
+binding:
+  program: {name: docker, config: docker}
+  health: {args: [version, --format, "{{.Server.Version}}"], ok: [0]}
+  methods:
+    synthesize:
+      args:
+        - run
+        - --rm
+        - -i
+        - --name
+        - "tengri-{callId}"
+        - --network
+        - none
+        - -v
+        - "{tempDir}:/out"
+        - {when: voice, args: [-e, "VOICE={voice}"]}
+        - "{config.image}"
+        - --output
+        - /out/speech.wav
+      stdin: {encoding: text, param: text}
+      timeoutSeconds: 300
+      timeoutStop: [stop, "tengri-{callId}"]
+      exitCodes:
+        ok: [0]
+        errors: {64: InvalidText}
+      stderr:
+        policy: patterns
+        patterns:
+          - {match: "unknown voice", error: UnknownVoice}
+      result: {encoding: file, path: "{tempDir}/speech.wav", as: bytes}

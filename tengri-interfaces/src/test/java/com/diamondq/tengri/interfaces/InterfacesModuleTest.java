@@ -37,7 +37,7 @@ class InterfacesModuleTest {
     try (Stream<Path> files = Files.walk(main)) {
       List<String> names = files.filter(Files::isRegularFile)
         .map(p -> main.relativize(p).toString().replace('\\', '/')).sorted().toList();
-      assertEquals(List.of("resources/schemas/PluginShim.yaml"), names);
+      assertEquals(List.of("resources/schemas/PluginShim.yaml", "resources/schemas/Service.yaml"), names);
     }
   }
 }

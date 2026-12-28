@@ -99,6 +99,14 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   5. `restartPolicy`: `never` (the default) or `on-failure`. A process that exits while the instance runs fails the
      next call with the tail of its output. A JVM shutdown hook ends the services that the shim started.
 
+- **EX-D9** *(approved)* **The error of `error-if-nonempty` and the regex subset.**
+  This completes `EX-D7` points 2 and 3.
+  1. A `stderr` of policy `error-if-nonempty` has `error`, the declared error (`ES-D4`) that a non-empty stderr after
+     a success (an exit code in `ok`) raises, with stderr as its message. The `error` is required for this policy, and
+     a file without it is skipped with a logged warning. The key is not allowed with another policy.
+  2. A `match` that is not a valid regex, or that uses a look-behind, a back-reference, an atomic group or a
+     possessive quantifier (what Java, Python and Rust `regex` do not share), skips the file with a logged warning.
+
 ## Questions
 
 - **EX-Q1** *(done; by EX-D5, EX-D6, EX-D7, EX-D8)* **The details of the binding format.**

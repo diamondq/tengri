@@ -50,4 +50,42 @@ The Java shim for plugins that are local executables, read from the process bind
   that the shim started, and the shim ends the whole process tree (`ProcessHandle.descendants()`), never only the
   child. A start that fails, or a process that is ended, leaves no process of the shim behind.
 
+- **JX-D5** *(approved)* **A file with both `methods` and `service` is skipped.**
+  This completes `JX-D1` with `EX-D4` point 1 (`binding.service` is "in place of" `binding.methods`). A file whose
+  `binding` holds both `methods` and `service` is not a plugin: `discover` skips it with a logged warning, as it does
+  any other file that is not a plugin.
+
+- **JX-D6** *(approved)* **A method opts in to a `cwd` from a parameter with `cwdFromParameter: true`.**
+  This completes `EX-D2` point 3. A method that sets `cwdFromParameter: true` (a boolean next to `cwd` in the
+  method's binding) may use a `cwd` whose placeholder names a parameter. Without it, a file whose `cwd` placeholder
+  names a parameter is skipped with a logged warning, as before. The key is only for a method; the instance's
+  `workDir` entry is not affected.
+
+- **JX-D7** *(approved)* **The declared errors of the process shim are made as in the HTTP shim.**
+  This completes `EX-D7` and `JX-D3` point 3 for the Java proxy, as `JP-D10` does for the HTTP shim. An error named
+  in `exitCodes.errors`, in a `patterns` entry or in `error` of `error-if-nonempty` is the generated class
+  `<package of the interface>.<name>Exception`. The shim calls its public constructor and gives each declared field
+  null, or the zero of a primitive, since stderr is not a document with fields. The generated class has a fixed
+  message, so the shim sets as its cause a `ProcessShimFailureException` with the exit code and stderr as its message.
+  A class that cannot be made, or that the method does not declare (and is not unchecked), raises
+  `ProcessShimFailureException`.
+
+- **JX-D8** *(approved)* **How a service is shared, its ports and its Java object.**
+  This completes `EX-D4` point 3, `EX-D8` and `JX-D4`, which leave open how the shim learns of `shared: false` (the
+  requirer is `P-C10`) and what makes two users one.
+  1. A service plugin has one more config entry, `shared` (optional flag, `true`), listed by `describe`. Each
+     `start` of an instance is one user of a process. Instances of one plugin whose effective config is equal
+     (`shared` apart) and whose `shared` is `true` use one process, which the shim starts for the first and ends when
+     the last of them is stopped. An instance with `shared: false` has its own process. `restart` and `reconfigure`
+     of an instance restart the process of that instance only when no other instance uses it; otherwise
+     `reconfigure` with a changed config moves the instance to the process of the new config.
+  2. `{port}` and `{port.<name>}` are free local ports that the shim picks when it launches. With no `ports` list,
+     `{port}` is one port; with `ports`, `{port}` is the first of the names.
+  3. `resolve` of a service instance gives the object of the `javaInterface` key of the file (`JP-D7`), a proxy whose
+     `endpoints()` returns the `exports` with their placeholders filled; the file must name the `Service` class that
+     the host generated, since the shim has no class of it.
+
 ## Questions
+
+- **JX-Q1** *(done; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**
+  `EX-D2` point 3 says the binding must opt in, but no key is defined. Found during `JX-I4`.

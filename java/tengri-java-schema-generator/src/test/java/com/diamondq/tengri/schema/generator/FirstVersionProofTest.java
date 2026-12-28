@@ -154,6 +154,26 @@ class FirstVersionProofTest {
   }
 
   @Test
+  void ex_d4_the_service_interface_has_one_method_endpoints() throws IOException {
+    Schema schema = read("Service");
+    assertEquals("Service", schema.name());
+    assertEquals(List.of("endpoints"), schema.methods().stream().map(MethodDecl::name).toList());
+    MethodDecl endpoints = method(schema, "endpoints");
+    assertTrue(endpoints.parameters().isEmpty());
+    assertEquals(new com.diamondq.tengri.schema.generator.model.MethodOutput.SingleOutput("{text: text}"), endpoints.output());
+    assertTrue(schema.types().isEmpty() && schema.errors().isEmpty() && schema.capabilities().isEmpty());
+  }
+
+  @Test
+  void ex_d4_the_service_generates_compiling_java(@TempDir Path classes) throws IOException {
+    List<GeneratedFile> files = JavaGenerator.generate(read("Service"), PACKAGE);
+    assertTrue(files.stream().anyMatch(f -> f.path().equals("com/acme/proof/Service.java")), files.toString());
+    List<String> errors = compile(files, classes);
+    assertTrue(errors.isEmpty(), String.join("\n", errors));
+    assertTrue(Files.exists(classes.resolve("com/acme/proof/Service.class")));
+  }
+
+  @Test
   void es_d12_no_method_is_named_select_or_delegate() throws IOException {
     List<String> methods = read("PluginShim").methods().stream().map(MethodDecl::name).toList();
     assertTrue(!methods.contains("select") && !methods.contains("delegate"), methods.toString());

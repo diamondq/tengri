@@ -1,0 +1,568 @@
+package com.diamondq.tengri.shim.process;
+
+import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInvalidCallException;
+import java.io.IOException;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.lang.reflect.Parameter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+import java.util.regex.Matcher;
+
+/**
+ * The proxy that {@code resolve} returns for a plugin interface (JX-D3 point 2): a call of a method runs one process by
+ * the binding of the method, with its arguments (EX-D5), environment, working directory, stdin and result (EX-D6). The
+ * parameters are named by their Java names, so the interface is compiled with {@code -parameters} (as in JP-D8).
+ */
+final class ProcessProxy
+  implements InvocationHandler {
+
+  private static final Logger LOG = Logger.getLogger(ProcessProxy.class.getName());
+
+  /** How long the {@code timeoutStop} command may run, in seconds. */
+  private static final long STOP_SECONDS = 10;
+
+  private final String mPluginId;
+
+  private final Class<?> mInterface;
+
+  private final Map<?, ?> mMethods;
+
+  private final String mInstanceId;
+
+  private final Supplier<ProcessPluginShim.Effective> mState;
+
+  /**
+   * @param pluginId the plugin id
+   * @param iface the Java interface of the plugin
+   * @param binding the {@code binding} map of the plugin file
+   * @param instanceId the instance id, for {@code {instanceId}}
+   * @param state gives the effective config of the instance at the time of a call, and raises
+   *   {@link ProcessShimFailureException} when the instance is stopped
+   */
+  ProcessProxy(String pluginId, Class<?> iface, Map<?, ?> binding, String instanceId,
+    Supplier<ProcessPluginShim.Effective> state) {
+    mPluginId = pluginId;
+    mInterface = iface;
+    mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
+    mInstanceId = instanceId;
+    mState = state;
+  }
+
+  @Override
+  public Object invoke(Object proxy, Method method, Object[] args)
+    throws Throwable {
+    if (method.getDeclaringClass() == Object.class) {
+      return switch (method.getName()) {
+        case "toString" -> "ProcessPlugin[" + mPluginId + ", " + mInterface.getSimpleName() + "]";
+        case "hashCode" -> System.identityHashCode(proxy);
+        case "equals" -> proxy == args[0];
+        default -> throw new UnsupportedOperationException(method.getName());
+      };
+    }
+    if (!(mMethods.get(method.getName()) instanceof Map<?, ?> binding)) throw new TengriException(
+      "The binding of the plugin '" + mPluginId + "' has no method '" + method.getName() + "'");
+    Map<String, Object> params = parameters(method, args);
+    ProcessPluginShim.Effective state = mState.get();
+    Path temp = null;
+    try {
+      boolean ownCwd = binding.get("cwd") instanceof String;
+      if ((!ownCwd && state.workDir() == null) || mentions(binding, "{tempDir}")) temp = tempDir();
+      Scope scope = new Scope(method, params, state.values(), temp, UUID.randomUUID().toString(), mInstanceId);
+      Path cwd = cwd(binding, state, temp, scope);
+      scope.mCwd = cwd;
+      List<String> argv = args(binding, scope);
+      Map<String, String> env = env(binding, state, scope);
+      byte[] stdin = stdin(method, binding.get("stdin"), scope);
+      long timeout = number(binding.get("timeoutSeconds"));
+      long limit = number(binding.get("maxOutputBytes"));
+      Runnable beforeKill = null;
+      if (binding.get("timeoutStop") instanceof List<?> stop) {
+        List<String> stopArgs = new ArrayList<>();
+        for (Object a : stop)
+          stopArgs.add(scope.substitute((String) a));
+        beforeKill = () -> stop(state, stopArgs, env, cwd);
+      }
+      CommandRunner.Output out;
+      try {
+        out = CommandRunner.execute(state.program(), argv, env, cwd, stdin, timeout, limit, beforeKill);
+      }
+      catch (IOException ex) {
+        throw new ProcessShimFailureException("The program of '" + method.getName() + "' could not be launched: " + ex
+          .getMessage(), ex);
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+        throw new ProcessShimFailureException("The call of '" + method.getName() + "' was interrupted", ex);
+      }
+      if (out.timedOut()) throw new ProcessShimFailureException("The call of '" + method.getName()
+        + "' did not end in " + timeout + " seconds, and its process tree was killed", null, out.stderrTail());
+      if (out.limitPassed()) throw new ProcessShimFailureException("The call of '" + method.getName()
+        + "' passed maxOutputBytes of " + limit + ", and its process tree was killed", null, out.stderrTail());
+      Set<Integer> ok = okCodes(binding.get("exitCodes"));
+      Map<?, ?> exitCodes = binding.get("exitCodes") instanceof Map<?, ?> m ? m : Map.of();
+      Map<?, ?> stderr = binding.get("stderr") instanceof Map<?, ?> m ? m : Map.of();
+      String policy = stderr.get("policy") instanceof String s ? s : "ignore";
+      if (!ok.contains(out.exitCode())) {
+        // EX-D7 point 3: a pattern is checked after a failure, and it wins over errors
+        String name = null;
+        if (policy.equals("patterns") && stderr.get("patterns") instanceof List<?> patterns) {
+          for (Object p : patterns) {
+            Map<?, ?> entry = (Map<?, ?>) p;
+            if (BindingCheck.portablePattern((String) entry.get("match")).matcher(out.stderr()).find()) {
+              name = (String) entry.get("error");
+              break;
+            }
+          }
+        }
+        if (name == null && exitCodes.get("errors") instanceof Map<?, ?> errors) {
+          Object mapped = errors.get(out.exitCode());
+          if (mapped != null) name = String.valueOf(mapped);
+        }
+        if (name != null) throw declared(method, name, out);
+        throw new ProcessShimFailureException("The program of '" + method.getName() + "' exited with " + out
+          .exitCode(), out.exitCode(), out.stderrTail());
+      }
+      if (!out.stderr().isEmpty()) {
+        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), out);
+        if (policy.equals("ignore")) LOG.log(Level.FINE, "The program of ''{0}'' ended well and wrote to stderr: {1}",
+          new Object[] {method.getName(), out.stderrTail()});
+      }
+      return result(method, binding.get("result"), out, scope, cwd, temp);
+    }
+    finally {
+      if (temp != null) CommandRunner.deleteTree(temp);
+    }
+  }
+
+  /**
+   * Makes the declared error of an exit code, a pattern or an {@code error-if-nonempty} (JX-D7): the generated class
+   * {@code <package of the interface><name>Exception}, with each field null or zero, and a
+   * {@link ProcessShimFailureException} with the exit code and stderr as its cause.
+   *
+   * @return the exception to throw: the generated one, or a {@link ProcessShimFailureException} when it cannot be made
+   */
+  private Throwable declared(Method method, String name, CommandRunner.Output out) {
+    ProcessShimFailureException cause = new ProcessShimFailureException(out.exitCode(), out.stderr());
+    String className = mInterface.getPackageName() + "." + name + "Exception";
+    try {
+      Class<?> c = Class.forName(className, true, mInterface.getClassLoader());
+      if (!Throwable.class.isAssignableFrom(c)) throw new IllegalArgumentException(className + " is not an exception");
+      boolean allowed = RuntimeException.class.isAssignableFrom(c) || Error.class.isAssignableFrom(c);
+      for (Class<?> t : method.getExceptionTypes())
+        if (t.isAssignableFrom(c)) allowed = true;
+      if (!allowed) throw new IllegalArgumentException("the method '" + method.getName() + "' does not declare "
+        + className);
+      Constructor<?>[] constructors = c.getConstructors();
+      if (constructors.length != 1) throw new IllegalArgumentException(className + " has no single public constructor");
+      Class<?>[] types = constructors[0].getParameterTypes();
+      Object[] values = new Object[types.length];
+      for (int i = 0; i < types.length; i++)
+        values[i] = Values.fromJson(null, types[i]);
+      Throwable error = (Throwable) constructors[0].newInstance(values);
+      error.initCause(cause);
+      return error;
+    }
+    catch (InvocationTargetException ex) {
+      return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex.getCause(), out
+        .exitCode(), out.stderrTail());
+    }
+    catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+      return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex, out.exitCode(), out
+        .stderrTail());
+    }
+  }
+
+  // ---- the parameters and the placeholders ----
+
+  /** The parameters by their Java names (JP-D8 point 1). */
+  private static Map<String, Object> parameters(Method method, Object[] args) {
+    Map<String, Object> values = new HashMap<>();
+    Parameter[] parameters = method.getParameters();
+    for (int i = 0; i < parameters.length; i++) {
+      if (!parameters[i].isNamePresent()) throw new TengriInvalidCallException("The interface "
+        + method.getDeclaringClass().getName() + " was not compiled with -parameters, so the parameter " + i
+        + " of the method '" + method.getName() + "' has no name");
+      values.put(parameters[i].getName(), args == null ? null : args[i]);
+    }
+    return values;
+  }
+
+  /** The values that a call fills a placeholder with (EX-D5 point 2). */
+  private static final class Scope {
+
+    private final Method mMethod;
+
+    private final Map<String, Object> mParams;
+
+    private final Map<String, String> mConfig;
+
+    private final Path mTemp;
+
+    private final String mCallId;
+
+    private final String mInstanceId;
+
+    /** The working directory, once it is known; a file reference parameter that is relative resolves against it. */
+    Path mCwd;
+
+    Scope(Method method, Map<String, Object> params, Map<String, String> config, Path temp, String callId,
+      String instanceId) {
+      mMethod = method;
+      mParams = params;
+      mConfig = config;
+      mTemp = temp;
+      mCallId = callId;
+      mInstanceId = instanceId;
+    }
+
+    /** Whether a parameter is present: not null (EX-D5 point 1), and for a flag, true. */
+    boolean present(String name) {
+      if (!mParams.containsKey(name)) throw new TengriException("The binding of the method '" + mMethod.getName()
+        + "' names '" + name + "', which is no parameter");
+      Object v = mParams.get(name);
+      return v != null && !Boolean.FALSE.equals(v);
+    }
+
+    Object param(String name) {
+      if (!mParams.containsKey(name)) throw new TengriException("The binding of the method '" + mMethod.getName()
+        + "' has the placeholder '{" + name + "}', which is no parameter");
+      return mParams.get(name);
+    }
+
+    /** Whether a text names a parameter that is absent. */
+    boolean hasAbsent(String text) {
+      Matcher m = BindingCheck.PLACEHOLDER.matcher(text);
+      while (m.find()) {
+        String name = m.group(1);
+        if (BindingCheck.isConfig(name) || BindingCheck.isAllocated(name)) continue;
+        if (param(name) == null) return true;
+      }
+      return false;
+    }
+
+    /** Fills the placeholders of a text; it never splits the text (EX-D5 point 2). */
+    String substitute(String text) {
+      Matcher m = BindingCheck.PLACEHOLDER.matcher(text);
+      StringBuilder out = new StringBuilder();
+      while (m.find()) m.appendReplacement(out, Matcher.quoteReplacement(value(m.group(1))));
+      m.appendTail(out);
+      return out.toString();
+    }
+
+    private String value(String name) {
+      if (name.equals("callId")) return mCallId;
+      if (name.equals("instanceId")) return mInstanceId;
+      if (name.equals("tempDir")) {
+        if (mTemp == null) throw new TengriException("There is no {tempDir} in this call");
+        return mTemp.toString();
+      }
+      if (BindingCheck.isConfig(name)) {
+        String key = name.substring("config.".length());
+        String v = mConfig.get(key);
+        if (v == null) throw new ProcessShimFailureException("The config entry '" + key + "' of the binding of '"
+          + mMethod.getName() + "' has no value", null, "");
+        return v;
+      }
+      Object v = param(name);
+      if (v == null) throw new TengriInvalidCallException("The parameter '" + name + "' of the method '" + mMethod
+        .getName() + "' is absent, but the binding uses it outside a group");
+      if (v instanceof Path p) return mCwd == null ? p.toString() : mCwd.resolve(p).toString();
+      return Values.text(v, name);
+    }
+  }
+
+  static boolean mentions(Object node, String needle) {
+    if (node instanceof String s) return s.contains(needle);
+    if (node instanceof Map<?, ?> map) {
+      for (Object v : map.values())
+        if (mentions(v, needle)) return true;
+    }
+    else if (node instanceof List<?> list) {
+      for (Object v : list)
+        if (mentions(v, needle)) return true;
+    }
+    return false;
+  }
+
+  private static long number(Object value) {
+    return value instanceof Number n ? n.longValue() : 0;
+  }
+
+  // ---- the working directory (EX-D2 point 3), the arguments and the environment (EX-D5) ----
+
+  private static Path tempDir() {
+    try {
+      return Files.createTempDirectory("tengri-call-").toRealPath();
+    }
+    catch (IOException ex) {
+      throw new ProcessShimFailureException("A temporary directory for the call could not be made: " + ex.getMessage(),
+        ex);
+    }
+  }
+
+  /**
+   * The working directory: the {@code cwd} of the method, else the {@code workDir} of the instance, else the fresh
+   * temporary directory of the call. The host's working directory is never used (EX-D2 point 3).
+   */
+  private static Path cwd(Map<?, ?> binding, ProcessPluginShim.Effective state, Path temp, Scope scope) {
+    Path cwd;
+    if (binding.get("cwd") instanceof String text) {
+      String value = scope.substitute(text);
+      try {
+        cwd = Path.of(value);
+      }
+      catch (InvalidPathException ex) {
+        throw new ProcessShimFailureException("The cwd '" + value + "' is not a valid path", ex);
+      }
+      if (!cwd.isAbsolute()) throw new ProcessShimFailureException("The cwd '" + value + "' is not an absolute path",
+        null, "");
+    }
+    else if (state.workDir() != null) cwd = state.workDir();
+    else cwd = temp;
+    if (!Files.isDirectory(cwd)) throw new ProcessShimFailureException("The working directory '" + cwd
+      + "' is not a folder", null, "");
+    return cwd;
+  }
+
+  private static List<String> args(Map<?, ?> binding, Scope scope) {
+    List<String> out = new ArrayList<>();
+    if (!(binding.get("args") instanceof List<?> items)) return out;
+    for (Object item : items) {
+      if (item instanceof String text) out.add(scope.substitute(text));
+      else if (item instanceof Map<?, ?> group) {
+        boolean when = group.containsKey("when");
+        String name = String.valueOf(group.get(when ? "when" : "unless")).trim();
+        if (scope.present(name) != when) continue;
+        for (Object a : (List<?>) group.get("args"))
+          out.add(scope.substitute((String) a));
+      }
+    }
+    return out;
+  }
+
+  /** The minimal environment (EX-D2 point 2) and the entries of {@code env}; an entry of an absent parameter is left out. */
+  private static Map<String, String> env(Map<?, ?> binding, ProcessPluginShim.Effective state, Scope scope) {
+    Map<String, String> env = new LinkedHashMap<>(CommandRunner.minimalEnvironment(state.inheritPath()));
+    if (binding.get("env") instanceof Map<?, ?> map) {
+      for (Map.Entry<?, ?> e : map.entrySet()) {
+        String value = (String) e.getValue();
+        if (scope.hasAbsent(value)) continue;
+        env.put((String) e.getKey(), scope.substitute(value));
+      }
+    }
+    return env;
+  }
+
+  private static void stop(ProcessPluginShim.Effective state, List<String> args, Map<String, String> env, Path cwd) {
+    try {
+      CommandRunner.run(state.program(), args, env, cwd, STOP_SECONDS);
+    }
+    catch (IOException ex) {
+      // the stop command could not run; the process tree is killed anyway
+    }
+    catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private static Set<Integer> okCodes(Object exitCodes) {
+    Set<Integer> ok = new LinkedHashSet<>();
+    if (exitCodes instanceof Map<?, ?> m && m.get("ok") instanceof List<?> list) {
+      for (Object c : list)
+        ok.add((Integer) c);
+    }
+    else ok.add(0);
+    return ok;
+  }
+
+  // ---- stdin (EX-D6 point 1) ----
+
+  private static byte[] stdin(Method method, Object stdin, Scope scope) {
+    if (!(stdin instanceof Map<?, ?> map)) return null;
+    String encoding = map.get("encoding") == null ? "none" : (String) map.get("encoding");
+    switch (encoding) {
+      case "bytes" -> {
+        Object v = scope.param(((String) map.get("param")).trim());
+        if (v == null) return new byte[0];
+        if (!(v instanceof byte[] b)) throw new TengriInvalidCallException("The stdin of '" + method.getName()
+          + "' is bytes, but the parameter is a " + v.getClass().getSimpleName());
+        return b;
+      }
+      case "text" -> {
+        Object v = scope.param(((String) map.get("param")).trim());
+        if (v == null) return new byte[0];
+        if (!(v instanceof String s)) throw new TengriInvalidCallException("The stdin of '" + method.getName()
+          + "' is text, but the parameter is a " + v.getClass().getSimpleName());
+        return s.getBytes(StandardCharsets.UTF_8);
+      }
+      case "json" -> {
+        Object tree;
+        if (map.get("param") instanceof String name) tree = Values.toJson(scope.param(name.trim()), name.trim());
+        else tree = jsonValue(map.get("fields"), scope);
+        return Json.write(tree).getBytes(StandardCharsets.UTF_8);
+      }
+      default -> {
+        return null;
+      }
+    }
+  }
+
+  /**
+   * A JSON value of the {@code fields} of a stdin (EX-D6 point 1, EH-D3 point 3): a text that is exactly one placeholder
+   * of a parameter keeps the type of the parameter, and its field is left out when the parameter is absent; any other
+   * text is a text with its placeholders filled.
+   */
+  private static Object jsonValue(Object node, Scope scope) {
+    if (node instanceof Map<?, ?> map) {
+      Map<String, Object> out = new LinkedHashMap<>();
+      for (Map.Entry<?, ?> e : map.entrySet()) {
+        if (wholeParameter(e.getValue()) != null && scope.param(wholeParameter(e.getValue())) == null) continue;
+        out.put(String.valueOf(e.getKey()), jsonValue(e.getValue(), scope));
+      }
+      return out;
+    }
+    if (node instanceof List<?> list) {
+      List<Object> out = new ArrayList<>();
+      for (Object item : list)
+        out.add(jsonValue(item, scope));
+      return out;
+    }
+    if (node instanceof String text) {
+      String name = wholeParameter(text);
+      if (name != null) return Values.toJson(scope.param(name), name);
+      return scope.substitute(text);
+    }
+    return node;
+  }
+
+  /** The parameter that a text is exactly one placeholder of, or null. */
+  private static String wholeParameter(Object value) {
+    if (!(value instanceof String text)) return null;
+    Matcher m = BindingCheck.PLACEHOLDER.matcher(text);
+    if (!m.matches()) return null;
+    String name = m.group(1);
+    return BindingCheck.isConfig(name) || BindingCheck.isAllocated(name) ? null : name;
+  }
+
+  // ---- the result (EX-D6 points 2 and 3) ----
+
+  private Object result(Method method, Object resultBinding, CommandRunner.Output out, Scope scope, Path cwd, Path temp) {
+    String encoding = "none";
+    if (resultBinding instanceof Map<?, ?> r) encoding = (String) r.get("encoding");
+    if (encoding.equals("none")) {
+      if (method.getReturnType().isPrimitive() && method.getReturnType() != void.class) throw new TengriException(
+        "The method '" + method.getName() + "' returns " + method.getReturnType().getName() + " but its result is none");
+      return null;
+    }
+    Map<?, ?> r = (Map<?, ?>) resultBinding;
+    if (method.getReturnType() == void.class) return null;
+    if (!encoding.equals("file")) return convert(method, encoding, out.stdout(), (String) r.get("path"), out);
+    Path file = fileOf(method, scope.substitute((String) r.get("path")), cwd, temp, out);
+    byte[] data;
+    try {
+      data = Files.readAllBytes(file);
+    }
+    catch (IOException ex) {
+      throw new ProcessShimFailureException("The file '" + file + "' of the result of '" + method.getName()
+        + "' could not be read: " + ex.getMessage(), null, out.stderrTail());
+    }
+    return convert(method, (String) r.get("as"), data, null, out);
+  }
+
+  /**
+   * The file that a {@code file} result names (EX-D6 point 3): a relative path resolves against the working directory,
+   * and the file must be inside {@code {tempDir}} or the working directory, by its path and by its real path.
+   */
+  private static Path fileOf(Method method, String text, Path cwd, Path temp, CommandRunner.Output out) {
+    Path lexical;
+    try {
+      Path p = Path.of(text);
+      lexical = (p.isAbsolute() ? p : cwd.resolve(p)).normalize();
+    }
+    catch (InvalidPathException ex) {
+      throw new ProcessShimFailureException("The path '" + text + "' of the file result of '" + method.getName()
+        + "' is not a valid path", ex);
+    }
+    List<Path> roots = new ArrayList<>();
+    roots.add(cwd.normalize());
+    if (temp != null) roots.add(temp.normalize());
+    if (!inside(lexical, roots)) throw new ProcessShimFailureException("The file '" + lexical + "' of the result of '"
+      + method.getName() + "' is outside {tempDir} and the working directory", null, out.stderrTail());
+    if (!Files.isRegularFile(lexical)) throw new ProcessShimFailureException("The program did not write the file '"
+      + lexical + "' of the result of '" + method.getName() + "'", null, out.stderrTail());
+    try {
+      Path real = lexical.toRealPath();
+      List<Path> realRoots = new ArrayList<>();
+      for (Path root : roots)
+        realRoots.add(root.toRealPath());
+      if (!inside(real, realRoots)) throw new ProcessShimFailureException("The file '" + lexical + "' of the result of '"
+        + method.getName() + "' leads out of {tempDir} and the working directory through a link", null, out
+          .stderrTail());
+      return real;
+    }
+    catch (IOException ex) {
+      throw new ProcessShimFailureException("The file '" + lexical + "' of the result of '" + method.getName()
+        + "' could not be checked: " + ex.getMessage(), null, out.stderrTail());
+    }
+  }
+
+  private static boolean inside(Path path, List<Path> roots) {
+    for (Path root : roots)
+      if (path.startsWith(root)) return true;
+    return false;
+  }
+
+  private Object convert(Method method, String encoding, byte[] data, String path, CommandRunner.Output out) {
+    Class<?> returnType = method.getReturnType();
+    switch (encoding) {
+      case "text" -> {
+        if (returnType != String.class) throw mismatch(method, "text");
+        return new String(data, StandardCharsets.UTF_8);
+      }
+      case "bytes" -> {
+        if (returnType != byte[].class) throw mismatch(method, "bytes");
+        return data;
+      }
+      case "json" -> {
+        try {
+          Object tree = Json.parse(new String(data, StandardCharsets.UTF_8));
+          if (path != null) {
+            for (String step : path.split("\\.")) {
+              if (!(tree instanceof Map<?, ?> map)) throw new IllegalArgumentException("the JSON has no '" + path + "'");
+              tree = map.get(step);
+            }
+          }
+          return Values.fromJson(tree, method.getGenericReturnType());
+        }
+        catch (IllegalArgumentException ex) {
+          throw new ProcessShimFailureException("The output of '" + method.getName() + "' does not fit " + method
+            .getGenericReturnType().getTypeName() + ": " + ex.getMessage(), null, out.stderrTail());
+        }
+      }
+      default -> throw new TengriException("The result of the method '" + method.getName() + "' has the encoding '"
+        + encoding + "', which is not supported");
+    }
+  }
+
+  private static TengriException mismatch(Method method, String encoding) {
+    return new TengriException("The method '" + method.getName() + "' returns " + method.getGenericReturnType()
+      .getTypeName() + ", which a result of " + encoding + " does not fit");
+  }
+}
