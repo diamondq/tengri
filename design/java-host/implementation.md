@@ -285,7 +285,7 @@ Summary: JH-I17 Status: done Blocked By: Desc: The Java form of the reworked plu
 
 ### JH-I18 The Java shim interface
 
-Summary: JH-I18 Status: todo Blocked By: Desc: The Java-only interface that extends the plugin shim interface with `resolve`, which gives the plugin object of an instance, implemented by every shim that serves a Java host.
+Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that extends the plugin shim interface with `resolve`, which gives the plugin object of an instance, implemented by every shim that serves a Java host.
 
 - *Covers:* `JH-D17`
 - *Deliverables:*
@@ -296,10 +296,11 @@ Summary: JH-I18 Status: todo Blocked By: Desc: The Java-only interface that exte
   - a fake shim that implements the interface returns the object of a started instance
 - *Implementation Item Dependencies:* `JH-I17`
 - *Builds On:* `P-C6`
+- *Evidence:* the hand-written interface `JavaPluginShim` in `java/tengri-java-core` (package `com.diamondq.tengri`), which extends `PluginShim` with `Object resolve(PluginInstance instance)`; `JavaPluginShimTest` runs a fake shim that resolves a started instance, resolves two instances to two objects and raises `PluginInstanceNotFound` for a stopped or never made instance (`jh_d17_*`); passed with `./mvnw.cmd -q install`
 
 ### JH-I19 The host takes plugin shims
 
-Summary: JH-I19 Status: blocked Blocked By: JH-I18 Desc: The Tengri object takes plugin shims in place of `TengriPluginSource`, and a provider finds, selects, starts and resolves the plugins through them.
+Summary: JH-I19 Status: todo Blocked By: Desc: The Tengri object takes plugin shims in place of `TengriPluginSource`, and a provider finds, selects, starts and resolves the plugins through them.
 
 - *Covers:* `JH-D16`, `JH-D18`
 - *Deliverables:*
