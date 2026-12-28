@@ -50,7 +50,7 @@
   use other plugins, fake plugins and conformance tests, and guides for plugin authors) are left to the shims and to
   later changes, which record their decisions when they are taken on.
 
-- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17)* **A plugin is separate from its running instances.**
+- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20)* **A plugin is separate from its running instances.**
   The plugin shim interface (`EO-D10`) works on plugins and on their instances (`P-C5`):
   1. A `PluginRef` is a `pluginId` and an `interfaceId`, the interface that the plugin implements (`ES-D6`). A plugin
      implements one interface; a shim that finds an object with several presents separate plugins.
@@ -130,5 +130,11 @@
   4. The config of a `Configuration` plugin itself is given by the host, and is never looked up in a store.
   5. With no `Configuration` instance, the host behaves as it did before this decision. A host option turns the lookup
      off even when an instance exists.
+
+- **EO-D20** *(approved; modifies EO-D14)* **A restart may raise ConfigInvalid.**
+  This completes `EO-D14` point 4 and `EO-D15` point 4. `restart(instance)` of the plugin shim interface may raise
+  `ConfigInvalid`, which names the entry: the stored config of the instance, which `restart` keeps, may no longer be
+  valid when the shim starts the instance again, for example a trust store file that changed. A failed `restart` that
+  is not a bad config stays `PluginFailed`.
 
 ## Questions

@@ -232,7 +232,7 @@ methods:
   restart:
     params:
       - {name: instance, type: PluginInstance}
-    errors: [ShimNotConfigured, PluginInstanceNotFound, PluginFailed, AuthenticationFailed]
+    errors: [ShimNotConfigured, PluginInstanceNotFound, PluginFailed, AuthenticationFailed, ConfigInvalid]
 
   # Gives a running instance a new config (EO-D14 point 4). If it fails, the instance keeps the old config.
   reconfigure:

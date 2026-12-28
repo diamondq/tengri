@@ -1,14 +1,17 @@
 package com.diamondq.tengri.shim.http;
 
+import com.diamondq.tengri.shim.ConfigInvalidException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.time.Duration;
+import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -43,16 +46,19 @@ final class HttpTransport
    *
    * @param config the effective config of the instance: {@code baseUrl}, the optional {@code trustStore},
    *   {@code timeoutSeconds} and the entries of the binding
-   * @throws IOException when the trust store cannot be read
+   * @throws IOException when the trust store file cannot be read
    * @throws GeneralSecurityException when the trust store is not a trust store
+   * @throws ConfigInvalidException when the password does not open the trust store, or it holds no certificate
+   *   (JP-D11)
    */
-  HttpTransport(Map<String, String> config) throws IOException, GeneralSecurityException {
+  HttpTransport(Map<String, String> config) throws IOException, GeneralSecurityException, ConfigInvalidException {
     mConfig = Map.copyOf(config);
     mBase = URI.create(config.get(HttpPluginShim.ENTRY_BASE_URL));
     mTimeout = Duration.ofSeconds(Long.parseLong(config.get(HttpPluginShim.ENTRY_TIMEOUT_SECONDS)));
     HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(mTimeout);
     String trustStore = config.get(HttpPluginShim.ENTRY_TRUST_STORE);
-    if (trustStore != null) builder.sslContext(sslContext(Path.of(trustStore)));
+    String password = config.get(HttpPluginShim.ENTRY_TRUST_STORE_PASSWORD);
+    if (trustStore != null) builder.sslContext(sslContext(Path.of(trustStore), password));
     mClient = builder.build();
   }
 
@@ -61,9 +67,22 @@ final class HttpTransport
     mClient.close();
   }
 
-  private static SSLContext sslContext(Path file)
-    throws IOException, GeneralSecurityException {
-    KeyStore store = KeyStore.getInstance(file.toFile(), (char[]) null);
+  private static SSLContext sslContext(Path file, String password)
+    throws IOException, GeneralSecurityException, ConfigInvalidException {
+    if (!Files.isRegularFile(file)) throw new IOException("The trust store " + file + " is not a readable file");
+    KeyStore store;
+    try {
+      store = KeyStore.getInstance(file.toFile(), password == null ? null : password.toCharArray());
+    }
+    catch (IOException | GeneralSecurityException ex) {
+      throw new ConfigInvalidException(HttpPluginShim.ENTRY_TRUST_STORE, "The trust store " + file
+        + " cannot be opened" + (password == null ? "" : " with the password") + ": " + ex.getMessage());
+    }
+    boolean found = false;
+    for (Enumeration<String> aliases = store.aliases(); aliases.hasMoreElements() && !found;)
+      found = store.isCertificateEntry(aliases.nextElement());
+    if (!found) throw new ConfigInvalidException(HttpPluginShim.ENTRY_TRUST_STORE, "The trust store " + file
+      + " holds no certificate");
     TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
     factory.init(store);
     SSLContext context = SSLContext.getInstance("TLS");
@@ -160,7 +179,10 @@ final class HttpTransport
       Thread.currentThread().interrupt();
       throw new IOException("interrupted", ex);
     }
-    if (health != null && !ok.contains((long) response.statusCode()))
+    int status = response.statusCode();
+    if (health != null && !ok.contains((long) status) && (status == 401 || status == 403))
+      throw new HealthAuthenticationException(status);
+    if (health != null && !ok.contains((long) status))
       throw new IOException("the health request got the status " + response.statusCode());
   }
 

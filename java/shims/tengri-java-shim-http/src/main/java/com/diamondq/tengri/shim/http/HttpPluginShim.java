@@ -3,6 +3,7 @@ package com.diamondq.tengri.shim.http;
 import com.diamondq.tengri.JavaPluginShim;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.shim.AuthenticationFailedException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
@@ -96,6 +97,9 @@ public final class HttpPluginShim
 
   /** The config entry with the path of the trust store file (JP-D3). */
   public static final String ENTRY_TRUST_STORE = "trustStore";
+
+  /** The config entry with the password of the trust store file, a secret (JP-D11). */
+  public static final String ENTRY_TRUST_STORE_PASSWORD = "trustStorePassword";
 
   /** The config entry with the timeout in seconds (JP-D3). */
   public static final String ENTRY_TIMEOUT_SECONDS = "timeoutSeconds";
@@ -413,12 +417,15 @@ public final class HttpPluginShim
       ConfigEntryKind.text, true, false, def.defaults.get(ENTRY_BASE_URL)));
     result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE, "The path of the trust store file for TLS",
       ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_TRUST_STORE)));
+    result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE_PASSWORD, "The password of the trust store file",
+      ConfigEntryKind.text, false, true, def.defaults.get(ENTRY_TRUST_STORE_PASSWORD)));
     result.add(new ConfigEntryDescription(ENTRY_TIMEOUT_SECONDS, "The timeout of a request, in seconds",
       ConfigEntryKind.number, false, false, def.defaults.getOrDefault(ENTRY_TIMEOUT_SECONDS,
         DEFAULT_TIMEOUT_SECONDS)));
     for (Map.Entry<String, Boolean> e : named.entrySet()) {
       String name = e.getKey();
-      if (name.equals(ENTRY_BASE_URL) || name.equals(ENTRY_TRUST_STORE) || name.equals(ENTRY_TIMEOUT_SECONDS)) continue;
+      if (name.equals(ENTRY_BASE_URL) || name.equals(ENTRY_TRUST_STORE) || name.equals(ENTRY_TRUST_STORE_PASSWORD)
+        || name.equals(ENTRY_TIMEOUT_SECONDS)) continue;
       result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding", ConfigEntryKind.text,
         true, e.getValue(), def.defaults.get(name)));
     }
@@ -565,12 +572,20 @@ public final class HttpPluginShim
    * @return the transport that made the check, for the calls of the instance
    */
   private static HttpTransport open(PluginDef def, Map<String, String> config)
-    throws PluginFailedException {
+    throws PluginFailedException, ConfigInvalidException {
     HttpTransport transport = null;
     try {
       transport = new HttpTransport(config);
       transport.check(def.binding);
       return transport;
+    }
+    catch (HealthAuthenticationException ex) {
+      transport.close();
+      throw new AuthenticationFailedException(def.id);
+    }
+    catch (ConfigInvalidException ex) {
+      if (transport != null) transport.close();
+      throw ex;
     }
     catch (IOException | GeneralSecurityException | RuntimeException ex) {
       if (transport != null) transport.close();
@@ -628,12 +643,13 @@ public final class HttpPluginShim
 
   @Override
   public void restart(PluginInstance instance)
-    throws PluginInstanceNotFoundException, PluginFailedException {
+    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
     Instance found = instance(instance);
     Map<String, String> config;
     synchronized (mLock) {
       config = found.config;
     }
+    // EO-D20: the stored config may no longer open (the trust store file changed), which is ConfigInvalid
     swap(found, config, open(found.def, config));
   }
 

@@ -6,17 +6,17 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 2 | 1 | 6 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 71 | 2 | · | · | · | 29 | · | 1 | 2 | · | 91% |
+| **P: All of tengri** |  | 2 | 1 | 6 | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 74 | · | · | · | · | 31 | · | 1 | 1 | · | 94% |
 | &nbsp;&nbsp;Project-scoped |  | 2 | 1 | 6 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 34 | · | · | · | · | 1 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | · | · | · | · | · | no items |
+| **E: Ecosystem** |  | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 35 | · | · | · | · | 1 | · | · | · | · | 100% |
+| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 15 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 14 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 1 | · | · | · | · | 100% |
-| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 37 | 2 | · | · | · | 28 | · | 1 | 2 | · | 90% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 21 | · | · | · | · | 22 | · | 1 | 1 | · | 92% |
+| **J: Java** |  | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 39 | · | · | · | · | 30 | · | 1 | 1 | · | 94% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 21 | · | · | · | · | 23 | · | 1 | 1 | · | 92% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) | `JE-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Tengri JAR](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 6 | · | · | · | · | 2 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | 2 | · | · | · | 4 | · | · | 1 | · | 80% |
+| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 5 | · | · | · | · | 100% |
 
 ## Changes: open and accepted
 
@@ -34,27 +34,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 </details>
 
-<details><summary>HTTP Shim (<code>JP-</code>): 1 blocked</summary>
-
-- `JP-I5` waits on `JP-D11` (proposed decision), `JP-D12` (proposed decision): The `trustStorePassword` entry and the `AuthenticationFailed` of a 401 or 403 on the health request, once the user approves the two proposed decisions.
-
-</details>
-
 ## Waiting on a person
 
-<details><summary>Proposed decisions: HTTP Shim (<code>JP-</code>): 2</summary>
-
-- `JP-D11` (`design/java-http-shim/design.md:126`) The trust store has an optional password entry.
-- `JP-D12` (`design/java-http-shim/design.md:132`) A 401 or 403 on the health request is AuthenticationFailed.
-
-</details>
+Nothing is waiting on a person.
 
 ## Decide next: what blocks the most implementation items
 
-| Blocker | Kind | Blocks | Items | Defined at |
-|---|---|---:|---|---|
-| `JP-D11` | proposed decision | 1 | `JP-I5` | `design/java-http-shim/design.md:126` |
-| `JP-D12` | proposed decision | 1 | `JP-I5` | `design/java-http-shim/design.md:132` |
+Nothing blocked waits on a person.
 
 ### Other things implementation items wait on
 
@@ -68,8 +54,8 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 22 / 24 |
-| 2 | `JP` | `JH` | 4 / 5 |
+| 1 | `JH` | nothing | 23 / 25 |
+| 2 | `JP` | `JH` | 5 / 5 |
 | 3 | `JT` | `JH` | 2 / 2 |
 | 4 | `EH` | `JP` | 1 / 1 |
 

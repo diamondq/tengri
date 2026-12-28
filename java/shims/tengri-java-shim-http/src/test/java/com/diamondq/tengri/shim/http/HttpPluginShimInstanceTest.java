@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.diamondq.tengri.shim.AuthenticationFailedException;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
@@ -135,7 +136,7 @@ class HttpPluginShimInstanceTest {
   void jp_d5_describe_gives_the_three_fixed_entries_and_the_binding_entries() throws Exception {
     mRef = plugin("tts", HEALTH_FILE);
     List<ConfigEntryDescription> entries = mShim.describe(mRef).entries();
-    assertEquals(List.of("baseUrl", "trustStore", "timeoutSeconds", "tenant", "token", "apiKey"), entries.stream()
+    assertEquals(List.of("baseUrl", "trustStore", "trustStorePassword", "timeoutSeconds", "tenant", "token", "apiKey"), entries.stream()
       .map(ConfigEntryDescription::name).toList());
     ConfigEntryDescription base = entry(entries, "baseUrl");
     assertEquals(ConfigEntryKind.text, base.kind());
@@ -194,7 +195,7 @@ class HttpPluginShimInstanceTest {
   void jp_d5_a_default_that_is_no_entry_is_ignored() throws Exception {
     mRef = plugin("tts", simple("tts", "defaults: {nothing: x}\n"));
     List<ConfigEntryDescription> entries = mShim.describe(mRef).entries();
-    assertEquals(3, entries.size());
+    assertEquals(4, entries.size());
   }
 
   @Test
@@ -291,6 +292,62 @@ class HttpPluginShimInstanceTest {
     assertEquals(1, mShim.start(mRef, cfg("baseUrl", mock.url())).capabilities().size());
     mock.status = 201;
     assertThrows(PluginFailedException.class, () -> mShim.start(mRef, cfg("baseUrl", mock.url())));
+  }
+
+  private PluginRef healthPlugin(String okPart) throws IOException {
+    return plugin("tts", simple("tts", "").replace("methods: {}", "health: {request: {verb: GET, path: /h}" + okPart
+      + "}\n  methods: {}"));
+  }
+
+  @Test
+  void jp_d12_a_401_or_403_on_the_health_request_of_start_is_authentication_failed() throws Exception {
+    Mock mock = mock();
+    mRef = healthPlugin("");
+    for (int status : new int[] {401, 403}) {
+      mock.status = status;
+      AuthenticationFailedException ex = assertThrows(AuthenticationFailedException.class, () -> mShim.start(mRef,
+        cfg("baseUrl", mock.url())));
+      assertEquals("tts", ex.pluginId());
+    }
+    assertTrue(mShim.running().isEmpty());
+  }
+
+  @Test
+  void jp_d12_other_statuses_stay_plugin_failed() throws Exception {
+    Mock mock = mock();
+    mRef = healthPlugin("");
+    for (int status : new int[] {400, 404, 500, 503}) {
+      mock.status = status;
+      assertThrows(PluginFailedException.class, () -> mShim.start(mRef, cfg("baseUrl", mock.url())));
+    }
+  }
+
+  @Test
+  void jp_d12_a_401_that_the_ok_of_the_health_names_is_ok() throws Exception {
+    Mock mock = mock();
+    mock.status = 401;
+    mRef = healthPlugin(", ok: [200, 401]");
+    assertEquals(1, mShim.start(mRef, cfg("baseUrl", mock.url())).capabilities().size());
+  }
+
+  @Test
+  void jp_d12_restart_and_reconfigure_raise_authentication_failed_and_keep_the_instance() throws Exception {
+    Mock mock = mock();
+    mRef = healthPlugin("");
+    PluginInstance instance = mShim.start(mRef, cfg("baseUrl", mock.url()));
+    mock.status = 403;
+    assertEquals("tts", assertThrows(AuthenticationFailedException.class, () -> mShim.restart(instance)).pluginId());
+    assertEquals("tts", assertThrows(AuthenticationFailedException.class, () -> mShim.reconfigure(instance, cfg(
+      "baseUrl", mock.url()))).pluginId());
+    assertEquals(List.of(instance), mShim.running());
+  }
+
+  @Test
+  void jp_d12_with_no_health_request_a_401_does_not_fail_the_start() throws Exception {
+    Mock mock = mock();
+    mock.status = 401;
+    mRef = plugin("tts", simple("tts", ""));
+    assertEquals(1, mShim.start(mRef, cfg("baseUrl", mock.url())).capabilities().size());
   }
 
   @Test

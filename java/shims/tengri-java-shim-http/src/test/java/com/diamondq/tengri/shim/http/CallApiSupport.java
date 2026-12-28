@@ -24,7 +24,7 @@ final class CallApiSupport {
   private static final String PASSWORD = "changeit";
 
   /** The server, its URL and the trust store file. */
-  record Tls(HttpsServer server, String url, Path trustStore) {
+  record Tls(HttpsServer server, String url, Path trustStore, Path passwordTrustStore, String password) {
 
     void stop() {
       server.stop(0);
@@ -67,6 +67,10 @@ final class CallApiSupport {
       certificate.toString());
     keytool("-importcert", "-noprompt", "-alias", "s", "-file", certificate.toString(), "-storetype", "JKS",
       "-keystore", trust.toString(), "-storepass", PASSWORD);
+    // A PKCS12 trust store as keytool makes it, which needs its password (JP-D11)
+    Path passwordTrust = dir.resolve("trust.p12");
+    keytool("-importcert", "-noprompt", "-alias", "s", "-file", certificate.toString(), "-storetype", "PKCS12",
+      "-keystore", passwordTrust.toString(), "-storepass", PASSWORD);
     KeyStore keys = KeyStore.getInstance("PKCS12");
     try (InputStream in = Files.newInputStream(serverStore)) {
       keys.load(in, PASSWORD.toCharArray());
@@ -85,6 +89,6 @@ final class CallApiSupport {
       ex.close();
     });
     server.start();
-    return new Tls(server, "https://localhost:" + server.getAddress().getPort(), trust);
+    return new Tls(server, "https://localhost:" + server.getAddress().getPort(), trust, passwordTrust, PASSWORD);
   }
 }

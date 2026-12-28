@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* todo
+*Status:* done
 
 ## Items
 
@@ -66,7 +66,7 @@ Summary: JP-I4 Status: done Blocked By: Desc: The tests that name the proposed r
 
 ### JP-I5 The trust store password and the authentication failure of the health request
 
-Summary: JP-I5 Status: blocked Blocked By: JP-D11, JP-D12 Desc: The `trustStorePassword` entry and the `AuthenticationFailed` of a 401 or 403 on the health request, once the user approves the two proposed decisions.
+Summary: JP-I5 Status: done Blocked By: Desc: The `trustStorePassword` entry and the `AuthenticationFailed` of a 401 or 403 on the health request.
 
 - *Covers:* `JP-D11`, `JP-D12`
 - *Deliverables:*
@@ -75,6 +75,7 @@ Summary: JP-I5 Status: blocked Blocked By: JP-D11, JP-D12 Desc: The `trustStoreP
 - *Done when:*
   - the tests pass and `JP-D11` and `JP-D12` are approved
 - *Implementation Item Dependencies:* `JP-I2`
+- *Evidence:* `HttpPluginShim` (`trustStorePassword`, secret text, after `trustStore`; `open` maps the errors), `HttpTransport` (the trust store opened with the password, `ConfigInvalid` for an unopenable store or one with no certificate entry, the 401 or 403 of the health request) and `HealthAuthenticationException` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimTrustTest` (`jp_d11_*`, 9 tests, against an `HttpsServer` and keytool stores) and the `jp_d12_*` tests of `HttpPluginShimInstanceTest` (5 tests) passed with `./mvnw.cmd -q install`; a missing trust store file still fails `start` with `PluginFailed`; `restart`, which has no `ConfigInvalid`, raises `PluginFailed` for a stored trust store that no longer opens
 - *Manual:* `manual/http-binding.md` names the new entry
 
 ## Coverage

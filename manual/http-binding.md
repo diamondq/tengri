@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -30,15 +30,19 @@ Java interface must be compiled with `-parameters`, because a parameter is named
 ## Config entries
 
 An instance is started with a config. The entries are `baseUrl` (required: an absolute http or https URL),
-`trustStore` (optional: the path of a trust store file for TLS), `timeoutSeconds` (a positive whole number, 30 by
-default) and each name that the binding writes as `{config.name}`. An entry that only appears in the headers of requests
-is secret. A name in `defaults` that is no entry is ignored with a warning.
+`trustStore` (optional: the path of a trust store file for TLS), `trustStorePassword` (optional, secret: the password of
+the trust store file; with none, the store is read with none), `timeoutSeconds` (a positive whole number, 30 by default)
+and each name that the binding writes as `{config.name}`. An entry that only appears in the headers of requests is
+secret. A name in `defaults` that is no entry is ignored with a warning. A trust store that the password does not open,
+or that holds no certificate (such as a PKCS12 store of `keytool` read with no password), is a `ConfigInvalid` for
+`trustStore` when the instance starts or is reconfigured.
 
 ## The methods
 
 Under `binding`, `methods` maps the name of each method of the interface to a `request` and a `response`. `health` is an
 optional `request` and `ok` that the shim makes when an instance starts or restarts, with no parameters; without it the
-shim only connects to the base URL.
+shim only connects to the base URL. A status of 401 or 403 on the `health` request that `ok` does not name is an
+`AuthenticationFailed` with the plugin id; any other status that is not in `ok` is a `PluginFailed`.
 
 ### Placeholders
 

@@ -386,6 +386,21 @@ Summary: JH-I24 Status: blocked Blocked By: JH-I23 Desc: The Tengri object queri
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I23`
 - *Builds On:* `P-C8`
 
+### JH-I25 ConfigInvalid on restart
+
+Summary: JH-I25 Status: done Blocked By: Desc: `restart` of the plugin shim interface declares `ConfigInvalid`, in the schema, the generated Java interface and the shims.
+
+- *Covers:* `EO-D20`
+- *Deliverables:*
+  - Schema: `ConfigInvalid` in the `errors` of `restart` in `tengri-interfaces`, and the generated Java of the package `com.diamondq.tengri.shim` made again with the generator CLI
+  - Code: the HTTP shim raises `ConfigInvalid` for a stored config that no longer opens at `restart`; callers of `restart` handle the new checked error
+  - Unit tests: a fake shim and the HTTP shim raise `ConfigInvalid` from `restart` (`eo_d20_*`)
+- *Done when:*
+  - `restart` declares `ConfigInvalid` and the HTTP shim raises it for a trust store that no longer opens
+- *Implementation Item Dependencies:* `JH-I17`
+- *Evidence:* `restart` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` declares `ConfigInvalid`; `PluginShim.java` generated again with the generator CLI (only `restart` changed); `HttpPluginShim.restart` raises it for a stored trust store that no longer opens (`eo_d20_*` in `HttpPluginShimTrustTest`); passed with `./mvnw.cmd -q install`
+- *Manual:* none: the interface is generated and the HTTP shim page `manual/http-binding.md` does not describe the shim interface errors
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -435,3 +450,4 @@ Summary: JH-I24 Status: blocked Blocked By: JH-I23 Desc: The Tengri object queri
 | `ES-D14` | `JH-I23` | `es_d14_*` |
 | `EO-D19` | `JH-I24` | `eo_d19_*` |
 | `JH-D21` | `JH-I24` | `jh_d21_*` |
+| `EO-D20` | `JH-I25` | `eo_d20_*` |
