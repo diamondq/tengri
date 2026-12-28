@@ -12,13 +12,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 
-### accepted (1)
-
-| Change | Title | Scope | Created | Source | Spawned |
-|---|---|---|---|---|---|
-| [P-C6](changes/2026/P-C6-tengri-jar-shim-as-a-plugin-shim.md) | The Tengri JAR shim implements the plugin shim interface | project | 2026-12-27 |  | `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D17`, `EO-D18`, `JH-I18`, `JH-I19`, `JH-I21`, `JH-I22` |
-
-### done (4)
+### done (5)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -26,3 +20,4 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C3](changes/2026/P-C3-first-version-of-the-interface-schema.md) | First version of the interface schema | project | 2026-12-27 |  | `ES-D1`, `ES-D2`, `ES-D3`, `ES-D4`, `ES-D5`, `ES-D6`, `ES-D7`, `ES-D8`, `ES-D9`, `ES-D10`, `JH-I3`, `JH-I4`, `JH-I5`, `JH-I6`, `JH-I7`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I11`, `JH-I12` |
 | [P-C4](changes/2026/P-C4-java-as-the-first-supported-language.md) | Java as the first supported language | project | 2026-12-27 |  | `JH-D1`, `JH-D2`, `JH-D3`, `JH-D4`, `JH-D5`, `JH-D6`, `JH-D7`, `JT-D1`, `EO-D2`, `JH-I1`, `JH-I2`, `JH-I14`, `JH-I15`, `JT-I1`, `JH-D15`, `ES-D12` |
 | [P-C5](changes/2026/P-C5-plugin-shim-instances-discovery-and-config.md) | Plugin shim: instances, discovery and configuration | project | 2026-12-27 |  | `EO-D14`, `EO-D15`, `ES-D13`, `JH-I16`, `JH-I17` |
+| [P-C6](changes/2026/P-C6-tengri-jar-shim-as-a-plugin-shim.md) | The Tengri JAR shim implements the plugin shim interface | project | 2026-12-27 |  | `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D17`, `EO-D18`, `JH-I18`, `JH-I19`, `JH-I21`, `JH-I22` |

@@ -1,9 +1,10 @@
 # P-C6 The Tengri JAR shim implements the plugin shim interface
 
-Summary: P-C6 Status: accepted Scope: project Desc: Rework the Tengri JAR shim (`JT-I1`) so that it implements the `PluginShim` interface (`P-C5`), configured with the folder to scan, with the new manifest headers `InterfaceId`, `AutoStart` and `Config`, and replace `TengriPluginSource` by the shim interface in the host.
+Summary: P-C6 Status: done Scope: project Desc: Rework the Tengri JAR shim (`JT-I1`) so that it implements the `PluginShim` interface (`P-C5`), configured with the folder to scan, with the new manifest headers `InterfaceId`, `AutoStart` and `Config`, and replace `TengriPluginSource` by the shim interface in the host.
 
 - *Created:* 2026-12-27
 - *Spawned:* `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D17`, `EO-D18`, `JH-I18`, `JH-I19`, `JH-I21`, `JH-I22`
+- *Outcome:* The Tengri JAR shim implements the plugin shim interface (`JarPluginShim`, JT-I2), with the `folder` entry and the headers `InterfaceId`, `Config` and `AutoStart` (JT-D4 to JT-D7). `TengriPluginSource` is gone: the Tengri object makes the shim from its config and the provider has `find`, `get` with a `StartPolicy` and `stop` (JH-I19; JH-D16 to JH-D20, EO-D18). A plugin instance has its own capability values (JH-I21, EO-D17), the Java interface of a shim has `resolve` (JH-I18), and `@TengriInterface` gives the interface id (JH-I22). The embedded shim is still not built, so the Tengri object makes only the Tengri JAR shim.
 
 Source: the user's request of 2026-12-27 for a change that describes the Tengri JAR shim, and the user's answers on the
 shape of its manifest headers and of the replacement of `TengriPluginSource`.
