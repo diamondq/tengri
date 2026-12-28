@@ -1,8 +1,9 @@
 # P-C11 The Java embedded shim
 
-Summary: P-C11 Status: accepted Scope: JE Desc: Design and build the embedded shim (`JE-`): the always-available Java shim for plugins that are objects in the host's own process, registered by the host in code, so that a host and the tests use a plugin without a JAR, a server or a program. The Tengri object makes it with the Tengri JAR shim.
+Summary: P-C11 Status: done Scope: JE Desc: Design and build the embedded shim (`JE-`): the always-available Java shim for plugins that are objects in the host's own process, registered by the host in code, so that a host and the tests use a plugin without a JAR, a server or a program. The Tengri object makes it with the Tengri JAR shim.
 
 - *Created:* 2026-12-28
+- *Outcome:* The embedded shim is built and tested: `EmbeddedPlugin` and `EmbeddedPluginRegistry` in the core API with the builder and Tengri registration methods and `build()` making the embedded shim before the Tengri JAR shim (JH-I26; JH-D22), `EmbeddedPluginShim` in `tengri-java-shim-embedded` (JE-I1; JE-D1 to JE-D3), and the manual page `manual/embedded-plugins.md` with a tested worked example (JE-I2).
 - *Spawned:* `JE-D1`, `JE-D2`, `JE-D3`, `JH-D22`, `JH-I26`, `JE-I1`, `JE-I2`
 
 Source: the user's request of 2026-12-28 to write a change that implements the embedded shim (`JE`) from the existing
