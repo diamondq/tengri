@@ -6,12 +6,12 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 3 | 11 | · | · | · | · | 3 | 11 | · | · | · | 1 | · | · | · | 138 | · | · | · | · | 72 | · | 3 | 1 | · | 95% |
+| **P: All of tengri** |  | 1 | 2 | 12 | · | · | · | · | 3 | 11 | · | · | · | 1 | · | · | · | 138 | · | · | · | · | 72 | · | 3 | 1 | · | 95% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 8 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | 1 | 1 | · | · | · | · | 1 | 2 | · | · | · | 1 | · | · | · | 65 | · | · | · | · | 4 | · | · | · | · | 100% |
+| **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 1 | 2 | · | · | · | 1 | · | · | · | 65 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 22 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 8 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 1 | 2 | · | · | · | 1 | · | · | · | 11 | · | · | · | · | 2 | · | · | · | · | 100% |
 | **J: Java** |  | · | 1 | 2 | · | · | · | · | 2 | 9 | · | · | · | · | · | · | · | 73 | · | · | · | · | 68 | · | 3 | 1 | · | 94% |
@@ -28,7 +28,6 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 not-pending, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
 | [P-C14 A close for the Tengri host](changes/2026/P-C14-host-close.md) | accepted | JH | 1 not-pending, `JH-I45` | Give the Tengri object a close that stops every running instance, as `JH-D31` point 4 and `EO-D25` point 4 say, and settle what the host gives beyond `instanceOf` (`knownInstance`) and the error of a gone instance. |
-| [P-C15 Is NotRestartable a checked error](changes/2026/P-C15-notrestartable-is-checked.md) | accepted | ES | 1 not-pending | Say whether the declared error `NotRestartable` of `PluginShim.yaml` is a checked or an unchecked exception in the generated Java, and record it in the schema design. |
 
 ## Blocked items
 

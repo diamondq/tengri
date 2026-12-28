@@ -1,8 +1,9 @@
 # P-C15 Is NotRestartable a checked error
 
-Summary: P-C15 Status: accepted Scope: ES Desc: Say whether the declared error `NotRestartable` of `PluginShim.yaml` is a checked or an unchecked exception in the generated Java, and record it in the schema design.
+Summary: P-C15 Status: done Scope: ES Desc: Say whether the declared error `NotRestartable` of `PluginShim.yaml` is a checked or an unchecked exception in the generated Java, and record it in the schema design.
 
 - *Created:* 2026-12-28
+- *Outcome:* `NotRestartable` stays a checked error, as `PluginShim.yaml` already declares it (`EO-D27`). Whether a declared error is checked remains the choice of its schema (`ES-D4`), with no general rule. No code changed.
 - *Spawned:* `EO-D27`
 
 Source: an observation of the run of `P-C13` (`JH-I42`, 2026-12-28), which the user asked to be recorded as a change.

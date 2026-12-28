@@ -12,15 +12,14 @@ Every change, by the year of its `Created:` date and then by status. The id link
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 
-### accepted (3)
+### accepted (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C8](changes/2026/P-C8-configuration-store-interface.md) | A Configuration store interface in tengri-interfaces | project | 2026-12-27 |  | `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24` |
 | [P-C14](changes/2026/P-C14-host-close.md) | A close for the Tengri host | JH | 2026-12-28 |  | `JH-D34`, `JH-I45` |
-| [P-C15](changes/2026/P-C15-notrestartable-is-checked.md) | Is NotRestartable a checked error | ES | 2026-12-28 |  | `EO-D27` |
 
-### done (11)
+### done (12)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -35,3 +34,4 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C11](changes/2026/P-C11-java-embedded-shim.md) | The Java embedded shim | JE | 2026-12-28 |  | `JE-D1`, `JE-D2`, `JE-D3`, `JH-D22`, `JH-I26`, `JE-I1`, `JE-I2` |
 | [P-C12](changes/2026/P-C12-release-process.md) | The release process | E | 2026-12-28 |  | `EO-D22`, `JH-D23`, `JH-I29`, `JH-I30` |
 | [P-C13](changes/2026/P-C13-schema-additions-from-medialy.md) | Schema and generator additions from medialy's plugin APIs | project | 2026-12-28 |  | `ES-D15`, `ES-D16`, `ES-D17`, `ES-D18`, `ES-D19`, `ES-D20`, `ES-D21`, `ES-D22`, `ES-D23`, `ES-D24`, `EO-D23`, `EO-D24`, `EO-D25`, `EO-D26`, `EH-D7`, `EH-D8`, `EX-D10`, `EX-D11`, `JH-D25`, `JH-D26`, `JH-D27`, `JH-D28`, `JH-D29`, `JH-D30`, `JH-D31`, `JH-D32`, `JH-D33`, `JP-D15`, `JP-D16`, `JP-D17`, `JX-D9`, `JX-D10`, `JX-D11`, `JE-D4`, `JT-D8`, `JH-I32`, `JH-I33`, `JH-I34`, `JH-I35`, `JH-I36`, `JH-I37`, `JH-I38`, `JH-I39`, `JH-I40`, `JH-I41`, `JH-I42`, `JH-I43`, `JH-I44`, `JP-I7`, `JP-I8`, `JP-I9`, `JP-I10`, `JX-I7`, `JX-I8`, `JX-I9`, `JX-I10`, `JE-I3`, `JE-I4`, `JT-I3`, `JT-I4`, `EH-I2`, `EX-I2` |
+| [P-C15](changes/2026/P-C15-notrestartable-is-checked.md) | Is NotRestartable a checked error | ES | 2026-12-28 |  | `EO-D27` |
