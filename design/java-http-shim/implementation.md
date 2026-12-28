@@ -122,7 +122,7 @@ Summary: JP-I8 Status: todo Blocked By: Desc: `HttpProxy` makes a declared error
 
 ### JP-I9 The HTTP shim asks an instance for its capabilities
 
-Summary: JP-I9 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
+Summary: JP-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reconfigure`, the shim calls the `capabilities` method of the binding and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JP-D17`
 - *Deliverables:*
@@ -132,11 +132,12 @@ Summary: JP-I9 Status: todo Blocked By: Desc: After `start`, `restart` and `reco
 - *Done when:*
   - an HTTP plugin of an interface with `instanceCapabilities` that answers shows its own values in `running()`
 - *Implementation Item Dependencies:* `JH-I41`, `JH-I43`, `JP-I7`
+- *Evidence:* `askCapabilities` of `HttpPluginShim` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/` (called in `start` before the instance is kept, and after `restart` and `reconfigure`; it sets the values to the described ones, then an answer replaces them); `HttpPluginShimCapabilitiesTest` with `CapApi` (`eo_d23_*`, `jp_d17_*`, 6 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; `find` is the host's filter over `running()`, which is tested in `ProviderRecheckTest`, so the shim tests check `running()`; a `capabilities` call that fails makes `start` fail with `PluginFailed` and keeps no instance
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ### JP-I10 A returned plugin as a handle in the HTTP shim
 
-Summary: JP-I10 Status: blocked Blocked By: JP-I9 Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
+Summary: JP-I10 Status: todo Blocked By: Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
 
 - *Covers:* `EH-D8`, `EO-D25`, `JP-D17`
 - *Deliverables:*

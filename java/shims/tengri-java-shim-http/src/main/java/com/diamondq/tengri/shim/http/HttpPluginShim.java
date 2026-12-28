@@ -694,10 +694,89 @@ public final class HttpPluginShim
     Instance made = new Instance(def, effective, transport);
     made.holds = holds;
     made.derived = derived;
+    try {
+      // EO-D23 point 1, JP-D17 point 3: the instance answers for its capabilities before start returns
+      askCapabilities(made);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      release(made);
+      throw ex;
+    }
     synchronized (mLock) {
       mInstances.put(made.id, made);
+      return made.view();
     }
-    return made.view();
+  }
+
+  /**
+   * Asks the plugin object of an instance for its own capability values (EO-D23, JP-D17 point 3) when its interface has
+   * {@code instanceCapabilities}, that is, a method {@code capabilities} with the typed record of the capabilities as
+   * its parameter. The answer replaces the whole set. With no answer, the described values stand. A binding that does
+   * not map {@code capabilities} gives no answer.
+   *
+   * @throws PluginFailedException when the described values do not fit the typed record, or the call fails
+   */
+  private void askCapabilities(Instance instance)
+    throws PluginFailedException {
+    PluginDef def = instance.def;
+    // with no answer, the described values stand, also after an earlier answer (EO-D23 point 2)
+    synchronized (mLock) {
+      instance.capabilities.clear();
+      instance.capabilities.putAll(def.capabilities);
+    }
+    if (def.javaInterface == null && def.adapter == null) return;
+    Object object;
+    try {
+      synchronized (mLock) {
+        if (instance.object == null) instance.object = makeObject(instance);
+        object = instance.object;
+      }
+    }
+    catch (TengriException ex) {
+      // the plugin has no usable Java object: there is nothing to ask, and resolve reports the reason
+      LOG.log(Level.FINE, "Plugin " + def.id + " has no Java object to ask for its capabilities", ex);
+      return;
+    }
+    java.lang.reflect.Method method = null;
+    for (java.lang.reflect.Method m : object.getClass().getMethods())
+      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
+        .getParameterTypes()[0])) method = m;
+    if (method == null) return;
+    if (Proxy.isProxyClass(object.getClass()) && !(def.binding.get("methods") instanceof Map<?, ?> methods
+      && methods.containsKey("capabilities"))) return;
+    Object answer;
+    try {
+      Object described = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
+        def.capabilities));
+      answer = method.invoke(object, described);
+      if (answer instanceof Optional<?> o) answer = o.orElse(null);
+      if (answer == null) return;
+      Object values = answer.getClass().getMethod("toValues").invoke(answer);
+      Map<String, CapabilityValue> result = new LinkedHashMap<>();
+      for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
+        result.put((String) e.getKey(), (CapabilityValue) e.getValue());
+      synchronized (mLock) {
+        instance.capabilities.clear();
+        instance.capabilities.putAll(result);
+      }
+    }
+    catch (InvocationTargetException ex) {
+      throw new PluginFailedException(def.id, "The capabilities of the instance failed: " + ex.getCause());
+    }
+    catch (ReflectiveOperationException | RuntimeException ex) {
+      throw new PluginFailedException(def.id, "The capabilities of the instance cannot be asked: " + ex);
+    }
+  }
+
+  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
+  private static boolean hasValues(Class<?> type) {
+    try {
+      java.lang.reflect.Method m = type.getMethod("fromValues", Map.class);
+      return java.lang.reflect.Modifier.isStatic(m.getModifiers()) && type.getMethod("toValues") != null;
+    }
+    catch (NoSuchMethodException ex) {
+      return false;
+    }
   }
 
   // ---- required services (JP-D13, JP-D14) ----
@@ -884,6 +963,8 @@ public final class HttpPluginShim
       releaseFresh(holds, live);
       throw ex;
     }
+    // EO-D23 point 1: the instance answers again after a restart
+    askCapabilities(found);
   }
 
   @Override
@@ -904,6 +985,8 @@ public final class HttpPluginShim
       releaseFresh(holds, live);
       throw ex;
     }
+    // EO-D23 point 1: the instance answers again after a reconfigure
+    askCapabilities(found);
   }
 
   /** Stops the services that {@code acquire} started, and not those that the instance already held. */
