@@ -13,15 +13,14 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C10](changes/2026/P-C10-http-shim-requires-a-service.md) | The HTTP shim uses a service that the process shim launched | JP | 2026-12-28 |  |  |
 
-### accepted (3)
+### accepted (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C8](changes/2026/P-C8-configuration-store-interface.md) | A Configuration store interface in tengri-interfaces | project | 2026-12-27 |  | `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24` |
 | [P-C9](changes/2026/P-C9-java-process-shim-for-local-executables.md) | A Java shim for plugins that are local executables | project | 2026-12-27 |  | `EX-D1`, `EX-D2`, `EX-D3`, `EX-D4`, `EX-D5`, `EX-D6`, `EX-D7`, `EX-D8`, `JX-D1`, `JX-D2`, `JX-D3`, `JX-D4`, `EX-Q1`, `EX-R1`, `JX-I1`, `JX-I2`, `JX-I3`, `JX-I4`, `JX-I5`, `JX-I6`, `EX-I1`, `P-C10` |
-| [P-C12](changes/2026/P-C12-release-process.md) | The release process | E | 2026-12-28 |  | `EO-D22`, `JH-D23`, `JH-I29`, `JH-I30` |
 
-### done (7)
+### done (8)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -32,3 +31,4 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C6](changes/2026/P-C6-tengri-jar-shim-as-a-plugin-shim.md) | The Tengri JAR shim implements the plugin shim interface | project | 2026-12-27 |  | `JT-D4`, `JT-D5`, `JT-D6`, `JT-D7`, `JT-Q1`, `JT-I2`, `JH-D16`, `JH-D17`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D17`, `EO-D18`, `JH-I18`, `JH-I19`, `JH-I21`, `JH-I22` |
 | [P-C7](changes/2026/P-C7-java-http-shim-for-remote-plugins.md) | A Java shim for plugins behind an HTTP(S) server | project | 2026-12-27 |  | `EH-D1`, `EH-D2`, `EH-D3`, `EH-D4`, `EH-D5`, `EH-D6`, `JP-D1`, `JP-D2`, `JP-D3`, `JP-D4`, `JP-D5`, `JP-D6`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`, `JP-I1`, `JP-I2`, `JP-I3`, `JP-I4`, `EH-I1` |
 | [P-C11](changes/2026/P-C11-java-embedded-shim.md) | The Java embedded shim | JE | 2026-12-28 |  | `JE-D1`, `JE-D2`, `JE-D3`, `JH-D22`, `JH-I26`, `JE-I1`, `JE-I2` |
+| [P-C12](changes/2026/P-C12-release-process.md) | The release process | E | 2026-12-28 |  | `EO-D22`, `JH-D23`, `JH-I29`, `JH-I30` |

@@ -1,0 +1,58 @@
+name: Build
+
+# EO-D22 point 2, JH-D23 point 2: build and test every change; a push to main also deploys the snapshot.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dq-design
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: Test the workflow scripts
+        run: python -I -m unittest discover .github/scripts
+      - name: Write the Maven settings
+        run: python -I .github/scripts/ci_tools.py settings "$RUNNER_TEMP/settings.xml"
+        env:
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+      - name: Build and test
+        run: ./mvnw -B -q -s "$RUNNER_TEMP/settings.xml" install
+      - name: Check the design
+        run: .venv/bin/dq-design build --strict
+
+  snapshot:
+    # Only a push to main deploys; a pull request never sees the secrets.
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Write the Maven settings
+        run: python3 -I .github/scripts/ci_tools.py settings "$RUNNER_TEMP/settings.xml"
+        env:
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+      - name: Deploy the snapshot
+        run: ./mvnw -B -q -s "$RUNNER_TEMP/settings.xml" -DskipTests deploy

@@ -6,7 +6,7 @@
   <parent>
     <groupId>com.diamondq.tengri</groupId>
     <artifactId>tengri-parent</artifactId>
-    <version>1.0.0</version>
+    <version>${revision}</version>
     <relativePath>../../tengri-parent</relativePath>
   </parent>
   <groupId>com.diamondq.tengri.java</groupId>

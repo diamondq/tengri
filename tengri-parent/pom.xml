@@ -4,7 +4,7 @@
   <parent>
     <groupId>com.diamondq.tengri</groupId>
     <artifactId>tengri-masterparent</artifactId>
-    <version>1.0.0</version>
+    <version>${revision}</version>
     <relativePath>../tengri-masterparent</relativePath>
   </parent>
   <artifactId>tengri-parent</artifactId>
@@ -15,7 +15,7 @@
       <dependency>
         <groupId>com.diamondq.tengri</groupId>
         <artifactId>tengri-bom</artifactId>
-        <version>1.0.0</version>
+        <version>${revision}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

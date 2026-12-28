@@ -3,14 +3,53 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>com.diamondq.tengri</groupId>
-    <artifactId>tengri-masterparent</artifactId>
-    <version>1.0.0</version>
-    <relativePath>tengri-masterparent</relativePath>
+    <groupId>com.diamondq</groupId>
+    <artifactId>master-parent</artifactId>
+    <version>7.0.59</version>
+    <!-- Resolved from a repository, never from a sibling checkout -->
+    <relativePath />
   </parent>
+  <groupId>com.diamondq.tengri</groupId>
   <artifactId>tengri-root</artifactId>
+  <version>${revision}</version>
   <packaging>pom</packaging>
   <name>DiamondQ: Tengri: Root</name>
+  <properties>
+    <!-- EO-D22: the one lockstep version; a release builds with -Drevision=X.Y.Z -->
+    <revision>1.0.0-SNAPSHOT</revision>
+  </properties>
+  <!-- JH-D23 point 1: the plain maven-deploy-plugin; both repositories use the one server id and credentials -->
+  <distributionManagement>
+    <repository>
+      <id>dq-release</id>
+      <url>https://nexus.diamondq.com/repository/maven-public-releases/</url>
+    </repository>
+    <snapshotRepository>
+      <id>dq-release</id>
+      <url>https://nexus.diamondq.com/repository/maven-public-snapshots/</url>
+    </snapshotRepository>
+  </distributionManagement>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>enforce-maven</id>
+            <configuration>
+              <rules>
+                <!-- The modules reference each other at the lockstep version, which is a -SNAPSHOT on main (EO-D22) -->
+                <banDynamicVersions>
+                  <allowSnapshots>true</allowSnapshots>
+                </banDynamicVersions>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
   <modules>
     <module>tengri-bom</module>
     <module>tengri-parent</module>

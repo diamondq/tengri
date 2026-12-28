@@ -2,3 +2,4 @@
 dq-design.local.toml
 design-output/
 target/
+__pycache__/

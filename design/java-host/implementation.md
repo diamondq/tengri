@@ -434,7 +434,7 @@ Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java prov
 
 ### JH-I29 The lockstep version and the schema artifact
 
-Summary: JH-I29 Status: todo Blocked By: Desc: One `${revision}` for every module, the `1.0.0-SNAPSHOT` version on `main`, and the `zip` artifact of the schema in `tengri-interfaces`.
+Summary: JH-I29 Status: done Blocked By: Desc: One `${revision}` for every module, the `1.0.0-SNAPSHOT` version on `main`, and the `zip` artifact of the schema in `tengri-interfaces`.
 
 - *Covers:* `EO-D22`, `JH-D23`
 - *Deliverables:*
@@ -446,10 +446,11 @@ Summary: JH-I29 Status: todo Blocked By: Desc: One `${revision}` for every modul
   - `./mvnw -q install -Drevision=1.0.0` installs every module and the schema zip at `1.0.0`
 - *Implementation Item Dependencies:* `JH-I1`
 - *Manual:* none: no user documentation describes the build yet
+- *Evidence:* the root `pom.xml` (`revision` set to `1.0.0-SNAPSHOT`, `distributionManagement` with the server id `dq-release` for the release and the snapshot repository, and the enforcer `banDynamicVersions` rule allowed snapshots because the modules reference each other at a `-SNAPSHOT`); the root is now the parent of `tengri-masterparent` (its own parent is `master-parent`), because Maven reads `${revision}` only from the POMs above a module, so it is the one place that sets it; `profiles/type-pom` in the root so its POM is flattened; every other POM uses `${revision}`; `tengri-interfaces/pom.xml` and `src/assembly/schemas-zip.xml` attach `tengri-interfaces-<version>-schemas.zip`; `SchemaZipTest` (`eo_d22_*`, `jh_d23_*`, 3 tests); `./mvnw.cmd -q install` passed in full, and `./mvnw.cmd -q install -Drevision=1.0.0` installed every module and the zip at `1.0.0` into the local Maven repository
 
 ### JH-I30 The GitHub Actions release workflow
 
-Summary: JH-I30 Status: blocked Blocked By: JH-I29 Desc: The workflows that build and test every change, deploy the snapshot from `main` and make a release to the DiamondQ Nexus repository.
+Summary: JH-I30 Status: done Blocked By: Desc: The workflows that build and test every change, deploy the snapshot from `main` and make a release to the DiamondQ Nexus repository.
 
 - *Covers:* `EO-D22`, `JH-D23`
 - *Deliverables:*
@@ -462,6 +463,7 @@ Summary: JH-I30 Status: blocked Blocked By: JH-I29 Desc: The workflows that buil
   - A release run from a test version deploys signed artifacts and the schema zip, and tags the commit
 - *Implementation Item Dependencies:* `JH-I29`
 - *Manual:* none: the process is for the maintainers, described in the workflow files
+- *Evidence:* `.github/workflows/build.yml` (build and test job on every push and pull request with the Temurin 21 toolchain, `dq-design build --strict`, and a snapshot job only for a push to `main`) and `.github/workflows/release.yml` (`workflow_dispatch` with the version, on `main`: version check, free tag check, key import, `set-revision`, `dq-design build --strict`, `-Djenkins=true deploy` with `MAVEN_GPG_PASSPHRASE`, tag `vX.Y.Z` after the deploy, `gh release create` with the schema zip, `revision` moved to the next `-SNAPSHOT`); `.github/scripts/ci_tools.py` (settings from the secrets, version handling) with `.github/scripts/test_ci_tools.py` (`eo_d22_*`, `jh_d23_*`, 5 tests, run by both workflows and passing with `python -I -m unittest discover .github/scripts`); both workflow files parse as YAML; the secrets are described in `README.md`. A real release run needs GitHub Actions, the secrets and the Nexus server, so it has not been run here
 
 ## Coverage
 
