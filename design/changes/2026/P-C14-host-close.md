@@ -1,8 +1,9 @@
 # P-C14 A close for the Tengri host
 
-Summary: P-C14 Status: accepted Scope: JH Desc: Give the Tengri object a close that stops every running instance, as `JH-D31` point 4 and `EO-D25` point 4 say, and settle what the host gives beyond `instanceOf` (`knownInstance`) and the error of a gone instance.
+Summary: P-C14 Status: done Scope: JH Desc: Give the Tengri object a close that stops every running instance, as `JH-D31` point 4 and `EO-D25` point 4 say, and settle what the host gives beyond `instanceOf` (`knownInstance`) and the error of a gone instance.
 
 - *Created:* 2026-12-28
+- *Outcome:* `Tengri` implements `AutoCloseable`: `close()` stops every instance, children first, then closes the shims that are `AutoCloseable`, and raises the failures at the end (`JH-D34`, `JH-I45`). `knownInstance` is public, and a call on a gone instance raises `IllegalStateException`.
 - *Spawned:* `JH-D34`, `JH-I45`
 
 Source: an observation of the run of `P-C13` (`JH-I44`, 2026-12-28), which the user asked to be recorded as a change.
