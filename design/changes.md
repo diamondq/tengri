@@ -6,11 +6,12 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (1)
+### open (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
+| [P-C9](changes/2026/P-C9-java-process-shim-for-local-executables.md) | A Java shim for plugins that are local executables | project | 2026-12-27 |  |  |
 
 ### accepted (2)
 
