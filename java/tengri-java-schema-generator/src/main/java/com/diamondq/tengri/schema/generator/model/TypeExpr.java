@@ -22,7 +22,9 @@ public sealed interface TypeExpr
     /** Java byte[]. */
     BYTES("bytes"),
     /** A file reference (ES-D8, JH-D13), Java java.nio.file.Path; distinct from bytes. */
-    FILE("file");
+    FILE("file"),
+    /** A value of one of the allowed types, tagged (ES-D23, JH-D32), Java Object. */
+    ANY("any");
 
     private final String spelling;
 

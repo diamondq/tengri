@@ -93,7 +93,7 @@ Summary: JP-I6 Status: done Blocked By: Desc: The `requires` list of a plugin fi
 
 ### JP-I7 Optional, enum keys, any and overloads in the HTTP shim
 
-Summary: JP-I7 Status: blocked Blocked By: JH-I40 Desc: `Values` and the proxy of the HTTP shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
+Summary: JP-I7 Status: todo Blocked By: Desc: `Values` and the proxy of the HTTP shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
 
 - *Covers:* `JP-D15`
 - *Deliverables:*

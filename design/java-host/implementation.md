@@ -595,7 +595,7 @@ Summary: JH-I39 Status: done Blocked By: Desc: `CapabilityFilter` compares an en
 
 ### JH-I40 The any type
 
-Summary: JH-I40 Status: todo Blocked By: Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
+Summary: JH-I40 Status: done Blocked By: Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
 
 - *Covers:* `ES-D23`, `JH-D32`
 - *Deliverables:*
@@ -604,6 +604,7 @@ Summary: JH-I40 Status: todo Blocked By: Desc: The `any` type in the reader, `Te
   - Manual: `manual/interface-schema-mappings.md` gets `any` and its envelope in OpenAPI and Protobuf
 - *Done when:*
   - medialy's `FixedVoice` attributes generate as a map keyed by an enum of lists of `any`
+- *Evidence:* `TengriAny` (`tag`, `check`, `checkValue`, `forRule`) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `TypeExpr.Kind.ANY`, `TypeParser`, `JavaGenerator` (`Object`, the `TENGRI_TYPES` set and the check of an `any` component in the compact constructor), `Parameters` and `Rules` (an `any` is the pair `{type, value}`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriAnyTest` (`es_d23_*`, `jh_d32_*`) and `AnyTypeTest` (`es_d23_*`, `jh_d32_*`, with `FixedVoice` generated, compiled and run) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I32`, `JH-I34`, `JH-I35`
 - *Manual:* `manual/interface-schema-mappings.md`
 

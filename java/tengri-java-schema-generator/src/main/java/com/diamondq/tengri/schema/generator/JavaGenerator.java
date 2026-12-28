@@ -89,7 +89,7 @@ public final class JavaGenerator {
     for (TypeDecl type : schema.types()) {
       String body = switch (type) {
         case EnumDecl e -> enumSource(e);
-        case RecordDecl r -> recordSource(r, options.optionalStyle());
+        case RecordDecl r -> recordSource(r, schema, options.optionalStyle());
       };
       String source = "package " + javaPackage + ";\n\n" + body;
       files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + type.name() + ".java", source));
@@ -204,6 +204,8 @@ public final class JavaGenerator {
         case BYTES -> "byte[]";
         // ES-D8, JH-D13: the file reference is a Path (a class, so the boxed type is the same), never byte[].
         case FILE -> "java.nio.file.Path";
+        // ES-D23, JH-D32: an any is an Object; the compact constructor checks the tag.
+        case ANY -> "java.lang.Object";
       };
       case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true, style) + ">";
       case TypeExpr.MapOf m -> "java.util.Map<" + javaType(m.key(), true, style) + ", "
@@ -230,7 +232,7 @@ public final class JavaGenerator {
       + String.join(",\n  ", type.values()) + "\n}\n";
   }
 
-  private static String recordSource(RecordDecl type, OptionalStyle style) {
+  private static String recordSource(RecordDecl type, Schema schema, OptionalStyle style) {
     List<String> components = new ArrayList<>();
     StringBuilder notes = new StringBuilder();
     for (FieldDecl field : type.fields()) {
@@ -246,32 +248,66 @@ public final class JavaGenerator {
       : " *\n * <p>\n * The record has rules (ES-D15, JH-D25): the constructor raises "
         + "<code>com.diamondq.tengri.TengriInvalidCallException</code> for a value that breaks one.\n * </p>\n";
     return "/**\n * The record " + type.name() + " (ES-D2, JH-D12).\n" + ruleDocs + paramDocs + " */\npublic record "
-      + type.name() + "(" + String.join(", ", components) + ") {\n" + rulesSource(type) + "}\n";
+      + type.name() + "(" + String.join(", ", components) + ") {\n" + rulesSource(type, schema) + "}\n";
   }
 
   /**
    * The static rule list and the compact constructor of a record with rules (JH-D25 points 1 and 2): the constructor
    * hands its components to the checker of the core API, so a rule holds wherever the record is made.
    */
-  private static String rulesSource(RecordDecl type) {
-    if (type.rules().isEmpty())
+  private static String rulesSource(RecordDecl type, Schema schema) {
+    List<FieldDecl> anyFields = new ArrayList<>();
+    for (FieldDecl field : type.fields())
+      if (hasAny(TypeParser.parse(field.type(), field.position())))
+        anyFields.add(field);
+    if (type.rules().isEmpty() && anyFields.isEmpty())
       return "";
-    List<String> names = new ArrayList<>();
-    for (FieldDecl field : type.fields())
-      names.add(literal(field.name()));
-    List<String> rules = new ArrayList<>();
-    for (RuleDecl rule : type.rules()) {
-      rules.add(literal(rule.name()));
-      rules.add(literal(rule.expression()));
+    StringBuilder source = new StringBuilder("\n");
+    if (!anyFields.isEmpty()) {
+      // ES-D23 point 4, JH-D32 point 3: the classes that the interface declares are the only records and enums an any may hold.
+      List<String> classes = new ArrayList<>();
+      for (TypeDecl declared : schema.types())
+        classes.add(declared.name() + ".class");
+      source.append("  private static final java.util.Set<java.lang.Class<?>> TENGRI_TYPES = java.util.Set.of(")
+        .append(String.join(", ", classes)).append(");\n\n");
     }
-    StringBuilder source = new StringBuilder("\n  private static final com.diamondq.tengri.RecordRules TENGRI_RULES =\n"
-      + "    com.diamondq.tengri.RecordRules.of(" + literal(type.name()) + ", java.util.List.of("
-      + String.join(", ", names) + "),\n      " + String.join(",\n      ", rules) + ");\n\n  public " + type.name()
-      + " {\n    java.util.Map<java.lang.String, java.lang.Object> tengri$values = new java.util.HashMap<>();\n");
-    for (FieldDecl field : type.fields())
-      source.append("    tengri$values.put(").append(literal(field.name())).append(", ").append(field.name())
-        .append(");\n");
-    return source.append("    TENGRI_RULES.check(tengri$values);\n  }\n").toString();
+    if (!type.rules().isEmpty()) {
+      List<String> names = new ArrayList<>();
+      for (FieldDecl field : type.fields())
+        names.add(literal(field.name()));
+      List<String> rules = new ArrayList<>();
+      for (RuleDecl rule : type.rules()) {
+        rules.add(literal(rule.name()));
+        rules.add(literal(rule.expression()));
+      }
+      source.append("  private static final com.diamondq.tengri.RecordRules TENGRI_RULES =\n"
+        + "    com.diamondq.tengri.RecordRules.of(" + literal(type.name()) + ", java.util.List.of("
+        + String.join(", ", names) + "),\n      " + String.join(",\n      ", rules) + ");\n\n");
+    }
+    source.append("  public ").append(type.name()).append(" {\n");
+    for (FieldDecl field : anyFields)
+      source.append("    com.diamondq.tengri.TengriAny.checkValue(").append(field.name()).append(", ")
+        .append(literal(field.type().strip())).append(", TENGRI_TYPES);\n");
+    if (!type.rules().isEmpty()) {
+      source.append("    java.util.Map<java.lang.String, java.lang.Object> tengri$values = new java.util.HashMap<>();\n");
+      for (FieldDecl field : type.fields()) {
+        String value = anyFields.contains(field) ? "com.diamondq.tengri.TengriAny.forRule(" + field.name() + ", "
+          + literal(field.type().strip()) + ", TENGRI_TYPES)" : field.name();
+        source.append("    tengri$values.put(").append(literal(field.name())).append(", ").append(value).append(");\n");
+      }
+      source.append("    TENGRI_RULES.check(tengri$values);\n");
+    }
+    return source.append("  }\n").toString();
+  }
+
+  private static boolean hasAny(TypeExpr expr) {
+    return switch (expr) {
+      case TypeExpr.Primitive p -> p.kind() == TypeExpr.Kind.ANY;
+      case TypeExpr.ListOf l -> hasAny(l.element());
+      case TypeExpr.MapOf m -> hasAny(m.value());
+      case TypeExpr.Optional o -> hasAny(o.inner());
+      case TypeExpr.Reference r -> false;
+    };
   }
 
   /** A Java string literal of a text. */

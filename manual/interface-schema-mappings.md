@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -69,6 +69,7 @@ These rules are the rules of the mapping, and a later interface follows them too
 | `[T]` | `array` of `T` | `repeated T` (a list of a list or of a map is wrapped in a message) |
 | `{text: T}` | `object` with `additionalProperties` of `T` | `map<string, T>` (a map of a list or of a map is wrapped in a message) |
 | `{Name: T}`, `Name` an enum (ES-D22) | `object` with `additionalProperties` of `T` and `propertyNames` of the schema of `Name` (`type: string` with the `enum` list); a 3.0 document has no `propertyNames`, so the description says that the keys are the values of `Name` | `map<string, T>`, the key is the name of the value; the receiver checks the key, as proto3 has no enum key of this kind |
+| `any` (ES-D23) | the schema `Any`, an object with the required properties `type` (`string`, the type in the schema notation) and `value` (any JSON value, encoded as that type is); `any?` is not in `required`; a list or a map of `any` is an `array` or an object of `Any` | the message `Any` with `string type = 1` and the field `value = 2`, the JSON text of the value encoded as that type is (`google.protobuf.Value` where the file imports it); a list or a map of `any` is `repeated Any` or `map<string, Any>` |
 | `T?` | the property is not in `required`, and is `null` or absent when absent | `optional T`, so that absence is told from the default |
 | error | a response with status 409 for a declared error, and the schema `Error` with `name`, `message` and the fields of the error; `x-tengri-checked` holds the checked flag of ES-D4 | a `message` named for the error, sent in the `details` of a `google.rpc.Status` with the code `FAILED_PRECONDITION`; the checked flag is an option on the message |
 | the built-in error for an invalid call or an unknown method (ES-D4) | status 400 for an invalid call and 404 for an unknown method, with the schema `Error` named `InvalidCall` | the code `INVALID_ARGUMENT` for an invalid call and `UNIMPLEMENTED` for an unknown method |
@@ -94,6 +95,28 @@ text.
   names. In OpenAPI 3.1 the keys are `propertyNames` with the `enum` list, as the rules table says, and in Protobuf the
   map is `map<string, T>` with the name as the key; the receiver checks the key in both, and a key that is not a value
   of the enum is the invalid-call error on read.
+
+## The any type
+
+A value of the type `any` is one of the allowed types, tagged so that every language and every binding can carry which
+type it is (ES-D23, JH-I40). It may be written `any`, `any?`, `[any]` or `{text: any}` (and be the value of a map keyed
+by an enum, `{Grade: [any]}`), but not as a capability type and not as a map key, and a declared type cannot be named
+`any`. It is not a union (ES-D2): it names no alternatives to branch on.
+
+- **Java (JH-D32).** `any` is `java.lang.Object`, `any?` is `@Nullable Object` (`java.util.Optional<Object>` with the
+  optional style). `com.diamondq.tengri.TengriAny` gives the tag of a Java value: `Long` is `int`, `Double` is `float`,
+  `Boolean` is `bool`, `String` is `text`, `byte[]` is `bytes`, `Path` is `file`, a `List` is `[any]`, a `Map` (with
+  `String` keys) is `{text: any}`, and a generated record or enum is its name. Any other class (`Integer`, `Float`, a
+  `Set`, a record that the interface does not declare, `null`, an `Optional`) is refused with
+  `TengriInvalidCallException`. `TengriAny.check(tag, value, declaredClasses)` checks a tag against a value, and a typed
+  tag such as `[text]` or `{Grade: int}` is accepted too.
+- **The record.** A generated record with an `any` component (also inside a list, a map or an optional) has a compact
+  constructor that checks it, so a wrong class is refused wherever the record is made, also by a binding that reads it.
+- **The wire (ES-D23 point 3).** The envelope is `{"type": "int", "value": 5}` in every binding, and a list or a map of
+  `any` has an envelope for each element. See the rules table for OpenAPI and Protobuf. A writer that has only a list or
+  map writes the tag `[any]` or `{text: any}`.
+- **In a rule.** An `any` is the pair `{type, value}`, so `v.type == 'int' && v.value > 3` is a rule on a field `v: any`
+  (the next section).
 
 ## Rules on a record
 

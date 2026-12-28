@@ -122,6 +122,7 @@ public final class Parameters {
         case TEXT -> "String";
         case BYTES -> "byte[]";
         case FILE -> "Path";
+        case ANY -> "Object";
       };
       case TypeExpr.ListOf l -> "List";
       case TypeExpr.MapOf m -> "Map";

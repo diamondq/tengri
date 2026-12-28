@@ -66,12 +66,14 @@ public final class Rules {
         case FLOAT -> SimpleType.DOUBLE;
         case TEXT, FILE -> SimpleType.STRING;
         case BYTES -> SimpleType.BYTES;
+        // ES-D23 point 5, ES-D15 point 2: an any is the pair {type, value}.
+        case ANY -> MapType.create(SimpleType.STRING, SimpleType.DYN);
       };
       case TypeExpr.ListOf l -> ListType.create(celType(l.element(), declared, true));
       case TypeExpr.MapOf m -> MapType.create(celType(m.key(), declared, true), celType(m.value(), declared, true));
       case TypeExpr.Optional o -> {
         CelType inner = celType(o.inner(), declared, true);
-        yield nested || !(o.inner() instanceof TypeExpr.Primitive) ? SimpleType.DYN : NullableType.create(inner);
+        yield nested || !(o.inner() instanceof TypeExpr.Primitive p && p.kind() != TypeExpr.Kind.ANY) ? SimpleType.DYN : NullableType.create(inner);
       }
       case TypeExpr.Reference r -> declared.get(r.name()) instanceof EnumDecl ? SimpleType.STRING
         : MapType.create(SimpleType.STRING, SimpleType.DYN);
