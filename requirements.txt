@@ -1,1 +1,1 @@
-dq-design @ git+https://github.com/diamondq/dq-design.git@v0.3.13
+dq-design @ git+https://github.com/diamondq/dq-design.git@v0.3.14
