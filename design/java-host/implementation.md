@@ -668,14 +668,12 @@ Summary: JH-I44 Status: done Blocked By: Desc: The `plugin(Name)` type, the gene
 - *Done when:*
   - a medialy-style `withModel` returns a stoppable child that `find` does not list
 - *Evidence:* `TypeExpr.Plugin`, `TypeParser`, `TypeChecker` (a plugin only as the result of a method, and only of the interface of the schema), `JavaGenerator` and `Parameters` (the interface as the result, and `@TengriReturnsPlugin`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriReturnsPlugin`, `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`, `Tengri.knownInstance`, the stop of children in `Tengri.stop`, the skip of children in the provider and the `NotRestartable` of `Tengri.reconfigure` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; the generated types of `com.diamondq.tengri.shim` regenerated from `PluginShim.yaml` (`parentInstanceId` of `PluginInstance`, `NotRestartableException`, the rule of `CapabilityValue`, `@TengriMethod`), with the call sites of `new PluginInstance(` updated in the shims and the tests; `PluginReturnTest` (`es_d20_*`, `jh_d31_*`, with `Medialy` generated, compiled and checked for both styles) and `PluginReturnHostTest` (`jh_d31_*`, `eo_d25_*`, `eo_d26_*`, with a fake in-JVM shim built on `PluginChildren`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the type and what the host does; `manual/embedded-plugins.md` and `manual/jar-plugins.md` get their sections from `JE-I4` and `JT-I4`, as the deliverable says, after the two shim items.
-- *Known gaps:*
-  - `Tengri` has no `close()` of its own, though `JH-D31` point 4 and `EO-D25` point 4 say closing the host stops everything [tracked: JH-I45]
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I41`, `JH-I42`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I45 The close of the host
 
-Summary: JH-I45 Status: todo Blocked By: Desc: `Tengri` implements `AutoCloseable` and stops everything when it closes, and the public `knownInstance` and the gone-instance error are stated.
+Summary: JH-I45 Status: done Blocked By: Desc: `Tengri` implements `AutoCloseable` and stops everything when it closes, and the public `knownInstance` and the gone-instance error are stated.
 
 - *Covers:* `JH-D34`
 - *Deliverables:*
@@ -684,6 +682,7 @@ Summary: JH-I45 Status: todo Blocked By: Desc: `Tengri` implements `AutoCloseabl
   - Manual: the close of the host, in `manual/interface-schema-mappings.md` in the section "A method that returns a plugin"
 - *Done when:*
   - a host with a plugin that returned a child is closed and both instances are stopped
+- *Evidence:* `Tengri.close()` (with `implements AutoCloseable`) and the javadoc of the public `Tengri.knownInstance` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/Tengri.java`; `TengriCloseTest` (`jh_d34_*`: close stops a parent with its children, children first; a failing stop does not prevent the others and is raised at the end with the others suppressed; the shim is closed; a second close does nothing; a call on a stopped instance raises `IllegalStateException`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the close of the host.
 - *Implementation Item Dependencies:* `JH-I44`
 - *Manual:* `manual/interface-schema-mappings.md`
 

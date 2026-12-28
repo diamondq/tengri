@@ -34,7 +34,10 @@ import java.util.Optional;
  * embedded plugins of the builder (JE-D1, JE-D2), checks the shim configs (JH-D18) and calls {@code configShim}. The
  * embedded shim comes first, so {@code find} lists the embedded instances first.
  */
-public final class Tengri {
+public final class Tengri
+  implements AutoCloseable {
+
+  private final java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
 
   /**
    * The class name of the Tengri JAR shim, which the core API loads by name (JH-D19 point 2). The class is written by
@@ -235,6 +238,64 @@ public final class Tengri {
     }
   }
 
+  /**
+   * Closes the host (JH-D34 point 1): stops every running instance of every shim, the children of an instance before it
+   * (EO-D25 point 4), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
+   * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
+   * (the first failure is its cause, the others are suppressed). A second call does nothing.
+   *
+   * @throws TengriException when an instance did not stop or a shim did not close
+   */
+  @Override
+  public void close() {
+    if (!closed.compareAndSet(false, true)) {
+      return;
+    }
+    List<Exception> failures = new ArrayList<>();
+    for (Shim shim : shims.values()) {
+      List<PluginInstance> running;
+      try {
+        running = shim.shim().running();
+      }
+      catch (Exception e) {
+        failures.add(new TengriException("The shim " + shim.name() + " cannot list its instances", e));
+        running = List.of();
+      }
+      List<PluginInstance> order = new ArrayList<>();
+      for (PluginInstance candidate : running) {
+        if (candidate.parentInstanceId() == null) {
+          order.addAll(descendants(running, candidate.instanceId()));
+          order.add(candidate);
+        }
+      }
+      for (PluginInstance instance : order) {
+        try {
+          shim.shim().stop(instance);
+        }
+        catch (Exception e) {
+          failures.add(new TengriException("The instance " + shim.name() + NAME_SEPARATOR + instance.instanceId()
+            + " was not stopped", e));
+        }
+      }
+      if (shim.shim() instanceof AutoCloseable closeable) {
+        try {
+          closeable.close();
+        }
+        catch (Exception e) {
+          failures.add(new TengriException("The shim " + shim.name() + " did not close", e));
+        }
+      }
+    }
+    if (!failures.isEmpty()) {
+      TengriException result = new TengriException("The host did not close cleanly: " + failures.size() + " failure"
+        + (failures.size() == 1 ? "" : "s"), failures.get(0));
+      for (int i = 1; i < failures.size(); i++) {
+        result.addSuppressed(failures.get(i));
+      }
+      throw result;
+    }
+  }
+
   /** The descendants of an instance among the running ones of its shim, the deepest first. */
   private static List<PluginInstance> descendants(List<PluginInstance> running, String parentId) {
     List<PluginInstance> result = new ArrayList<>();
@@ -261,8 +322,9 @@ public final class Tengri {
 
   /**
    * Like {@link #instanceOf(Object)}, with the plugin object that the host hands out for the instance, which is the
-   * proxy of a plugin that returns plugins (JH-D31 point 3). The shims use it to give a caller the instance itself when
-   * a method returns one that is known (EO-D26).
+   * proxy of a plugin that returns plugins (JH-D31 point 3). It is public (JH-D34 point 2), because the shims in other
+   * modules use it to give a caller the instance itself when a method returns one that is known (EO-D26). A call on the
+   * plugin object of an instance that has stopped raises an {@link IllegalStateException} (JH-D34 point 3).
    *
    * @param plugin a plugin object, or null
    * @return the instance and its plugin object, or empty when the host does not know the object
