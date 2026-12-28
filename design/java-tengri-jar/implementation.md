@@ -38,7 +38,7 @@ Summary: JT-I2 Status: done Blocked By: Desc: The Tengri JAR shim reworked to im
 
 ### JT-I3 The Tengri JAR shim asks an instance for its capabilities
 
-Summary: JT-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the Tengri JAR shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
+Summary: JT-I3 Status: done Blocked By: Desc: After `start`, `restart` and `reconfigure`, and after the start of a child, the Tengri JAR shim calls `capabilities(described)` on the plugin object and stores the answer in the values of the instance.
 
 - *Covers:* `EO-D23`, `JT-D8`
 - *Deliverables:*
@@ -48,11 +48,12 @@ Summary: JT-I3 Status: todo Blocked By: Desc: After `start`, `restart` and `reco
 - *Done when:*
   - a plugin of a JAR that answers shows its own values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I41`, `JH-I43`
+- *Evidence:* `JarPluginShim.askCapabilities` in `java/shims/tengri-java-shim-jar` (finds the method `capabilities` whose parameter is the typed record with `fromValues` and `toValues`, calls it with the described values of the manifest `Capabilities` header on the new object before `start` returns and before a `restart` or `reconfigure` swaps the object, and stores the answer in the values of the instance, which `running()` and `find` give; a null or empty `Optional` answer, or an object that does not override the method, leaves the described values; a failing call is a `PluginFailedException` that makes no instance and keeps the old object after a failed `restart` or `reconfigure`; the variant that takes the values to pass is the one for the `capabilities` function of `PluginChildren`, which `JT-I4` wires for the start of a child); `JarPluginShimCapabilitiesTest` (`eo_d23_*`, `jt_d8_*`) and the section "Capabilities of an instance" of `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
 ### JT-I4 The Tengri JAR shim wraps a plugin that returns plugins
 
-Summary: JT-I4 Status: blocked Blocked By: JT-I3 Desc: For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+Summary: JT-I4 Status: todo Blocked By: Desc: For an interface that carries `@TengriReturnsPlugin`, the Tengri JAR shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 - *Covers:* `EO-D25`, `EO-D26`, `JT-D8`
 - *Deliverables:*

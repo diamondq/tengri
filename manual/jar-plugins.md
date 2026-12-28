@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JH-I44 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, JH-I44 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
@@ -64,6 +64,18 @@ call; `restart` makes a new object with the config that the instance had; `recon
 config under the same instance id, and if the constructor fails the instance keeps its old object and config. A plugin
 that starts automatically gets an empty `PluginConfig`, so the defaults of its entries must be enough. An object that
 implements `AutoCloseable` is closed when it is replaced or stopped.
+
+## Capabilities of an instance
+
+An instance starts with the capability values of the `Capabilities` header. When the interface of the plugin has
+`instanceCapabilities`, the plugin object has a method `capabilities(described)`, where `described` is the typed record
+of the capabilities, filled with the values of the header. The shim calls it on the new object after `start` (before
+`start` returns), `restart` and `reconfigure`, and after the start of a child (with the values of its parent as
+`described`). The answer replaces the whole set of the values of the instance, with no merge; `running()`, `find` and
+the capability filter then see the answer. When the method returns `null` or an empty `Optional`, or the object does not
+override it, the values of the header stand, also after an earlier answer. The host adds `pluginId` itself, so an answer
+never holds it. If the call throws, `start` fails with `PluginFailedException` and no instance is made, and a failed
+`restart` or `reconfigure` keeps the old object, config and values.
 
 ## Auto start
 
