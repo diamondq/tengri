@@ -1,6 +1,6 @@
 # P-C9 A Java shim for plugins that are local executables
 
-Summary: P-C9 Status: open Scope: project Desc: Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface.
+Summary: P-C9 Status: open Scope: project Desc: Add a language-neutral process binding that maps the methods of a plugin interface to the command line, environment, stdin, stdout, stderr and exit code of a local executable, and a Java shim that reads it, so a host calls a program such as `docker run` or `python my_script.py` through an ordinary interface. A second kind of binding, a service, runs one process for the life of an instance and publishes where it can be reached, so that another shim (the HTTP shim) can use a server that this shim launched.
 
 - *Created:* 2026-12-27
 - *Spawned:*
@@ -36,12 +36,57 @@ as an embedded, JAR or HTTP plugin of that interface (`EO-D3`: where a plugin ru
    (`ES-D4`), as the HTTP binding maps a status. A `stderr` policy per method is `ignore` (the default),
    `error-if-nonempty`, or patterns that map to declared errors. A failure that nothing maps (a non-zero exit, a
    launch failure, a timeout) is the shim's own failure (`JP-D3`), with stderr as its message.
-7. **Limits.** Each method has a `timeoutSeconds` with a kill of the whole process tree, a `workingDir`, and a cap on
-   the size of the captured output.
-8. **Health check** is a command and an `ok`, as in `EH-D4` (for example `docker version`).
-9. **Portability.** The executable (and any interpreter) is a config entry of the plugin (`{config.python}`), not
+7. **Limits.** Each method has a `timeoutSeconds` with a kill of the whole process tree and a cap on the size of the
+   captured output.
+8. **Working directory is a binding.** A method's `cwd` is a value with placeholders (`{config.workDir}`,
+   `{tempDir}`), as the arguments and `env` are. The plugin instance has a `workDir` config entry as the default, and
+   the binding's `cwd` overrides it per method. When neither is given, the shim makes a fresh temporary directory for
+   the call, exposes it as `{tempDir}` (a safe place for a `file` result) and deletes it afterwards; the host's own
+   working directory is never inherited. The directory must exist, or the call fails before launch as a shim failure.
+   A file reference (`ES-D8`) is a shared local path and passes through as it is; a relative one resolves against
+   `cwd`. A `cwd` that comes from a parameter is a path-traversal risk, so it is allowed only when the binding opts in,
+   and by default `cwd` comes from config.
+9. **Health check** is a command and an `ok`, as in `EH-D4` (for example `docker version`).
+10. **Portability.** The executable (and any interpreter) is a config entry of the plugin (`{config.python}`), not
    written into the binding, since `python3` and a `.cmd` launcher differ by machine and a program may run in WSL.
-10. **Java.** A new module `tengri-java-shim-process` in `java/shims/tengri-java-shim-process` (`JH-D8`), with a proxy
+11. **Resolving the program.** The host's `PATH` is unknown (a service may have a minimal one), so the binding names
+   the program by a logical name tied to a config entry (`program: {name: python, config: python}`), and the shim
+   resolves it in this order: (1) an absolute path in that config entry, which always wins; (2) a bare name searched
+   in `programSearchPath`, a list of directories in the config, which does not depend on the host's `PATH`; (3) the
+   host's `PATH`, only when the config says `inheritPath: true` (off by default). On Windows the search tries
+   `PATHEXT` (`.exe`, `.cmd`, `.bat`). The shim resolves once at `start`, fails early with a clear shim failure when
+   the program is not found (`describe` reports it as a config problem), and keeps the resolved path in the instance;
+   the health check runs with it. A `.cmd` or `.bat` is run through `cmd.exe`, which brings back shell quoting and
+   injection, so it is refused unless the binding opts in; the real `.exe` is preferred.
+12. **A second kind of binding: `service`.** The same shim, in the same module, also reads bindings that have
+    `binding.service` in place of `binding.methods`. A service binding describes one process that runs for the life of
+    the instance (a docker image that exposes a web server, say), and the shim handles it with the same program
+    resolution, `cwd`, `env`, argument and kill rules as a method. It is not a separate shim: the shim reads whichever
+    key is present, and both kinds are plugins with the same `start`, `stop`, `restart` and `running`
+    (`EO-D3`, `EO-D14`).
+13. **What a `service` has.** `launch` (the command, as in a method), `ready` (when the service is usable: the health
+    command, a TCP port that accepts connections, an HTTP URL that answers OK, or a stdout pattern, each with a
+    timeout), an optional `stop` command (run with the resolved program; docker needs `docker stop {containerName}`,
+    because killing the `docker` client does not stop the container) and `exports`, a map of named values that the
+    instance publishes (`baseUrl: "http://127.0.0.1:{port}"`). The shim allocates the placeholders `{port}`, a free
+    port, and `{instanceId}`, so that a launch can name its container (`--name tengri-{instanceId}`).
+14. **The `Service` interface.** A service plugin implements a small interface that tengri itself defines in
+    `tengri-interfaces` (`JH-D15`), with one method, `endpoints()`, that returns the exports. The host, or another
+    shim, sees only that interface.
+15. **Lifecycle of a service.** `start` launches the process, waits for `ready` and fails when it times out
+    (`EO-D14` point 7). `stop` runs the stop command, then a graceful kill, then a forced kill after a grace period.
+    `restart` restarts the process. If two plugins require the same service, the shim keeps one process and counts its
+    users, and stops it when the last user releases it (`shared: false` in the requirer gives it its own process). A
+    JVM shutdown hook stops the services that the shim started, and a launch with `--rm` and a unique name leaves no
+    orphan that cannot be found after a crash of the host. The shim keeps the last lines of stdout and stderr in a ring
+    buffer; if the process exits while the instance runs, the next call fails with a clear shim failure that includes
+    that tail, and `restartPolicy` (`never` by default, or `on-failure`) says whether it restarts.
+16. **The HTTP shim uses it, from its own change.** The HTTP shim never starts a process itself: an HTTP plugin that
+    declares `requires` asks the `TengriProvider` for the plugin that implements `Service`, starts it and reads
+    `endpoints()` to fill `baseUrl` (`EO-D14` point 8). The `requires` entry and the handling of it are an expansion of
+    the HTTP binding and of `JP-D3` (which says that the HTTP shim never starts the server), and belong to that
+    expansion, not to this change. This change builds the `service` binding and the `Service` interface that it needs.
+17. **Java.** A new module `tengri-java-shim-process` in `java/shims/tengri-java-shim-process` (`JH-D8`), with a proxy
     that implements the Java interface, as `JH-D17` allows. Tests run small real programs (the JDK's own `java` and
     a test helper), with no external tool needed.
 
@@ -50,14 +95,18 @@ as an embedded, JAR or HTTP plugin of that interface (`EO-D3`: where a plugin ru
 - New subsystems in `README.md`: one in layer `E` for the process binding (next to `http-binding/`) and one in layer
   `J` for the Java process shim. Their prefixes are chosen when the change is accepted.
 - The binding format, with a documented shape, and a manual page.
+- The `service` binding and the `Service` interface in `tengri-interfaces`.
 - The Java shim, its module and its tests.
-- A small example binding, used by the tests.
+- Small example bindings (a one-shot method binding and a service binding), used by the tests.
 
 ## Not in this change
 
 - Sandboxing beyond what the command itself does: the shim only runs the process, and `docker run` in the command
   array already covers the container case.
-- Long-lived or interactive processes with a stdin/stdout protocol (a persistent worker), which is another shim.
+- A long-lived process that the host talks to over stdin and stdout (a persistent worker with a protocol). A managed
+  server that others reach over the network is in scope (a `service`).
+- The `requires` entry of the HTTP binding and the HTTP shim's use of a service, which are the expansion of `JP-D3`.
+- Monitoring the health of a running service beyond the `ready` check.
 - Streaming stdout line by line; the capabilities leave room for it later.
 - Shims of other languages.
 
@@ -68,11 +117,24 @@ as an embedded, JAR or HTTP plugin of that interface (`EO-D3`: where a plugin ru
    module name `tengri-java-shim-process`.
 2. *(todo)* Does the shim only run the process, or offer optional wrappers (docker, firejail)? A proposal: it only
    runs the process.
-3. *(todo)* Are persistent, interactive processes in scope? A proposal: no.
+3. *(todo)* Are persistent, interactive processes with a stdin/stdout protocol in scope? A proposal: no. A managed
+   service that is reached over the network is in scope (direction 12).
 4. *(todo)* Is `error-if-nonempty` on stderr off by default? A proposal: yes, `ignore` is the default, since many tools
    print warnings to stderr and still succeed.
 5. *(todo)* Does the child get a minimal environment by default, or the host's environment? A proposal: a minimal one,
    plus the mapped entries, with an explicit way to inherit.
-6. *(todo)* How are the details written: how a group of arguments is left out for an absent optional parameter, the
-   `file` result, and the stderr patterns? This needs a worked example (a Python script and a `docker run`) before
-   the format is fixed.
+6. *(todo)* What is the default for `cwd` when nothing is bound? A proposal: a fresh temporary directory per call,
+   exposed as `{tempDir}` and deleted afterwards, and a parameter-supplied `cwd` only when the binding opts in.
+7. *(todo)* Are `inheritPath` and the opt-in for `.cmd` and `.bat` in the first version? A proposal: `inheritPath` is
+   in (off by default), and `.cmd` and `.bat` are refused in the first version, so that nothing goes through
+   `cmd.exe`.
+8. *(todo)* When two plugins require the same service, is it one process counted by its users, or one process per
+   requirer? A proposal: one process, counted, with `shared: false` in the requirer for its own process.
+9. *(todo)* What is the `Service` interface exactly (the type of `endpoints()`, and whether it also reports the
+   state of the process)? A proposal: `endpoints()` returns a map of text to text, and nothing else.
+10. *(todo)* How do the HTTP shim and its binding declare and use a service (`requires`)? A proposal: the HTTP
+    expansion of `JP-D3` settles it, in its own change, and this change only provides the `service` binding.
+11. *(todo)* How are the details written: how a group of arguments is left out for an absent optional parameter, the
+    `file` result, the stderr patterns, and the `ready` checks and `exports` of a service? This needs worked
+    examples (a Python script, a `docker run`, and a docker image that exposes a web server as a service) before the
+    format is fixed.
