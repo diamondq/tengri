@@ -167,7 +167,7 @@ Summary: JP-I11 Status: todo Blocked By: Desc: A successful `restart` or `reconf
 
 ### JP-I12 The HTTP shim uses the capabilities helper
 
-Summary: JP-I12 Status: blocked Blocked By: JH-I48 Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JP-I12 Status: todo Blocked By: Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*

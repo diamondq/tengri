@@ -716,7 +716,7 @@ Summary: JH-I47 Status: todo Blocked By: Desc: `get` of the provider takes the p
 
 ### JH-I48 The capabilities helper of the core API
 
-Summary: JH-I48 Status: todo Blocked By: Desc: One helper in the core API asks a plugin object for the capabilities of its instance, in place of the copies in the shims.
+Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a plugin object for the capabilities of its instance, in place of the copies in the shims.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -725,6 +725,7 @@ Summary: JH-I48 Status: todo Blocked By: Desc: One helper in the core API asks a
   - Manual: none: a host API
 - *Done when:*
   - the helper gives the same answers as the routine of the embedded shim for the tests of `JE-I3`
+- *Evidence:* `PluginCapabilities.ask` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/PluginCapabilities.java`, the routine of `EmbeddedPluginShim` moved with no change of behaviour (the shims still hold their own copies until `JE-I7`, `JT-I7` and `JP-I12`); `PluginCapabilitiesTest` (`jh_d36_*`: no method gives the passed values, an answer gives its values, an `Optional` answer, an empty `Optional` and a null answer give the passed values, a throwing method and a record that does not fit are `PluginFailed`) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I43`
 - *Manual:* none: a host API
 

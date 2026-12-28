@@ -96,7 +96,7 @@ Summary: JT-I6 Status: blocked Blocked By: JH-I46 Desc: A call on a JAR plugin c
 
 ### JT-I7 The Tengri JAR shim uses the capabilities helper
 
-Summary: JT-I7 Status: blocked Blocked By: JH-I48 Desc: `JarPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JT-I7 Status: todo Blocked By: Desc: `JarPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*

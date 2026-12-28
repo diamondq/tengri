@@ -97,7 +97,7 @@ Summary: JE-I6 Status: blocked Blocked By: JH-I46 Desc: A call on an embedded pl
 
 ### JE-I7 The embedded shim uses the capabilities helper
 
-Summary: JE-I7 Status: blocked Blocked By: JH-I48 Desc: `EmbeddedPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JE-I7 Status: todo Blocked By: Desc: `EmbeddedPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
