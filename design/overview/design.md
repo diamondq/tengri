@@ -156,7 +156,7 @@
      `src/main/resources/schemas`), on Nexus under the same version as every other module. A copy is attached to the
      GitHub release.
 
-- **EO-D23** *(approved; modifies EO-D17)* **A shim asks an instance for its capabilities.**
+- **EO-D23** *(approved; modifies EO-D17; modified by EO-D30)* **A shim asks an instance for its capabilities.**
   When the interface of a plugin has `instanceCapabilities` (`ES-D18`), the shim asks each instance for its values
   (`P-C13` request 4):
   1. The shim calls `capabilities(described)` after `start` (before `start` returns), after `restart` and after
@@ -169,7 +169,7 @@
      filter sees an answer only from the last start, restart or reconfigure. There is no operation to refresh it.
   5. A host that calls `capabilities` itself gets a live answer, and passes the described values itself.
 
-- **EO-D24** *(approved; modifies EO-D18)* **The provider checks the criteria again after it starts an instance.**
+- **EO-D24** *(approved; modifies EO-D18; modified by EO-D29)* **The provider checks the criteria again after it starts an instance.**
   `ALWAYS` and `IF_NONE` start the first plugin whose descriptor values match (`EO-D18` point 2), and the own answer of
   the instance (`EO-D23`) can differ (`P-C13` request 4):
   1. After a start, the provider applies the criteria to the values of the new instance. If they do not match, it stops
@@ -179,7 +179,7 @@
   3. The descriptor values are a first filter that says what a plugin may offer, and the answer of the instance is the
      truth. A mismatch is not remembered, because an answer can change with the config.
 
-- **EO-D25** *(approved; modifies EO-D14; modified by EO-D27)* **A plugin that a method returns is a child instance.**
+- **EO-D25** *(approved; modifies EO-D14; modified by EO-D27, EO-D28)* **A plugin that a method returns is a child instance.**
   A method whose result is a plugin (`ES-D20`) makes an instance of its own (`P-C13` request 6):
   1. The instance is ordinary: it has its own `instanceId`, and `stop` works on it. Its `PluginRef` has the plugin id
      `<parentPluginId>/<method>`, with the schema name of the method, and the interface of its parent.
@@ -205,5 +205,31 @@
 - **EO-D27** *(approved; modifies EO-D25)* **NotRestartable is a checked error.**
   The declared error `NotRestartable` of the plugin shim interface (`EO-D25` point 6) is checked, as `ES-D4` lets each
   declared error say. Whether a declared error is checked stays the choice of its schema, with no general rule.
+
+- **EO-D28** *(approved; modifies EO-D25; settles JH-Q1)* **A restart or a reconfigure stops the children of the instance.**
+  When `restart` or `reconfigure` of an instance succeeds, the shim stops the children of that instance first, the
+  deepest first, as the stop of an instance does (`EO-D25` point 4), before the new object serves a call. A call on a
+  stopped child raises the error of the language for an instance that is gone, and the caller makes a new child by
+  calling the method again. A `restart` or `reconfigure` that fails leaves the old object, its config and its children
+  as they were (`EO-D14` point 4). A child is not restarted or reconfigured itself (`EO-D25` point 6).
+
+- **EO-D29** *(approved; modifies EO-D24; settles JH-Q4)* **The provider describes one candidate at a time.**
+  This completes `EO-D24` point 2 (`P-C16`):
+  1. At the start of a call the provider takes the plugins of the interface from each shim once, in the order of the
+     shims. It does not describe them then.
+  2. It goes through them in that order, describes one, and skips it when its descriptor values do not match. A
+     plugin that matches is started and checked as `EO-D24` point 1 says. The call ends at the first instance that
+     matches, and the plugins after it are not described.
+  3. Each plugin is tried at most once, as `EO-D24` point 2 says. A plugin that cannot be described fails the call with
+     the unchecked error of the language, as before.
+
+- **EO-D30** *(approved; modifies EO-D23; settles JP-Q1)* **A capabilities call that fails fails the call.**
+  This completes `EO-D23` (`P-C16`). When the `capabilities` call of an instance fails (the plugin raises an error, or
+  its answer does not fit the typed record of the interface):
+  1. `start` fails with `PluginFailed`, and the shim releases the instance it made.
+  2. `restart` and `reconfigure` fail with `PluginFailed`, and the instance keeps its old config, its old transport or
+     object and its old capability values, as `EO-D14` point 4 says of a failed `reconfigure`.
+  3. The described values do not stand in place of a failed answer. They stand only when there is no answer (`EO-D23`
+     point 2).
 
 ## Questions

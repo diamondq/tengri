@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -151,6 +151,48 @@ Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from
 - *Evidence:* `HttpProxy` (the result `handle` with its `path`, the nested `binding` of the response with `methods` and `release`, `{handle}` as a value of the child's requests, the child as a proxy of the same interface that is also `AutoCloseable` and sends `release` once on close, a failed release only logged) and `HttpPluginShim` (a `PluginChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the plugin object wrapped for an interface marked `@TengriReturnsPlugin`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` call fails is released and not kept; a `release` with no `request` key is read as the request itself, also in the binding check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimHandleTest` with `HandleApi` (`eh_d8_*`, `eo_d25_*`, `jp_d17_*`, 14 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; an interface that is not marked `@TengriReturnsPlugin` and a method that does not return the interface itself or an `Optional` of it fail with `TengriException` on a `handle` result; a missing handle is an `HttpFailureException`, or an empty `Optional`; a plugin that has an `adapter` and no `javaInterface` is not wrapped
 - *Manual:* none: the binding page is updated by `EH-I2`
 
+### JP-I11 A restart or reconfigure of the HTTP shim stops the children
+
+Summary: JP-I11 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` requests, and a failed one leaves them running.
+
+- *Covers:* `EO-D28`
+- *Deliverables:*
+  - Code: in `HttpPluginShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` request) once the new transport is made and its capabilities are asked, before it serves a call; a failure keeps the old transport, its config and its children
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Manual: `manual/http-binding.md`, the section on a returned plugin
+- *Done when:*
+  - a restart of an HTTP parent releases the child that its `withModel` returned
+- *Implementation Item Dependencies:* `JP-I10`
+- *Manual:* `manual/http-binding.md`
+
+### JP-I12 The HTTP shim uses the capabilities helper
+
+Summary: JP-I12 Status: blocked Blocked By: JH-I48 Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+
+- *Covers:* `JH-D36`
+- *Deliverables:*
+  - Code: the reflection routine of `HttpPluginShim` that finds the `capabilities` method and its `hasValues` replaced by the helper of the core API
+  - Unit tests: the tests of `JP-I9` and `JP-I10` pass unchanged (`jh_d36_*` for any new one)
+  - Manual: none: no change of behaviour
+- *Done when:*
+  - the shim has no reflection routine of its own for capabilities
+- *Implementation Item Dependencies:* `JH-I48`
+- *Manual:* none: no change of behaviour
+
+### JP-I13 A failed capabilities call rolls back a restart or a reconfigure of the HTTP shim
+
+Summary: JP-I13 Status: todo Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the HTTP shim keeps the old config, transport and capability values and raises `PluginFailed`.
+
+- *Covers:* `EO-D30`
+- *Deliverables:*
+  - Code: in `HttpPluginShim`, `restart` and `reconfigure` ask for the capabilities before the new config, transport and services replace the old ones, or put the old ones back when the call fails; the new transport and the services that the call acquired are closed; `start` keeps failing with `PluginFailed` and releasing the instance
+  - Unit tests: a failing `capabilities` at `start`, at `restart` and at `reconfigure` raises `PluginFailed`; after a failed `restart` or `reconfigure` the instance still has its old config and capability values and still answers calls; an answer that does not fit the typed record is the same failure (`eo_d30_*`)
+  - Manual: `manual/http-binding.md`, where it describes `capabilities`
+- *Done when:*
+  - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
+- *Implementation Item Dependencies:* `JP-I9`
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -178,3 +220,6 @@ Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from
 | `EH-D7` | `JP-I8` | `eh_d7_*` |
 | `JP-D16` | `JP-I8` | `jp_d16_*` |
 | `JP-D17` | `JP-I9`, `JP-I10` | `jp_d17_*` |
+| `EO-D28` | `JP-I11` | `eo_d28_*` |
+| `JH-D36` | `JP-I12` | `jh_d36_*` |
+| `EO-D30` | `JP-I13` | `eo_d30_*` |

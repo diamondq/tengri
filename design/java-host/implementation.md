@@ -423,14 +423,14 @@ Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java prov
 
 - *Covers:* `EO-D21`
 - *Deliverables:*
-  - Code: in `Tengri.java` of the core API, the method that parses the criteria (now rejects a null or blank one) returns a filter that matches every plugin and every instance when the criteria is null or blank, so `find` lists every running instance in the order of the shims and `get` applies its start policy to the first running instance or the first plugin (`EO-D18` point 2); comments cite `EO-D21`
+  - Code: in `Tengri.java` of the core API, the method that parses the criteria (now rejects a null or blank one) returns a filter that matches every plugin and every instance when the criteria is null or blank, so `find` lists every running instance in the order of the shims and `get` applies its start policy to the first running instance or the first plugin (`EO-D18` point 2); comments cite `EO-D21`; the Javadoc of `TengriProvider` no longer says that a null or blank criteria is rejected
   - Unit tests: `find(null)` and `find("  ")` list every running instance in the order of the shims and start none; `get` with a null or blank criteria and `NEVER`, `IF_NONE` and `ALWAYS` follows `EO-D18` (`NEVER` with nothing running gives none, `ALWAYS` starts the first plugin); a non-blank bad filter still raises `TengriInvalidCallException`; the tests that expected a rejection of a blank criteria are changed (`eo_d21_*`)
-  - Manual: a section in `manual/capability-filter.md` that says a null or blank criteria matches every instance, for `find` and for `get`, with the warning that `get` with `ALWAYS` then starts the first plugin of the interface
+  - Manual: a section in `manual/capability-filter.md` that says a null or blank criteria matches every instance, for `find` and for `get`, with the warning that `get` with `ALWAYS` then starts the first plugin of the interface; the note in `manual/embedded-plugins.md` that `find` and `get` reject a null or blank filter is replaced by the same rule
 - *Done when:*
   - `find(null)` returns every running instance of the interface, and `get(null, StartPolicy.IF_NONE)` returns the first running instance or starts the first plugin
 - *Implementation Item Dependencies:* `JH-I19`
 - *Builds On:* `ES-D11`
-- *Manual:* `manual/capability-filter.md`
+- *Manual:* `manual/capability-filter.md`, `manual/embedded-plugins.md`
 
 ### JH-I29 The lockstep version and the schema artifact
 
@@ -687,6 +687,48 @@ Summary: JH-I45 Status: todo Blocked By: Desc: `Tengri` implements `AutoCloseabl
 - *Implementation Item Dependencies:* `JH-I44`
 - *Manual:* `manual/interface-schema-mappings.md`
 
+### JH-I46 The tag check of an any in errors, calls and nested records
+
+Summary: JH-I46 Status: todo Blocked By: Desc: A generated error checks its `any` fields, the core API gives the shims the tag check of the `any` parameters and results of a call, and a nested record shows its `any` fields as pairs in the rules of the outer record.
+
+- *Covers:* `JH-D35`
+- *Deliverables:*
+  - Code: in the generator, the constructor of a generated error class calls `TengriAny.checkValue` for each `any` field (no rules); the rules of a record that has a nested record with `any` fields get those fields as the pair `{type, value}` (`JH-D25` point 4); in the core API, a check that a shim runs on the arguments and the result of a call, from the declared types of the method, for an `any`, a list, a map, a record and an optional
+  - Unit tests: an error with a bad `any` value raises the invalid-call error, and one with a good value is made; the rules of an outer record see the nested record's `any` as a pair; the call check refuses a bad `any` argument and result, also inside a list, a map, a record and an optional (`jh_d35_*`)
+  - Manual: `manual/interface-schema-mappings.md`, the section on `any`
+- *Done when:*
+  - an error and a call with a value that is not an allowed type raise the invalid-call error
+- *Implementation Item Dependencies:* `JH-I40`
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I47 The provider describes one candidate at a time
+
+Summary: JH-I47 Status: todo Blocked By: Desc: `get` of the provider takes the plugins of each shim once and describes them one at a time, stopping at the first started match.
+
+- *Covers:* `EO-D29`
+- *Deliverables:*
+  - Code: in `Tengri.java`, `candidates` and `start` of the provider take the plugins of the interface from each shim once and describe each only when it is reached, in the order of the shims; a plugin whose descriptor values do not match is skipped, and the call ends at the first instance that matches
+  - Unit tests: a first plugin that matches is started and the plugins after it are never described, a plugin that does not match is skipped, every plugin is tried at most once, a start that does not match goes on to the next plugin, and a plugin that cannot be described fails the call (`eo_d29_*`; the tests of `JH-I43` stay)
+  - Manual: none: a host API
+- *Done when:*
+  - `get` with `ALWAYS` over two plugins whose first matches calls `describe` once
+- *Implementation Item Dependencies:* `JH-I43`
+- *Manual:* none: a host API
+
+### JH-I48 The capabilities helper of the core API
+
+Summary: JH-I48 Status: todo Blocked By: Desc: One helper in the core API asks a plugin object for the capabilities of its instance, in place of the copies in the shims.
+
+- *Covers:* `JH-D36`
+- *Deliverables:*
+  - Code: in `tengri-java-core`, a public helper that finds the `capabilities` method taking the typed record (`JH-D29`), passes the values, and returns the values of the instance, with `PluginFailed` for a failed or impossible call; the routine moved from `EmbeddedPluginShim` with no change of behaviour
+  - Unit tests: a plugin with no `capabilities` method gives the passed values, one that answers gives its values, an `Optional` answer, an answer of null, a method that throws, and a record that does not fit (`jh_d36_*`)
+  - Manual: none: a host API
+- *Done when:*
+  - the helper gives the same answers as the routine of the embedded shim for the tests of `JE-I3`
+- *Implementation Item Dependencies:* `JH-I43`
+- *Manual:* none: a host API
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -758,11 +800,14 @@ Summary: JH-I45 Status: todo Blocked By: Desc: `Tengri` implements `AutoCloseabl
 | `JH-D33` | `JH-I38`, `JH-I39` | `jh_d33_*` |
 | `ES-D23` | `JH-I40` | `es_d23_*` |
 | `JH-D32` | `JH-I40` | `jh_d32_*` |
+| `JH-D35` | `JH-I46`, `JE-I6`, `JT-I6` | `jh_d35_*` |
 | `ES-D18` | `JH-I41` | `es_d18_*` |
 | `JH-D29` | `JH-I41` | `jh_d29_*` |
 | `ES-D24` | `JH-I42` | `es_d24_*` |
 | `EO-D23` | `JH-I43`, `JE-I3`, `JT-I3`, `JP-I9`, `JX-I9` | `eo_d23_*` |
 | `EO-D24` | `JH-I43` | `eo_d24_*` |
+| `EO-D29` | `JH-I47` | `eo_d29_*` |
+| `JH-D36` | `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12` | `jh_d36_*` |
 | `ES-D20` | `JH-I44` | `es_d20_*` |
 | `EO-D25` | `JH-I42`, `JH-I44`, `JE-I4`, `JT-I4`, `JP-I10`, `JX-I10` | `eo_d25_*` |
 | `EO-D26` | `JH-I44`, `JE-I4`, `JT-I4` | `eo_d26_*` |

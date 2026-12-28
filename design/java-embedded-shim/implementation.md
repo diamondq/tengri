@@ -67,6 +67,48 @@ Summary: JE-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 - *Evidence:* `EmbeddedPluginShim` in `java/shims/tengri-java-shim-embedded` (it implements `TengriAware` and keeps a `PluginChildren`; it finds the marked interface from the interface id of the plugin and the interfaces of the factory's object, and `PluginChildren.wrap` gives the proxy of a marked interface and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `remove` of a plugin and `close()` stop the children; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `EmbeddedPluginShimChildrenTest` (`eo_d25_*`, `eo_d26_*`, `je_d4_*`) and the section "A plugin that returns plugins" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
+### JE-I5 A restart or reconfigure of the embedded shim stops the children
+
+Summary: JE-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
+
+- *Covers:* `EO-D28`
+- *Deliverables:*
+  - Code: in `EmbeddedPluginShim`, `restart` and `reconfigure` stop the children of the instance (deepest first) once the new object is made and its capabilities are asked, before it serves a call; a failure keeps the old object, its config and its children
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Manual: `manual/embedded-plugins.md`, the section "A plugin that returns plugins"
+- *Done when:*
+  - a restart of an embedded parent stops the child that its `withModel` returned
+- *Implementation Item Dependencies:* `JE-I4`
+- *Manual:* `manual/embedded-plugins.md`
+
+### JE-I6 The embedded shim checks the tag of an any in a call
+
+Summary: JE-I6 Status: blocked Blocked By: JH-I46 Desc: A call on an embedded plugin checks the tag of its `any` parameters and result, so that an embedded plugin behaves as a remote one.
+
+- *Covers:* `JH-D35`
+- *Deliverables:*
+  - Code: in `EmbeddedPluginShim`, the proxy of the object runs the check of the core API on the arguments and the result of a method that has an `any`, also for an interface that is not marked `@TengriReturnsPlugin`
+  - Unit tests: an embedded plugin refuses a bad `any` argument and a bad `any` result with the invalid-call error, and a plugin with no `any` is not proxied (`jh_d35_*`)
+  - Manual: `manual/embedded-plugins.md`
+- *Done when:*
+  - an embedded plugin called with an `Object` that is not an allowed type raises the invalid-call error
+- *Implementation Item Dependencies:* `JH-I46`
+- *Manual:* `manual/embedded-plugins.md`
+
+### JE-I7 The embedded shim uses the capabilities helper
+
+Summary: JE-I7 Status: blocked Blocked By: JH-I48 Desc: `EmbeddedPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+
+- *Covers:* `JH-D36`
+- *Deliverables:*
+  - Code: `askCapabilities` and `hasValues` of `EmbeddedPluginShim` replaced by the helper of the core API
+  - Unit tests: the tests of `JE-I3` and `JE-I4` pass unchanged (`jh_d36_*` for any new one)
+  - Manual: none: no change of behaviour
+- *Done when:*
+  - the shim has no reflection routine of its own for capabilities
+- *Implementation Item Dependencies:* `JH-I48`
+- *Manual:* none: no change of behaviour
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -75,3 +117,6 @@ Summary: JE-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 | `JE-D2` | `JE-I1`, `JE-I2` | `je_d2_*` |
 | `JE-D3` | `JE-I1`, `JE-I2` | `je_d3_*` |
 | `JE-D4` | `JE-I3`, `JE-I4` | `je_d4_*` |
+| `EO-D28` | `JE-I5` | `eo_d28_*` |
+| `JH-D35` | `JE-I6` | `jh_d35_*` |
+| `JH-D36` | `JE-I7` | `jh_d36_*` |

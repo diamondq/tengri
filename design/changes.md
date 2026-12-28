@@ -12,12 +12,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 
-### accepted (2)
+### accepted (3)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C8](changes/2026/P-C8-configuration-store-interface.md) | A Configuration store interface in tengri-interfaces | project | 2026-12-27 |  | `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24` |
 | [P-C14](changes/2026/P-C14-host-close.md) | A close for the Tengri host | JH | 2026-12-28 |  | `JH-D34`, `JH-I45` |
+| [P-C16](changes/2026/P-C16-answers-to-the-p-c13-observation-questions.md) | The answers to the questions raised by the run of P-C13 | project | 2026-12-28 |  | `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12` |
 
 ### done (12)
 

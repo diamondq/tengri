@@ -189,7 +189,7 @@ the server by the binding of each plugin (`EH-`).
 
 ## Questions
 
-- **JP-Q1** *(todo)* **A failing capabilities call.**
+- **JP-Q1** *(done; by EO-D30)* **A failing capabilities call.**
   When the `capabilities` call fails after `start`, the HTTP shim fails the start with `PluginFailed`. `restart` and
   `reconfigure` also throw, and the new transport stays on HTTP. `JP-D17` point 3 does not say what a failure does.
   Should start fail, or should the instance run without capability values? Found during `JP-I9` (`P-C13`); `JX-I9`

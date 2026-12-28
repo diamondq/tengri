@@ -244,7 +244,7 @@
      `List<B>`.
   4. The embedded shim and the JAR shim need nothing, because the plugin object implements the interface.
 
-- **JH-D31** *(approved; modified by JH-D34)* **A returned plugin in Java, and what the core API gives the shims.**
+- **JH-D31** *(approved; modified by JH-D34, JH-D36)* **A returned plugin in Java, and what the core API gives the shims.**
   This is the Java side of `ES-D20`, `EO-D25` and `EO-D26` (`P-C13` request 6):
   1. The generated method returns the interface itself, and `Optional<Interface>` with `optional` and a `plugin(Name)?`
      result. A generated interface that has such a method carries the annotation `@TengriReturnsPlugin` of the core API.
@@ -256,7 +256,7 @@
   4. The host stops the children of an instance before it, and everything when it closes. `running()` lists the children
      with their `parentInstanceId`, and the provider's `find` and `get` skip them.
 
-- **JH-D32** *(approved)* **An any is an Object in Java, tagged by TengriAny.**
+- **JH-D32** *(approved; modified by JH-D35)* **An any is an Object in Java, tagged by TengriAny.**
   This is the Java side of `ES-D23` (`P-C13` request 8):
   1. `any` is `java.lang.Object`, and `any?` is `@Nullable Object` (`java.util.Optional<Object>` with `optional`).
   2. The core API has `TengriAny`. It gives the tag of a Java value (`Long` is `int`, `Double` is `float`, `Boolean` is
@@ -283,30 +283,49 @@
   3. A call on a stopped instance raises `IllegalStateException`, the Java error for an instance that is gone
      (`EO-D25` point 4).
 
+- **JH-D35** *(approved; modifies JH-D32; settles JH-Q3)* **The tag of an any is checked everywhere a value is made or called.**
+  This completes `JH-D32` point 3:
+  1. A generated error class checks its `any` fields in its constructor with the tag check of `TengriAny`, as a record
+     does. It has no rules (`ES-D15` point 4), so no CEL is run. A bad value raises the invalid-call error.
+  2. Every shim checks the tag of an `any` parameter and of an `any` result (also inside a list, a map, a record and an
+     optional). The HTTP and process shims do it when they write and read the envelope, and the embedded and JAR shims do
+     it on a direct call, so that a plugin behaves the same wherever it runs (`EO-D3`). The core API gives the shims
+     the check.
+  3. A record nested in another keeps its `any` fields as the pair `{type, value}` in the rules of the outer record
+     (`JH-D25` point 4).
+
+- **JH-D36** *(approved; modifies JH-D31; settles JH-Q5)* **The core API asks a plugin object for its capabilities.**
+  This adds to what the core API gives the shims (`JH-D31`), for `EO-D23`:
+  1. The core API has one helper that asks a plugin object for the capabilities of its instance. It finds the
+     `capabilities` method that takes the typed record of `JH-D29`, passes the values (the described ones, or those of
+     the parent for a child, `EO-D25` point 3), and returns the values of the instance. A failed or impossible call is
+     `PluginFailed`.
+  2. The embedded, JAR and HTTP shims use it in place of a routine of their own. Their behaviour does not change.
+
 ## Questions
 
-- **JH-Q1** *(todo)* **Restart of a parent plugin and its children.**
+- **JH-Q1** *(done; by EO-D28)* **Restart of a parent plugin and its children.**
   When a plugin that returned plugins is restarted or reconfigured, its existing children keep running. Should they be
   stopped, restarted with it, or left, and does the answer differ for a parent that is itself a child? Found during
   `JE-I4` and `JT-I4` (`P-C13`); `EO-D25` does not say.
 
-- **JH-Q2** *(todo)* **A blank or null criteria in ShimProvider.parse.**
+- **JH-Q2** *(done; by EO-D21)* **A blank or null criteria in ShimProvider.parse.**
   `EO-D21` says a blank criteria matches every instance, but `ShimProvider.parse` still throws for a null or blank
   criteria, and `manual/embedded-plugins.md` repeats the old rule. Should `parse` accept it (and the manual change), or
   does the blank case never reach `parse`? Found during `JH-I36` (`P-C13`).
 
-- **JH-Q3** *(todo)* **The tag check on any in generated errors and parameters.**
+- **JH-Q3** *(done; by JH-D35)* **The tag check on any in generated errors and parameters.**
   Generated error classes and method parameters accept `Object` for `any` but do not run the tag check of `JH-D25`, and a
   nested record with `any` fields appears raw (not as pairs) in the rules of an outer record. Should they check, and
   should the nested record be unfolded? Found during `JH-I40` (`P-C13`), which asked only for the record compact
   constructor.
 
-- **JH-Q4** *(todo)* **The provider describes every matching shim before the first start.**
+- **JH-Q4** *(done; by EO-D29)* **The provider describes every matching shim before the first start.**
   Since `JH-I43` the provider describes every matching shim before it starts the first one (`EO-D24` point 2). That is a
   small change of behaviour for a provider with several shims. Is it wanted, or should a shim be described only when it
   is needed?
 
-- **JH-Q5** *(todo)* **A shared helper for asking capabilities in the shims.**
+- **JH-Q5** *(done; by JH-D36)* **A shared helper for asking capabilities in the shims.**
   `EmbeddedPluginShim` and `JarPluginShim` hold a near-identical reflection routine for `askCapabilities` and
   `hasValues`. Should it become a helper of the core API (so the shims share it), or stay in each shim? Found during
   `JE-I3` and `JT-I3` (`P-C13`).

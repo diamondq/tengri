@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -66,6 +66,48 @@ Summary: JT-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 - *Evidence:* `JarPluginShim` in `java/shims/tengri-java-shim-jar` (it implements `TengriAware` and keeps a `PluginChildren`; it finds the marked interface from the interface id of the plugin and the interfaces of the plugin object, and `PluginChildren.wrap` gives the proxy of a marked interface and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `close()` stops the children before the instances, so the class loader of a JAR closes only after its children have; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `JarPluginShimChildrenTest` (`eo_d25_*`, `eo_d26_*`, `jt_d8_*`) and the section "A plugin that returns plugins" of `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
+### JT-I5 A restart or reconfigure of the Tengri JAR shim stops the children
+
+Summary: JT-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
+
+- *Covers:* `EO-D28`
+- *Deliverables:*
+  - Code: in `JarPluginShim`, `restart` and `reconfigure` stop the children of the instance (deepest first) once the new object is made and its capabilities are asked, before it serves a call; a failure keeps the old object, its config and its children
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Manual: `manual/jar-plugins.md`, the section on plugins that return plugins
+- *Done when:*
+  - a restart of a JAR parent stops the child that its `withModel` returned
+- *Implementation Item Dependencies:* `JT-I4`
+- *Manual:* `manual/jar-plugins.md`
+
+### JT-I6 The Tengri JAR shim checks the tag of an any in a call
+
+Summary: JT-I6 Status: blocked Blocked By: JH-I46 Desc: A call on a JAR plugin checks the tag of its `any` parameters and result, so that a JAR plugin behaves as a remote one.
+
+- *Covers:* `JH-D35`
+- *Deliverables:*
+  - Code: in `JarPluginShim`, the proxy of the object runs the check of the core API on the arguments and the result of a method that has an `any`, also for an interface that is not marked `@TengriReturnsPlugin`
+  - Unit tests: a JAR plugin refuses a bad `any` argument and a bad `any` result with the invalid-call error, and a plugin with no `any` is not proxied (`jh_d35_*`)
+  - Manual: `manual/jar-plugins.md`
+- *Done when:*
+  - a JAR plugin called with an `Object` that is not an allowed type raises the invalid-call error
+- *Implementation Item Dependencies:* `JH-I46`
+- *Manual:* `manual/jar-plugins.md`
+
+### JT-I7 The Tengri JAR shim uses the capabilities helper
+
+Summary: JT-I7 Status: blocked Blocked By: JH-I48 Desc: `JarPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+
+- *Covers:* `JH-D36`
+- *Deliverables:*
+  - Code: `askCapabilities` and `hasValues` of `JarPluginShim` replaced by the helper of the core API
+  - Unit tests: the tests of `JT-I3` and `JT-I4` pass unchanged (`jh_d36_*` for any new one)
+  - Manual: none: no change of behaviour
+- *Done when:*
+  - the shim has no reflection routine of its own for capabilities
+- *Implementation Item Dependencies:* `JH-I48`
+- *Manual:* none: no change of behaviour
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -77,3 +119,6 @@ Summary: JT-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 | `JT-D6` | `JT-I2` | `jt_d6_*` |
 | `JT-D7` | `JT-I2` | `jt_d7_*` |
 | `JT-D8` | `JT-I3`, `JT-I4` | `jt_d8_*` |
+| `EO-D28` | `JT-I5` | `eo_d28_*` |
+| `JH-D35` | `JT-I6` | `jh_d35_*` |
+| `JH-D36` | `JT-I7` | `jh_d36_*` |

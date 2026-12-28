@@ -168,6 +168,34 @@ Summary: JX-I11 Status: todo Blocked By: Desc: A `stderr` of policy `error-if-no
 - *Implementation Item Dependencies:* `JX-I8`
 - *Manual:* `manual/process-binding.md`
 
+### JX-I12 A restart or reconfigure of the process shim stops the children
+
+Summary: JX-I12 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` commands, and a failed one leaves them running.
+
+- *Covers:* `EO-D28`
+- *Deliverables:*
+  - Code: in `ProcessPluginShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` command) once the new binding state is made and its capabilities are asked, before it serves a call; a failure keeps the old state, its config and its children
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Manual: `manual/process-binding.md`, the section "A method that returns a plugin"
+- *Done when:*
+  - a restart of a process parent runs the `release` of the child that its `withModel` returned
+- *Implementation Item Dependencies:* `JX-I10`
+- *Manual:* `manual/process-binding.md`
+
+### JX-I13 A failed capabilities call rolls back a restart or a reconfigure of the process shim
+
+Summary: JX-I13 Status: todo Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the process shim keeps the old config, state and capability values and raises `PluginFailed`.
+
+- *Covers:* `EO-D30`
+- *Deliverables:*
+  - Code: in `ProcessPluginShim`, `restart` and `reconfigure` ask for the capabilities before the new config and, for a service, the new process replace the old ones, or put the old ones back when the call fails and stop what the call started; `start` keeps failing with `PluginFailed` and releasing the instance
+  - Unit tests: a failing `capabilities` at `start`, at `restart` and at `reconfigure` raises `PluginFailed`; after a failed `restart` or `reconfigure` the instance still has its old config and capability values and still answers calls, also for a service binding; an answer that does not fit the typed record is the same failure (`eo_d30_*`)
+  - Manual: `manual/process-binding.md`, where it describes `capabilities`
+- *Done when:*
+  - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
+- *Implementation Item Dependencies:* `JX-I9`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -194,3 +222,5 @@ Summary: JX-I11 Status: todo Blocked By: Desc: A `stderr` of policy `error-if-no
 | `JX-D10` | `JX-I8` | `jx_d10_*` |
 | `JX-D11` | `JX-I9`, `JX-I10` | `jx_d11_*` |
 | `EX-D13` | `JX-I11` | `ex_d13_*` |
+| `EO-D28` | `JX-I12` | `eo_d28_*` |
+| `EO-D30` | `JX-I13` | `eo_d30_*` |
