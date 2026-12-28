@@ -55,4 +55,20 @@ the server by the binding of each plugin (`EH-`).
      path, query, headers and body of each request and returns the response that the test sets. No real server is
      needed.
 
+- **JP-D5** *(approved)* **The config entries of a plugin: defaults, secrets and kinds.**
+  This completes `JP-D2` and `JP-D3`. The entries that `describe` returns are these:
+  1. The plugin file may have a top-level key `defaults`, a map from the name of an entry to its default, a text, a
+     whole number or a boolean, given to the entry as text. It may name `baseUrl`, `trustStore`, `timeoutSeconds` or an
+     entry of the binding. A file whose `defaults` is not a map, or has a value of another type, is malformed
+     (`JP-D1`); a name that is no entry is ignored with a logged warning.
+  2. `baseUrl` is a required text. `trustStore` is an optional text, the path of a trust store file.
+     `timeoutSeconds` is an optional number with the default `30`. Each entry that the binding names with
+     `{config.name}` is a text, required, with no default unless `defaults` gives one. The first three are not secret.
+  3. An entry of the binding is secret when its `{config.name}` appears in a value of a `headers` map of a request
+     (the `health` request included) and in no other place, and not secret otherwise; a placeholder in a `path`, a
+     `query` or a `body` does not make it secret.
+  4. A config for `start` or `reconfigure` is applied over the defaults, and an entry that has no value after that
+     and is required raises `ConfigInvalid` for it. A `timeoutSeconds` that is not a positive whole number, and a
+     `baseUrl` that is not an absolute `http` or `https` URL, raise `ConfigInvalid` for that entry.
+
 ## Questions

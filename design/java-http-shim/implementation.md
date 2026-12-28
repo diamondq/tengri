@@ -25,7 +25,7 @@ Summary: JP-I1 Status: done Blocked By: Desc: The new module `tengri-java-shim-h
 
 Summary: JP-I2 Status: todo Blocked By: Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
-- *Covers:* `JP-D2`
+- *Covers:* `JP-D2`, `JP-D5`
 - *Deliverables:*
   - Code: `describe` returning `baseUrl`, the entries that the binding names with `{config.name}` (secret when they hold a credential) and their defaults, `start` with the `health` request or the connect check, and the table of instances for `stop`, `restart`, `reconfigure` and `running`, with the capability values of an instance (`EO-D17`)
   - Unit tests: the entries and their secrets and defaults, `start` that succeeds and fails with a health endpoint, `start` with no health endpoint that only connects, two instances of one plugin, and `restart` and a failed `reconfigure` (`jp_d2_*`)
@@ -56,6 +56,7 @@ Summary: JP-I3 Status: blocked Blocked By: JP-I2 Desc: The calls of an instance:
 | `EH-D1` | `JP-I1` | `eh_d1_*` |
 | `JP-D1` | `JP-I1` | `jp_d1_*` |
 | `JP-D2` | `JP-I2` | `jp_d2_*` |
+| `JP-D5` | `JP-I2` | `jp_d5_*` |
 | `EH-D2` | `JP-I3` | `eh_d2_*` |
 | `EH-D3` | `JP-I3` | `eh_d3_*` |
 | `EH-D4` | `JP-I3` | `eh_d4_*` |
