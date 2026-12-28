@@ -29,6 +29,66 @@ public final class ToolHelper {
   }
 
   /**
+   * A small HTTP server: {@code serve <port> [option=value ...]}. It answers 200 {@code ok} to any path. The options are
+   * {@code delay=<millis>} before it listens, {@code spawn=<file>} (a child that sleeps, its pid written to the file),
+   * {@code until=<file>} (it ends with 0 when the file exists), {@code dieAfter=<millis>:<code>} (it writes {@code died}
+   * to stderr and exits with the code) and {@code print=<text>} (a line of stdout once it listens).
+   */
+  private static void serve(String[] args)
+    throws Exception {
+    int port = Integer.parseInt(args[1]);
+    long delay = 0;
+    String spawn = null;
+    String until = null;
+    long dieAfter = -1;
+    int dieCode = 0;
+    String print = null;
+    for (int i = 2; i < args.length; i++) {
+      String[] kv = args[i].split("=", 2);
+      switch (kv[0]) {
+        case "delay" -> delay = Long.parseLong(kv[1]);
+        case "spawn" -> spawn = kv[1];
+        case "until" -> until = kv[1];
+        case "dieAfter" -> {
+          String[] parts = kv[1].split(":");
+          dieAfter = Long.parseLong(parts[0]);
+          dieCode = Integer.parseInt(parts[1]);
+        }
+        case "print" -> print = kv[1];
+        default -> throw new IllegalArgumentException("unknown option " + kv[0]);
+      }
+    }
+    Thread.sleep(delay);
+    if (spawn != null) {
+      String java = Path.of(System.getProperty("java.home"), "bin", System.getProperty("os.name").toLowerCase()
+        .startsWith("windows") ? "java.exe" : "java").toString();
+      Process child = new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), ToolHelper.class
+        .getName(), "sleep").start();
+      Files.writeString(Path.of(spawn), Long.toString(child.pid()), StandardCharsets.UTF_8);
+    }
+    com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress(
+      java.net.InetAddress.getLoopbackAddress(), port), 0);
+    server.createContext("/", exchange -> {
+      byte[] body = "ok".getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, body.length);
+      exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    server.start();
+    out((print == null ? "listening" : print) + "\n");
+    long started = System.currentTimeMillis();
+    while (true) {
+      Thread.sleep(50);
+      if (until != null && Files.exists(Path.of(until))) System.exit(0);
+      if (dieAfter >= 0 && System.currentTimeMillis() - started >= dieAfter) {
+        System.err.println("died");
+        System.err.flush();
+        System.exit(dieCode);
+      }
+    }
+  }
+
+  /**
    * @param args the mode and its arguments
    * @throws Exception when the mode fails
    */
@@ -100,6 +160,32 @@ public final class ToolHelper {
         try (InputStream in = System.in) {
           out("|" + in.readAllBytes().length);
         }
+      }
+      case "serve" -> serve(args);
+      case "listen" -> {
+        java.net.ServerSocket socket = new java.net.ServerSocket(Integer.parseInt(args[1]), 5, java.net.InetAddress
+          .getLoopbackAddress());
+        out("listening\n");
+        socket.accept();
+        Thread.sleep(120_000);
+      }
+      case "probe" -> {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) java.net.URI.create(args[1]).toURL().openConnection();
+        System.exit(c.getResponseCode() == 200 ? 0 : 1);
+      }
+      case "stderrLine" -> {
+        System.err.println(args[1]);
+        System.err.flush();
+        Thread.sleep(120_000);
+      }
+      case "stdoutSleep" -> {
+        out(args[1] + "\n");
+        Thread.sleep(120_000);
+      }
+      case "lines" -> {
+        for (int i = 1; i <= Integer.parseInt(args[1]); i++)
+          out("line " + i + "\n");
+        System.exit(Integer.parseInt(args[2]));
       }
       case "exit" -> {
         out("out");

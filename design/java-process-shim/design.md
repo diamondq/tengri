@@ -70,7 +70,7 @@ The Java shim for plugins that are local executables, read from the process bind
   A class that cannot be made, or that the method does not declare (and is not unchecked), raises
   `ProcessShimFailureException`.
 
-- **JX-D8** *(proposed)* **How a service is shared, its ports and its Java object.**
+- **JX-D8** *(approved)* **How a service is shared, its ports and its Java object.**
   This completes `EX-D4` point 3, `EX-D8` and `JX-D4`, which leave open how the shim learns of `shared: false` (the
   requirer is `P-C10`) and what makes two users one.
   1. A service plugin has one more config entry, `shared` (optional flag, `true`), listed by `describe`. Each

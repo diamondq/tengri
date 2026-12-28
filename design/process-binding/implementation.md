@@ -8,7 +8,7 @@
 
 ### EX-I1 The manual page for the process binding
 
-Summary: EX-I1 Status: blocked Blocked By: JX-I6 Desc: The manual page that tells an author of a local-executable plugin how to write the plugin file, with the binding of a method and of a service, and worked examples.
+Summary: EX-I1 Status: todo Blocked By: Desc: The manual page that tells an author of a local-executable plugin how to write the plugin file, with the binding of a method and of a service, and worked examples.
 
 - *Covers:* none (the manual page only; the decisions are covered by the items of `JX`)
 - *Deliverables:*

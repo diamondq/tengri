@@ -54,6 +54,10 @@ final class BindingCheck {
    * @throws IllegalArgumentException with the reason, when the binding is not right
    */
   static void check(Map<?, ?> binding, Class<?> iface) {
+    if (binding.get("service") instanceof Map<?, ?> service && !(binding.get("methods") instanceof Map<?, ?>)) {
+      checkService(service);
+      return;
+    }
     if (!(binding.get("methods") instanceof Map<?, ?> methods)) return;
     for (Map.Entry<?, ?> e : methods.entrySet()) {
       String name = String.valueOf(e.getKey());
@@ -62,6 +66,158 @@ final class BindingCheck {
       Map<String, Class<?>> parameters = null;
       if (iface != null) parameters = parametersOf(iface, name);
       checkMethod(name, method, parameters);
+    }
+  }
+
+  // ---- the service (EX-D4, EX-D8, JX-D4, JX-D8) ----
+
+  static final Set<String> RESTART_POLICIES = Set.of("never", "on-failure");
+
+  private static final Pattern PORT_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_-]*");
+
+  /**
+   * Checks the {@code service} of a binding (EX-D8): {@code launch}, {@code ready}, {@code stop}, {@code exports},
+   * {@code ports} and {@code restartPolicy}. A service has no parameters, so a placeholder is {@code {config.name}},
+   * {@code {tempDir}}, {@code {instanceId}}, {@code {port}} or {@code {port.<name>}} of a name in {@code ports}.
+   *
+   * @param service the {@code service} map of the binding
+   * @throws IllegalArgumentException with the reason, when the service is not right
+   */
+  static void checkService(Map<?, ?> service) {
+    String where = "the service";
+    Set<String> ports = new HashSet<>();
+    Object portList = service.get("ports");
+    if (portList != null) {
+      if (!(portList instanceof List<?> list) || list.isEmpty()) throw new IllegalArgumentException(where
+        + " has ports that are not a non-empty list of names (EX-D8 point 4)");
+      for (Object item : list) {
+        if (!(item instanceof String name) || !PORT_NAME.matcher(name).matches()) throw new IllegalArgumentException(
+          where + " has a port name that is not a plain name (EX-D8 point 4)");
+        if (!ports.add(name)) throw new IllegalArgumentException(where + " names the port '" + name + "' twice");
+      }
+    }
+    if (!(service.get("launch") instanceof Map<?, ?> launch)) throw new IllegalArgumentException(where
+      + " has no launch map (EX-D8 point 1)");
+    if (!(launch.get("args") instanceof List<?> args)) throw new IllegalArgumentException(where
+      + " has a launch without an args list (EX-D8 point 1)");
+    serviceTexts(where + " launch args", args, ports);
+    serviceEnv(where + " launch", launch.get("env"), ports);
+    if (launch.get("cwd") != null) {
+      if (!(launch.get("cwd") instanceof String cwd)) throw new IllegalArgumentException(where
+        + " has a launch cwd that is not text");
+      serviceText(where + " launch cwd", cwd, ports);
+    }
+    Object ready = service.get("ready");
+    if (ready != null) checkReady(where, ready, ports);
+    Object stop = service.get("stop");
+    if (stop != null) {
+      if (!(stop instanceof Map<?, ?> map) || !(map.get("args") instanceof List<?> list)) throw new IllegalArgumentException(
+        where + " has a stop that is not a map with an args list (EX-D8 point 3)");
+      serviceTexts(where + " stop args", list, ports);
+      positive(where + " stop", "graceSeconds", map.get("graceSeconds"));
+    }
+    Object exports = service.get("exports");
+    if (exports != null) {
+      if (!(exports instanceof Map<?, ?> map)) throw new IllegalArgumentException(where
+        + " has exports that are not a map (EX-D8 point 4)");
+      for (Map.Entry<?, ?> e : map.entrySet()) {
+        if (!(e.getKey() instanceof String key) || key.isBlank() || !(e.getValue() instanceof String value))
+          throw new IllegalArgumentException(where + " has exports that are not a map of text to text (EX-D8 point 4)");
+        serviceText(where + " export '" + key + "'", value, ports);
+      }
+    }
+    Object policy = service.get("restartPolicy");
+    if (policy != null && !(policy instanceof String s && RESTART_POLICIES.contains(s))) throw new IllegalArgumentException(
+      where + " has the restartPolicy '" + policy + "', which is not never or on-failure (EX-D8 point 5)");
+  }
+
+  private static void checkReady(String where, Object ready, Set<String> ports) {
+    if (!(ready instanceof Map<?, ?> map)) throw new IllegalArgumentException(where + " has a ready that is not a map");
+    List<String> kinds = new java.util.ArrayList<>();
+    for (String kind : List.of("health", "tcp", "http", "stdout"))
+      if (map.containsKey(kind)) kinds.add(kind);
+    if (kinds.size() != 1) throw new IllegalArgumentException(where + " has a ready with " + (kinds.isEmpty()
+      ? "none" : "more than one") + " of health, tcp, http and stdout (EX-D8 point 2)");
+    positive(where + " ready", "timeoutSeconds", map.get("timeoutSeconds"));
+    positive(where + " ready", "intervalMillis", map.get("intervalMillis"));
+    String kind = kinds.get(0);
+    if (!(map.get(kind) instanceof Map<?, ?> check)) throw new IllegalArgumentException(where + " has a ready " + kind
+      + " that is not a map");
+    switch (kind) {
+      case "health" -> {
+        if (!(check.get("args") instanceof List<?> args)) throw new IllegalArgumentException(where
+          + " has a ready health without an args list");
+        serviceTexts(where + " ready health args", args, ports);
+        okStatuses(where + " ready health", check.get("ok"), 0, Integer.MAX_VALUE);
+        positive(where + " ready health", "timeoutSeconds", check.get("timeoutSeconds"));
+      }
+      case "tcp" -> {
+        if (!(check.get("port") instanceof String port) || port.isBlank()) throw new IllegalArgumentException(where
+          + " has a ready tcp without a port");
+        serviceText(where + " ready tcp port", port, ports);
+      }
+      case "http" -> {
+        if (!(check.get("url") instanceof String url) || url.isBlank()) throw new IllegalArgumentException(where
+          + " has a ready http without a url");
+        if (!url.startsWith("http://")) throw new IllegalArgumentException(where + " has a ready http url that is not "
+          + "plain http://; a service that needs TLS uses health or tcp (EX-D8 point 2)");
+        serviceText(where + " ready http url", url, ports);
+        okStatuses(where + " ready http", check.get("ok"), 100, 599);
+      }
+      default -> {
+        if (!(check.get("pattern") instanceof String pattern) || pattern.isEmpty()) throw new IllegalArgumentException(
+          where + " has a ready stdout without a pattern");
+        try {
+          portablePattern(pattern);
+        }
+        catch (IllegalArgumentException ex) {
+          throw new IllegalArgumentException(where + " has a ready stdout pattern '" + pattern + "' that is not "
+            + "portable (EX-D8 point 2): " + ex.getMessage());
+        }
+      }
+    }
+  }
+
+  private static void okStatuses(String where, Object ok, int min, int max) {
+    if (ok == null) return;
+    if (!(ok instanceof List<?> list) || list.isEmpty()) throw new IllegalArgumentException(where
+      + " has an ok that is not a non-empty list of whole numbers");
+    for (Object c : list)
+      if (!(c instanceof Integer i) || i < min || i > max) throw new IllegalArgumentException(where + " has an ok that "
+        + "is not a list of whole numbers in range");
+  }
+
+  private static void serviceTexts(String where, List<?> items, Set<String> ports) {
+    for (Object item : items) {
+      if (!(item instanceof String text)) throw new IllegalArgumentException(where + " has an item that is not text");
+      serviceText(where, text, ports);
+    }
+  }
+
+  private static void serviceEnv(String where, Object env, Set<String> ports) {
+    if (env == null) return;
+    if (!(env instanceof Map<?, ?> map)) throw new IllegalArgumentException(where + " has an env that is not a map");
+    for (Map.Entry<?, ?> e : map.entrySet()) {
+      if (!(e.getKey() instanceof String name) || name.isBlank() || name.contains("{") || name.contains("="))
+        throw new IllegalArgumentException(where + " has an env name that is not plain text (EX-D5 point 4)");
+      if (!(e.getValue() instanceof String value)) throw new IllegalArgumentException(where + " has the env value of '"
+        + name + "' that is not text");
+      serviceText(where + " env", value, ports);
+    }
+  }
+
+  /** Checks the placeholders of a text of a service: there are no parameters, and {@code {port.x}} needs x in ports. */
+  private static void serviceText(String where, String text, Set<String> ports) {
+    Matcher m = PLACEHOLDER.matcher(text);
+    while (m.find()) {
+      String p = m.group(1);
+      if (isConfig(p) || p.equals("tempDir") || p.equals("instanceId") || p.equals("port")) continue;
+      if (p.startsWith("port.")) {
+        if (!ports.contains(p.substring("port.".length()))) throw new IllegalArgumentException(where + " uses '{" + p
+          + "}', but ports does not name it (EX-D8 point 4)");
+        continue;
+      }
+      throw new IllegalArgumentException(where + " has the placeholder '{" + p + "}', and a service has no parameters");
     }
   }
 

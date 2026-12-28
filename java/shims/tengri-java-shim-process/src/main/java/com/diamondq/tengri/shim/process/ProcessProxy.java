@@ -288,7 +288,7 @@ final class ProcessProxy
     }
   }
 
-  private static boolean mentions(Object node, String needle) {
+  static boolean mentions(Object node, String needle) {
     if (node instanceof String s) return s.contains(needle);
     if (node instanceof Map<?, ?> map) {
       for (Object v : map.values())

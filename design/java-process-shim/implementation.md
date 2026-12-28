@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* todo
+*Status:* done
 
 ## Items
 
@@ -81,7 +81,7 @@ Summary: JX-I5 Status: done Blocked By: Desc: The exit codes and the stderr of a
 
 ### JX-I6 The services
 
-Summary: JX-I6 Status: blocked Blocked By: JX-D8 Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
+Summary: JX-I6 Status: done Blocked By: Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
 
 - *Covers:* `EX-D4`, `EX-D8`, `JX-D4`, `JX-D8`
 - *Deliverables:*
@@ -91,6 +91,7 @@ Summary: JX-I6 Status: blocked Blocked By: JX-D8 Desc: The `service` binding in 
   - a service plugin starts a child web server, `endpoints()` gives its `baseUrl`, and `stop` ends it and every process under it
 - *Implementation Item Dependencies:* `JX-I1`, `JX-I5`
 - *Builds On:* `P-C10`
+- *Evidence:* `ServiceProcess` (launch, the four `ready` checks, `stop`, the ring buffer of 200 lines, the restart by `restartPolicy`, the end of the process tree by `ProcessHandle.descendants()`), `ServiceProxy` (`endpoints()` returns the `exports` with their placeholders filled), `BindingCheck.checkService` (the checks of `launch`, `ready`, `stop`, `exports`, `ports` and `restartPolicy` when the file is loaded) and, in `ProcessPluginShim`, the `shared` config entry, the table of processes counted by their users, `restart` and `reconfigure` of `JX-D8` point 1 and the shutdown hook, in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimServiceTest` (`ex_d4_*`, `ex_d8_*`, `jx_d4_*`, `jx_d8_*`, 39 tests, with a small HTTP server that the JDK `java` runs as `ToolHelper` mode `serve`) passed with `./mvnw.cmd -q install`; the layout is that of `EX-R1` example 3: `ready` holds one of `health` (`{args, ok}`), `tcp` (`{port}`), `http` (`{url, ok}`, plain `http://` only) and `stdout` (`{pattern}`) with `timeoutSeconds` and `intervalMillis`, and `stop` is `{args, graceSeconds}`; a `service` with no `ready` is started without a wait; the key of a shared process is the plugin id and its effective config (`shared` apart); `{instanceId}` of a shared process is that of the first instance; with `on-failure` a process that exited with a non-zero code is launched again (new ports) at the next `endpoints()` call, and one that exited with zero or has `never` fails the call with the tail of its output
 - *Manual:* none: the service binding is written up by `EX-I1`
 
 ## Coverage

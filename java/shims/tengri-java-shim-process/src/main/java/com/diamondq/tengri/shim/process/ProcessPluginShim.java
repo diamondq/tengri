@@ -55,8 +55,9 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * {@code methods} or {@code service} (EX-D1, EX-D4). This class reads the descriptor and checks that shape, describes
  * the config entries of a plugin (JX-D2) and keeps the instances: {@code start} resolves the program (EX-D3) and makes
  * the health check. {@code resolve} gives the proxy of the Java interface, or the adapter class, of the plugin (JX-D3),
- * whose calls run one process by the binding of the method (EX-D5, EX-D6, see {@link ProcessProxy}). The service
- * processes are not part of this class yet.
+ * whose calls run one process by the binding of the method (EX-D5, EX-D6, see {@link ProcessProxy}). A service
+ * binding keeps one process for the life of its instances, counted by their users (EX-D4, EX-D8, JX-D4, JX-D8, see
+ * {@link ServiceProcess} and {@link ServiceProxy}).
  *
  * <p>
  * The one config entry of the shim, {@code folders}, is a text with one folder on each line; blank lines are ignored.
@@ -96,6 +97,9 @@ public final class ProcessPluginShim
 
   /** The optional flag config entry that adds the host's PATH to the search, false by default (EX-D3). */
   public static final String ENTRY_INHERIT_PATH = "inheritPath";
+
+  /** The optional flag config entry of a service plugin: whether other instances may use its process (JX-D8 point 1). */
+  public static final String ENTRY_SHARED = "shared";
 
   /** The key of the Java interface of the plugin in a plugin file, for the Java shim only (JP-D7 point 1). */
   public static final String KEY_JAVA_INTERFACE = "javaInterface";
@@ -437,6 +441,10 @@ public final class ProcessPluginShim
     return null;
   }
 
+  private static boolean isService(PluginDef def) {
+    return def.binding.get(KEY_SERVICE) instanceof Map<?, ?>;
+  }
+
   private static boolean isReserved(String name) {
     return name.equals(ENTRY_WORK_DIR) || name.equals(ENTRY_PROGRAM_SEARCH_PATH) || name.equals(ENTRY_INHERIT_PATH);
   }
@@ -460,11 +468,14 @@ public final class ProcessPluginShim
         ENTRY_PROGRAM_SEARCH_PATH)));
     result.add(new ConfigEntryDescription(ENTRY_INHERIT_PATH, "Whether the PATH of the host is searched for a bare "
       + "program name", ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_INHERIT_PATH, "false")));
+    if (isService(def)) result.add(new ConfigEntryDescription(ENTRY_SHARED, "Whether other instances of the plugin with "
+      + "the same config use the one process of the service; false gives the instance its own process",
+      ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_SHARED, "true")));
     Map<String, Boolean> named = new LinkedHashMap<>();
     collect(def.binding, false, named);
     for (Map.Entry<String, Boolean> e : named.entrySet()) {
       String name = e.getKey();
-      if (isReserved(name) || name.equals(program)) continue;
+      if (isReserved(name) || name.equals(program) || (isService(def) && name.equals(ENTRY_SHARED))) continue;
       result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding",
         ConfigEntryKind.text, true, e.getValue(), def.defaults.get(name)));
     }
@@ -545,6 +556,13 @@ public final class ProcessPluginShim
       else if (!t.equalsIgnoreCase("false"))
         throw new ConfigInvalidException(ENTRY_INHERIT_PATH, "Not true or false: " + t);
       values.put(ENTRY_INHERIT_PATH, Boolean.toString(inheritPath));
+    }
+    String sharedFlag = isService(def) ? values.get(ENTRY_SHARED) : null;
+    if (sharedFlag != null) {
+      String t = sharedFlag.trim();
+      if (t.equalsIgnoreCase("true")) values.put(ENTRY_SHARED, "true");
+      else if (t.equalsIgnoreCase("false")) values.put(ENTRY_SHARED, "false");
+      else throw new ConfigInvalidException(ENTRY_SHARED, "Not true or false: " + t);
     }
     Path workDir = null;
     String work = values.get(ENTRY_WORK_DIR);
@@ -692,6 +710,9 @@ public final class ProcessPluginShim
     /** True once the instance is stopped: a call through its proxy fails (JX-D3 point 3). */
     boolean stopped;
 
+    /** The process of a service instance, or null; it changes under {@code mLock}, and only with {@code mProcLock}. */
+    ServiceProcess process;
+
     Instance(PluginDef pDef, Effective pEffective) {
       def = pDef;
       capabilities = new LinkedHashMap<>(pDef.capabilities);
@@ -728,7 +749,8 @@ public final class ProcessPluginShim
     }
     Effective effective = effective(def, config);
     Instance made = new Instance(def, effective);
-    check(def, made.id, effective);
+    if (isService(def)) made.process = acquire(def, effective, made.id);
+    else check(def, made.id, effective);
     synchronized (mLock) {
       mInstances.put(made.id, made);
     }
@@ -737,13 +759,19 @@ public final class ProcessPluginShim
 
   @Override
   public void stop(PluginInstance instance) {
+    ServiceProcess process = null;
     synchronized (mLock) {
       folders();
       if (instance != null && instance.instanceId() != null) {
         Instance gone = mInstances.remove(instance.instanceId());
-        if (gone != null) gone.stopped = true;
+        if (gone != null) {
+          gone.stopped = true;
+          process = gone.process;
+          gone.process = null;
+        }
       }
     }
+    if (process != null) release(process);
   }
 
   @Override
@@ -756,8 +784,11 @@ public final class ProcessPluginShim
     }
     // EO-D20: the stored config may no longer be valid (the program was removed), which is ConfigInvalid
     Effective effective = effective(found.def, new PluginConfig(stored));
-    check(found.def, found.id, effective);
-    swap(found, effective);
+    if (isService(found.def)) moveService(found, effective);
+    else {
+      check(found.def, found.id, effective);
+      swap(found, effective);
+    }
   }
 
   @Override
@@ -765,8 +796,184 @@ public final class ProcessPluginShim
     throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
     Instance found = instance(instance);
     Effective effective = effective(found.def, config);
-    check(found.def, found.id, effective);
-    swap(found, effective);
+    if (isService(found.def)) moveService(found, effective);
+    else {
+      check(found.def, found.id, effective);
+      swap(found, effective);
+    }
+  }
+
+  // ---- the service processes (EX-D4, EX-D8, JX-D4, JX-D8) ----
+
+  /** Serialises the changes of the process table; it is taken before {@code mLock}, never inside it. */
+  private final Object mProcLock = new Object();
+
+  /** The newest shared process of each key (the plugin and its effective config, {@code shared} apart). */
+  private final Map<String, ServiceProcess> mSharedProcesses = new LinkedHashMap<>();
+
+  /** Every process that the shim started and has not ended, for the shutdown hook; it does not take a lock. */
+  private final Set<ServiceProcess> mProcesses = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  private Thread mShutdownHook;
+
+  private static boolean sharedOf(Effective effective) {
+    return !"false".equals(effective.values().get(ENTRY_SHARED));
+  }
+
+  /** The key of a shared process: the plugin and its effective config, {@code shared} apart (JX-D8 point 1). */
+  private static String keyOf(PluginDef def, Effective effective) {
+    Map<String, String> values = new java.util.TreeMap<>(effective.values());
+    values.remove(ENTRY_SHARED);
+    return def.id + "\n" + values;
+  }
+
+  /** Gives an instance a process: the shared one of its config, or a new one (JX-D8 point 1). */
+  private ServiceProcess acquire(PluginDef def, Effective effective, String instanceId)
+    throws PluginFailedException {
+    synchronized (mProcLock) {
+      return acquireLocked(def, effective, instanceId);
+    }
+  }
+
+  private ServiceProcess acquireLocked(PluginDef def, Effective effective, String instanceId)
+    throws PluginFailedException {
+    boolean shared = sharedOf(effective);
+    String key = keyOf(def, effective);
+    if (shared) {
+      ServiceProcess existing = mSharedProcesses.get(key);
+      if (existing != null && existing.alive()) {
+        existing.users++;
+        return existing;
+      }
+    }
+    ServiceProcess process = new ServiceProcess(def.id, def.binding, effective, instanceId, key, shared);
+    mProcesses.add(process);
+    addShutdownHook();
+    try {
+      process.start();
+    }
+    catch (ProcessShimFailureException ex) {
+      mProcesses.remove(process);
+      removeShutdownHook();
+      throw new PluginFailedException(def.id, ex.getMessage());
+    }
+    process.users = 1;
+    if (shared) mSharedProcesses.put(key, process);
+    return process;
+  }
+
+  /** An instance stops using a process; the last user ends it (EX-D4 point 3). */
+  private void release(ServiceProcess process) {
+    synchronized (mProcLock) {
+      releaseLocked(process);
+    }
+  }
+
+  private void releaseLocked(ServiceProcess process) {
+    if (--process.users > 0) return;
+    if (mSharedProcesses.get(process.key) == process) mSharedProcesses.remove(process.key);
+    try {
+      process.stop();
+    }
+    finally {
+      mProcesses.remove(process);
+      removeShutdownHook();
+    }
+  }
+
+  /**
+   * The restart or the reconfigure of a service instance (JX-D8 point 1): with the same process key, the process is
+   * restarted only when this instance is its only user; with another key the instance moves to the process of the new
+   * config, which is started first, so a failed start leaves the instance as it was.
+   */
+  private void moveService(Instance found, Effective effective)
+    throws PluginInstanceNotFoundException, PluginFailedException {
+    synchronized (mProcLock) {
+      ServiceProcess old;
+      synchronized (mLock) {
+        if (!mInstances.containsKey(found.id)) throw new PluginInstanceNotFoundException(found.id);
+        old = found.process;
+      }
+      String key = keyOf(found.def, effective);
+      boolean same = old != null && old.key.equals(key) && old.shared == sharedOf(effective);
+      if (same && old.users > 1) {
+        swap(found, effective);
+        return;
+      }
+      if (same) {
+        if (mSharedProcesses.get(old.key) == old) mSharedProcesses.remove(old.key);
+        old.stop();
+        mProcesses.remove(old);
+        old.users = 0;
+        ServiceProcess fresh = acquireLocked(found.def, effective, found.id);
+        assign(found, fresh, effective);
+        return;
+      }
+      ServiceProcess fresh = acquireLocked(found.def, effective, found.id);
+      assign(found, fresh, effective);
+      if (old != null) releaseLocked(old);
+    }
+  }
+
+  private void assign(Instance found, ServiceProcess process, Effective effective)
+    throws PluginInstanceNotFoundException {
+    synchronized (mLock) {
+      if (!mInstances.containsKey(found.id)) throw new PluginInstanceNotFoundException(found.id);
+      found.process = process;
+      found.effective = effective;
+    }
+  }
+
+  private void addShutdownHook() {
+    synchronized (mProcLock) {
+      if (mShutdownHook != null) return;
+      mShutdownHook = new Thread(this::stopAllProcesses, "tengri-process-shim-shutdown");
+      try {
+        Runtime.getRuntime().addShutdownHook(mShutdownHook);
+      }
+      catch (IllegalStateException ex) {
+        // the JVM is already shutting down
+      }
+    }
+  }
+
+  private void removeShutdownHook() {
+    synchronized (mProcLock) {
+      if (mShutdownHook == null || !mProcesses.isEmpty()) return;
+      try {
+        Runtime.getRuntime().removeShutdownHook(mShutdownHook);
+      }
+      catch (IllegalStateException ex) {
+        // the JVM is already shutting down
+      }
+      mShutdownHook = null;
+    }
+  }
+
+  /** The shutdown hook (EX-D8 point 5, JX-D4): ends every process that the shim started; it takes no lock. */
+  void stopAllProcesses() {
+    for (ServiceProcess process : mProcesses.toArray(new ServiceProcess[0])) {
+      try {
+        process.stop();
+      }
+      catch (RuntimeException ex) {
+        LOG.log(Level.WARNING, "A service process could not be ended at the shutdown", ex);
+      }
+    }
+  }
+
+  /** The number of service processes that are running, for the tests (JX-D8). */
+  int processCount() {
+    synchronized (mProcLock) {
+      return mProcesses.size();
+    }
+  }
+
+  /** The shutdown hook that is registered, or null, for the tests (JX-D4). */
+  Thread shutdownHook() {
+    synchronized (mProcLock) {
+      return mShutdownHook;
+    }
   }
 
   /** Gives an instance the config that passed the checks; a failed check never reaches here (EO-D14 point 4). */
@@ -809,6 +1016,12 @@ public final class ProcessPluginShim
     PluginDef def = instance.def;
     Class<?> iface = null;
     if (def.javaInterface != null) iface = loadInterface(def, def.javaInterface);
+    if (isService(def)) {
+      if (iface == null) throw new TengriException("The plugin file " + def.file.path() + " is a service and names no '"
+        + KEY_JAVA_INTERFACE + "'; it must name the Service class that the host generated (JX-D8 point 3)");
+      return Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] {iface}, new ServiceProxy(def.id, iface,
+        () -> processForCall(instance)));
+    }
     if (def.adapter != null) return makeAdapter(instance, iface);
     if (iface == null) throw new TengriException("The plugin file " + def.file.path() + " names neither '"
       + KEY_JAVA_INTERFACE + "' nor '" + KEY_ADAPTER + "', so the plugin has no Java object");
@@ -821,6 +1034,14 @@ public final class ProcessPluginShim
       if (instance.stopped) throw new ProcessShimFailureException("The instance of the plugin '" + instance.def.id
         + "' is stopped", null, "");
       return instance.effective;
+    }
+  }
+
+  private ServiceProcess processForCall(Instance instance) {
+    synchronized (mLock) {
+      if (instance.stopped || instance.process == null) throw new ProcessShimFailureException("The instance of the "
+        + "plugin '" + instance.def.id + "' is stopped", null, "");
+      return instance.process;
     }
   }
 
