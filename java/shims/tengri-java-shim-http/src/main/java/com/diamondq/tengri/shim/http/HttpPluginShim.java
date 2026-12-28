@@ -18,6 +18,8 @@ import com.diamondq.tengri.shim.PluginShimConfigDescription;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
 import java.io.IOException;
 import java.io.Reader;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +27,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -32,8 +35,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -72,6 +77,21 @@ public final class HttpPluginShim
 
   /** The key of the HTTP binding in a plugin file (EH-D1). */
   public static final String KEY_BINDING = "binding";
+
+  /** The key of the defaults of the config entries in a plugin file (JP-D5). */
+  public static final String KEY_DEFAULTS = "defaults";
+
+  /** The config entry with the base URL of the server (JP-D2). */
+  public static final String ENTRY_BASE_URL = "baseUrl";
+
+  /** The config entry with the path of the trust store file (JP-D3). */
+  public static final String ENTRY_TRUST_STORE = "trustStore";
+
+  /** The config entry with the timeout in seconds (JP-D3). */
+  public static final String ENTRY_TIMEOUT_SECONDS = "timeoutSeconds";
+
+  /** The default of {@link #ENTRY_TIMEOUT_SECONDS} (JP-D3). */
+  public static final String DEFAULT_TIMEOUT_SECONDS = "30";
 
   private static final Logger LOG = Logger.getLogger(HttpPluginShim.class.getName());
 
@@ -137,7 +157,8 @@ public final class HttpPluginShim
     }
   }
 
-  private record PluginDef(String id, String interfaceId, Map<String, CapabilityValue> capabilities, FileInfo file) {
+  private record PluginDef(String id, String interfaceId, Map<String, CapabilityValue> capabilities,
+    Map<String, String> defaults, Map<?, ?> binding, FileInfo file) {
 
     PluginRef ref() {
       return new PluginRef(id, interfaceId);
@@ -202,8 +223,32 @@ public final class HttpPluginShim
     String interfaceId = text(map, KEY_INTERFACE_ID);
     if (!ID.matcher(interfaceId).matches())
       throw new IllegalArgumentException("the interface id '" + interfaceId + "' is malformed");
-    if (!(map.get(KEY_BINDING) instanceof Map<?, ?>)) throw new IllegalArgumentException("there is no binding map");
-    return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), info);
+    if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
+    return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
+      binding, info);
+  }
+
+  /**
+   * Reads the {@code defaults} of a plugin file (JP-D5): a map from the name of an entry to a text, a whole number or
+   * a boolean, which is given as text.
+   *
+   * @param value the YAML value, or null
+   * @return the defaults, empty for null
+   * @throws IllegalArgumentException when it is not a map or a value is of another type
+   */
+  static Map<String, String> defaults(Object value) {
+    Map<String, String> result = new LinkedHashMap<>();
+    if (value == null) return result;
+    if (!(value instanceof Map<?, ?> map)) throw new IllegalArgumentException("the defaults are not a map");
+    for (Map.Entry<?, ?> e : map.entrySet()) {
+      if (!(e.getKey() instanceof String name) || name.isBlank())
+        throw new IllegalArgumentException("a default name is not text");
+      Object v = e.getValue();
+      if (v instanceof String || v instanceof Boolean || v instanceof Integer || v instanceof Long)
+        result.put(name, v.toString());
+      else throw new IllegalArgumentException("the default '" + name + "' is not a text, a whole number or a boolean");
+    }
+    return result;
   }
 
   private static String text(Map<?, ?> map, String key) {
@@ -327,50 +372,236 @@ public final class HttpPluginShim
     return def;
   }
 
+  // ---- config entries (JP-D2, JP-D5) ----
+
   @Override
   public PluginDescription describe(PluginRef plugin)
     throws PluginNotFoundException {
+    PluginDef def;
     synchronized (mLock) {
       folders();
-      PluginDef def = find(plugin);
-      return new PluginDescription(def.ref(), List.of(), new LinkedHashMap<>(def.capabilities));
+      def = find(plugin);
+    }
+    List<ConfigEntryDescription> entries = entries(def);
+    warnUnknownDefaults(def, entries);
+    return new PluginDescription(def.ref(), entries, new LinkedHashMap<>(def.capabilities));
+  }
+
+  /**
+   * The config entries of a plugin (JP-D5): {@code baseUrl}, {@code trustStore}, {@code timeoutSeconds}, and each
+   * entry that the binding names with {@code {config.name}}, with its default from the {@code defaults} of the file.
+   */
+  private static List<ConfigEntryDescription> entries(PluginDef def) {
+    Map<String, Boolean> named = new LinkedHashMap<>();
+    collect(def.binding, false, false, named);
+    List<ConfigEntryDescription> result = new ArrayList<>();
+    result.add(new ConfigEntryDescription(ENTRY_BASE_URL, "The base URL of the server, an absolute http or https URL",
+      ConfigEntryKind.text, true, false, def.defaults.get(ENTRY_BASE_URL)));
+    result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE, "The path of the trust store file for TLS",
+      ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_TRUST_STORE)));
+    result.add(new ConfigEntryDescription(ENTRY_TIMEOUT_SECONDS, "The timeout of a request, in seconds",
+      ConfigEntryKind.number, false, false, def.defaults.getOrDefault(ENTRY_TIMEOUT_SECONDS,
+        DEFAULT_TIMEOUT_SECONDS)));
+    for (Map.Entry<String, Boolean> e : named.entrySet()) {
+      String name = e.getKey();
+      if (name.equals(ENTRY_BASE_URL) || name.equals(ENTRY_TRUST_STORE) || name.equals(ENTRY_TIMEOUT_SECONDS)) continue;
+      result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding", ConfigEntryKind.text,
+        true, e.getValue(), def.defaults.get(name)));
+    }
+    return result;
+  }
+
+  /**
+   * Finds the {@code {config.name}} placeholders of a part of the binding. A name is secret (true in the result) when
+   * every place that names it is a value of a {@code headers} map of a {@code request} (JP-D5 point 3).
+   *
+   * @param node the part of the binding
+   * @param inRequest true when the node is the value of a {@code request} key
+   * @param inHeaders true when the node is a {@code headers} map of a request, or a value in one
+   * @param named the names found so far, with whether each is still secret
+   */
+  private static void collect(Object node, boolean inRequest, boolean inHeaders, Map<String, Boolean> named) {
+    if (node instanceof String s) {
+      Matcher m = HttpTransport.PLACEHOLDER.matcher(s);
+      while (m.find()) {
+        String name = m.group(1);
+        if (name.startsWith(HttpTransport.CONFIG_PREFIX))
+          named.merge(name.substring(HttpTransport.CONFIG_PREFIX.length()), inHeaders, (a, b) -> a && b);
+      }
+    }
+    else if (node instanceof Map<?, ?> map) {
+      for (Map.Entry<?, ?> e : map.entrySet()) {
+        if (inHeaders) collect(e.getValue(), false, true, named);
+        else collect(e.getValue(), "request".equals(e.getKey()), inRequest && "headers".equals(e.getKey()), named);
+      }
+    }
+    else if (node instanceof List<?> list) {
+      for (Object item : list)
+        collect(item, false, false, named);
     }
   }
 
-  // ---- instances (JP-I2) ----
+  private static void warnUnknownDefaults(PluginDef def, List<ConfigEntryDescription> entries) {
+    Set<String> names = new LinkedHashSet<>();
+    for (ConfigEntryDescription e : entries)
+      names.add(e.name());
+    for (String name : def.defaults.keySet())
+      if (!names.contains(name)) LOG.log(Level.WARNING, "Plugin file {0}: the default ''{1}'' is no config entry and "
+        + "is ignored", new Object[] {def.file.path(), name});
+  }
+
+  /**
+   * Applies a config over the defaults (JP-D5 point 4).
+   *
+   * @return the value of each entry that has one
+   * @throws ConfigInvalidException for a required entry with no value, a {@code timeoutSeconds} that is not a positive
+   *   whole number and a {@code baseUrl} that is not an absolute http or https URL
+   */
+  private static Map<String, String> effective(PluginDef def, PluginConfig config)
+    throws ConfigInvalidException {
+    Map<String, String> given = config == null || config.settings() == null ? Map.of() : config.settings();
+    List<ConfigEntryDescription> entries = entries(def);
+    warnUnknownDefaults(def, entries);
+    Set<String> names = new LinkedHashSet<>();
+    for (ConfigEntryDescription e : entries)
+      names.add(e.name());
+    for (String name : given.keySet())
+      if (!names.contains(name)) LOG.log(Level.WARNING, "Plugin {0}: the config ''{1}'' is no config entry and is "
+        + "ignored", new Object[] {def.id, name});
+    Map<String, String> result = new LinkedHashMap<>();
+    for (ConfigEntryDescription e : entries) {
+      String value = given.get(e.name());
+      if (value == null || value.isBlank()) value = e.defaultValue();
+      if (value == null || value.isBlank()) {
+        if (e.required()) throw new ConfigInvalidException(e.name(), "A value is required");
+        continue;
+      }
+      result.put(e.name(), value);
+    }
+    String base = result.get(ENTRY_BASE_URL).trim();
+    try {
+      URI uri = new URI(base);
+      String scheme = uri.getScheme();
+      if (!uri.isAbsolute() || scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+        || uri.getHost() == null) throw new ConfigInvalidException(ENTRY_BASE_URL, "Not an absolute http or https URL: "
+          + base);
+    }
+    catch (URISyntaxException ex) {
+      throw new ConfigInvalidException(ENTRY_BASE_URL, "Not an absolute http or https URL: " + base);
+    }
+    result.put(ENTRY_BASE_URL, base);
+    String timeout = result.get(ENTRY_TIMEOUT_SECONDS).trim();
+    try {
+      if (Long.parseLong(timeout) <= 0) throw new NumberFormatException();
+    }
+    catch (NumberFormatException ex) {
+      throw new ConfigInvalidException(ENTRY_TIMEOUT_SECONDS, "Not a positive whole number: " + timeout);
+    }
+    result.put(ENTRY_TIMEOUT_SECONDS, timeout);
+    if (result.containsKey(ENTRY_TRUST_STORE)) result.put(ENTRY_TRUST_STORE, result.get(ENTRY_TRUST_STORE).trim());
+    return result;
+  }
+
+  // ---- instances (JP-D2, JP-D3, EO-D14, EO-D17) ----
+
+  /** An instance that this shim started: its plugin, its capability values and its effective config. */
+  private static final class Instance {
+
+    final String id = UUID.randomUUID().toString();
+
+    final PluginDef def;
+
+    final Map<String, CapabilityValue> capabilities;
+
+    Map<String, String> config;
+
+    Instance(PluginDef pDef, Map<String, String> pConfig) {
+      def = pDef;
+      capabilities = new LinkedHashMap<>(pDef.capabilities);
+      config = pConfig;
+    }
+
+    PluginInstance view() {
+      return new PluginInstance(id, def.ref(), new LinkedHashMap<>(capabilities));
+    }
+  }
+
+  /** The instances, by instance id, in the order of their start. */
+  private final Map<String, Instance> mInstances = new LinkedHashMap<>();
+
+  /**
+   * Makes the check of {@code start} (JP-D2): the health request of the binding, or a connection to the base URL.
+   * The network is used outside the lock.
+   */
+  private static void check(PluginDef def, Map<String, String> config)
+    throws PluginFailedException {
+    try (HttpTransport transport = new HttpTransport(config)) {
+      transport.check(def.binding);
+    }
+    catch (IOException | GeneralSecurityException | RuntimeException ex) {
+      String reason = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getClass().getSimpleName() + ": "
+        + ex.getMessage();
+      throw new PluginFailedException(def.id, reason);
+    }
+  }
+
+  private Instance instance(PluginInstance instance)
+    throws PluginInstanceNotFoundException {
+    String id = instance == null ? null : instance.instanceId();
+    Instance found;
+    synchronized (mLock) {
+      folders();
+      found = id == null ? null : mInstances.get(id);
+    }
+    if (found == null) throw new PluginInstanceNotFoundException(id);
+    return found;
+  }
 
   @Override
   public PluginInstance start(PluginRef plugin, PluginConfig config)
     throws PluginNotFoundException, PluginFailedException, ConfigInvalidException {
+    PluginDef def;
     synchronized (mLock) {
       folders();
-      PluginDef def = find(plugin);
-      throw new PluginFailedException(def.id, "Starting an instance is not supported yet");
+      def = find(plugin);
     }
+    Map<String, String> effective = effective(def, config);
+    check(def, effective);
+    Instance made = new Instance(def, effective);
+    synchronized (mLock) {
+      mInstances.put(made.id, made);
+    }
+    return made.view();
   }
 
   @Override
   public void stop(PluginInstance instance) {
     synchronized (mLock) {
       folders();
+      if (instance != null && instance.instanceId() != null) mInstances.remove(instance.instanceId());
     }
   }
 
   @Override
   public void restart(PluginInstance instance)
-    throws PluginInstanceNotFoundException {
+    throws PluginInstanceNotFoundException, PluginFailedException {
+    Instance found = instance(instance);
+    Map<String, String> config;
     synchronized (mLock) {
-      folders();
-      throw new PluginInstanceNotFoundException(instance == null ? null : instance.instanceId());
+      config = found.config;
     }
+    check(found.def, config);
   }
 
   @Override
   public void reconfigure(PluginInstance instance, PluginConfig config)
-    throws PluginInstanceNotFoundException {
+    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    Instance found = instance(instance);
+    Map<String, String> effective = effective(found.def, config);
+    check(found.def, effective);
     synchronized (mLock) {
-      folders();
-      throw new PluginInstanceNotFoundException(instance == null ? null : instance.instanceId());
+      if (!mInstances.containsKey(found.id)) throw new PluginInstanceNotFoundException(found.id);
+      found.config = effective;
     }
   }
 
@@ -378,21 +609,25 @@ public final class HttpPluginShim
   public List<PluginInstance> running() {
     synchronized (mLock) {
       folders();
-      return List.of();
+      List<PluginInstance> result = new ArrayList<>();
+      for (Instance i : mInstances.values())
+        result.add(i.view());
+      return result;
     }
   }
 
   @Override
   public Object resolve(PluginInstance instance)
     throws PluginInstanceNotFoundException {
-    synchronized (mLock) {
-      folders();
-      throw new PluginInstanceNotFoundException(instance == null ? null : instance.instanceId());
-    }
+    instance(instance);
+    throw new UnsupportedOperationException("The plugin object of an instance is made by JP-I3");
   }
 
-  /** Stops every instance. */
+  /** Drops every instance. The servers are not touched (JP-D3). */
   @Override
   public void close() {
+    synchronized (mLock) {
+      mInstances.clear();
+    }
   }
 }

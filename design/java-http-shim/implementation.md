@@ -23,7 +23,7 @@ Summary: JP-I1 Status: done Blocked By: Desc: The new module `tengri-java-shim-h
 
 ### JP-I2 The instances and the config of an instance
 
-Summary: JP-I2 Status: todo Blocked By: Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+Summary: JP-I2 Status: done Blocked By: Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
 - *Covers:* `JP-D2`, `JP-D5`
 - *Deliverables:*
@@ -33,11 +33,12 @@ Summary: JP-I2 Status: todo Blocked By: Desc: The instances of `HttpPluginShim`:
   - a host starts an instance of a plugin with a `baseUrl`, and a wrong `baseUrl` fails the start
 - *Implementation Item Dependencies:* `JP-I1`
 - *Builds On:* `EH-D4`
+- *Evidence:* `HttpPluginShim` (`describe`, the entries and the instance table) and `HttpTransport` (the `HttpClient` with the trust store and the timeout, and the health or connect check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimInstanceTest` (`jp_d2_*`, `jp_d5_*`, 26 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; `resolve` of a live instance throws `UnsupportedOperationException` until `JP-I3`; a config name that is no entry is ignored with a logged warning, `reconfigure` makes the health check with the new config before it keeps it, and a trust store that cannot be read fails `start` with `PluginFailed`
 - *Manual:* none: the config entries are written up by `EH-I1`
 
 ### JP-I3 The calls: the binding, the proxy, the errors and the adapter
 
-Summary: JP-I3 Status: blocked Blocked By: JP-I2 Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
+Summary: JP-I3 Status: todo Blocked By: Desc: The calls of an instance: the binding turned into requests and responses, the proxy that `resolve` returns, the errors of the shim, the transport settings and the adapter class.
 
 - *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `JP-D3`, `JP-D4`
 - *Deliverables:*
