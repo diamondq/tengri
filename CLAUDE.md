@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Create or refresh the environment from the repository root:
   - `python -m venv .venv`
   - `.venv\Scripts\python.exe -m pip install -r requirements.txt`
-- The only requirement is `dq-design`, pinned to a release tag of its GitHub repository (`git+https://github.com/diamondq/dq-design.git@v0.3.13`), not to PyPI. To upgrade, change the tag in `requirements.txt` to the newest `v*` tag of that repository.
+- The only requirement is `dq-design`, pinned to a release tag of its GitHub repository (`git+https://github.com/diamondq/dq-design.git@v0.3.15`), not to PyPI. To upgrade, change the tag in `requirements.txt` to the newest `v*` tag of that repository.
 - `dq-design` installs a `dq-design` command into `.venv\Scripts`. It manages a project's design-docs tree (decisions, questions, research, implementation items) and is configured per project by a `dq-design.toml` file. This repository's is `dq-design.toml`, and its design docs are in `design/`.
 
 <!-- dq-design:begin -->
