@@ -25,6 +25,12 @@
       <artifactId>tengri-interfaces</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- JH-D20: generated interfaces carry @TengriInterface of the core API, which the tests compile against -->
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-core</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>

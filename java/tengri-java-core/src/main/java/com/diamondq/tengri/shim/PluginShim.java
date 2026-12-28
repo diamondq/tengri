@@ -3,6 +3,7 @@ package com.diamondq.tengri.shim;
 /**
  * The interface PluginShim (ES-D7).
  */
+@com.diamondq.tengri.TengriInterface("PluginShim")
 public interface PluginShim {
 
   /**

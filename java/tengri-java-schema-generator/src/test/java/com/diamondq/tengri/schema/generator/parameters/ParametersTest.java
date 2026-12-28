@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.diamondq.tengri.TengriInterface;
 import com.diamondq.tengri.schema.generator.GeneratedFile;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
@@ -121,6 +122,33 @@ class ParametersTest {
   void es_d7_a_type_named_like_the_interface_is_refused_when_it_has_methods() {
     SchemaException e = refused("interface: Store\ntypes:\n  Store: {enum: [a]}\nmethods:\n  m: {}\n");
     assertTrue(e.getMessage().contains("Store") && e.getMessage().contains("ES-D7"), e.getMessage());
+  }
+
+  @Test
+  void jh_d20_the_generated_interface_carries_the_interface_id_in_the_source() {
+    String source = store(JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.store"));
+    assertTrue(source.contains("@com.diamondq.tengri.TengriInterface(\"Store\")\npublic interface Store {"), source);
+  }
+
+  @Test
+  void jh_d20_the_generated_interface_has_the_annotation_with_its_id_at_run_time(@TempDir Path out) throws Exception {
+    List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.store");
+    List<JavaFileObject> units = new ArrayList<>();
+    for (GeneratedFile file : files)
+      units.add(new SimpleJavaFileObject(URI.create("string:///" + file.path()), JavaFileObject.Kind.SOURCE) {
+        @Override
+        public CharSequence getCharContent(boolean ignoreEncodingErrors) {
+          return file.content();
+        }
+      });
+    JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+    assertTrue(compiler.getTask(null, null, null, List.of("-d", out.toString()), null, units).call());
+    try (URLClassLoader loader = new URLClassLoader(new URL[] {out.toUri().toURL()},
+      ParametersTest.class.getClassLoader())) {
+      Class<?> store = loader.loadClass("com.acme.store.Store");
+      TengriInterface annotation = store.getAnnotation(TengriInterface.class);
+      assertEquals("Store", annotation.value());
+    }
   }
 
   @Test

@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-D15 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -8,6 +8,13 @@ is not here: it is a host API that each language implements in its own way, with
 (EO-D16). This page shows on paper that the plugin shim interface also maps to OpenAPI (for a shim that talks
 HTTP) and to Protobuf (for a shim that talks to a distributed plugin). The mappings are derived from the schema and do
 not define it, and no generator for them exists yet. The wire form of a shim is that shim's own choice (EO-D12).
+
+## Java
+
+The generator makes one Java interface for the schema, with a method for each declared method. It writes the annotation
+`@TengriInterface` of the core API (`com.diamondq.tengri`) on that interface, and the annotation holds the interface id
+(ES-D6) of the schema, such as `@TengriInterface("PluginShim")`. The id does not depend on the Java name or package of
+the interface. The annotation is kept at run time, and the host matches the interface id of a plugin to it (JH-D20).
 
 ## Rules
 

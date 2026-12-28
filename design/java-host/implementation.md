@@ -300,7 +300,7 @@ Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that exte
 
 ### JH-I19 The host takes plugin shims
 
-Summary: JH-I19 Status: blocked Blocked By: JH-I22 Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
+Summary: JH-I19 Status: todo Blocked By: Desc: The Tengri object makes the Tengri JAR shim and takes the place of `TengriPluginSource`, and a provider finds the running instances and gets, starts and stops them through the shims.
 
 - *Covers:* `JH-D16`, `JH-D18`, `JH-D19`, `JH-D20`, `EO-D18`
 - *Deliverables:*
@@ -329,7 +329,7 @@ Summary: JH-I21 Status: done Blocked By: Desc: `PluginInstance` of the plugin sh
 
 ### JH-I22 The interface id annotation
 
-Summary: JH-I22 Status: todo Blocked By: Desc: The annotation `@TengriInterface` that gives a Java plugin interface its YAML interface id, written by the schema generator on the interfaces that it generates.
+Summary: JH-I22 Status: done Blocked By: Desc: The annotation `@TengriInterface` that gives a Java plugin interface its YAML interface id, written by the schema generator on the interfaces that it generates.
 
 - *Covers:* `JH-D20`
 - *Deliverables:*
@@ -340,6 +340,7 @@ Summary: JH-I22 Status: todo Blocked By: Desc: The annotation `@TengriInterface`
   - a generated interface has the annotation, and a test reads its value at run time
 - *Implementation Item Dependencies:* `JH-I13`
 - *Builds On:* `P-C6`
+- *Evidence:* the annotation `TengriInterface` in `java/tengri-java-core` (package `com.diamondq.tengri`, a `String` value, `RUNTIME`); `Parameters.generate` of `tengri-java-schema-generator` writes `@com.diamondq.tengri.TengriInterface("<interface>")` on the generated interface, and the generator module has `tengri-java-core` as a test dependency so that generated code compiles; `PluginShim.java` in `java/tengri-java-core` generated again with the generator CLI (only the annotation line is new); `ParametersTest` (`jh_d20_*`: the source has the annotation, and a compiled interface gives its id at run time) and `TengriInterfaceTest` (`jh_d20_*`: `PluginShim` carries `"PluginShim"`) passed with `./mvnw.cmd -q install`; the Java part of `manual/interface-schema-mappings.md` says that the annotation holds the interface id
 
 ### JH-I20 Take the TengriProvider out of the interface schemas
 

@@ -101,6 +101,8 @@ public final class Parameters {
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
     source.append("/**\n * The interface ").append(schema.name()).append(" (ES-D7).\n */\n");
+    // JH-D20: the interface id of the schema is written on the interface, in full so that it cannot clash.
+    source.append("@com.diamondq.tengri.TengriInterface(\"").append(schema.name()).append("\")\n");
     source.append("public interface ").append(schema.name()).append(" {\n");
     for (MethodDecl method : schema.methods()) {
       source.append("\n  /**\n   * The method ").append(method.name()).append(".\n");
