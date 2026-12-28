@@ -30,6 +30,6 @@ so cannot have new shims added dynamically.
 |---|---|---|
 | `JH-` | Host | `java-host/` |
 | `JE-` | Embedded Shim | `java-embedded-shim/` |
-| `JT-` | Tengri JAR | `java-tengri-jar/` |
+| `JT-` | Tengri JAR Shim | `java-tengri-jar/` |
 | `JP-` | HTTP Shim | `java-http-shim/` |
 | `JX-` | Process Shim | `java-process-shim/` |

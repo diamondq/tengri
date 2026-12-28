@@ -1,6 +1,6 @@
-# Tengri JAR: implementation
+# Tengri JAR Shim: implementation
 
-*Subsystem `JT` (Tengri JAR). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
+*Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
 *Status:* done
 
