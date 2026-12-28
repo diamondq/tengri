@@ -53,9 +53,9 @@ Summary: JX-I3 Status: done Blocked By: Desc: The instances of `ProcessPluginShi
 
 ### JX-I4 The calls of a method: arguments, environment, stdin and result
 
-Summary: JX-I4 Status: done Blocked By: Desc: The call of a method: the `args` with their groups and placeholders, `env`, `cwd`, `stdin` and the `result`, the proxy that `resolve` returns, the limits and the adapter class.
+Summary: JX-I4 Status: blocked Blocked By: JX-D6 Desc: The call of a method: the `args` with their groups and placeholders, `env`, `cwd`, `stdin` and the `result`, the proxy that `resolve` returns, the limits and the adapter class.
 
-- *Covers:* `EX-D2`, `EX-D5`, `EX-D6`, `JX-D3`
+- *Covers:* `EX-D2`, `EX-D5`, `EX-D6`, `JX-D3`, `JX-D6`
 - *Deliverables:*
   - Code: the reading of the `methods` of a binding, the placeholders and the `when` and `unless` groups, the load-time error for an optional placeholder outside a group, `env`, the working directory (`workDir`, the binding's `cwd`, or a temporary directory deleted afterwards), `stdin` in its own thread, the result encodings including `file` kept inside `{tempDir}` or `cwd`, `timeoutSeconds` and `maxOutputBytes` with the kill of the process tree and `timeoutStop`, the proxy of `resolve` and the `adapter` class
   - Unit tests against a test helper program run by the JDK `java`: each argument form and group, a parameter holding spaces, quotes and `--` that stays one argument, the minimal environment and `env`, each `cwd` source and the deleted temporary directory, each stdin and result encoding, a `file` result and a path that leaves `{tempDir}`, a timeout that kills a child process too, and the output limit (`ex_d2_*`, `ex_d5_*`, `ex_d6_*`, `jx_d3_*`)
@@ -67,9 +67,9 @@ Summary: JX-I4 Status: done Blocked By: Desc: The call of a method: the `args` w
 
 ### JX-I5 The failures: exit codes and stderr
 
-Summary: JX-I5 Status: todo Blocked By: Desc: The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
+Summary: JX-I5 Status: blocked Blocked By: EX-D9, JX-D7 Desc: The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
 
-- *Covers:* `EX-D7`, `JX-D3`
+- *Covers:* `EX-D7`, `EX-D9`, `JX-D3`, `JX-D7`
 - *Deliverables:*
   - Code: `exitCodes` (`ok`, `errors`), the `stderr` policies `ignore`, `error-if-nonempty` and `patterns` in the order of `EX-D7` point 3, the portable regex check, `ProcessShimFailure` for what nothing maps, and the `health` timeout
   - Unit tests: a mapped exit code, an unmapped one, each stderr policy, a pattern that wins over an exit code, a warning on a success under `ignore`, a launch failure, a timeout and a missing `file`, with the tail of stderr in the message (`ex_d7_*`)
@@ -99,6 +99,7 @@ Summary: JX-I6 Status: blocked Blocked By: JX-I5 Desc: The `service` binding in 
 | `EX-D1` | `JX-I2` | `ex_d1_*` |
 | `JX-D1` | `JX-I2` | `jx_d1_*` |
 | `JX-D5` | `JX-I2` | `jx_d5_*` |
+| `JX-D6` | `JX-I4` | `jx_d6_*` |
 | `EX-D2` | `JX-I3`, `JX-I4` | `ex_d2_*` |
 | `EX-D3` | `JX-I3` | `ex_d3_*` |
 | `JX-D2` | `JX-I3` | `jx_d2_*` |
@@ -106,6 +107,8 @@ Summary: JX-I6 Status: blocked Blocked By: JX-I5 Desc: The `service` binding in 
 | `EX-D6` | `JX-I4` | `ex_d6_*` |
 | `JX-D3` | `JX-I4`, `JX-I5` | `jx_d3_*` |
 | `EX-D7` | `JX-I5` | `ex_d7_*` |
+| `EX-D9` | `JX-I5` | `ex_d9_*` |
+| `JX-D7` | `JX-I5` | `jx_d7_*` |
 | `EX-D4` | `JX-I1`, `JX-I6` | `ex_d4_*` |
 | `EX-D8` | `JX-I6` | `ex_d8_*` |
 | `JX-D4` | `JX-I6` | `jx_d4_*` |

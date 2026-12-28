@@ -12,7 +12,7 @@ Summary: EX-I1 Status: blocked Blocked By: JX-I6 Desc: The manual page that tell
 
 - *Covers:* none (the manual page only; the decisions are covered by the items of `JX`)
 - *Deliverables:*
-  - Manual: `manual/process-binding.md`, with the plugin file, the program and its resolution, the placeholders and groups, `env`, `cwd`, `stdin`, the result forms, the failures, the service binding and the examples of `EX-R1` (a script, a `docker run` and a docker web server)
+  - Manual: `manual/process-binding.md`, with the plugin file, the program and its resolution, the placeholders and groups, `env`, `cwd`, `stdin`, the result forms, the failures, the service binding and the examples of `EX-R1` (a script, a `docker run` and a docker web server); it says that a number in `args` must be quoted, because an argument is text or a group
   - Example bindings: a method binding and a service binding as test resources of `java/shims/tengri-java-shim-process`, which the tests read
 - *Done when:*
   - the examples of the page are the example bindings that the tests of `JX-I4` and `JX-I6` read
@@ -30,4 +30,5 @@ Summary: EX-I1 Status: blocked Blocked By: JX-I6 Desc: The manual page that tell
 | `EX-D5` | `JX-I4` | `ex_d5_*` |
 | `EX-D6` | `JX-I4` | `ex_d6_*` |
 | `EX-D7` | `JX-I5` | `ex_d7_*` |
+| `EX-D9` | `JX-I5` | `ex_d9_*` |
 | `EX-D8` | `JX-I6` | `ex_d8_*` |
