@@ -480,7 +480,7 @@ Summary: JH-I31 Status: done Blocked By: Desc: The `TengriAware` interface of th
 
 ### JH-I32 Rules on a record
 
-Summary: JH-I32 Status: todo Blocked By: Desc: The `rules:` list of a record in the schema reader, the CEL checker in the core API, and the compact constructor of a generated record that calls it.
+Summary: JH-I32 Status: done Blocked By: Desc: The `rules:` list of a record in the schema reader, the CEL checker in the core API, and the compact constructor of a generated record that calls it.
 
 - *Covers:* `ES-D15`, `JH-D25`
 - *Deliverables:*
@@ -489,6 +489,7 @@ Summary: JH-I32 Status: todo Blocked By: Desc: The `rules:` list of a record in 
   - Manual: `manual/interface-schema-mappings.md` gets the rules and their mapping in OpenAPI and Protobuf
 - *Done when:*
   - a medialy-style record (`Emotion` with `value >= 0.0 && value <= 1.0`) is generated, and a value outside the range raises the invalid-call error that names the rule
+- *Evidence:* `RecordRules` (the checker, the `has` macro and the value mapping) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `RuleDecl`, `RecordDecl.rules`, `SchemaReader` (the `rules:` list), `rules/Rules.java` (the type check) and `JavaGenerator` (the static rule list and the compact constructor), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `RecordRulesTest` (`jh_d25_*`) and `RulesTest` (`es_d15_*`, `jh_d25_*`, with the `Emotion` record generated, compiled and made with a value in and out of the range) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I33 The options of the generator and its command line
@@ -593,7 +594,7 @@ Summary: JH-I39 Status: blocked Blocked By: JH-I41 Desc: `CapabilityFilter` comp
 
 ### JH-I40 The any type
 
-Summary: JH-I40 Status: blocked Blocked By: JH-I32 Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
+Summary: JH-I40 Status: todo Blocked By: Desc: The `any` type in the reader, `TengriAny` in the core API, the `Object` of the generated code and the check of an `any` component.
 
 - *Covers:* `ES-D23`, `JH-D32`
 - *Deliverables:*
@@ -621,7 +622,7 @@ Summary: JH-I41 Status: todo Blocked By: Desc: The `instanceCapabilities` flag, 
 
 ### JH-I42 The changes to the plugin shim interface
 
-Summary: JH-I42 Status: blocked Blocked By: JH-I32 Desc: `parentInstanceId` of `PluginInstance`, the error `NotRestartable`, and the rule of `CapabilityValue`, in `tengri-interfaces`.
+Summary: JH-I42 Status: todo Blocked By: Desc: `parentInstanceId` of `PluginInstance`, the error `NotRestartable`, and the rule of `CapabilityValue`, in `tengri-interfaces`.
 
 - *Covers:* `ES-D24`, `EO-D25`
 - *Deliverables:*

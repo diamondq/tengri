@@ -9,6 +9,7 @@ import com.diamondq.tengri.schema.generator.model.MethodOutput;
 import com.diamondq.tengri.schema.generator.model.ParameterDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.RecordDecl;
+import com.diamondq.tengri.schema.generator.model.RuleDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.names.Names;
@@ -169,9 +170,14 @@ public final class SchemaReader {
   }
 
   private static TypeDecl readType(String name, Node node) {
-    Map<String, Node> keys = mapping(node, "the type '" + name + "'", Set.of("enum", "record"));
+    Map<String, Node> keys = mapping(node, "the type '" + name + "'", Set.of("enum", "record", "rules"));
     if (keys.containsKey("enum") == keys.containsKey("record")) {
       throw fault(node, "the type '" + name + "' must have exactly one of 'enum' and 'record'");
+    }
+    // ES-D15 point 4: only a record has rules.
+    if (keys.containsKey("rules") && keys.containsKey("enum")) {
+      throw new SchemaException(position(mappingKey(node, "rules")),
+        "the enum '" + name + "' has 'rules', but only a record has rules (ES-D15)");
     }
     if (keys.containsKey("enum")) {
       Node values = keys.get("enum");
@@ -184,7 +190,34 @@ public final class SchemaReader {
       }
       return new EnumDecl(name, constants, position(node));
     }
-    return new RecordDecl(name, fields(keys.get("record"), "'record' of the type '" + name + "'"), position(node));
+    List<RuleDecl> rules = keys.containsKey("rules") ? rules(name, keys.get("rules")) : List.of();
+    return new RecordDecl(name, fields(keys.get("record"), "'record' of the type '" + name + "'"), rules,
+      position(node));
+  }
+
+  /** The {@code rules:} list of a record (ES-D15): a list of one-entry mappings from a rule name to an expression. */
+  private static List<RuleDecl> rules(String record, Node node) {
+    if (!(node instanceof SequenceNode sequence)) {
+      throw fault(node, "'rules' of the record '" + record + "' must be a list of rules, each one 'name: \"expression\"'");
+    }
+    List<RuleDecl> rules = new ArrayList<>();
+    Set<String> seen = new java.util.HashSet<>();
+    for (Node item : sequence.getValue()) {
+      if (!(item instanceof MappingNode mapping) || mapping.getValue().size() != 1) {
+        throw fault(item, "a rule of the record '" + record + "' must be one entry, 'name: \"expression\"'");
+      }
+      NodeTuple tuple = mapping.getValue().get(0);
+      if (!(tuple.getKeyNode() instanceof ScalarNode key) || key.getValue().isEmpty()) {
+        throw fault(tuple.getKeyNode(), "the name of a rule of the record '" + record + "' must be a name");
+      }
+      if (!seen.add(key.getValue())) {
+        throw fault(key, "the rule '" + key.getValue() + "' is repeated in the record '" + record
+          + "', and a rule name is used once in a record (ES-D15)");
+      }
+      String expression = scalar(tuple.getValueNode(), "the expression of the rule '" + key.getValue() + "'");
+      rules.add(new RuleDecl(key.getValue(), expression, position(tuple.getValueNode())));
+    }
+    return rules;
   }
 
   private static ErrorDecl readError(String name, Node node) {

@@ -7,7 +7,9 @@ import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.RecordDecl;
+import com.diamondq.tengri.schema.generator.model.RuleDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
+import com.diamondq.tengri.schema.generator.rules.Rules;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.model.TypeExpr;
 import com.diamondq.tengri.schema.generator.names.Names;
@@ -80,6 +82,7 @@ public final class JavaGenerator {
     Names.check(schema);
     Capabilities.check(schema);
     TypeChecker.check(schema);
+    Rules.check(schema);
     Errors.check(schema);
     Parameters.check(schema);
     List<GeneratedFile> files = new ArrayList<>();
@@ -239,7 +242,56 @@ public final class JavaGenerator {
         notes.append(" * @param ").append(field.name()).append(" optional, ").append(optionalNote(style)).append("\n");
     }
     String paramDocs = notes.isEmpty() ? "" : " *\n" + notes;
-    return "/**\n * The record " + type.name() + " (ES-D2, JH-D12).\n" + paramDocs + " */\npublic record " + type.name() + "("
-      + String.join(", ", components) + ") {\n}\n";
+    String ruleDocs = type.rules().isEmpty() ? ""
+      : " *\n * <p>\n * The record has rules (ES-D15, JH-D25): the constructor raises "
+        + "<code>com.diamondq.tengri.TengriInvalidCallException</code> for a value that breaks one.\n * </p>\n";
+    return "/**\n * The record " + type.name() + " (ES-D2, JH-D12).\n" + ruleDocs + paramDocs + " */\npublic record "
+      + type.name() + "(" + String.join(", ", components) + ") {\n" + rulesSource(type) + "}\n";
+  }
+
+  /**
+   * The static rule list and the compact constructor of a record with rules (JH-D25 points 1 and 2): the constructor
+   * hands its components to the checker of the core API, so a rule holds wherever the record is made.
+   */
+  private static String rulesSource(RecordDecl type) {
+    if (type.rules().isEmpty())
+      return "";
+    List<String> names = new ArrayList<>();
+    for (FieldDecl field : type.fields())
+      names.add(literal(field.name()));
+    List<String> rules = new ArrayList<>();
+    for (RuleDecl rule : type.rules()) {
+      rules.add(literal(rule.name()));
+      rules.add(literal(rule.expression()));
+    }
+    StringBuilder source = new StringBuilder("\n  private static final com.diamondq.tengri.RecordRules TENGRI_RULES =\n"
+      + "    com.diamondq.tengri.RecordRules.of(" + literal(type.name()) + ", java.util.List.of("
+      + String.join(", ", names) + "),\n      " + String.join(",\n      ", rules) + ");\n\n  public " + type.name()
+      + " {\n    java.util.Map<java.lang.String, java.lang.Object> tengri$values = new java.util.HashMap<>();\n");
+    for (FieldDecl field : type.fields())
+      source.append("    tengri$values.put(").append(literal(field.name())).append(", ").append(field.name())
+        .append(");\n");
+    return source.append("    TENGRI_RULES.check(tengri$values);\n  }\n").toString();
+  }
+
+  /** A Java string literal of a text. */
+  private static String literal(String text) {
+    StringBuilder literal = new StringBuilder("\"");
+    for (char c : text.toCharArray()) {
+      switch (c) {
+        case '\\' -> literal.append("\\\\");
+        case '"' -> literal.append("\\\"");
+        case '\n' -> literal.append("\\n");
+        case '\r' -> literal.append("\\r");
+        case '\t' -> literal.append("\\t");
+        default -> {
+          if (c < 0x20)
+            literal.append(String.format("\\%03o", (int) c));
+          else
+            literal.append(c);
+        }
+      }
+    }
+    return literal.append('"').toString();
   }
 }

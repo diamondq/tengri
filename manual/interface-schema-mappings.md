@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -94,6 +94,45 @@ text.
   names. In OpenAPI 3.1 the keys are `propertyNames` with the `enum` list, as the rules table says, and in Protobuf the
   map is `map<string, T>` with the name as the key; the receiver checks the key in both, and a key that is not a value
   of the enum is the invalid-call error on read.
+
+## Rules on a record
+
+A record may have a `rules:` list (ES-D15, JH-D25, JH-I32). A rule is a name and an expression in CEL, the Common
+Expression Language. The expression is over the names of the fields, written bare, and is true for a valid record. A
+rule name is used once in a record, and only a record has rules (not an enum, an error or a method).
+
+```yaml
+types:
+  Emotion:
+    record:
+      value: float
+      label: "text?"
+    rules:
+      - inRange: "value >= 0.0 && value <= 1.0"
+      - labelNotEmpty: "!has(label) || label != ''"
+```
+
+- **Checked when the schema is read.** Each expression is type-checked against the field types. A rule that names an
+  unknown field, does not parse, or has a result that is not `bool` is refused with the position of the expression. A
+  field that is optional is tested with `has(field)`, which is false for an absent value, whichever way Java writes
+  it (a null or an empty `java.util.Optional`). A rule that uses an optional field without `has` fails when the field
+  is absent.
+- **A field as a CEL value.** `bool` is a bool, `int` an int, `float` a double, `text` and `file` a string, `bytes` bytes,
+  `[T]` a list, `{text: T}` and `{Name: T}` a map, an enum its name (a string, so `color == 'red'`), and a record a map
+  of its fields, with an absent optional field left out (so `has(inner.note)` works).
+- **In Java.** The generated record has a compact constructor that hands its components to the `RecordRules` checker of
+  the core API, which compiles each expression once per record type (when the class is loaded) and evaluates them in
+  the order written. A record that breaks a rule is not made: the constructor raises `TengriInvalidCallException`, whose
+  message names the rule, the record and the expression. The rule holds wherever the record is made, also when a
+  binding reads it by calling the constructor. A rule that cannot be evaluated (such as one on an absent value with no
+  `has`) is the same error.
+- **OpenAPI.** The rule is carried as the extension `x-cel` of the schema of the record, a list of
+  `{name, expression}` entries, for a reader of the document. The receiver enforces the rule whether the document
+  carries it or not.
+- **Protobuf.** The rule is carried as a protovalidate rule on the `message`, `option (buf.validate.message).cel = {id:
+  "inRange", expression: "this.value >= 0.0 && this.value <= 1.0"}`. protovalidate writes the fields as `this.value`,
+  so the mapping adds the prefix `this.` to each field name; the receiver enforces the rule whether the file carries it
+  or not. These two mappings are on paper, as the others of this page.
 
 Streaming (ES-D9) is not in the first version, so no method maps to a streaming `rpc` or an event stream, and a model
 that adds streaming later adds a stream marker to the method, which maps to `stream` in Protobuf.
