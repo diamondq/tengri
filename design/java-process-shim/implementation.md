@@ -1,0 +1,106 @@
+# Process Shim: implementation
+
+*Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
+
+*Status:* todo
+
+## Items
+
+### JX-I1 The Service interface in tengri-interfaces
+
+Summary: JX-I1 Status: todo Blocked By: Desc: The `Service` interface, with its one method `endpoints()` that returns a map of text to text, as a YAML schema in `tengri-interfaces`.
+
+- *Covers:* `EX-D4`
+- *Deliverables:*
+  - Code: `Service.yaml` in `tengri-interfaces/src/main/resources/schemas`, with the interface `Service` and the method `endpoints` that returns a map of text to text, and no other method
+  - Unit tests: the schema generator reads it from the class path and generates a Java interface that compiles (`ex_d4_*`)
+- *Done when:*
+  - the schema generator generates the `Service` interface from the file of `tengri-interfaces`
+- *Implementation Item Dependencies:* `JH-I21`
+- *Builds On:* `JH-D15`
+- *Manual:* none: the interface is written up by `EX-I1`
+
+### JX-I2 The module, the plugin files, the folders and discovery
+
+Summary: JX-I2 Status: todo Blocked By: Desc: The new module `tengri-java-shim-process` with `ProcessPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
+
+- *Covers:* `EX-D1`, `JX-D1`
+- *Deliverables:*
+  - Code: the module `java/shims/tengri-java-shim-process` (added to the reactor and the bom, with the profile markers `type-java-21` and `junit5`), `ProcessPluginShim` with a public constructor without parameters, the `folders` entry, the reading of the descriptor, the `methods` or `service` key of the binding, `discover` with its seed, and `describe`
+  - Unit tests: the `folders` entry and `ConfigInvalid`, several files in several folders, a malformed file, a file with neither `methods` nor `service`, two files with one id, and a scan with a seed, a stale seed, and a changed, a removed and an added file (`jx_d1_*`, `ex_d1_*`)
+- *Done when:*
+  - a host given a folder of plugin files finds their plugins through `discover`, with their capability values
+- *Implementation Item Dependencies:* `JH-I19`, `JH-I21`
+- *Builds On:* `P-C9`, `JP-I1`
+- *Manual:* none: the plugin file is written up by `EX-I1`
+
+### JX-I3 The instances, the config entries and the program
+
+Summary: JX-I3 Status: blocked Blocked By: JX-I2 Desc: The instances of `ProcessPluginShim`: the config entries of a plugin, the resolution of the program, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+
+- *Covers:* `EX-D2`, `EX-D3`, `JX-D2`
+- *Deliverables:*
+  - Code: `describe` returning the entries of `JX-D2` and their defaults and secrets, the resolution of the program in the order of `EX-D3` (absolute path, `programSearchPath`, `PATH` with `inheritPath`, `PATHEXT` on Windows, a `.cmd` or `.bat` refused), `start` with the `health` command, and the table of instances with the capability values of an instance (`EO-D17`)
+  - Unit tests: each step of the resolution and its order, a program not found, a `.cmd` refused (on Windows), the entries and their secrets, `start` that succeeds and fails by the health command, two instances of one plugin, `restart` and a failed `reconfigure` (`ex_d3_*`, `jx_d2_*`)
+- *Done when:*
+  - a host starts an instance of a plugin with the JDK `java` as its program, and a wrong program path fails the start with `ConfigInvalid`
+- *Implementation Item Dependencies:* `JX-I2`
+- *Builds On:* `EX-D7`
+- *Manual:* none: the config entries are written up by `EX-I1`
+
+### JX-I4 The calls of a method: arguments, environment, stdin and result
+
+Summary: JX-I4 Status: blocked Blocked By: JX-I3 Desc: The call of a method: the `args` with their groups and placeholders, `env`, `cwd`, `stdin` and the `result`, the proxy that `resolve` returns, the limits and the adapter class.
+
+- *Covers:* `EX-D2`, `EX-D5`, `EX-D6`, `JX-D3`
+- *Deliverables:*
+  - Code: the reading of the `methods` of a binding, the placeholders and the `when` and `unless` groups, the load-time error for an optional placeholder outside a group, `env`, the working directory (`workDir`, the binding's `cwd`, or a temporary directory deleted afterwards), `stdin` in its own thread, the result encodings including `file` kept inside `{tempDir}` or `cwd`, `timeoutSeconds` and `maxOutputBytes` with the kill of the process tree and `timeoutStop`, the proxy of `resolve` and the `adapter` class
+  - Unit tests against a test helper program run by the JDK `java`: each argument form and group, a parameter holding spaces, quotes and `--` that stays one argument, the minimal environment and `env`, each `cwd` source and the deleted temporary directory, each stdin and result encoding, a `file` result and a path that leaves `{tempDir}`, a timeout that kills a child process too, and the output limit (`ex_d2_*`, `ex_d5_*`, `ex_d6_*`, `jx_d3_*`)
+- *Done when:*
+  - a host calls a method of a test interface through the shim, and the helper program receives the arguments, environment and stdin that the binding describes and the host gets the result
+- *Implementation Item Dependencies:* `JX-I3`
+- *Manual:* none: the binding is written up by `EX-I1`
+
+### JX-I5 The failures: exit codes and stderr
+
+Summary: JX-I5 Status: blocked Blocked By: JX-I4 Desc: The exit codes and the stderr of a call mapped to declared errors, and the failures of the shim itself.
+
+- *Covers:* `EX-D7`, `JX-D3`
+- *Deliverables:*
+  - Code: `exitCodes` (`ok`, `errors`), the `stderr` policies `ignore`, `error-if-nonempty` and `patterns` in the order of `EX-D7` point 3, the portable regex check, `ProcessShimFailure` for what nothing maps, and the `health` timeout
+  - Unit tests: a mapped exit code, an unmapped one, each stderr policy, a pattern that wins over an exit code, a warning on a success under `ignore`, a launch failure, a timeout and a missing `file`, with the tail of stderr in the message (`ex_d7_*`)
+- *Done when:*
+  - a helper program that exits with a mapped code, or prints a mapped message, gives the host the declared error, and any other failure is a `ProcessShimFailure`
+- *Implementation Item Dependencies:* `JX-I4`
+- *Manual:* none: the failures are written up by `EX-I1`
+
+### JX-I6 The services
+
+Summary: JX-I6 Status: blocked Blocked By: JX-I1, JX-I5 Desc: The `service` binding in the Java shim: launch, ready, stop, exports, the shared process counted by its users, the output ring buffer, the restart policy and the shutdown hook.
+
+- *Covers:* `EX-D4`, `EX-D8`, `JX-D4`
+- *Deliverables:*
+  - Code: `launch` with `{port}`, `{port.<name>}` and `{instanceId}`, the four `ready` checks, `stop` with the grace period and the end of the process tree, `exports` returned by `endpoints()`, the counted shared process and `shared: false`, the ring buffer of 200 lines, `restartPolicy` and the shutdown hook
+  - Unit tests with a small HTTP server run as a child process by the JDK `java`: each `ready` check, a `ready` that times out and a process that exits first (with the tail of its output), `endpoints()`, a stop that ends the process tree, two users of one process and the last release, `shared: false`, a process that dies while the instance runs, `on-failure` and the shutdown hook (`ex_d4_*`, `ex_d8_*`, `jx_d4_*`)
+- *Done when:*
+  - a service plugin starts a child web server, `endpoints()` gives its `baseUrl`, and `stop` ends it and every process under it
+- *Implementation Item Dependencies:* `JX-I1`, `JX-I5`
+- *Builds On:* `P-C10`
+- *Manual:* none: the service binding is written up by `EX-I1`
+
+## Coverage
+
+| Decision | Item | Test names |
+|---|---|---|
+| `EX-D1` | `JX-I2` | `ex_d1_*` |
+| `JX-D1` | `JX-I2` | `jx_d1_*` |
+| `EX-D2` | `JX-I3`, `JX-I4` | `ex_d2_*` |
+| `EX-D3` | `JX-I3` | `ex_d3_*` |
+| `JX-D2` | `JX-I3` | `jx_d2_*` |
+| `EX-D5` | `JX-I4` | `ex_d5_*` |
+| `EX-D6` | `JX-I4` | `ex_d6_*` |
+| `JX-D3` | `JX-I4`, `JX-I5` | `jx_d3_*` |
+| `EX-D7` | `JX-I5` | `ex_d7_*` |
+| `EX-D4` | `JX-I1`, `JX-I6` | `ex_d4_*` |
+| `EX-D8` | `JX-I6` | `ex_d8_*` |
+| `JX-D4` | `JX-I6` | `jx_d4_*` |

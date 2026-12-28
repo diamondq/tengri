@@ -8,4 +8,46 @@ The Java shim for plugins that are local executables, read from the process bind
 
 ## Decisions
 
+- **JX-D1** *(approved)* **The shim is configured with a list of folders.**
+  This is for the process shim what `JP-D1` and `JP-D6` are for the HTTP shim. The shim implements the plugin shim
+  interface (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, a required `texts`, read as one folder on each
+  line, and `configShim` raises `ConfigInvalid` for `folders` when it is empty or when an item is not a folder.
+  `discover` reads the `*.yaml` files of each folder, not its sub-folders. A file is a plugin (`EX-D1`) when it has the
+  descriptor and a `binding` map with `methods` or `service`; any other file is skipped with a logged warning. When two
+  files have one plugin id, the first by the order of `folders` and then by file name wins. The seed of `discover`
+  stands for the file names and modification times.
+
+- **JX-D2** *(approved)* **The config entries and the instances of a plugin.**
+  This is for the process shim what `JP-D2` and `JP-D5` are for the HTTP shim.
+  1. `describe` returns the entries of a plugin: the one that `program.config` names (text, required); `workDir`
+     (optional text, `EX-D2`); `programSearchPath` (optional `texts`, one folder on each line) and `inheritPath`
+     (optional flag, `false`, `EX-D3`); and each `{config.name}` that the binding uses (text, required). An entry is
+     secret when its placeholder is used only in an `env` value. The file may give `defaults` as in `JP-D5` point 1.
+  2. `start` resolves the program (`EX-D3`), makes the health check (`EX-D7` point 5) and fails when it does not
+     succeed. A binding with no `health` only needs the program to resolve. A service plugin then launches its
+     process (`EX-D8`).
+  3. `stop`, `restart`, `reconfigure` and `running` work on the instance table (`EO-D14`); `reconfigure` makes the
+     checks with the new config before it keeps it. `restart` of a service plugin restarts its process.
+  4. A bad value raises `ConfigInvalid` for the entry; an executable that is not found, or a `.cmd` or `.bat`, is
+     `ConfigInvalid` for the program entry (`EX-D3`), and a failed check or launch is `PluginFailed`.
+
+- **JX-D3** *(approved)* **The module, the proxy, the errors and the tests.**
+  1. The shim is the module `tengri-java-shim-process` (`com.diamondq.tengri.java.shims`, `JH-D8`), with the class
+     `com.diamondq.tengri.shim.process.ProcessPluginShim`, a `JavaPluginShim` (`JH-D17`) with a public constructor
+     without parameters. It uses `ProcessBuilder` and `ProcessHandle`, with no shell and no other library.
+  2. `resolve` returns a `java.lang.reflect.Proxy` that implements the Java interface; a call runs one process by the
+     method's binding (`EX-D5`, `EX-D6`). A binding may name an `adapter` class as in `JP-D4` point 3.
+  3. A launch failure, a timeout, a limit passed, a failure that nothing maps and a missing file (`EX-D7` point 4)
+     raise `ProcessShimFailure`, with the exit code, if any, and the tail of stderr; they are errors of the shim, not
+     of the interface. A file reference passes through as a path (`EX-D6` point 4).
+  4. The tests run real, small programs: the JDK `java` launcher on a test helper class, and nothing else installed.
+     One test shows that a parameter value holding spaces, quotes or `--` stays one argument.
+
+- **JX-D4** *(approved)* **The services of the Java shim.**
+  This completes `EX-D4` and `EX-D8` for Java. The shim keeps a table of the processes it started, counted by their
+  users (`EX-D4` point 3). Its `Service` plugin object returns the `exports` of the instance from `endpoints()`.
+  The process keeps the last 200 lines of stdout and stderr in a ring buffer. A JVM shutdown hook ends the processes
+  that the shim started, and the shim ends the whole process tree (`ProcessHandle.descendants()`), never only the
+  child. A start that fails, or a process that is ended, leaves no process of the shim behind.
+
 ## Questions

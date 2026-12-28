@@ -42,15 +42,72 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
      the last releases it; `shared: false` in the requirer gives it its own process.
   4. How an HTTP plugin declares and uses a service (`requires`) is not settled here (`P-C10`).
 
+- **EX-D5** *(approved; settles EX-Q1)* **The command of a method: program, args and groups.**
+  This completes `EX-D1` and `EX-D3`. The findings are in `EX-R1`.
+  1. `binding.program` is `{name, config}` (`EX-D3`). A method has `args`, a list that does not hold the program, so a
+     binding cannot name another executable. An item is a text, or a group `{when: <param>, args: [...]}` or
+     `{unless: <param>, args: [...]}`. A group is kept when the parameter is present (for a flag, true) and left out
+     whole otherwise.
+  2. A placeholder is `{name}` (a parameter), `{config.name}`, `{tempDir}`, or an allocated value: `{callId}` (a call),
+     `{instanceId}` and `{port}` (a service). It is substituted inside one item and never splits it. The allocated
+     ids use lowercase letters, digits and `-` only.
+  3. A placeholder of an optional parameter outside a group is a binding error, found when the shim loads the file;
+     the shim skips the file with a logged warning (`JP-D1`).
+  4. `env` is a map of names to values with placeholders. A value may come from a parameter; a name may not.
+  5. `cwd` is as in `EX-D2`. `timeoutSeconds` and `maxOutputBytes` limit a call; a call that passes either is ended
+     with its whole process tree and is a shim failure. `timeoutStop` is an optional command, run with the resolved
+     program before the kill, for a program that does not stop with its client (`docker stop`).
+
+- **EX-D6** *(approved; settles EX-Q1)* **The input and the result of a method.**
+  This completes `EX-D1`, in the manner of `EH-D3` and `EH-D4`.
+  1. `stdin` has an `encoding`: `bytes` or `text` (`param`, sent as it is, text in UTF-8), `json` (`fields` or
+     `param`, as in `EH-D3` point 3) or `none` (the default). The shim writes it in a thread of its own and closes the
+     stream.
+  2. `result` has an `encoding`: `text`, `json` (the whole document, or a dotted `path`), `bytes`, `none` or `file`.
+     The output is read only when the exit code is in `ok` (`EX-D7`).
+  3. `{encoding: file, path, as}` reads the file that the program wrote, as `bytes`, `text` or `json`. The path is a
+     value with placeholders and must resolve inside `{tempDir}` or the `cwd`: a `..` or a link that leaves them is a
+     shim failure. The shim reads the file before it deletes `{tempDir}`. A missing file is a shim failure that names
+     the path and holds the tail of stderr.
+  4. A file reference parameter (`ES-D8`) passes through as a path, and a relative one resolves against `cwd`.
+
+- **EX-D7** *(approved; settles EX-Q1)* **Exit codes and stderr.**
+  This completes `EX-D2` point 1 and `P-C9` direction 6.
+  1. `exitCodes` has `ok`, a list (`[0]` when absent), and `errors`, a map from an exit code to an error that the
+     method declares (`ES-D4`), with stderr as its message.
+  2. `stderr` has a `policy`: `ignore` (the default), `error-if-nonempty`, or `patterns`, a list of
+     `{match: <regex>, error: <declared error>}`. A regex is a search in stderr, in the portable subset that Java,
+     Python and Rust `regex` share. The first match wins.
+  3. The order: patterns are checked after a failure (an exit code not in `ok`), and a pattern wins over `errors`;
+     `error-if-nonempty` is checked after a success. Neither maps a warning on a success to an error under `ignore`.
+  4. A failure that nothing maps (a non-zero exit, a launch failure, a timeout, a missing file) is the shim's own
+     failure (`JP-D3`), with the tail of stderr as its message.
+  5. `health` is `args` and `ok`, with no result, and a `timeoutSeconds` of 10 by default. It is the check of `EH-D4`
+     point 3, run with the resolved program (`EX-D3`).
+
+- **EX-D8** *(approved; settles EX-Q1)* **The launch, readiness, stop and exports of a service.**
+  This completes `EX-D4`. `binding.service` has:
+  1. `launch`, with `args`, `env` and `cwd` as in `EX-D5`.
+  2. `ready`: exactly one of `health` (a command and `ok`), `tcp` (`{port}`, a connection to `127.0.0.1` is accepted),
+     `http` (`{url, ok}`, plain HTTP, `200` when `ok` is absent) or `stdout` (`{pattern}`, a line of stdout or stderr
+     matches), with `timeoutSeconds` (60) and `intervalMillis` (250). A check that times out, or a process that exits
+     first, fails `start` with the tail of stdout and stderr (`EO-D14` point 7).
+  3. `stop`, an optional command run with the resolved program, then a wait of `graceSeconds` (10), then a graceful
+     and then a forced end of the process tree. With no `stop`, it goes straight to the tree.
+  4. `exports`, a map of text to text with placeholders: what `endpoints()` returns. `ports`, an optional list of
+     names, gives `{port.<name>}`, and `{port}` is the first.
+  5. `restartPolicy`: `never` (the default) or `on-failure`. A process that exits while the instance runs fails the
+     next call with the tail of its output. A JVM shutdown hook ends the services that the shim started.
+
 ## Questions
 
-- **EX-Q1** *(blocked; by EX-R1)* **The details of the binding format.**
+- **EX-Q1** *(done; by EX-D5, EX-D6, EX-D7, EX-D8)* **The details of the binding format.**
   How is a group of arguments left out for an absent optional parameter, and how are the `file` result, the stderr
   patterns, and the `ready` checks and `exports` of a service written? It needs the worked examples of `EX-R1`.
 
 ## Research
 
-- **EX-R1** *(todo)* **Worked examples of the binding details.**
+- **EX-R1** *(done; findings research/EX-R1-worked-examples.md)* **Worked examples of the binding details.**
   Write worked examples for a Python script, a `docker run`, and a docker image that exposes a web server as a
   service, to fix how a group of arguments is left out for an absent optional parameter, the `file` result, the
   stderr patterns, and the `ready` checks and `exports` of a service.
