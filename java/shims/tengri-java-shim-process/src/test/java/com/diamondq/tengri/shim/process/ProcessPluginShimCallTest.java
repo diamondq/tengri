@@ -291,6 +291,45 @@ class ProcessPluginShimCallTest {
     assertFalse(loads("paramcwd"));
   }
 
+  // ---- JX-D6: cwdFromParameter ----
+
+  @Test
+  void jx_d6_with_the_opt_in_the_cwd_comes_from_a_parameter() throws Exception {
+    Path work = Files.createDirectory(mTemp.resolve("fromparam"));
+    ToolApi api = start(method("ids", args("cwd"), "cwd: \"{value}\"", "cwdFromParameter: true", TEXT));
+    assertEquals(work.toRealPath().toString(), api.ids(work.toString()));
+    assertTrue(Files.isDirectory(work));
+  }
+
+  @Test
+  void jx_d6_without_the_opt_in_the_file_is_skipped() throws Exception {
+    write("noopt", javaInterface(), method("ids", args("cwd"), "cwd: \"{value}\""));
+    assertFalse(loads("noopt"));
+    write("false", javaInterface(), method("ids", args("cwd"), "cwd: \"{value}\"", "cwdFromParameter: false"));
+    assertFalse(loads("false"));
+  }
+
+  @Test
+  void jx_d6_the_key_must_be_a_boolean() throws Exception {
+    write("text", javaInterface(), method("ids", args("cwd"), "cwd: \"{value}\"", "cwdFromParameter: \"true\""));
+    assertFalse(loads("text"));
+    write("nocwd", javaInterface(), method("ids", args("cwd"), "cwdFromParameter: 1"));
+    assertFalse(loads("nocwd"));
+  }
+
+  @Test
+  void jx_d6_a_relative_or_missing_directory_is_a_shim_failure() throws Exception {
+    ToolApi api = start(method("ids", args("cwd"), "cwd: \"{value}\"", "cwdFromParameter: true", TEXT));
+    assertThrows(ProcessShimFailureException.class, () -> api.ids("relative/dir"));
+    assertThrows(ProcessShimFailureException.class, () -> api.ids(mTemp.resolve("missing").toString()));
+  }
+
+  @Test
+  void jx_d6_an_absent_parameter_is_a_call_error() throws Exception {
+    ToolApi api = start(method("ids", args("cwd"), "cwd: \"{value}\"", "cwdFromParameter: true", TEXT));
+    assertThrows(TengriInvalidCallException.class, () -> api.ids(null));
+  }
+
   // ---- EX-D6 point 1: stdin ----
 
   @Test

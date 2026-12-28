@@ -124,14 +124,22 @@ final class BindingCheck {
     Object cwd = method.get("cwd");
     if (cwd != null) {
       if (!(cwd instanceof String text)) throw new IllegalArgumentException(where + " has a cwd that is not text");
-      Matcher m = PLACEHOLDER.matcher(text);
-      while (m.find()) {
-        String p = m.group(1);
-        if (!isConfig(p) && !isAllocated(p)) throw new IllegalArgumentException(where + " takes its cwd from the "
-          + "placeholder '{" + p + "}'; a cwd that comes from a parameter is allowed only when the binding opts in, "
-          + "and no opt-in exists");
+      Object optIn = method.get("cwdFromParameter");
+      if (optIn != null && !(optIn instanceof Boolean)) throw new IllegalArgumentException(where
+        + " has a cwdFromParameter that is not a boolean (JX-D6)");
+      if (Boolean.TRUE.equals(optIn)) checkText(where, text, parameters, optional, null, true);
+      else {
+        Matcher m = PLACEHOLDER.matcher(text);
+        while (m.find()) {
+          String p = m.group(1);
+          if (!isConfig(p) && !isAllocated(p)) throw new IllegalArgumentException(where + " takes its cwd from the "
+            + "placeholder '{" + p + "}'; a cwd that comes from a parameter is allowed only when the method sets "
+            + "cwdFromParameter: true (JX-D6)");
+        }
       }
     }
+    else if (method.get("cwdFromParameter") != null && !(method.get("cwdFromParameter") instanceof Boolean))
+      throw new IllegalArgumentException(where + " has a cwdFromParameter that is not a boolean (JX-D6)");
     checkStdin(where, method.get("stdin"), parameters);
     checkResult(where, method.get("result"), parameters, optional);
     positive(where, "timeoutSeconds", method.get("timeoutSeconds"));

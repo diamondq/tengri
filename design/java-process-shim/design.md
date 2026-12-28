@@ -55,13 +55,13 @@ The Java shim for plugins that are local executables, read from the process bind
   `binding` holds both `methods` and `service` is not a plugin: `discover` skips it with a logged warning, as it does
   any other file that is not a plugin.
 
-- **JX-D6** *(proposed)* **A method opts in to a `cwd` from a parameter with `cwdFromParameter: true`.**
+- **JX-D6** *(approved)* **A method opts in to a `cwd` from a parameter with `cwdFromParameter: true`.**
   This completes `EX-D2` point 3. A method that sets `cwdFromParameter: true` (a boolean next to `cwd` in the
   method's binding) may use a `cwd` whose placeholder names a parameter. Without it, a file whose `cwd` placeholder
   names a parameter is skipped with a logged warning, as before. The key is only for a method; the instance's
   `workDir` entry is not affected.
 
-- **JX-D7** *(proposed)* **The declared errors of the process shim are made as in the HTTP shim.**
+- **JX-D7** *(approved)* **The declared errors of the process shim are made as in the HTTP shim.**
   This completes `EX-D7` and `JX-D3` point 3 for the Java proxy, as `JP-D10` does for the HTTP shim. An error named
   in `exitCodes.errors`, in a `patterns` entry or in `error` of `error-if-nonempty` is the generated class
   `<package of the interface>.<name>Exception`. The shim calls its public constructor and gives each declared field
@@ -72,5 +72,5 @@ The Java shim for plugins that are local executables, read from the process bind
 
 ## Questions
 
-- **JX-Q1** *(blocked; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**
+- **JX-Q1** *(done; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**
   `EX-D2` point 3 says the binding must opt in, but no key is defined. Found during `JX-I4`.
