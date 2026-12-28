@@ -8,7 +8,7 @@
 
 ### JE-I1 The embedded shim
 
-Summary: JE-I1 Status: todo Blocked By: Desc: `EmbeddedPluginShim` in the shim module: the registry, `discover` with its seed, `describe`, the instances, the auto start, and the tests through the builder of the Tengri object.
+Summary: JE-I1 Status: done Blocked By: Desc: `EmbeddedPluginShim` in the shim module: the registry, `discover` with its seed, `describe`, the instances, the auto start, and the tests through the builder of the Tengri object.
 
 - *Covers:* `JE-D2`, `JE-D3`
 - *Deliverables:*
@@ -18,11 +18,12 @@ Summary: JE-I1 Status: todo Blocked By: Desc: `EmbeddedPluginShim` in the shim m
   - a host registers a plugin object factory through the builder, finds the plugin through a provider, and gets and stops its instance
 - *Implementation Item Dependencies:* `JH-I26`
 - *Builds On:* `P-C11`
+- *Evidence:* `EmbeddedPluginShim` in `java/shims/tengri-java-shim-embedded` (package `com.diamondq.tengri.shim.embedded`; it implements `JavaPluginShim` and `EmbeddedPluginRegistry`; the seed is the shim object's epoch and a change counter, a change log gives the plugins added and removed since an older seed, and an unknown seed gives a full result; a call other than `register` and `remove` before `configShim` raises `ShimNotConfiguredException`; `remove` also stops the instances that are left); `EmbeddedPluginShimTest` (`je_d2_*`, `je_d3_*`, 28 tests, directly and through `Tengri.builder()`, which needs `tengri-java-shim-jar` as a test dependency of the module because the Tengri object loads the Tengri JAR shim by name) passed with `./mvnw.cmd -q install`
 - *Manual:* none: the page is written by `JE-I2`
 
 ### JE-I2 The embedded plugins manual page
 
-Summary: JE-I2 Status: blocked Blocked By: JE-I1 Desc: The manual page `manual/embedded-plugins.md` on how a host registers an embedded plugin and how an author writes one.
+Summary: JE-I2 Status: todo Blocked By: Desc: The manual page `manual/embedded-plugins.md` on how a host registers an embedded plugin and how an author writes one.
 
 - *Covers:* `JE-D1`, `JE-D2`, `JE-D3`
 - *Deliverables:*
