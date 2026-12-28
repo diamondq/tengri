@@ -17,6 +17,7 @@ hooks = "yes"
 agent-hooks = "yes"
 
 [projects.medialy]
+url = "https://github.com/diamondq/medialy"
 
 [output]
 html = "design-output/design-overview.html"

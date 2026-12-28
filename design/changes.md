@@ -6,11 +6,12 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (1)
+### open (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
+| [P-C13](changes/2026/P-C13-schema-additions-from-medialy.md) | Schema and generator additions from medialy's plugin APIs | project | 2026-12-28 |  |  |
 
 ### accepted (1)
 
