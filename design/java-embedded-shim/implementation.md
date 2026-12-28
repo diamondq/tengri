@@ -54,7 +54,7 @@ Summary: JE-I3 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 ### JE-I4 The embedded shim wraps a plugin that returns plugins
 
-Summary: JE-I4 Status: todo Blocked By: Desc: For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
+Summary: JE-I4 Status: done Blocked By: Desc: For an interface that carries `@TengriReturnsPlugin`, the embedded shim puts the proxy of the core API around the plugin object and registers the plugins that its methods return as children.
 
 - *Covers:* `EO-D25`, `EO-D26`, `JE-D4`
 - *Deliverables:*
@@ -64,6 +64,7 @@ Summary: JE-I4 Status: todo Blocked By: Desc: For an interface that carries `@Te
 - *Done when:*
   - an embedded `withModel` returns a child that `stop` closes and that `find` does not list
 - *Implementation Item Dependencies:* `JH-I44`, `JE-I3`
+- *Evidence:* `EmbeddedPluginShim` in `java/shims/tengri-java-shim-embedded` (it implements `TengriAware` and keeps a `PluginChildren`; it finds the marked interface from the interface id of the plugin and the interfaces of the factory's object, and `PluginChildren.wrap` gives the proxy of a marked interface and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `remove` of a plugin and `close()` stop the children; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `EmbeddedPluginShimChildrenTest` (`eo_d25_*`, `eo_d26_*`, `je_d4_*`) and the section "A plugin that returns plugins" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ## Coverage
