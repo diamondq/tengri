@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -28,6 +28,28 @@ The generator writes an optional value `T?` in one of two ways, chosen by the op
 
 The Javadoc of every optional component, field and parameter says "may be null" (`null` mode, and a parameter in both
 modes) or "empty when absent" (`optional` mode).
+
+### Overloads: `as:` and `@TengriMethod`
+
+A method may have `as: name`, the name that a language with overloads gives the call (ES-D19). A method with no `as:`
+presents its own name. The `as:` follows the naming rule (ES-D3), a method name that is also the `as:` of another method
+is refused, and methods that share an `as:` must differ in the types of their parameters, not only in their names. The
+schema name stays the identity of the method in a binding, an OpenAPI operation, a Protobuf `rpc` and the unknown-method
+error, so the mappings below ignore `as:`.
+
+The generated Java method is named by its `as:`, so two methods may share a Java name (JH-D30, JH-I37), and every
+generated method carries `@TengriMethod("<schema name>")` of the core API, kept at run time. A proxy of a remote shim
+reads the name from it, and a method with no annotation uses its Java name. The generator refuses two overloads whose
+Java signatures are the same after erasure, such as `[A]` and `[B]` (both `java.util.List`).
+
+```yaml
+methods:
+  renderWithVoice: {as: render, params: [{name: text, type: text}, {name: voice, type: text}], returns: bytes}
+  renderRequest: {as: render, params: [{name: request, type: Request}], returns: bytes}
+```
+
+This gives `@TengriMethod("renderWithVoice") byte[] render(String text, String voice)` and
+`@TengriMethod("renderRequest") byte[] render(Request request)`.
 
 ## Rules
 

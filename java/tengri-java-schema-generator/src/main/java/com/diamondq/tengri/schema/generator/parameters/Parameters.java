@@ -9,6 +9,8 @@ import com.diamondq.tengri.schema.generator.model.MethodOutput;
 import com.diamondq.tengri.schema.generator.model.ParameterDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
+import com.diamondq.tengri.schema.generator.model.TypeExpr;
+import com.diamondq.tengri.schema.generator.types.TypeParser;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -49,9 +51,19 @@ public final class Parameters {
         if (type.name().equals(schema.name()))
           throw new SchemaException(type.position(), "The type name '" + type.name()
             + "' is the name of the interface, whose generated Java interface has the methods (ES-D7)");
+    // JH-D30 point 3: two overloads whose Java signatures are the same after erasure cannot both be generated.
+    java.util.Map<String, String> erased = new java.util.HashMap<>();
     for (MethodDecl method : schema.methods()) {
-      if (FORBIDDEN_METHODS.contains(method.name()))
-        throw new SchemaException(method.position(), "The method name '" + method.name()
+      String signature = method.presentedName() + "(" + String.join(",", method.parameters().stream()
+        .map(Parameters::erasure).toList()) + ")";
+      String first = erased.putIfAbsent(signature, method.name());
+      if (first != null)
+        throw new SchemaException(method.position(), "The methods '" + first + "' and '" + method.name()
+          + "' have the same Java signature '" + signature + "' after erasure (JH-D30, ES-D19)");
+    }
+    for (MethodDecl method : schema.methods()) {
+      if (FORBIDDEN_METHODS.contains(method.presentedName()))
+        throw new SchemaException(method.position(), "The method name '" + method.presentedName()
           + "' cannot be a method of the generated Java interface, because it is a method of Object");
       Set<String> seen = new HashSet<>();
       for (ParameterDecl parameter : method.parameters())
@@ -82,6 +94,34 @@ public final class Parameters {
   }
 
   /**
+   * @param parameter a parameter whose type was checked
+   * @return the erasure of its Java type, which is what makes two overloads the same method to the Java compiler
+   *         (JH-D30 point 3): the generic arguments and the annotations are gone, and an optional value is boxed
+   */
+  static String erasure(ParameterDecl parameter) {
+    TypeExpr expr = TypeParser.parse(parameter.type(), parameter.position());
+    boolean boxed = parameter.optional();
+    if (expr instanceof TypeExpr.Optional o) {
+      expr = o.inner();
+      boxed = true;
+    }
+    return switch (expr) {
+      case TypeExpr.Primitive p -> switch (p.kind()) {
+        case BOOL -> boxed ? "Boolean" : "boolean";
+        case INT -> boxed ? "Long" : "long";
+        case FLOAT -> boxed ? "Double" : "double";
+        case TEXT -> "String";
+        case BYTES -> "byte[]";
+        case FILE -> "Path";
+      };
+      case TypeExpr.ListOf l -> "List";
+      case TypeExpr.MapOf m -> "Map";
+      case TypeExpr.Optional o -> "Optional";
+      case TypeExpr.Reference r -> r.name();
+    };
+  }
+
+  /**
    * @param schema a schema that was checked
    * @param method one of its methods
    * @param javaPackage the Java package of the generated types
@@ -107,7 +147,8 @@ public final class Parameters {
     List<String> parameters = new ArrayList<>();
     for (ParameterDecl parameter : method.parameters())
       parameters.add(javaType(parameter, style) + " " + parameter.name());
-    return result + " " + method.name() + "(" + String.join(", ", parameters) + ")"
+    // JH-D30 point 1: the Java method is named by its as:, and carries the schema name in @TengriMethod.
+    return result + " " + method.presentedName() + "("+ String.join(", ", parameters) + ")"
       + Errors.throwsClause(schema, method, javaPackage) + ";";
   }
 
@@ -150,6 +191,7 @@ public final class Parameters {
         source.append("   * @return the result").append(JavaGenerator.isOptionalType(single.type(), method.position())
           ? ", " + JavaGenerator.optionalNote(style) : "").append("\n");
       source.append("   */\n");
+      source.append("  @com.diamondq.tengri.TengriMethod(\"").append(method.name()).append("\")\n");
       source.append("  ").append(signature(schema, method, javaPackage, style)).append("\n");
     }
     source.append("}\n");

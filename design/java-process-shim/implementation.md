@@ -96,7 +96,7 @@ Summary: JX-I6 Status: done Blocked By: Desc: The `service` binding in the Java 
 
 ### JX-I7 Optional, enum keys, any and overloads in the process shim
 
-Summary: JX-I7 Status: blocked Blocked By: JH-I37, JH-I38, JH-I40 Desc: `Values` and `ProcessProxy` of the process shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
+Summary: JX-I7 Status: blocked Blocked By: JH-I38, JH-I40 Desc: `Values` and `ProcessProxy` of the process shim handle `Optional<T>`, a map keyed by an enum, an `any` envelope and the schema name of a method.
 
 - *Covers:* `JX-D9`
 - *Deliverables:*

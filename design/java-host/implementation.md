@@ -551,7 +551,7 @@ Summary: JH-I36 Status: todo Blocked By: Desc: The `extends:` of an error in the
 
 ### JH-I37 Overloads with a shared language name
 
-Summary: JH-I37 Status: todo Blocked By: Desc: The `as:` of a method in the reader, the overloads of the generated interface, and the `@TengriMethod` annotation of the core API.
+Summary: JH-I37 Status: done Blocked By: Desc: The `as:` of a method in the reader, the overloads of the generated interface, and the `@TengriMethod` annotation of the core API.
 
 - *Covers:* `ES-D19`, `JH-D30`
 - *Deliverables:*
@@ -560,6 +560,7 @@ Summary: JH-I37 Status: todo Blocked By: Desc: The `as:` of a method in the read
   - Manual: `manual/interface-schema-mappings.md` gets `as:`
 - *Done when:*
   - `render(text, voice)` and `render(request)` of medialy's speech engine are two Java overloads with distinct schema names
+- *Evidence:* `as:` and `checkOverloads` in `reader/SchemaReader.java`, `MethodDecl.as`, the erasure check and `@TengriMethod` in `parameters/Parameters.java` (in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`), and `TengriMethod` in `java/tengri-java-core`; `OverloadsTest` (`es_d19_*`, `jh_d30_*`, two `render` overloads compiled and read back through the annotation) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I38 Enums as capabilities and as map keys
@@ -605,7 +606,7 @@ Summary: JH-I40 Status: blocked Blocked By: JH-I32 Desc: The `any` type in the r
 
 ### JH-I41 The capabilities method of an instance
 
-Summary: JH-I41 Status: blocked Blocked By: JH-I37, JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
+Summary: JH-I41 Status: blocked Blocked By: JH-I38 Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
 
 - *Covers:* `ES-D18`, `JH-D29`
 - *Deliverables:*
@@ -647,7 +648,7 @@ Summary: JH-I43 Status: blocked Blocked By: JH-I39, JH-I41 Desc: After a start, 
 
 ### JH-I44 A method that returns a plugin, in the host
 
-Summary: JH-I44 Status: blocked Blocked By: JH-I37, JH-I41, JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
+Summary: JH-I44 Status: blocked Blocked By: JH-I41, JH-I42 Desc: The `plugin(Name)` type, the generated return of the interface, `@TengriReturnsPlugin`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
 
 - *Covers:* `ES-D20`, `EO-D25`, `EO-D26`, `JH-D31`
 - *Deliverables:*

@@ -11,6 +11,7 @@ import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.RecordDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
+import com.diamondq.tengri.schema.generator.names.Names;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
@@ -163,6 +164,7 @@ public final class SchemaReader {
         methods.add(readMethod(entry.getKey(), entry.getValue()));
       }
     }
+    checkOverloads(methods);
     return new Schema(name, types, errors, capabilities, methods, position(root));
   }
 
@@ -202,7 +204,7 @@ public final class SchemaReader {
   }
 
   private static MethodDecl readMethod(String name, Node node) {
-    Map<String, Node> keys = mapping(node, "the method '" + name + "'", Set.of("params", "returns", "errors", "stream"));
+    Map<String, Node> keys = mapping(node, "the method '" + name + "'", Set.of("params", "returns", "errors", "stream", "as"));
     // ES-D9: a method does not stream in this version, so a declared stream is refused.
     if (keys.containsKey("stream")) {
       throw new SchemaException(position(mappingKey(node, "stream")), "the method '" + name
@@ -231,7 +233,38 @@ public final class SchemaReader {
         errors.add(scalar(error, "an error name of the method '" + name + "'"));
       }
     }
-    return new MethodDecl(name, parameters, output, errors, position(node));
+    // ES-D19 point 2: as follows the naming rule of ES-D3.
+    String as = null;
+    if (keys.containsKey("as")) {
+      Node asNode = keys.get("as");
+      as = scalar(asNode, "'as' of the method '" + name + "'");
+      Names.check(Names.Kind.MEMBER, "'as' of the method '" + name + "' (ES-D19)", as, position(asNode));
+    }
+    return new MethodDecl(name, as, parameters, output, errors, position(node));
+  }
+
+  /**
+   * The rules of ES-D19 that span methods: a method name that is also the {@code as:} of another method is refused
+   * (point 2), and methods that share an {@code as:} must differ in the types of their parameters (point 3).
+   */
+  private static void checkOverloads(List<MethodDecl> methods) {
+    for (MethodDecl method : methods) {
+      for (MethodDecl other : methods) {
+        if (other != method && other.as() != null && other.as().equals(method.name()))
+          throw new SchemaException(other.position(), "The 'as' '" + other.as() + "' of the method '" + other.name()
+            + "' is the name of another method (ES-D19)");
+      }
+    }
+    Map<String, Map<List<String>, String>> seen = new LinkedHashMap<>();
+    for (MethodDecl method : methods) {
+      if (method.as() == null)
+        continue;
+      List<String> types = method.parameters().stream().map(ParameterDecl::type).toList();
+      String first = seen.computeIfAbsent(method.as(), k -> new LinkedHashMap<>()).putIfAbsent(types, method.name());
+      if (first != null)
+        throw new SchemaException(method.position(), "The methods '" + first + "' and '" + method.name()
+          + "' share the 'as' '" + method.as() + "' but do not differ in the types of their parameters (ES-D19)");
+    }
   }
 
   /** The key node of a key in a mapping that is known to have it. */

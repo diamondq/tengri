@@ -148,6 +148,8 @@ public final class Names {
     schema.errors().forEach(error -> error.fields().forEach(field -> javaField(field.name(), field.position())));
     for (MethodDecl method : schema.methods()) {
       javaMethod(method.name(), method.position());
+      if (method.as() != null)
+        check(Kind.MEMBER, "'as' of the method '" + method.name() + "' (ES-D19)", method.as(), method.position());
       for (ParameterDecl parameter : method.parameters())
         javaParameter(parameter.name(), parameter.position());
     }
