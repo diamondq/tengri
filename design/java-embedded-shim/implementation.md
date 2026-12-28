@@ -84,7 +84,7 @@ Summary: JE-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfi
 
 ### JE-I6 The embedded shim checks the tag of an any in a call
 
-Summary: JE-I6 Status: todo Blocked By: Desc: A call on an embedded plugin checks the tag of its `any` parameters and result, so that an embedded plugin behaves as a remote one.
+Summary: JE-I6 Status: done Blocked By: Desc: A call on an embedded plugin checks the tag of its `any` parameters and result, so that an embedded plugin behaves as a remote one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -94,6 +94,7 @@ Summary: JE-I6 Status: todo Blocked By: Desc: A call on an embedded plugin check
 - *Done when:*
   - an embedded plugin called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `AnyCallCheck.hasAny` and the any check in `TengriProxy` in `java/tengri-java-core` (the proxy runs `AnyCallCheck.arguments` and `AnyCallCheck.result` on a method of an interface that has an `any`, marked or not), `PluginChildren.wrap` (gives the proxy to a marked interface or one with an `any`, and the real object otherwise), which `EmbeddedPluginShim.present` calls; `EmbeddedPluginShimAnyTest` (`jh_d35_*`) and the section "A plugin with an any" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ### JE-I7 The embedded shim uses the capabilities helper

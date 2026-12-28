@@ -63,6 +63,49 @@ public final class AnyCallCheck {
     walk(method.getAnnotatedReturnType(), result, declared(method), "the result of " + method.getName());
   }
 
+  /**
+   * Tells whether a plugin interface has a method with an {@code any} in a parameter or in the result (JH-D35 point 2),
+   * also inside a list, a map, an optional or a record. A shim proxies an interface that has one, so that the call is
+   * checked, and gives the real object to an interface that has none.
+   *
+   * @param pluginInterface a plugin interface
+   * @return whether a method of it has an {@code any} in its declared types
+   */
+  public static boolean hasAny(Class<?> pluginInterface) {
+    if (pluginInterface == null || !pluginInterface.isInterface())
+      return false;
+    for (Method method : pluginInterface.getMethods()) {
+      if (java.lang.reflect.Modifier.isStatic(method.getModifiers()))
+        continue;
+      for (AnnotatedType parameter : method.getAnnotatedParameterTypes())
+        if (containsAny(parameter.getType(), new java.util.HashSet<>()))
+          return true;
+      if (method.getReturnType() != void.class && containsAny(method.getAnnotatedReturnType().getType(),
+        new java.util.HashSet<>()))
+        return true;
+    }
+    return false;
+  }
+
+  private static boolean containsAny(java.lang.reflect.Type type, Set<Class<?>> seen) {
+    if (type instanceof ParameterizedType parameterized) {
+      for (java.lang.reflect.Type argument : parameterized.getActualTypeArguments())
+        if (containsAny(argument, seen))
+          return true;
+      return false;
+    }
+    if (!(type instanceof Class<?> raw))
+      return false;
+    if (raw == Object.class)
+      return true;
+    if (raw.isRecord() && seen.add(raw)) {
+      for (RecordComponent component : raw.getRecordComponents())
+        if (containsAny(component.getGenericType(), seen))
+          return true;
+    }
+    return false;
+  }
+
   private static Set<Class<?>> declared(Method method) {
     return declaredIn(method.getDeclaringClass());
   }

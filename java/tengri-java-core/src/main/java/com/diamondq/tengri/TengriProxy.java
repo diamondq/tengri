@@ -60,13 +60,34 @@ public final class TengriProxy {
    * @throws TengriInvalidCallException when an argument is null, or the interface is not marked
    */
   public static <T> T wrap(Class<T> pluginInterface, T target, BooleanSupplier alive, Returned handler) {
+    return wrap(pluginInterface, target, alive, handler, false);
+  }
+
+  /**
+   * Puts the proxy around a plugin object, and checks the tag of an {@code any} in each call when asked (JH-D35 point 2).
+   * An in-JVM shim that serves a direct call asks for the check, and the interface then needs no mark when it has an
+   * {@code any}; a shim that writes and reads the envelope does not, because it checks there.
+   *
+   * @param <T> the plugin interface
+   * @param pluginInterface the plugin interface, which carries {@link TengriReturnsPlugin} or, with {@code checkAny},
+   *        has an {@code any} in a parameter or result
+   * @param target the real plugin object
+   * @param alive tells whether the instance still runs; a call raises an {@link IllegalStateException} when it does not
+   * @param handler what the shim does with a plugin that a marked method returns
+   * @param checkAny whether a call checks the tag of its {@code any} arguments and result
+   * @return the proxy, which implements the plugin interface
+   * @throws TengriInvalidCallException when an argument is null, or the interface is neither marked nor (with
+   *         {@code checkAny}) has an {@code any}
+   */
+  public static <T> T wrap(Class<T> pluginInterface, T target, BooleanSupplier alive, Returned handler,
+    boolean checkAny) {
     if (pluginInterface == null || target == null || alive == null || handler == null) {
       throw new TengriInvalidCallException("The plugin interface, the object, alive and the handler are required");
     }
-    if (!isMarked(pluginInterface)) {
+    if (!isMarked(pluginInterface) && !(checkAny && AnyCallCheck.hasAny(pluginInterface))) {
       throw new TengriInvalidCallException(pluginInterface.getName() + " is not marked with @TengriReturnsPlugin");
     }
-    Handler invocation = new Handler(pluginInterface, target, alive, handler);
+    Handler invocation = new Handler(pluginInterface, target, alive, handler, checkAny);
     return pluginInterface.cast(Proxy.newProxyInstance(pluginInterface.getClassLoader(),
       new Class<?>[] { pluginInterface }, invocation));
   }
@@ -95,7 +116,15 @@ public final class TengriProxy {
 
     private final Returned returned;
 
-    Handler(Class<?> pluginInterface, Object target, BooleanSupplier alive, Returned returned) {
+    /** Whether the interface carries {@link TengriReturnsPlugin}, so that a returned plugin is handed over. */
+    private final boolean marked;
+
+    /** Whether a method of the interface has an any, so that a call is checked (JH-D35). */
+    private final boolean checksAny;
+
+    Handler(Class<?> pluginInterface, Object target, BooleanSupplier alive, Returned returned, boolean checkAny) {
+      this.marked = isMarked(pluginInterface);
+      this.checksAny = checkAny && AnyCallCheck.hasAny(pluginInterface);
       this.pluginInterface = pluginInterface;
       this.target = target;
       this.alive = alive;
@@ -114,6 +143,10 @@ public final class TengriProxy {
       if (!alive.getAsBoolean()) {
         throw new IllegalStateException("The plugin instance of " + pluginInterface.getName() + " has been stopped");
       }
+      if (checksAny) {
+        // JH-D35 point 2: the tag of an any is checked on a direct call, as a remote shim does it
+        AnyCallCheck.arguments(method, args);
+      }
       Object result;
       try {
         result = method.invoke(target, args);
@@ -121,8 +154,11 @@ public final class TengriProxy {
       catch (InvocationTargetException e) {
         throw e.getCause();
       }
-      if (result == null) {
-        return null;
+      if (checksAny) {
+        AnyCallCheck.result(method, result);
+      }
+      if (result == null || !marked) {
+        return result;
       }
       String name = methodName(method);
       if (method.getReturnType() == pluginInterface) {
