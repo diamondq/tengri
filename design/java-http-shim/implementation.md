@@ -221,6 +221,20 @@ Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` o
 - *Implementation Item Dependencies:* `JP-I10`
 - *Manual:* `manual/http-binding.md`
 
+### JP-I16 The HTTP shim checks the tag of an any in a call
+
+Summary: JP-I16 Status: todo Blocked By: Desc: The HTTP shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+
+- *Covers:* `JH-D35`
+- *Deliverables:*
+  - Code: in the HTTP shim, the arguments of a call are checked before they are written, and the result after it is read, with `AnyCallCheck` of the core API (`JH-I46`); a bad value raises `TengriInvalidCallException`
+  - Unit tests: a bad `any` argument and a bad `any` result raise the invalid-call error, also inside a list, a map, a record and an optional, and a call with no `any` is unchanged (`jh_d35_*`)
+  - Manual: `manual/http-binding.md`
+- *Done when:*
+  - an HTTP plugin called with an `Object` that is not an allowed type raises the invalid-call error
+- *Implementation Item Dependencies:* `JH-I46`
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -250,5 +264,6 @@ Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` o
 | `JP-D17` | `JP-I9`, `JP-I10` | `jp_d17_*` |
 | `EO-D28` | `JP-I11` | `eo_d28_*` |
 | `JH-D36` | `JP-I12` | `jh_d36_*` |
+| `JH-D35` | `JP-I16` | `jh_d35_*` |
 | `EO-D30` | `JP-I13` | `eo_d30_*` |
 | `EH-D9` | `JP-I15` | `eh_d9_*` |

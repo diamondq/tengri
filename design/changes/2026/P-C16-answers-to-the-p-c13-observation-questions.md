@@ -3,7 +3,7 @@
 Summary: P-C16 Status: accepted Scope: project Desc: Settle the questions that the run of `P-C13` raised, one at a time with the user, and carry each answer into a decision and the implementation items that it needs.
 
 - *Created:* 2026-12-28
-- *Spawned:* `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `JP-Q2`, `JP-I14`, `JX-I14`, `JX-Q2`, `JP-Q3`, `EH-D9`, `EX-D14`, `JP-I15`, `JX-I15`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12`
+- *Spawned:* `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `JP-Q2`, `JP-I14`, `JX-I14`, `JX-Q2`, `JP-Q3`, `EH-D9`, `EX-D14`, `JP-I15`, `JX-I15`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12`
 
 Source: the questions that the user asked to be recorded from the observations of the run of `P-C13` (2026-12-28), and the user's answers to them, taken one by one. The observations that became their own changes are `P-C14` and `P-C15`.
 
@@ -31,7 +31,7 @@ The run of `P-C13` left observations that the approved decisions did not settle.
 2. `EX-Q3` (the message of `error-if-nonempty`): `EX-D13`. It may take an optional `message` path. The process shim item is `JX-I11`.
 3. `JH-Q1` (restart of a parent and its children): `EO-D28`. A successful restart or reconfigure stops the children first. The items are `JE-I5`, `JT-I5`, `JP-I11` and `JX-I12`.
 4. `JH-Q2` (a blank criteria in `ShimProvider.parse`): already settled by `EO-D21`, with no new decision. The item `JH-I27` was already there, and now also names the Javadoc of `TengriProvider` and `manual/embedded-plugins.md`.
-5. `JH-Q3` (the tag check on `any` in errors and parameters): `JH-D35`. The items are `JH-I46` (errors, the core check and the nested record), `JE-I6` and `JT-I6` (the in-JVM shims).
+5. `JH-Q3` (the tag check on `any` in errors and parameters): `JH-D35`. The items are `JH-I46` (errors, the core check and the nested record), `JE-I6` and `JT-I6` (the in-JVM shims), and `JP-I16` and `JX-I16` (the HTTP and process shims, added in the run).
 6. `JH-Q4` (the provider describes every matching shim before the first start): `EO-D29`. The item is `JH-I47`.
 7. `JH-Q5` (a shared helper for asking capabilities): `JH-D36`. The items are `JH-I48` (the helper) and `JE-I7`, `JT-I7` and `JP-I12` (the three shims that use it).
 8. `JP-Q1` (a failing capabilities call): `EO-D30`. The items are `JP-I13` and `JX-I13`, the roll back of the HTTP and process shims.

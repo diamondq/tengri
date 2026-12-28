@@ -801,7 +801,7 @@ Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a
 | `JH-D33` | `JH-I38`, `JH-I39` | `jh_d33_*` |
 | `ES-D23` | `JH-I40` | `es_d23_*` |
 | `JH-D32` | `JH-I40` | `jh_d32_*` |
-| `JH-D35` | `JH-I46`, `JE-I6`, `JT-I6` | `jh_d35_*` |
+| `JH-D35` | `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16` | `jh_d35_*` |
 | `ES-D18` | `JH-I41` | `es_d18_*` |
 | `JH-D29` | `JH-I41` | `jh_d29_*` |
 | `ES-D24` | `JH-I42` | `es_d24_*` |

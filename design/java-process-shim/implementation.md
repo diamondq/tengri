@@ -224,6 +224,20 @@ Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding 
 - *Implementation Item Dependencies:* `JX-I10`
 - *Manual:* `manual/process-binding.md`
 
+### JX-I16 The process shim checks the tag of an any in a call
+
+Summary: JX-I16 Status: todo Blocked By: Desc: The process shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+
+- *Covers:* `JH-D35`
+- *Deliverables:*
+  - Code: in the process shim, the arguments of a call are checked before they are written, and the result after it is read, with `AnyCallCheck` of the core API (`JH-I46`); a bad value raises `TengriInvalidCallException`
+  - Unit tests: a bad `any` argument and a bad `any` result raise the invalid-call error, also inside a list, a map, a record and an optional, and a call with no `any` is unchanged (`jh_d35_*`)
+  - Manual: `manual/process-binding.md`
+- *Done when:*
+  - a process plugin called with an `Object` that is not an allowed type raises the invalid-call error
+- *Implementation Item Dependencies:* `JH-I46`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -253,3 +267,4 @@ Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding 
 | `EO-D28` | `JX-I12` | `eo_d28_*` |
 | `EO-D30` | `JX-I13` | `eo_d30_*` |
 | `EX-D14` | `JX-I15` | `ex_d14_*` |
+| `JH-D35` | `JX-I16` | `jh_d35_*` |
