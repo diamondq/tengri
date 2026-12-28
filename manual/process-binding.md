@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
 # Writing a plugin as a local program (the process binding)
 
 A plugin can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -158,12 +158,171 @@ The order: after a failure (an exit code not in `ok`), the patterns are checked 
 success, `error-if-nonempty` is checked. A `match` must be a valid regex in the portable subset of Java, Python and Rust
 `regex`: a look-behind, a back-reference, an atomic group or a possessive quantifier skips the file.
 
-A declared error reaches the caller as the class `<package of the interface><name>Exception` of the Java interface,
-with each of its fields null or zero. Its cause is a `ProcessShimFailureException` with the exit code and stderr as its
-message. A class that cannot be made, or that the method does not declare, is a `ProcessShimFailureException`.
-
 A failure that nothing maps is a `ProcessShimFailureException` of the shim itself, with the exit code (if any) and the tail
 of stderr: a non-zero exit, a launch failure, a timeout, a passed limit and a missing file.
+
+### The errors of a method
+
+An entry of `exitCodes.errors` is the name of an error, or an object `{error: Name, message: path}`. A pattern of `stderr`
+may have the same `message` key (`{match: <regex>, error: Name, message: path}`). The `stderr` entry of the policy
+`error-if-nonempty` takes only `error`, with no `message`. An entry with a key other than `error` and `message`, with no
+`error`, or with a `message` that is not a dotted path of plain names (`text`, `info.reason`), makes the file be skipped.
+
+```yaml
+exitCodes:
+  errors:
+    7: Detailed                              # the bare form
+    8: {error: Detailed, message: text}      # the object form
+    9: {error: SubDetailed, message: info.reason}
+stderr:
+  policy: patterns
+  patterns:
+    - {match: "silent", error: Detailed, message: text}
+```
+
+A declared error reaches the caller as the class `<package of the interface><name>Exception` of the Java interface. The
+shim makes it with the public constructor that the schema generator writes: its fields, then a message and a cause. A
+class that has no such constructor, that does not exist, or that the method does not declare, is a
+`ProcessShimFailureException` (with the exit code) that says the error cannot be made.
+
+- The fields of the error are read by name from stderr when stderr is a JSON object, and are null or zero otherwise.
+- The message is stderr as text with the bare form, or with no `message`.
+- With `message`, the message is the text at that dotted path of the JSON on stderr (`text`, or `info.reason` for a
+  nested field).
+- With `message` when the path does not lead to text (stderr is not JSON, the path is missing, or the value there is an
+  object, a list or a number), the message is the declared one of the error, and not the raw stderr. The fields are still
+  read when stderr is JSON.
+- The cause is a `ProcessShimFailureException` with the exit code and the whole stderr as its message.
+
+The error must be one that the method declares, and a member of the family of a listed error counts: an entry may name
+an error that extends an error that the method lists (`{error: SubDetailed, message: text}` for a method that declares
+`Detailed`, when `SubDetailedException` extends `DetailedException`), and a runtime exception is always allowed. The
+tests of the shim (`ProcessPluginShimErrorTest`, `ex_d10_*` and `jx_d10_*`) read these entries with a stderr of
+`{"detail": "d1", "code": 5, "text": "The clip is silent", "info": {"reason": "too quiet", "n": 3}}`: with
+`{error: Detailed, message: text}` the message is `The clip is silent` and the field `detail` is `d1`; with
+`message: info.n` or `message: nothing.here` the message is the declared one, and `detail` is still `d1`.
+
+## A method that returns a plugin
+
+A method of an interface marked `@TengriReturnsPlugin` may return a plugin of the same interface, such as a `withModel`
+that gives a program-side object. The program names the thing with a handle in its output, and the binding says where. The
+`result` has `encoding: handle` and, beside it, the nested `methods` of the child and an optional `release`:
+
+```yaml
+withModel:
+  args: [-cp, "{config.cp}", Tool, create, "{model}"]
+  result:
+    encoding: handle
+    path: data.id
+    release:
+      args: [-cp, "{config.cp}", Tool, drop, "{handle}"]
+    methods:
+      name:
+        args: [-cp, "{config.cp}", Tool, name, "{handle}"]
+        result: {encoding: text}
+```
+
+- `encoding: handle` takes the handle from stdout. With no `path` the handle is the trimmed stdout text. With a `path`, a
+  dotted path into the JSON on stdout (`data.id`), the handle is the text there, or a number or a boolean taken as its text.
+  The output is read only when the exit code is in `ok`, as for any result. Output that is not JSON when a `path` is given,
+  or a path that leaves the JSON objects, is a `ProcessShimFailureException`; so is an empty handle, but a method that
+  returns `Optional` gets an empty one when the handle is empty or the value at the path is null. The return type must be the
+  interface itself (or an `Optional` of it).
+- `methods`, in the `result` and not in the method, are the methods of the child, keyed by the schema names of the methods
+  (the `@TengriMethod` name, as for the parent). The child does not reuse the methods of its parent: a method that the
+  child can call is written there, and a method it does not write fails with a `TengriException`. A child with no `methods`
+  has no callable method. A method that returns a plugin may do it again (the child of a child).
+- `{handle}` is a placeholder in the `args`, the `env` and the `stdin` of the methods of the child and of its `release`
+  (a `stdin` of `{encoding: text, param: handle}` sends it), and stands for the handle text. Like any placeholder it fills
+  one argument and never splits it. The methods of the child have the parameters of the method of the interface and the
+  `{config.name}` of the instance that made it, with the same resolved program, so every other rule of this page holds
+  there: the groups, `exitCodes`, `stderr`, the limits and the results.
+- `release` is optional, and is shaped like a method, with `args`, `env`, `cwd`, `stdin`, `timeoutSeconds` and `exitCodes`.
+  It frees the handle when the child stops. It runs once, when the child is closed, when its parent is stopped (the children
+  stop first) or when the shim is closed. A `release` with no `timeoutSeconds` is ended after 10 seconds. Its output is not
+  read, and an exit code that is not in its `exitCodes.ok` (`[0]` when absent), a timeout or a failure to launch is logged
+  and is no error for the caller. With no `release`, nothing runs.
+- A program that gives the same handle twice makes two children, and each runs its own `release`; the program keeps the
+  thing alive until both are released.
+- A new child is asked for its own capabilities, as an instance is. When that fails, the child is closed, which runs its
+  `release`, and the call that returned it fails.
+- A child cannot be restarted or reconfigured on its own; it is made again by calling the method.
+
+### Example: a program with a `withModel`
+
+An interface whose methods return a plugin of the interface itself (marked `@TengriReturnsPlugin`, with `name`,
+`capabilities`, `withModel` and `maybeModel`), and the helper program of the tests, which prints its arguments (`args`),
+prints stdin (`cat`) and writes stdin to a file (`capture`). This is the binding that the tests of the shim read (`HEAD`
+and `HANDLES` in `ProcessPluginShimHandleTest`, with the interface `HandleApi` of its tests, to which the tests add the
+`pluginId`, `interfaceId` and `javaInterface` lines; here `Tool` stands for the helper class
+`com.diamondq.tengri.shim.process.ToolHelper`, and the `config.*` entries name the files that the tests read back):
+
+```yaml
+pluginId: models
+interfaceId: HandleApi
+javaInterface: com.diamondq.tengri.shim.process.HandleApi
+capabilities: {streaming: false, limit: 1}
+binding:
+  program: {name: java, config: java}
+  methods:
+    name:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, parent]
+      result: {encoding: text}
+    capabilities:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.seen}", "{config.reply}"]
+      stdin: {encoding: json, param: described}
+      result: {encoding: json}
+    withModel:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "h-{model}"]
+      result:
+        encoding: handle
+        release:
+          args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.rel}", "{config.relreply}"]
+          stdin: {encoding: text, param: handle}
+        methods:
+          name:
+            args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "name-{handle}"]
+            result: {encoding: text}
+          capabilities:
+            args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.cseen}", "{config.creply}"]
+            stdin: {encoding: json, param: described}
+            result: {encoding: json}
+          withModel:
+            args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "i-{model}"]
+            result:
+              encoding: handle
+              release:
+                args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.rel}", "{config.relreply}"]
+                stdin: {encoding: text, param: handle}
+              methods:
+                name:
+                  args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "name-{handle}"]
+                  result: {encoding: text}
+    maybeModel:
+      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, cat]
+      result: {encoding: handle}
+```
+
+A call `withModel("big")` runs the helper with `h-big`, which prints that text, so the handle is `h-big` and the result is a
+child whose `name()` runs the helper with `name-h-big`. When the child stops, its `release` runs and writes `h-big` (its
+stdin) to the file of `config.rel`. The child's own `withModel("x")` makes a grandchild that ends with it. `maybeModel` has
+no nested `methods` and no `release`: it prints nothing here, so it returns an empty `Optional`, and a child that it made
+would have no callable method and free nothing.
+
+A program with a handle in JSON (`ProcessPluginShimHandleTest`, `JSON`) takes it from a `path`. The helper `json` prints
+`{"name":"x","count":3,"a":{"b":5},"extra":true}`, so the handle is `5` and `name()` of the child runs with `name-5`:
+
+```yaml
+withModel:
+  args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, json]
+  result:
+    encoding: handle
+    path: a.b
+    methods:
+      name:
+        args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "name-{handle}"]
+        result: {encoding: text}
+```
 
 ## A method example
 

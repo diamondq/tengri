@@ -2,7 +2,7 @@
 
 *Subsystem `EX` (Process Binding). Design: `design.md`. Implementation item IDs are `EX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -22,13 +22,14 @@ Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 
 ### EX-I2 The manual page for the process binding: errors with a message and a returned plugin
 
-Summary: EX-I2 Status: todo Blocked By: Desc: The manual page of the process binding gets the object form of an exit-code error with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
+Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process binding gets the object form of an exit-code error with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
 
 - *Covers:* `EX-D10`, `EX-D11`
 - *Deliverables:*
   - Manual: `manual/process-binding.md` gets the entry `{error, message}` of an exit code and of a stderr pattern, the rule for a path that does not lead to text, the errors that a method declares through the family of a listed error, the `handle` result, the nested `methods` with `{handle}` and `release`, and an example of a program with a `withModel`
 - *Done when:*
   - the examples of the page are the bindings that the tests of `JX-I8` and `JX-I10` read
+- *Evidence:* `manual/process-binding.md` (the section "The errors of a method", the section "A method that returns a plugin" and its example "a program with a `withModel`"); the `withModel` example is the `HEAD` and `HANDLES` binding of `ProcessPluginShimHandleTest` (`JX-I10`, `ex_d11_*`) and the error entries and the stderr of the error section are the ones of `ProcessPluginShimErrorTest` (`JX-I8`, `ex_d10_*`, `jx_d10_*`), in `java/shims/tengri-java-shim-process`; the page puts the nested `methods` and `release` under `result` beside `encoding` and `path`, as implemented, and notes that `error-if-nonempty` takes no `message`
 - *Implementation Item Dependencies:* `JX-I8`, `JX-I10`
 - *Manual:* `manual/process-binding.md`
 
