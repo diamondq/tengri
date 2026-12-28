@@ -2,7 +2,7 @@
 
 *Subsystem `EH` (HTTP Binding). Design: `design.md`. Implementation item IDs are `EH-I<n>`.*
 
-*Status:* todo
+*Status:* done
 
 ## Items
 
@@ -21,13 +21,14 @@ Summary: EH-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 
 ### EH-I2 The manual page for the HTTP binding: errors with a message and a returned plugin
 
-Summary: EH-I2 Status: todo Blocked By: Desc: The manual page of the HTTP binding gets the object form of an `errors` entry with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
+Summary: EH-I2 Status: done Blocked By: Desc: The manual page of the HTTP binding gets the object form of an `errors` entry with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
 
 - *Covers:* `EH-D7`, `EH-D8`
 - *Deliverables:*
   - Manual: `manual/http-binding.md` gets the entry `{error, message}` and the rule for a path that does not lead to text, the errors that a method declares through the family of a listed error, the `handle` result, the nested `binding` with `{handle}` and `release`, and an example of a server with a `withModel`
 - *Done when:*
   - the examples of the page are the bindings that the tests of `JP-I8` and `JP-I10` read
+- *Evidence:* `manual/http-binding.md` (the section "The errors of a method", the section "A method that returns a plugin", and the examples "a server with a `withModel`" and the `ClipSilent` entry); the `withModel` example is the `HANDLES` binding of `HttpPluginShimHandleTest` (`JP-I10`, `eh_d8_*`) and the `ClipSilent` entry is `CLIP_BINDING` of `HttpPluginShimCallTest` (`JP-I8`, `eh_d7_*`) in `java/shims/tengri-java-shim-http`; the page documents `release` as `{request, ok}` like `health` and notes that the shim also accepts a bare request
 - *Implementation Item Dependencies:* `JP-I8`, `JP-I10`
 - *Manual:* `manual/http-binding.md`
 

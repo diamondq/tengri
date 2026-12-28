@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -115,12 +115,77 @@ A `result` has an `encoding`:
 - `text`: the body as a `String`.
 - `bytes`: the body as `byte[]`.
 - `none`: no result (a `void` method).
+- `handle`: the result is a plugin, see "A method that returns a plugin" below.
+
+### The errors of a method
+
+An entry of `errors` maps a status to an error in one of two forms:
+
+```yaml
+errors:
+  400: InvalidText                              # a bare error name
+  422: {error: ClipSilent, message: detail}     # an object: the name and the path of the message
+```
 
 An `errors` status makes the declared error `<Name>Exception` of the interface's package, with the fields of a JSON body
-and an `HttpFailureException` as its cause that holds the status and the body. A status in neither `ok` nor `errors` is
-an error of the shim, not of the interface: a 401 or 403 is `AuthenticationFailedException`, any other is
-`HttpFailureException` (with `status()` and `body()`). A connection that fails or times out is
-`HttpShimUnavailableException`.
+(read by name, as a record is) and an `HttpFailureException` as its cause that holds the status and the body. The
+object form needs `error`; an object without it is a malformed binding, which the call refuses with a `TengriException`.
+
+The message of the error is:
+
+- with the bare form, or with no `message`, the body as text;
+- with `message`, the text at that dotted path of the JSON body (`detail`, or `err.text` for a nested field);
+- with `message` when the path does not lead to text (the body is not JSON, the path is missing, or the value there is an
+  object, a list or a number), the declared message of the error, and not the raw body. The raw body stays available as
+  the `body()` of the `HttpFailureException` that is the cause.
+
+The error must be one that the method declares, and a member of the family of a listed error counts: `errors` may name an
+error that extends an error that the method lists (an `errors: {410: Gone}` for a method that declares `NotFound`, when
+`GoneException` extends `NotFoundException`), and a runtime exception is always allowed. A class that is not declared, or
+that has no public constructor ending in a message and a cause (the one that the schema generator writes), cannot be made,
+and the call gets an `HttpFailureException` with the status and the body.
+
+A status in neither `ok` nor `errors` is an error of the shim, not of the interface: a 401 or 403 is
+`AuthenticationFailedException`, any other is `HttpFailureException` (with `status()` and `body()`). A connection that
+fails or times out is `HttpShimUnavailableException`.
+
+### A method that returns a plugin
+
+A method of an interface marked `@TengriReturnsPlugin` may return a plugin of the same interface, such as a `withModel`
+that gives a server-side object. The server names the thing with a handle in its answer, and the binding says where:
+
+```yaml
+withModel:
+  request: {verb: POST, path: /models, body: {encoding: json, fields: {model: "{model}"}}}
+  response:
+    result: {encoding: handle, path: data.id}
+    binding:
+      release: {request: {verb: DELETE, path: "/models/{handle}"}}
+      methods:
+        name: {request: {verb: GET, path: "/models/{handle}/name"}, response: {result: {encoding: text}}}
+```
+
+- `result` has `encoding: handle` and `path`, the dotted path into the JSON body of the answer that gives the handle. The
+  handle is a text, or a number or a boolean that is taken as its text. A body that is not JSON, or has no value at the
+  path, is an `HttpFailureException`; a method that returns `Optional` gets an empty one when the value at the path is
+  null. The return type must be the interface itself (or an `Optional` of it).
+- `response.binding` is the binding of the child. Its `methods` are keyed by the schema names of the methods (the
+  `@TengriMethod` name, as for the parent), and the child does not reuse the methods of its parent: a method that the
+  child can call is written there. A method that returns a plugin may do it again (the child of a child).
+- `{handle}` is a placeholder in the path, a query, a header or a body of the methods of the child and of its `release`,
+  and stands for the handle text. It is percent-encoded in a path or a query, as any placeholder is. The child sends its
+  requests to the base URL and with the config of the instance that made it, so `{config.name}` works there.
+- `release` is optional and is a request that frees the handle when the child stops. The form of the page is the same as
+  `health`: `{request: {...}, ok: ...}`. `ok` is a status or a list of statuses; without it any 2xx status counts as
+  released. The shim also accepts a bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`),
+  which has no `ok`. The request is sent once, when the child is closed, when its parent is stopped (the children stop
+  first) or when the shim is closed; and a status that is not released, or a failure to send it, is logged and is no
+  error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of a
+  `release` is secret, as in any request.
+- A server that gives the same handle twice makes two children, and each sends its own `release`; the server keeps the
+  thing until both are released.
+- When the call to `capabilities` of a new child fails, the child is closed, which releases its handle, and the call that
+  returned it fails.
 
 ## Example
 
@@ -152,3 +217,68 @@ The instance needs the config entries `baseUrl` and `token`. A call `synthesize(
 `POST /v1/audio/speech` with the header `Authorization: Bearer <token>` and the JSON body
 `{"input":"hello","voice":"af","response_format":"wav"}`, and returns the bytes of the response; a 400 raises
 `InvalidTextException`.
+
+## Example: a server with a `withModel`
+
+An interface whose methods return a plugin of the interface itself (marked `@TengriReturnsPlugin`, with `name`,
+`capabilities`, `withModel` and `maybeModel`), and a server that makes a model on `POST /models` and frees it on
+`DELETE /models/{id}`. This is the binding that the tests of the shim read (`HANDLES` in `HttpPluginShimHandleTest` of
+`tengri-java-shim-http`, with the interface `HandleApi` of its tests, to which the tests add the `pluginId`,
+`interfaceId` and `javaInterface` lines):
+
+```yaml
+pluginId: models
+interfaceId: HandleApi
+javaInterface: com.example.HandleApi
+capabilities: {streaming: false, limit: 1}
+binding:
+  health: {request: {verb: GET, path: /health}}
+  methods:
+    name: {request: {verb: GET, path: /name}, response: {result: {encoding: text}}}
+    capabilities:
+      request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
+      response: {result: {encoding: json}}
+    withModel:
+      request: {verb: POST, path: /models, body: {encoding: json, fields: {model: "{model}"}}}
+      response:
+        result: {encoding: handle, path: data.id}
+        binding:
+          release: {request: {verb: DELETE, path: "/models/{handle}"}}
+          methods:
+            name: {request: {verb: GET, path: "/models/{handle}/name"}, response: {result: {encoding: text}}}
+            capabilities:
+              request: {verb: POST, path: "/models/{handle}/caps", body: {encoding: json, param: described}}
+              response: {result: {encoding: json}}
+            withModel:
+              request: {verb: POST, path: "/models/{handle}/models", body: {encoding: json, fields: {model: "{model}"}}}
+              response:
+                result: {encoding: handle, path: data.id}
+                binding:
+                  release: {request: {verb: DELETE, path: "/inner/{handle}"}}
+                  methods:
+                    name: {request: {verb: GET, path: "/inner/{handle}/name"}, response: {result: {encoding: text}}}
+    maybeModel:
+      request: {verb: POST, path: /maybe, body: {encoding: json, fields: {model: "{model}"}}}
+      response:
+        result: {encoding: handle, path: data.id}
+        binding:
+          methods:
+            name: {request: {verb: GET, path: "/models/{handle}/name"}, response: {result: {encoding: text}}}
+```
+
+A call `withModel("m1")` sends `POST /models` with `{"model":"m1"}`; when the server answers `{"data": {"id": "7"}}`, the
+result is a child whose `name()` sends `GET /models/7/name`, and whose stop sends `DELETE /models/7`. The child's own
+`withModel` makes a grandchild with `release` at `/inner/{handle}`. `maybeModel` has no `release`, so its children free
+nothing, and it returns an empty `Optional` when `data.id` is null.
+
+A server with an error that has a message, from the tests of the shim (`CLIP_BINDING` in `HttpPluginShimCallTest`):
+
+```yaml
+clip:
+  request: {verb: GET, path: "/c/{id}"}
+  response: {errors: {422: {error: ClipSilent, message: detail}}}
+```
+
+With the body `{"clipId": "x", "detail": "The clip is silent"}` a 422 raises `ClipSilentException` with that message,
+the field `clipId` of `x`, and an `HttpFailureException` (status 422, the whole body) as its cause. With a body that has
+no text at `detail`, the message is the declared one of `ClipSilentException`.
