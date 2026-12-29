@@ -257,9 +257,21 @@ public final class HttpPluginShim
     if (!ID.matcher(interfaceId).matches())
       throw new IllegalArgumentException("the interface id '" + interfaceId + "' is malformed");
     if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
+    String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
+    BindingCheck.check(binding, javaInterface == null ? null : knownInterface(javaInterface, interfaceId));
     return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
-      binding, optionalText(map, KEY_JAVA_INTERFACE), optionalText(map, KEY_ADAPTER), requires(map.get(KEY_REQUIRES)),
-      info);
+      binding, javaInterface, optionalText(map, KEY_ADAPTER), requires(map.get(KEY_REQUIRES)), info);
+  }
+
+  /** The Java interface of a file for the checks of the load (EH-D9), or null when it cannot be used here. */
+  private static Class<?> knownInterface(String name, String interfaceId) {
+    try {
+      Class<?> c = Class.forName(name, false, HttpPluginShim.class.getClassLoader());
+      return c.isInterface() && hasInterfaceId(c, interfaceId) ? c : null;
+    }
+    catch (ClassNotFoundException | LinkageError ex) {
+      return null;
+    }
   }
 
   /**
@@ -515,10 +527,7 @@ public final class HttpPluginShim
       for (Map.Entry<?, ?> e : map.entrySet()) {
         if (inHeaders) collect(e.getValue(), false, true, named);
         else {
-          // a release is a request, with or without the key request (EH-D8 point 3)
-          boolean request = "request".equals(e.getKey()) || ("release".equals(e.getKey()) && e
-            .getValue() instanceof Map<?, ?> release && !release.containsKey("request"));
-          collect(e.getValue(), request, inRequest && "headers".equals(e.getKey()), named);
+          collect(e.getValue(), "request".equals(e.getKey()),inRequest && "headers".equals(e.getKey()), named);
         }
       }
     }

@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -186,12 +186,13 @@ withModel:
   `@TengriMethod` name, as for the parent), and the child does not reuse the methods of its parent: a method that the
   child can call is written there. A method that returns a plugin may do it again (the child of a child).
 - `{handle}` is a placeholder in the path, a query, a header or a body of the methods of the child and of its `release`,
-  and stands for the handle text. It is percent-encoded in a path or a query, as any placeholder is. The child sends its
+  and stands for the handle text. A method of the nested binding whose method in the interface has a parameter named
+  `handle` is refused (the file is skipped with a logged warning), so that no value is shadowed (EH-D9). It is percent-encoded in a path or a query, as any placeholder is. The child sends its
   requests to the base URL and with the config of the instance that made it, so `{config.name}` works there.
 - `release` is optional and is a request that frees the handle when the child stops. The form of the page is the same as
   `health`: `{request: {...}, ok: ...}`. `ok` is a status or a list of statuses; without it any 2xx status counts as
-  released. The shim also accepts a bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`),
-  which has no `ok`. The request is sent once, when the child is closed, when its parent is stopped (the children stop
+  released. A bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`) is not allowed:
+  a file with one is skipped with a logged warning (EH-D9). The request is sent once, when the child is closed, when its parent is stopped (the children stop
   first) or when the shim is closed; and a status that is not released, or a failure to send it, is logged and is no
   error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of a
   `release` is secret, as in any request.

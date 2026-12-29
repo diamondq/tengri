@@ -213,7 +213,7 @@ Summary: JP-I14 Status: done Blocked By: Desc: `Values.fromJson` of the HTTP shi
 
 ### JP-I15 One form of release, and no parameter named handle in the HTTP shim
 
-Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` only as `{request, ok}` and skips a binding whose nested method has a parameter named `handle`.
+Summary: JP-I15 Status: done Blocked By: Desc: The HTTP shim accepts `release` only as `{request, ok}` and skips a binding whose nested method has a parameter named `handle`.
 
 - *Covers:* `EH-D9`
 - *Deliverables:*
@@ -222,6 +222,7 @@ Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` o
   - Manual: `manual/http-binding.md` drops the bare form of `release` and says that a parameter named `handle` is refused
 - *Done when:*
   - a binding with a bare `release`, and one with a `handle` parameter in a nested method, are not loaded
+- *Evidence:* `BindingCheck` (new, the check of the nested bindings at load) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, called by `read` of `HttpPluginShim`; the bare form of `release` is removed from `HttpPluginShim.collect` and `HttpProxy.release`; `HttpPluginShimReleaseFormTest` (`eh_d9_*`, 6 tests, with `HandleParamApi`) and the changed `SECRET` binding of `HttpPluginShimHandleTest` passed with `./mvnw.cmd -q install`; the `handle` parameter is checked only when the `javaInterface` of the file can be loaded
 - *Implementation Item Dependencies:* `JP-I10`
 - *Manual:* `manual/http-binding.md`
 

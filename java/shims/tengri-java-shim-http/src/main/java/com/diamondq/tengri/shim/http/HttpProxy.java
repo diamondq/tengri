@@ -91,7 +91,7 @@ final class HttpProxy
   private void release() {
     if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
     try {
-      Map<?, ?> request = mRelease.get("request") instanceof Map<?, ?> r ? r : mRelease;
+      Map<?, ?> request = (Map<?, ?>) mRelease.get("request");
       // the release goes to the transport that issued the handle; with a stopped instance it still raises as before
       HttpTransport current = mTransport.get();
       HttpTransport transport = mIssuer == null ? current : mIssuer;

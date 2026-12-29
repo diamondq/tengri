@@ -95,7 +95,7 @@ class HttpPluginShimHandleTest {
           response:
             result: {encoding: handle, path: data.id}
             binding:
-              release: {verb: DELETE, path: "/models/{handle}", headers: {Authorization: "Bearer {config.token}"}}
+              release: {request: {verb: DELETE, path: "/models/{handle}", headers: {Authorization: "Bearer {config.token}"}}}
               methods:
                 name:
                   request: {verb: GET, path: "/models/{handle}/name", query: {region: "{config.region}"}}
@@ -455,7 +455,7 @@ class HttpPluginShimHandleTest {
     for (ConfigEntryDescription e : mShim.describe(new PluginRef("secret", "HandleApi")).entries())
       entries.put(e.name(), e);
     assertTrue(entries.get("token").required());
-    // a release with no key request is a request, so a header that names a config entry is secret
+    // the request of a release is a request, so a header that names a config entry is secret
     assertTrue(entries.get("token").secret());
     assertFalse(entries.get("region").secret());
     // and the release sends it
