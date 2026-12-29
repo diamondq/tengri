@@ -1,5 +1,6 @@
 package com.diamondq.tengri.shim.http;
 
+import com.diamondq.tengri.AnyCallCheck;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.TengriMethod;
@@ -52,6 +53,9 @@ final class HttpProxy
   /** The transport that issued the handle of a child, to which its {@code release} goes (EO-D28), or null. */
   private final HttpTransport mIssuer;
 
+  /** Whether a method of the interface has an any, so that a call is checked (JH-D35 point 2). */
+  private final boolean mChecksAny;
+
   private final AtomicBoolean mReleased = new AtomicBoolean();
 
   /**
@@ -70,6 +74,7 @@ final class HttpProxy
     mIssuer = issuer;
     mPluginId = pluginId;
     mInterface = iface;
+    mChecksAny = AnyCallCheck.hasAny(iface);
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
     mTransport = transport;
     mHandle = handle;
@@ -157,12 +162,17 @@ final class HttpProxy
       "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
     if (!(binding.get("request") instanceof Map<?, ?> request)) throw new TengriException("The binding of the method '"
       + schemaName + "' has no request");
+    // JH-D35 point 2: the tag of an any is checked before the envelope is written, as a direct call is
+    if (mChecksAny) AnyCallCheck.arguments(method, args);
     Map<String, Object> values = parameters(method, args);
     HttpTransport transport = mTransport.get();
     HttpRequest httpRequest = transport.request(request, new HandleScope(transport, values));
     HttpResponse<byte[]> response = transport.send(httpRequest);
     Map<?, ?> responseBinding = binding.get("response") instanceof Map<?, ?> r ? r : Map.of();
-    return answer(method, responseBinding, response, transport);
+    Object answer = answer(method, responseBinding, response, transport);
+    // JH-D35 point 2: the envelope was checked against its tags as it was read; a missing any is left to check here
+    if (mChecksAny) AnyCallCheck.resultRead(method, answer);
+    return answer;
   }
 
   /** The name of a method in the schema: its {@code @TengriMethod}, or its Java name (JP-D15 point 4, JH-D30). */

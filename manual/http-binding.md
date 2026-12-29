@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -65,6 +65,10 @@ Under `binding`, `methods` maps the name of each method of the interface to a `r
 optional `request` and `ok` that the shim makes when an instance starts or restarts, with no parameters; without it the
 shim only connects to the base URL. A status of 401 or 403 on the `health` request that `ok` does not name is an
 `AuthenticationFailed` with the plugin id; any other status that is not in `ok` is a `PluginFailed`.
+
+### An any in a call
+
+An `any` of the schema is an `Object` in Java (JH-D32). When a method of the plugin interface has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (JH-D35 point 2), so that a remote plugin refuses what an embedded one refuses. It checks the arguments before it writes the request, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the interface (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and sends nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked. The test `HttpPluginShimAnyCheckTest` runs these cases.
 
 ### Placeholders
 

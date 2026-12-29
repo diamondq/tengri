@@ -79,6 +79,17 @@ class AnyCallCheckTest {
   }
 
   @Test
+  void jh_d35_a_result_read_from_the_envelope_only_refuses_a_missing_any() throws Exception {
+    assertDoesNotThrow(() -> AnyCallCheck.resultRead(method("plain"), 7));
+    assertThrows(TengriInvalidCallException.class, () -> AnyCallCheck.resultRead(method("plain"), null));
+    assertDoesNotThrow(() -> AnyCallCheck.resultRead(method("maybe"), null));
+    assertDoesNotThrow(() -> AnyCallCheck.resultRead(method("none"), null));
+    assertThrows(TengriInvalidCallException.class, () -> AnyCallCheck.resultRead(method("list"),
+      new java.util.ArrayList<>(java.util.Arrays.asList(1L, null))));
+    assertThrows(TengriInvalidCallException.class, () -> AnyCallCheck.resultRead(method("box"), new Box(null, List.of())));
+  }
+
+  @Test
   void jh_d35_a_bad_any_inside_a_list_a_map_and_an_optional_is_refused() throws Exception {
     assertDoesNotThrow(() -> args("list", List.of(1L, "a")));
     assertThrows(TengriInvalidCallException.class, () -> args("list", List.of(1L, 2)));

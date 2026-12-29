@@ -47,7 +47,7 @@ public final class AnyCallCheck {
     AnnotatedType[] types = method.getAnnotatedParameterTypes();
     Set<Class<?>> declared = declared(method);
     for (int i = 0; i < types.length && i < arguments.length; i++)
-      walk(types[i], arguments[i], declared, "the argument " + (i + 1) + " of " + method.getName());
+      walk(types[i], arguments[i], declared, "the argument " + (i + 1) + " of " + method.getName(), false);
   }
 
   /**
@@ -60,7 +60,23 @@ public final class AnyCallCheck {
   public static void result(Method method, @Nullable Object result) {
     if (method.getReturnType() == void.class)
       return;
-    walk(method.getAnnotatedReturnType(), result, declared(method), "the result of " + method.getName());
+    walk(method.getAnnotatedReturnType(), result, declared(method), "the result of " + method.getName(), false);
+  }
+
+  /**
+   * Checks the {@code any} parts of a result that a shim has read from the envelope (JH-D35 point 2). The envelope
+   * gave each {@code any} with its tag, and the shim checked the value against the tag as it read it (a map keyed by
+   * an enum is allowed there, which the direct-call check of {@link #result} refuses), so only the absence of an
+   * {@code any} that is not nullable is left to check here.
+   *
+   * @param method the method of the plugin interface, which gives the declared type
+   * @param result the result as the shim read it
+   * @throws TengriInvalidCallException if an {@code any} that is not nullable is null
+   */
+  public static void resultRead(Method method, @Nullable Object result) {
+    if (method.getReturnType() == void.class)
+      return;
+    walk(method.getAnnotatedReturnType(), result, declared(method), "the result of " + method.getName(), true);
   }
 
   /**
@@ -115,10 +131,11 @@ public final class AnyCallCheck {
    * @return the records and enums that the interface declares, which are those in the package of the class
    */
   static Set<Class<?>> declaredIn(Class<?> type) {
-    return new SamePackage(type.getPackageName());
+    return new SamePackage(type);
   }
 
-  private static void walk(AnnotatedType annotated, @Nullable Object value, Set<Class<?>> declared, String where) {
+  private static void walk(AnnotatedType annotated, @Nullable Object value, Set<Class<?>> declared, String where,
+    boolean read) {
     java.lang.reflect.Type type = annotated.getType();
     Class<?> raw = type instanceof ParameterizedType p ? (Class<?>) p.getRawType()
       : type instanceof Class<?> c ? c : null;
@@ -131,11 +148,13 @@ public final class AnyCallCheck {
         return;
       AnnotatedType inner = typeArgument(annotated, 0);
       if (inner != null)
-        walk(inner, optional.get(), declared, where);
+        walk(inner, optional.get(), declared, where, read);
       return;
     }
     if (raw == Object.class) {
       if (value == null && annotated.isAnnotationPresent(Nullable.class))
+        return;
+      if (read && value != null)
         return;
       try {
         TengriAny.tag(value, declared);
@@ -151,14 +170,14 @@ public final class AnyCallCheck {
       AnnotatedType element = typeArgument(annotated, 0);
       if (element != null)
         for (Object item : list)
-          walk(element, item, declared, where);
+          walk(element, item, declared, where, read);
       return;
     }
     if (raw == Map.class && value instanceof Map<?, ?> map) {
       AnnotatedType element = typeArgument(annotated, 1);
       if (element != null)
         for (Object item : map.values())
-          walk(element, item, declared, where);
+          walk(element, item, declared, where, read);
       return;
     }
     if (raw.isRecord() && raw.isInstance(value)) {
@@ -171,7 +190,7 @@ public final class AnyCallCheck {
         catch (ReflectiveOperationException e) {
           throw new IllegalStateException("A record cannot be read for the check of an any: " + e.getMessage(), e);
         }
-        walk(component.getAnnotatedType(), field, declared, where);
+        walk(component.getAnnotatedType(), field, declared, where, read);
       }
     }
   }
@@ -185,20 +204,20 @@ public final class AnyCallCheck {
     return null;
   }
 
-  /** The records and enums of one package: the classes that the generator wrote for an interface. */
+  /** The records and enums of one package, or nested in the interface: the classes that the generator wrote for it. */
   private static final class SamePackage
     extends AbstractSet<Class<?>> {
 
-    private final String packageName;
+    private final Class<?> owner;
 
-    SamePackage(String packageName) {
-      this.packageName = packageName;
+    SamePackage(Class<?> owner) {
+      this.owner = owner;
     }
 
     @Override
     public boolean contains(@Nullable Object candidate) {
       return candidate instanceof Class<?> type && (type.isRecord() || type.isEnum())
-        && type.getPackageName().equals(packageName);
+        && (type.getPackageName().equals(owner.getPackageName()) || type.getEnclosingClass() == owner);
     }
 
     @Override

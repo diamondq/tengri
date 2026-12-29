@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -228,7 +228,7 @@ Summary: JP-I15 Status: done Blocked By: Desc: The HTTP shim accepts `release` o
 
 ### JP-I16 The HTTP shim checks the tag of an any in a call
 
-Summary: JP-I16 Status: todo Blocked By: Desc: The HTTP shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -238,6 +238,7 @@ Summary: JP-I16 Status: todo Blocked By: Desc: The HTTP shim checks the tag of t
 - *Done when:*
   - an HTTP plugin called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `HttpProxy.invoke` in `java/shims/tengri-java-shim-http` (for an interface that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the envelope is written and the new `AnyCallCheck.resultRead` after the answer is read); `AnyCallCheck.resultRead` in `java/tengri-java-core` (the envelope check of a result: the value was already checked against its tag as it was read, where a map keyed by an enum is allowed, which the direct-call check refuses, so only a null where the any is not nullable is left); the records and enums nested in the interface are declared for `AnyCallCheck` as for the shim; `HttpPluginShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage
