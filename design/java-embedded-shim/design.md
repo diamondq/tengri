@@ -28,7 +28,7 @@ available, but it loads only embedded plugins, so it cannot have new shims added
   3. `discover` (`EO-D15` point 2) gives a `seed` that changes with each registration or removal. A call with an older
      seed returns the plugins added and removed since then; an unknown seed gives a full result.
 
-- **JE-D3** *(approved)* **The instances of an embedded plugin.**
+- **JE-D3** *(approved; modified by JH-D42)* **The instances of an embedded plugin.**
   The shim implements the plugin shim interface (`EO-D14`, `EO-D15`) like the Tengri JAR shim (`JT-D6`):
   1. `describeShim` returns no entries and `configShim` of an empty config succeeds. The plugins are registered
      before it, not through it. `describe` returns the entries and the capability values of the registration.

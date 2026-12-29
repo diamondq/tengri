@@ -839,6 +839,20 @@ Summary: JH-I55 Status: blocked Blocked By: P-C25 Desc: `stop` and `reconfigure`
 - *Implementation Item Dependencies:* `JH-I53`
 - *Manual:* `manual/embedded-plugins.md`, `manual/jar-plugins.md`
 
+### JH-I56 The stable proxy and the in-place reconfigure in the core API
+
+Summary: JH-I56 Status: todo Blocked By: Desc: The core API gets the stable proxy for every interface with a swappable target, its three states and the wait, and `TengriReconfigurable`.
+
+- *Covers:* `JH-D41`, `JH-D42`
+- *Deliverables:*
+  - Code: in `TengriProxy` and `PluginChildren.wrap`, the proxy for every plugin interface, a volatile target that a handle swaps, the three states, the wait with the limit (5 seconds, set by the host) and the drain of running calls before the old object is released; `unwrap`, the self-return test of `PluginChildren.wrap` and `TengriImpl.knownInstance` read the current target; `TengriReconfigurable`
+  - Unit tests: `jh_d41_*` (a proxy for an unmarked interface, the same object after a swap, a running call finishes on the old object, a call during a swap waits and then runs on the new one, a call after the limit and on a stopped proxy raises `IllegalStateException`, a plugin that returns itself after a swap is not made a child) and `jh_d42_*` for `TengriReconfigurable`
+  - Manual: the section "A plugin that returns plugins" and a new section on `TengriReconfigurable` in `manual/embedded-plugins.md` and `manual/jar-plugins.md`; `manual/interface-schema-mappings.md` (the unmarked interface no longer gets the real object)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes in the API module and the implementation
+- *Implementation Item Dependencies:* `JH-I44`
+- *Manual:* `manual/embedded-plugins.md`, `manual/jar-plugins.md`, `manual/interface-schema-mappings.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -926,3 +940,5 @@ Summary: JH-I55 Status: blocked Blocked By: P-C25 Desc: `stop` and `reconfigure`
 | `ES-D25` | `JH-I49`, `JH-I51` | `es_d25_*` |
 | `ES-D26` | `JH-I49`, `JH-I50`, `JH-I51` | `es_d26_*` |
 | `JH-D40` | `JH-I55` | `jh_d40_*` |
+| `JH-D41` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d41_*` |
+| `JH-D42` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d42_*` |

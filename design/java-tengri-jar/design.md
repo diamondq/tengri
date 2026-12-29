@@ -60,7 +60,7 @@ further shims, so that more shims can be installed.
      makes a new object with the same instance id and config.
   4. `describe` gives the capability values and the config entries of the manifest (`JT-D3`, `JT-D4`). How a plugin
      object receives its config, and so `reconfigure`, are in `JT-Q1`.
-- **JT-D7** *(approved; modifies JT-D3, JT-D6; settles JT-Q1)* **The entry class has a constructor that takes the config.**
+- **JT-D7** *(approved; modifies JT-D3, JT-D6; modified by JH-D42; settles JT-Q1)* **The entry class has a constructor that takes the config.**
   This replaces the public constructor without parameters of `JT-D3` (`P-C6`):
   1. The entry class (`Tengri-Plugin-<id>-Class`) must have a public constructor with one parameter, a `PluginConfig`.
      A constructor without parameters is not used and is never called. A class with no such constructor is skipped

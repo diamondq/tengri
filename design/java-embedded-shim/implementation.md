@@ -112,6 +112,20 @@ Summary: JE-I7 Status: done Blocked By: Desc: `EmbeddedPluginShim` asks capabili
 - *Evidence:* `EmbeddedPluginShim` in `java/shims/tengri-java-shim-embedded` calls `PluginCapabilities.ask` of the core API at its three places (start, restart or reconfigure, and the child of a parent), and its own `askCapabilities` and `hasValues` are removed; the tests of `JE-I3` and `JE-I4` pass unchanged, with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
+### JE-I8 The embedded shim keeps one proxy and reconfigures in place
+
+Summary: JE-I8 Status: blocked Blocked By: JH-I56 Desc: `EmbeddedPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
+
+- *Covers:* `JH-D41`, `JH-D42`
+- *Deliverables:*
+  - Code: in `EmbeddedPluginShim`, the proxy for every interface from `start` on; `restart` closes first and leaves an instance with no object when it fails (a factory that returns one object gives the same object again and it is not closed under the new instance); `reconfigure` calls `TengriReconfigurable` when the object has it, and otherwise makes the new object, swaps and closes the old one
+  - Unit tests: `je_d3_*` and the identity assertions of the embedded shim tests change to the stable object; `jh_d41_*` and `jh_d42_*` in the shim
+  - Manual: `manual/embedded-plugins.md`
+- *Done when:*
+  - the object that the host holds is the same after `restart` and `reconfigure`, and an object with `TengriReconfigurable` is reconfigured with no swap
+- *Implementation Item Dependencies:* `JH-I56`, `JE-I5`
+- *Manual:* `manual/embedded-plugins.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -123,3 +137,5 @@ Summary: JE-I7 Status: done Blocked By: Desc: `EmbeddedPluginShim` asks capabili
 | `EO-D28` | `JE-I5` | `eo_d28_*` |
 | `JH-D35` | `JE-I6` | `jh_d35_*` |
 | `JH-D36` | `JE-I7` | `jh_d36_*` |
+| `JH-D41` | `JE-I8` | `jh_d41_*` |
+| `JH-D42` | `JE-I8` | `jh_d42_*` |

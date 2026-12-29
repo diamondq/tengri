@@ -235,7 +235,7 @@
      `List<B>`.
   4. The embedded shim and the JAR shim need nothing, because the plugin object implements the interface.
 
-- **JH-D31** *(approved; modified by JH-D34, JH-D36, JH-D40)* **A returned plugin in Java, and what the core API gives the shims.**
+- **JH-D31** *(approved; modified by JH-D34, JH-D36, JH-D40, JH-D41)* **A returned plugin in Java, and what the core API gives the shims.**
   This is the Java side of `ES-D20`, `EO-D25` and `EO-D26` (`P-C13` request 6):
   1. The generated method returns the interface itself, and `Optional<Interface>` with `optional` and a `plugin(Name)?`
      result. A generated interface that has such a method carries the annotation `@TengriReturnsPlugin` of the core API.
@@ -274,7 +274,7 @@
   3. A call on a stopped instance raises `IllegalStateException`, the Java error for an instance that is gone
      (`EO-D25` point 4).
 
-- **JH-D35** *(approved; modifies JH-D32; settles JH-Q3)* **The tag of an any is checked everywhere a value is made or called.**
+- **JH-D35** *(approved; modifies JH-D32; modified by JH-D41; settles JH-Q3)* **The tag of an any is checked everywhere a value is made or called.**
   This completes `JH-D32` point 3:
   1. A generated error class checks its `any` fields in its constructor with the tag check of `TengriAny`, as a record
      does. It has no rules (`ES-D15` point 4), so no CEL is run. A bad value raises the invalid-call error.
@@ -362,3 +362,33 @@
   4. `TengriProvider<T>` has `Optional<TengriInstance<T>> instanceOf(Object plugin)`: the instance of a plugin object
      of its interface that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
   5. `Tengri.requireMethod` is deleted, with its test: no code calls it.
+
+- **JH-D41** *(approved; modifies JH-D31, JH-D35)* **The plugin object of an in-JVM instance is one stable proxy.**
+  This is the Java side of `P-C25` for the jar and embedded shims. It modifies `JH-D31` and `JH-D35`:
+  1. They make one proxy per instance at `start`, for every plugin interface, marked or not, with an `any` or without.
+     It implements the plugin interface only. It keeps the handling of the marked methods and of an `any` (`JH-D31`
+     point 3, `JH-D35` point 2), and replaces the real object that an unmarked interface got.
+  2. It is never replaced. `restart` and `reconfigure` swap the real object behind it, so the plugin object, the
+     `TengriInstance` and the instance id stay the same, and `instanceOf` and `knownInstance` match through it.
+  3. It is running, swapping or stopped, and the core API gives the shim the means to swap its target and set its state.
+  4. A call that has begun when a swap starts finishes on the object it began on, which closes after its running calls.
+  5. A call on a swapping proxy waits and tries again until the new target is in place. It raises
+     `IllegalStateException` when the wait passes a limit, 5 seconds unless the host sets another.
+  6. A call on a stopped proxy (a child too) or on an instance with no object (`JH-D42` point 4) raises
+     `IllegalStateException` at once (`EO-D25` point 4).
+
+- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30)* **A reconfigure may be in place, and a restart closes first.**
+  This is the Java side of `P-C25`, for the jar and embedded shims. It modifies `JT-D7`, `JE-D3`, `EO-D14` and `EO-D30`:
+  1. The core API has `TengriReconfigurable` with `void reconfigure(PluginConfig config) throws Exception`, which a
+     plugin object may implement.
+  2. `reconfigure` of an object that implements it checks and fills the config (`JH-D18`, `EO-D19`) and calls the
+     method on the object, with no swap and no wait. The shim then asks `capabilities` and stops the children
+     (`EO-D28`). The object handles its own concurrent calls.
+  3. `reconfigure` of any other object makes the new object, asks its `capabilities`, stops the children, swaps the new
+     object in and closes the old one, as `JT-D7` point 3 says. A failure before the swap keeps the old object.
+  4. `restart` sets the proxy swapping, waits for the running calls, closes the old object, makes the new one with the
+     config of the instance, asks its `capabilities`, stops the children and installs it. A failure raises
+     `PluginFailed`. The instance stays in `running()` with no object, and `stop` removes it. This departs from
+     `EO-D14` point 4 and `EO-D30` point 2, for `restart`: the old object is already closed.
+  5. When the method of point 2 throws, or `capabilities` fails, `reconfigure` raises `PluginFailed` and the instance
+     keeps its old config and values. The object stays consistent when its method throws.

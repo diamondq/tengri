@@ -16,7 +16,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  |  |
 | [P-C23](changes/2026/P-C23-one-plugin-finds-and-uses-another-plugin.md) | One plugin finds and uses another plugin | project | 2026-12-29 |  |  |
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-plugins.md) | The host exports its code as plugins | project | 2026-12-29 |  |  |
-| [P-C25](changes/2026/P-C25-keep-the-plugin-object-stable-across-reconfigure.md) | Keep the plugin object of a Java instance stable across a reconfigure | JH | 2026-12-29 |  |  |
+| [P-C26](changes/2026/P-C26-revisit-returned-plugins-as-children.md) | Revisit whether a returned plugin is a child that is tied to its producer | EO | 2026-12-29 |  |  |
+
+### accepted (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C25](changes/2026/P-C25-keep-the-plugin-object-stable-across-reconfigure.md) | Keep the plugin object of a Java instance stable across a reconfigure | JH | 2026-12-29 |  | `JH-D41`, `JH-D42`, `JH-I56`, `JT-I8`, `JE-I8` |
 
 ### done (17)
 

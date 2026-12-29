@@ -50,7 +50,7 @@
   use other plugins, fake plugins and conformance tests, and guides for plugin authors) are left to the shims and to
   later changes, which record their decisions when they are taken on.
 
-- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20, EO-D25)* **A plugin is separate from its running instances.**
+- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20, EO-D25, JH-D42)* **A plugin is separate from its running instances.**
   The plugin shim interface (`EO-D10`) works on plugins and on their instances (`P-C5`):
   1. A `PluginRef` is a `pluginId` and an `interfaceId`, the interface that the plugin implements (`ES-D6`). A plugin
      implements one interface; a shim that finds an object with several presents separate plugins.
@@ -223,7 +223,7 @@
   3. Each plugin is tried at most once, as `EO-D24` point 2 says. A plugin that cannot be described fails the call with
      the unchecked error of the language, as before.
 
-- **EO-D30** *(approved; modifies EO-D23; settles JP-Q1)* **A capabilities call that fails fails the call.**
+- **EO-D30** *(approved; modifies EO-D23; modified by JH-D42; settles JP-Q1)* **A capabilities call that fails fails the call.**
   This completes `EO-D23` (`P-C16`). When the `capabilities` call of an instance fails (the plugin raises an error, or
   its answer does not fit the typed record of the interface):
   1. `start` fails with `PluginFailed`, and the shim releases the instance it made.

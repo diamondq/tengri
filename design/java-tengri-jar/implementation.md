@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -111,6 +111,20 @@ Summary: JT-I7 Status: done Blocked By: Desc: `JarPluginShim` asks capabilities 
 - *Evidence:* `JarPluginShim` in `java/shims/tengri-java-shim-jar` calls `PluginCapabilities.ask` of the core API for the described values and for a child; `askCapabilities` and `hasValues` are removed; the tests of `JT-I3` and `JT-I4` pass unchanged with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
+### JT-I8 The Tengri JAR shim keeps one proxy and reconfigures in place
+
+Summary: JT-I8 Status: blocked Blocked By: JH-I56 Desc: `JarPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
+
+- *Covers:* `JH-D41`, `JH-D42`
+- *Deliverables:*
+  - Code: in `JarPluginShim`, the proxy for every interface from `start` on; `restart` closes first (swapping state, drain, close, construct, capabilities, children, install) and leaves an instance with no object when it fails; `reconfigure` calls `TengriReconfigurable` when the object has it, and otherwise makes the new object, swaps and closes the old one
+  - Unit tests: `jt_d7_*` changes from `assertNotSame` to `assertSame`; `jh_d41_*` and `jh_d42_*` in the shim (a failed restart, an in-place reconfigure that throws keeps the config, the identity assertions of the jar shim tests)
+  - Manual: `manual/jar-plugins.md`
+- *Done when:*
+  - a restart of a JAR plugin that holds a port makes no error, and the object that the host holds is the same after `restart` and `reconfigure`
+- *Implementation Item Dependencies:* `JH-I56`, `JT-I5`
+- *Manual:* `manual/jar-plugins.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -125,3 +139,5 @@ Summary: JT-I7 Status: done Blocked By: Desc: `JarPluginShim` asks capabilities 
 | `EO-D28` | `JT-I5` | `eo_d28_*` |
 | `JH-D35` | `JT-I6` | `jh_d35_*` |
 | `JH-D36` | `JT-I7` | `jh_d36_*` |
+| `JH-D41` | `JT-I8` | `jh_d41_*` |
+| `JH-D42` | `JT-I8` | `jh_d42_*` |
