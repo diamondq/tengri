@@ -210,8 +210,8 @@
 
 - **ES-D26** *(approved; modifies ES-D5, ES-D11)* **A capability may be optional.**
   This modifies `ES-D5` and `ES-D11`: a capability type may be written optional, as `pronunciationType: text?` (`ES-D2` point 3; `P-C17`):
-  1. The optional type is the capability type with `?`, for a boolean, an integer, text, a list of text or an enum
-     (`ES-D21`). A list is not optional: an absent list is an empty one.
+  1. The optional type is the capability type with `?`, for a boolean, an integer, text or an enum (`ES-D21`). A list
+     (of text or of an enum) is not optional: an absent list is an empty one.
   2. An absent value is a name left out of the descriptor and out of the answer of an instance, and a field of the
      typed record that is absent. An empty text is a value, not an absence. A value that is not optional must be given.
   3. The filter (`ES-D11`) is false for a comparison (`=`, `>=`, `<=`) on an absent capability, as it is for a name
