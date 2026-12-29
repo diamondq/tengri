@@ -230,7 +230,8 @@ final class Values {
    *   null for none
    * @return the value
    * @throws IllegalArgumentException when the JSON does not fit the type
-   * @throws TengriInvalidCallException for an unknown key of an enum map, or an any that is not allowed
+   * @throws TengriInvalidCallException for an unknown key of an enum map, or an any that is not allowed, or a
+   *   record whose rule the value breaks (ES-D15)
    */
   static Object fromJson(Object json, Type type, Class<?> iface) {
     if (type instanceof ParameterizedType p) {
@@ -307,6 +308,8 @@ final class Values {
         return constructor.newInstance(args);
       }
       catch (InvocationTargetException ex) {
+        /* A rule of the record that the value breaks is the invalid-call error (ES-D15 point 3, JH-D25) */
+        if (ex.getCause() instanceof TengriInvalidCallException t) throw t;
         throw new IllegalArgumentException("the record " + c.getSimpleName() + " refused the values: " + ex
           .getCause());
       }

@@ -201,7 +201,7 @@ Summary: JX-I13 Status: done Blocked By: Desc: When the `capabilities` call fail
 
 ### JX-I14 A record rule that a value read from a binding breaks is the invalid-call error
 
-Summary: JX-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the process shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
+Summary: JX-I14 Status: done Blocked By: Desc: `Values.fromJson` of the process shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
 
 - *Covers:* `ES-D15`
 - *Deliverables:*
@@ -211,6 +211,7 @@ Summary: JX-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the process 
 - *Done when:*
   - an output that breaks a record rule gives the caller `TengriInvalidCallException`
 - *Implementation Item Dependencies:* `JH-I32`
+- *Evidence:* `Values.fromJson` in `java/shims/tengri-java-shim-process` rethrows the `TengriInvalidCallException` of a record constructor, and keeps the `IllegalArgumentException` for any other failure; `ValuesRecordRuleTest` (`es_d15_*`: a result, a nested record, a record in a list, a record made well, a value that does not fit, another failure) and the text on a `json` result in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I15 No parameter named handle in the process shim
@@ -269,5 +270,6 @@ Summary: JX-I16 Status: todo Blocked By: Desc: The process shim checks the tag o
 | `EX-D13` | `JX-I11` | `ex_d13_*` |
 | `EO-D28` | `JX-I12` | `eo_d28_*` |
 | `EO-D30` | `JX-I13` | `eo_d30_*` |
+| `ES-D15` | `JX-I14` | `es_d15_*` |
 | `EX-D14` | `JX-I15` | `ex_d14_*` |
 | `JH-D35` | `JX-I16` | `jh_d35_*` |
