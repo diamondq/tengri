@@ -1,6 +1,6 @@
 # P-C20 Move the instance operations of Tengri to ComponentFinder
 
-Summary: P-C20 Status: open Scope: JH Desc: Move `stop` and `reconfigure` from `Tengri` to `ComponentFinder<T>`, where they take an `InstanceEntry<T>`, and leave `Tengri` with the operations of the host as a whole.
+Summary: P-C20 Status: accepted Scope: JH Desc: Move `stop` and `reconfigure` from `Tengri` to `ComponentFinder<T>`, where they take an `InstanceEntry<T>`, and leave `Tengri` with the operations of the host as a whole.
 
 - *Created:* 2026-12-28
 - *Spawned:* `JH-D40`, `JH-I55`
