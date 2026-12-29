@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
@@ -151,3 +151,16 @@ tengri.stop(childInstance);                               // closes the object o
 ```
 
 The test `JarPluginShimChildrenTest` in `tengri-java-shim-jar` runs these cases.
+
+## A plugin with an any
+
+An `any` of the schema is an `Object` in Java (JH-D32). The Tengri JAR shim checks its tag on each call, so that a JAR
+plugin refuses what a remote one refuses (JH-D35 point 2). When a method of the plugin interface has an `any` in a
+parameter or in the result (also inside a list, a map, an optional or a record), the host gets the proxy of the core API
+around the object, also when the interface is not marked `@TengriReturnsPlugin`. The proxy checks the arguments before the
+call and the result after it with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a
+`Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a generated record or enum (and a null where
+the type is not `@Nullable`) raises a `TengriInvalidCallException` that names the argument or the result. An interface
+with no `any` and no mark gets the real object.
+
+The test `JarPluginShimAnyTest` in `tengri-java-shim-jar` runs these cases.

@@ -83,7 +83,7 @@ Summary: JT-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfi
 
 ### JT-I6 The Tengri JAR shim checks the tag of an any in a call
 
-Summary: JT-I6 Status: todo Blocked By: Desc: A call on a JAR plugin checks the tag of its `any` parameters and result, so that a JAR plugin behaves as a remote one.
+Summary: JT-I6 Status: done Blocked By: Desc: A call on a JAR plugin checks the tag of its `any` parameters and result, so that a JAR plugin behaves as a remote one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -93,6 +93,7 @@ Summary: JT-I6 Status: todo Blocked By: Desc: A call on a JAR plugin checks the 
 - *Done when:*
   - a JAR plugin called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `JarPluginShim.wrap` in `java/shims/tengri-java-shim-jar` passes `checkAny` to `PluginChildren.wrap`, so that the host gets the proxy of the core API (which runs `AnyCallCheck` on the arguments and the result) for an interface with an `any`, marked or not, and the real object for one with none; `JarPluginShimAnyTest` (`jh_d35_*`, with `AnyApi`) and the section "A plugin with an any" of `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
 ### JT-I7 The Tengri JAR shim uses the capabilities helper

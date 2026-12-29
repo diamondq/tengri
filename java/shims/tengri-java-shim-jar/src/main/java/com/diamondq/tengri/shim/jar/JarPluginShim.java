@@ -135,7 +135,7 @@ public final class JarPluginShim
 
   /**
    * Gives the object that the host gets: the proxy of the core API around the real object when the plugin interface
-   * carries {@code @TengriReturnsPlugin} (JT-D8 point 1), and the real object otherwise.
+   * carries {@code @TengriReturnsPlugin} (JT-D8 point 1) or has an {@code any} (JH-D35), and the real object otherwise.
    */
   private Object present(Instance inst, Object target) {
     Class<?> iface = interfaceOf(inst.def.interfaceId, target.getClass());
@@ -144,11 +144,12 @@ public final class JarPluginShim
   }
 
   private <T> Object wrap(Class<T> iface, Object target, Instance inst) {
+    // JH-D35 point 2: a direct call checks the tag of its any, also for an interface that is not marked
     return mChildren.wrap(iface, iface.cast(target), () -> {
       synchronized (mLock) {
         return mInstances.get(inst.id) == inst ? inst.toInstance() : null;
       }
-    });
+    }, true);
   }
 
   /** Finds the interface of a class whose {@code @TengriInterface} has the interface id of the plugin. */
