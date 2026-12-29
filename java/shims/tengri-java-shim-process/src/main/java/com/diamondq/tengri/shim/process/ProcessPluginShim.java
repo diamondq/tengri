@@ -255,8 +255,13 @@ public final class ProcessPluginShim
     if (!(binding.get(KEY_METHODS) instanceof Map<?, ?>) && !(binding.get(KEY_SERVICE) instanceof Map<?, ?>))
       throw new IllegalArgumentException("the binding has neither a methods map nor a service map");
     String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
-    BindingCheck.check(binding, javaInterface == null ? null : knownInterface(javaInterface, interfaceId));
-    return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
+    Class<?> known = javaInterface == null ? null : knownInterface(javaInterface, interfaceId);
+    BindingCheck.check(binding, known);
+    Map<String, CapabilityValue> caps = capabilities(map.get(KEY_CAPABILITIES));
+    // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
+    String broken = com.diamondq.tengri.PluginCapabilities.check(known, caps);
+    if (broken != null) throw new IllegalArgumentException("the capabilities break the interface: " + broken);
+    return new PluginDef(id, interfaceId, caps, defaults(map.get(KEY_DEFAULTS)),
       binding, javaInterface, optionalText(map, KEY_ADAPTER), info);
   }
 
@@ -841,8 +846,15 @@ public final class ProcessPluginShim
     if (Proxy.isProxyClass(object.getClass()) && !(Proxy.getInvocationHandler(object) instanceof ProcessProxy handler
       && handler.maps("capabilities"))) return null;
     try {
-      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-        described));
+      Object typed;
+      try {
+        typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
+          described));
+      }
+      catch (InvocationTargetException ex) {
+        throw new PluginFailedException(pluginId, "The capability values do not fit the interface: " + ex.getCause()
+          .getMessage());
+      }
       Object answer = method.invoke(object, typed);
       if (answer instanceof java.util.Optional<?> o) answer = o.orElse(null);
       if (answer == null) return null;

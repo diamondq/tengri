@@ -1,10 +1,10 @@
 # P-C17 Rules and optional values on a capabilities record
 
-Summary: P-C17 Status: accepted Scope: project Desc: Let the interface schema say a rule on a capabilities record and an optional capability, which medialy needs for its speech engine and its voice designer.
+Summary: P-C17 Status: done Scope: project Desc: Let the interface schema say a rule on a capabilities record and an optional capability, which medialy needs for its speech engine and its voice designer.
 
 - *Created:* 2026-12-28
 - *Spawned:* `ES-D25`, `ES-D26`, `JH-I49`, `JH-I50`, `JH-I51`
-- *Outcome:*
+- *Outcome:* ES-D25 and ES-D26 were approved by the user, and their three items are done: `JH-I49` (reader, generator and typed record), `JH-I50` (the filter) and `JH-I51` (the helper and the four shims).
 
 Source: the run of medialy's `medialy-AP-I75` (first integration of Tengri), where the user chose "add to Tengri" for both requests (medialy's `medialy-P-C118`).
 

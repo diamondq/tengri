@@ -162,6 +162,13 @@ public final class EmbeddedPluginShim
     synchronized (mLock) {
       if (mPlugins.containsKey(plugin.pluginId()))
         throw new TengriException("The embedded plugin " + plugin.pluginId() + " is already registered");
+      // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
+      String broken = PluginCapabilities.check(plugin.pluginInterface(), plugin.capabilities());
+      if (broken != null) {
+        LOG.log(Level.WARNING, "The embedded plugin " + plugin.pluginId() + " is not offered, its capabilities break "
+          + "the interface: " + broken);
+        return;
+      }
       mPlugins.put(plugin.pluginId(), plugin);
       mChanges.add(new Change(++mVersion, ref(plugin), true));
       if (mConfigured) autoStart(plugin);

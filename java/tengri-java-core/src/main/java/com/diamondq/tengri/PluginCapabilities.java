@@ -40,8 +40,16 @@ public final class PluginCapabilities {
     if (method == null) return described;
     try {
       method.setAccessible(true);
-      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-        described));
+      Object typed;
+      try {
+        typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
+          described));
+      }
+      catch (InvocationTargetException ex) {
+        // ES-D25 point 3: the values break a rule of the interface, or do not fit the typed record
+        throw new PluginFailedException(pluginId, "The capability values do not fit the interface: " + ex.getCause()
+          .getMessage());
+      }
       Object answer = method.invoke(object, typed);
       if (answer instanceof Optional<?> o) answer = o.orElse(null);
       if (answer == null) return described;
@@ -57,6 +65,54 @@ public final class PluginCapabilities {
     catch (ReflectiveOperationException | RuntimeException ex) {
       throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
     }
+  }
+
+  /**
+   * Checks the capability values of a descriptor against the typed record of the interface (ES-D25 point 3): the
+   * record of the interface class is made from the values, so that its rules are checked, and a missing value or a
+   * broken rule is the reason that comes back.
+   *
+   * @param iface the plugin interface class, or null when it is not known here
+   * @param values the capability values of the descriptor
+   * @return the reason that the values are refused, or null when they hold, are empty, or the interface has no typed
+   *         record
+   */
+  public static String check(Class<?> iface, Map<String, CapabilityValue> values) {
+    // a descriptor with no capability values is not checked: it declares none, so no rule can be broken by it
+    if (iface == null || values == null || values.isEmpty()) return null;
+    Class<?> record = typedRecord(iface);
+    if (record == null) return null;
+    try {
+      record.getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(values));
+      return null;
+    }
+    catch (InvocationTargetException ex) {
+      return String.valueOf(ex.getCause().getMessage());
+    }
+    catch (ReflectiveOperationException | RuntimeException ex) {
+      return ex.toString();
+    }
+  }
+
+  /**
+   * Finds the typed record of the capabilities of an interface: the parameter of its {@code capabilities} method, the
+   * class of the interface name with the suffix {@code Capabilities} (the file that the schema generator writes), or a
+   * class declared inside the interface.
+   */
+  private static Class<?> typedRecord(Class<?> iface) {
+    for (Method m : iface.getMethods())
+      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && hasValues(m.getParameterTypes()[0]))
+        return m.getParameterTypes()[0];
+    try {
+      Class<?> named = Class.forName(iface.getName() + "Capabilities", false, iface.getClassLoader());
+      if (hasValues(named)) return named;
+    }
+    catch (ClassNotFoundException | LinkageError ex) {
+      // not there
+    }
+    for (Class<?> nested : iface.getDeclaredClasses())
+      if (hasValues(nested)) return nested;
+    return null;
   }
 
   /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */

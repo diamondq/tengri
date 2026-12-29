@@ -21,9 +21,29 @@ import java.util.function.Function;
  * @param ownsObject whether the shim owns the plugin object, so that it closes an {@link AutoCloseable} object when the
  *        instance stops
  * @param factory makes the plugin object from the config of an instance; the object implements the plugin interface
+ * @param pluginInterface the plugin interface class, which the shim uses to check the rules of the capabilities
+ *        (ES-D25 point 3), or null when it is not known
  */
 public record EmbeddedPlugin(String pluginId, String interfaceId, Map<String, CapabilityValue> capabilities,
-  List<ConfigEntryDescription> entries, boolean autoStart, boolean ownsObject, Function<PluginConfig, Object> factory) {
+  List<ConfigEntryDescription> entries, boolean autoStart, boolean ownsObject, Function<PluginConfig, Object> factory,
+  Class<?> pluginInterface) {
+
+  /**
+   * Makes an embedded plugin whose interface class is not known, so that the shim cannot check the rules of the
+   * capabilities (ES-D25 point 3).
+   *
+   * @param pluginId the id of the plugin
+   * @param interfaceId the interface id
+   * @param capabilities the capability values
+   * @param entries the config entries
+   * @param autoStart whether the shim starts an instance by itself
+   * @param ownsObject whether the shim closes an {@link AutoCloseable} object
+   * @param factory makes the plugin object
+   */
+  public EmbeddedPlugin(String pluginId, String interfaceId, Map<String, CapabilityValue> capabilities,
+    List<ConfigEntryDescription> entries, boolean autoStart, boolean ownsObject, Function<PluginConfig, Object> factory) {
+    this(pluginId, interfaceId, capabilities, entries, autoStart, ownsObject, factory, null);
+  }
 
   /**
    * Checks the parts and copies the collections, so that the record cannot be changed after it is made.
@@ -68,6 +88,7 @@ public record EmbeddedPlugin(String pluginId, String interfaceId, Map<String, Ca
     if (annotation == null) {
       throw new TengriInvalidCallException(pluginInterface.getName() + " has no @TengriInterface annotation");
     }
-    return new EmbeddedPlugin(pluginId, annotation.value(), capabilities, entries, autoStart, ownsObject, factory);
+    return new EmbeddedPlugin(pluginId, annotation.value(), capabilities, entries, autoStart, ownsObject, factory,
+      pluginInterface);
   }
 }

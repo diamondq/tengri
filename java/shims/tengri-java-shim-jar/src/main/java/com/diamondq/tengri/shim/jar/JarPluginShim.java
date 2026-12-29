@@ -358,6 +358,9 @@ public final class JarPluginShim
       throw new IllegalArgumentException(def.className + " does not implement " + def.interfaceName);
     if (!Modifier.isPublic(impl.getModifiers())) throw new IllegalArgumentException(def.className + " is not public");
     impl.getConstructor(PluginConfig.class);
+    // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
+    String broken = PluginCapabilities.check(iface, def.capabilities);
+    if (broken != null) throw new IllegalArgumentException("the capabilities break the interface: " + broken);
   }
 
   private PluginDef parsePlugin(JarInfo jar, Attributes main, String id) {

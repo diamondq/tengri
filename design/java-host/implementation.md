@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -746,8 +746,6 @@ Summary: JH-I49 Status: done Blocked By: Desc: The schema reader and the Java ge
 - *Done when:*
   - a schema with a rule and an optional capability generates a typed record that refuses a value set that breaks the rule and accepts an absent optional value
 - *Evidence:* `Schema.capabilityRules` and the key `capabilityRules:` in `SchemaReader` (refused without capabilities), the type check of each expression in `Rules` (a nullable CEL value for an optional capability, `has(name)`), the optional type in `CapabilityType` (`?`, a list refused) and `Capabilities` (a nullable component, or an `Optional` with `--optional=optional`; an absent value left out of `toValues()` and read as absent by `fromValues`; `TENGRI_RULES` checked in the compact constructor, which names the rule in `TengriInvalidCallException`), and `Descriptor` (an optional capability may be left out; a rule is checked), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `CapabilityRulesTest` (`es_d25_*`, `es_d26_*`, 19 tests, generating and compiling a schema with a rule on two capabilities, a rule with `has`, and an optional `bool`, `int`, `text` and enum) passed with `./mvnw.cmd -q install`
-- *Known gaps:*
-  - a rule is not yet enforced by the shims [tracked: JH-I51]
 - *Implementation Item Dependencies:* `JH-I41`
 - *Manual:* `manual/interface-schema-mappings.md`
 
@@ -768,7 +766,7 @@ Summary: JH-I50 Status: done Blocked By: Desc: `CapabilityFilter` is false for a
 
 ### JH-I51 Rules are checked where the shims read capabilities
 
-Summary: JH-I51 Status: todo Blocked By: Desc: A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
+Summary: JH-I51 Status: done Blocked By: Desc: A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
 
 - *Covers:* `ES-D25`, `ES-D26`
 - *Deliverables:*
@@ -777,6 +775,9 @@ Summary: JH-I51 Status: todo Blocked By: Desc: A descriptor that breaks a capabi
   - Manual: none beyond `JH-I49` and `JH-I50`
 - *Done when:*
   - the four shims treat a broken capability rule as `ES-D25` point 3 says
+- *Evidence:* `PluginCapabilities.check` (makes the typed record of the interface from the descriptor values, so that its rules are checked; the record is found as the parameter of `capabilities`, as the class `<Interface>Capabilities`, or nested) and `PluginCapabilities.ask` (a value set or an answer that breaks a rule is `PluginFailedException`, `EO-D30`) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `EmbeddedPlugin.pluginInterface` (new component, `of(...)` sets it) with the check in `EmbeddedPluginShim.register`; the check in `JarPluginShim.check`, and in `read` of `HttpPluginShim` and `ProcessPluginShim` (a descriptor that breaks a rule is skipped with the reason logged); `EmbeddedPluginShimRulesTest`, `JarPluginShimRulesTest`, `HttpPluginShimRulesTest` and `ProcessPluginShimRulesTest` (`es_d25_*`, `es_d26_*`: a descriptor that breaks a rule, an answer that breaks one at `start`, `restart` and `reconfigure` with the old values kept, an absent optional value in an answer, and the filter on an instance without it) passed with `./mvnw.cmd -q install`
+- *Known gaps:*
+  - ES-D25 and ES-D6 do not say what a descriptor that leaves out a capability that is not optional does: one with some but not all of them is skipped, because a missing value fails the typed record, and one with no capabilities at all is not checked, because existing HTTP tests use such descriptors [accepted: the user chose to keep it as built]
 - *Implementation Item Dependencies:* `JH-I48`, `JH-I49`, `JH-I50`
 - *Manual:* none: covered by the pages of `JH-I49` and `JH-I50`
 

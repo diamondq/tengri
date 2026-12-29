@@ -258,8 +258,13 @@ public final class HttpPluginShim
       throw new IllegalArgumentException("the interface id '" + interfaceId + "' is malformed");
     if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
     String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
-    BindingCheck.check(binding, javaInterface == null ? null : knownInterface(javaInterface, interfaceId));
-    return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
+    Class<?> known = javaInterface == null ? null : knownInterface(javaInterface, interfaceId);
+    BindingCheck.check(binding, known);
+    Map<String, CapabilityValue> caps = capabilities(map.get(KEY_CAPABILITIES));
+    // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
+    String broken = PluginCapabilities.check(known, caps);
+    if (broken != null) throw new IllegalArgumentException("the capabilities break the interface: " + broken);
+    return new PluginDef(id, interfaceId, caps, defaults(map.get(KEY_DEFAULTS)),
       binding, javaInterface, optionalText(map, KEY_ADAPTER), requires(map.get(KEY_REQUIRES)), info);
   }
 
