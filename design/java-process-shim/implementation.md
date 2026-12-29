@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -231,7 +231,7 @@ Summary: JX-I15 Status: done Blocked By: Desc: The process shim skips a binding 
 
 ### JX-I16 The process shim checks the tag of an any in a call
 
-Summary: JX-I16 Status: todo Blocked By: Desc: The process shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -241,6 +241,7 @@ Summary: JX-I16 Status: todo Blocked By: Desc: The process shim checks the tag o
 - *Done when:*
   - a process plugin called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `ProcessProxy.invoke` in `java/shims/tengri-java-shim-process` (for an interface that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the parameters are written and `AnyCallCheck.resultRead` after the result is read, so that a null where an any is not nullable is refused too; the tag and the value of an envelope were already checked by `Values`); `ProcessPluginShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage

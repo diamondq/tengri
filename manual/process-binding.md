@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
 # Writing a plugin as a local program (the process binding)
 
 A plugin can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -143,6 +143,10 @@ A `json` result is made into the return type of the method. Output that does not
 `ProcessShimFailureException`. A record of the result that has a `rules:` list (`ES-D15`) and that the output breaks is
 the `TengriInvalidCallException` of the call, and its message names the rule; this holds for the result, a nested record
 and a record in a list.
+
+### An any in a call
+
+An `any` of the schema is an `Object` in Java (`JH-D32`). When a method of the plugin interface has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (`JH-D35` point 2), so that a local program is refused what an embedded plugin is refused. It checks the arguments before it runs the program, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the interface (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and runs nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked.
 
 A `file` path may use placeholders. It must resolve inside `{tempDir}` or the working directory, and a `..` or a link that
 leaves them is a failure of the shim. The shim reads the file before it deletes `{tempDir}`. A missing file is a failure of
