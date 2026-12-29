@@ -146,6 +146,18 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   method in the contract has a parameter named `handle` makes the file be skipped with a logged warning, so that no
   value is shadowed (`P-C16`, as `EH-D9` point 2 does for the HTTP binding).
 
+- **EX-D15** *(approved; modifies JX-D11)* **A binding may have a report entry.**
+  This is the process side of `EO-D33` (`P-C28`), in place of a method `capabilities` in `methods`:
+  1. The key `binding` may have `report`, beside `methods` or `service` and not in them: one command in the form of a
+     method (`EX-D5`, `EX-D6`), with the parameter `described`, the typed record of the described values (`ES-D28`),
+     and the typed record as its result. The top-level `capabilities` of the file stay the static values of the
+     descriptor.
+  2. The shim runs it after `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
+     A binding with no `report` gives no answer, and the described values stand. A failed command, or an answer that
+     does not fit the record, fails the call (`EO-D30`).
+  3. A nested binding of a returned instance (`EX-D11`) may have its own `report`, which is asked with the values of
+     the parent (`EO-D25` point 3).
+
 ## Questions
 
 - **EX-Q1** *(done; by EX-D5, EX-D6, EX-D7, EX-D8)* **The details of the binding format.**

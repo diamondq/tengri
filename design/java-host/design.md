@@ -211,18 +211,7 @@
   6. A shim that makes an error from the wire uses the constructor whose last parameter is a `Throwable`. No field can
      be one, so it is unambiguous.
 
-- **JH-D29** *(approved)* **The generated interface and record of the capabilities of an instance.**
-  This is the Java side of `ES-D18`, `ES-D21` and `ES-D22` (`P-C13` requests 4 and 7):
-  1. A contract with `instanceCapabilities` has the method `capabilities(<Contract>Capabilities described)`. It is a
-     `default` method that returns null (an empty `Optional` with `optional`), so a component that has only static values
-     implements nothing. It carries `@ContractMethod("capabilities")` (`JH-D30`).
-  2. The typed record `<Contract>Capabilities` has `toValues()`, which gives the `{text: CapabilityValue}` of `ES-D13`,
-     and the static `fromValues(...)`, the reverse, which raises `TengriInvalidCallException` for a value of the wrong
-     type or an enum name that the enum does not have.
-  3. A capability of an enum type is a component of that Java enum, and a list of an enum is an unmodifiable
-     `List<Enum>`.
-  4. The record has a constant map `TYPES` from the name of a capability to its type, which the finder gives the filter
-     (`JH-D33`).
+- **JH-D29** *(superseded; by JH-D43)* **The generated interface and record of the capabilities of an instance.** Archived: see archive.md.
 
 - **JH-D30** *(approved)* **An overload is a Java method, found by its schema name.**
   This is the Java side of `ES-D19` (`P-C13` request 5):
@@ -255,10 +244,10 @@
      it to write and read the envelope.
   3. A generated record checks its `any` components in its compact constructor, with the rules (`JH-D25`).
 
-- **JH-D33** *(approved; modifies JH-D12)* **A map keyed by an enum, and the filter on an enum.**
+- **JH-D33** *(approved; modifies JH-D12; revised 2026-12-29)* **A map keyed by an enum, and the filter on an enum.**
   This is the Java side of `ES-D21` and `ES-D22` (`P-C13` request 7):
   1. A map `{Name: T}` is `Map<Name, T>`, with `Name` the generated enum. `{text: T}` stays `Map<String, T>`.
-  2. `CapabilityFilter` of the core API takes the capability types of a contract (`TYPES` of `JH-D29`) when it is
+  2. `CapabilityFilter` of the core API takes the capability types of a contract (`TYPES` of `JH-D43`) when it is
      given them, and then `>=` and `<=` are false on an enum capability. With no types it compares text as before. The
      finder of a contract gives its types.
 
@@ -284,13 +273,28 @@
   3. A record nested in another keeps its `any` fields as the pair `{type, value}` in the rules of the outer record
      (`JH-D25` point 4).
 
-- **JH-D36** *(approved; modifies JH-D31; settles JH-Q5)* **The core API asks an instance for its capabilities.**
+- **JH-D36** *(approved; modifies JH-D31; modified by JH-D43; settles JH-Q5; revised 2026-12-29)* **The core API asks an instance for its capabilities.**
   This adds to what the core API gives the shims (`JH-D31`), for `EO-D23`:
   1. The core API has one helper that asks an instance for the capabilities of its instance. It finds the
-     `capabilities` method that takes the typed record of `JH-D29`, passes the values (the described ones, or those of
+     `capabilities` method that takes the typed record of `JH-D43`, passes the values (the described ones, or those of
      the parent for a child, `EO-D25` point 3), and returns the values of the instance. A failed or impossible call is
      `ComponentFailed`.
   2. The embedded, JAR and HTTP shims use it in place of a routine of their own. Their behaviour does not change.
+
+- **JH-D43** *(approved; supersedes JH-D29; modifies JH-D36, JE-D4, JT-D8)* **A Java instance reports its capabilities through TengriCapabilityReporter.**
+  This is the Java side of `ES-D28` and `EO-D33` (`P-C28`):
+  1. The core API has `TengriCapabilityReporter<C>`, beside `TengriReconfigurable` and separate from it, with
+     `C reported(C described) throws Exception`. `C` is the typed record of the contract. An answer of null means that
+     the described values stand. An object may implement either interface, or both.
+  2. The generated contract has no `capabilities` method. The generated record `<Contract>Capabilities` has
+     `toValues()`, the static `fromValues(...)` (`TengriInvalidCallException` for a value of the wrong type, an enum
+     name that the enum lacks or a broken rule) and the constant map `TYPES`, which the finder gives the filter
+     (`JH-D33`). A capability of an enum type is that Java enum, and a list of an enum an unmodifiable `List<Enum>`.
+  3. The helper of `JH-D36` checks the object with `instanceof TengriCapabilityReporter`, in place of the search for a
+     method. It makes `C` with `fromValues`, calls `reported` and converts the answer with `toValues`. A failed or
+     impossible call is `ComponentFailed`.
+  4. The embedded and JAR shims ask through the helper where `JE-D4` and `JT-D8` point 3 say. The HTTP and process
+     shims ask through the `report` entry of the binding (`EH-D10`, `EX-D15`).
 
 ## Questions
 

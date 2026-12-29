@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -241,10 +241,26 @@ Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of t
 - *Evidence:* `HttpProxy.invoke` in `java/shims/tengri-java-shim-http` (for a contract that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the envelope is written and the new `AnyCallCheck.resultRead` after the answer is read); `AnyCallCheck.resultRead` in `java/tengri-java-api` (the envelope check of a result: the value was already checked against its tag as it was read, where a map keyed by an enum is allowed, which the direct-call check refuses, so only a null where the any is not nullable is left); the records and enums nested in the contract are declared for `AnyCallCheck` as for the shim; `HttpShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
+### JP-I17 The HTTP shim reads the report entry of a binding
+
+Summary: JP-I17 Status: blocked Blocked By: JH-I60, JH-I61 Desc: The HTTP shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
+
+- *Covers:* `EO-D33`, `EH-D10`
+- *Deliverables:*
+  - Code: the binding reader takes `binding.report` (and the one of a nested binding), as a method entry with the parameter `described`; the shim sends it after `start`, `restart` and `reconfigure`, and after the start of a child, with the described values (those of the parent for a child), and replaces the set with the answer; a binding with no `report` gives no answer; the check `bindingMapsCapabilities` and the method `capabilities` of the proxy are removed
+  - Unit tests: an answer that replaces the values, no `report`, a failed response, an answer that breaks a rule of the contract, a child with its own `report`, and `restart` and `reconfigure` (`eh_d10_*`, `eo_d33_*`, `eo_d30_*`)
+  - Manual: none: the page is changed by `EH-I3`
+- *Done when:*
+  - an HTTP component with a `report` shows its reported values in `running()` and in `find`
+- *Implementation Item Dependencies:* `JH-I60`, `JH-I61`
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D33` | `JP-I17` | `eo_d33_*` |
+| `EH-D10` | `JP-I17` | `eh_d10_*` |
 | `EH-D1` | `JP-I1` | `eh_d1_*` |
 | `JP-D1` | `JP-I1` | `jp_d1_*` |
 | `JP-D6` | `JP-I4` | `jp_d6_*` |

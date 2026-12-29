@@ -118,18 +118,7 @@
      stderr (`EX-D10`).
   3. A field of an error may not be named `message`.
 
-- **ES-D18** *(approved)* **An instance may answer for its own capabilities.**
-  A contract that declares capabilities (`ES-D5`) may say that an instance has values of its own (`EO-D17`; `P-C13`
-  request 4):
-  1. The schema has the key `instanceCapabilities: true`, beside `capabilities:`.
-  2. The contract then has the method `capabilities(described)`. The parameter is the typed record of the described
-     values (the values of the descriptor, `ES-D6`, as the shim adjusted them) and the result is the typed record of the
-     instance's own values, or absent, which means that the described values stand. The record is an ordinary record on
-     the wire.
-  3. The name `capabilities` is reserved for this method: no other method may have it or use it as its `as:`
-     (`ES-D19`), and it has no overload.
-  4. A binding maps the method as any other, and a binding that leaves it unmapped means "no answer".
-  5. `EO-D23` says when the shim calls it, and what the answer does.
+- **ES-D18** *(superseded; by ES-D28)* **An instance may answer for its own capabilities.** Archived: see archive.md.
 
 - **ES-D19** *(approved)* **Methods may share a name in a language.**
   A method name in a schema is unique, and is the identity of the method wherever it crosses a boundary: in a binding,
@@ -193,16 +182,16 @@
   `[has(flag), has(number), has(text), has(texts)].filter(x, x).size() == 1`. An enum value travels as `text`
   (`ES-D21`).
 
-- **ES-D25** *(approved; modifies ES-D5)* **A contract may have rules on its capabilities.**
+- **ES-D25** *(approved; modifies ES-D5; modified by ES-D28; revised 2026-12-29)* **A contract may have rules on its capabilities.**
   This modifies `ES-D5`: the capabilities of a contract may have rules, as a record does (`ES-D15`; `P-C17`):
   1. The schema has the key `capabilityRules:` beside `capabilities:`, a list of rules in the form of `ES-D15` point 1.
      A rule is a name and a CEL expression over the names of the capabilities, written bare, true for valid values.
      The key is not nested in `capabilities:`, so that no capability name clashes with it.
   2. The reader type-checks each expression against the capability types as `ES-D15` point 2 says: an unknown name or
      a result that is not boolean is refused, and an optional capability (`ES-D26`) is tested with `has(name)`. The
-     key needs `capabilities:`, as `instanceCapabilities` does (`ES-D18` point 1).
+     key needs `capabilities:`, as `instanceCapabilities` does (`ES-D28` point 1).
   3. The rules hold for the typed record of the capabilities, wherever it is made: the values of a descriptor (`ES-D6`)
-     and the answer of `capabilities(described)` (`ES-D18`). A value set that breaks a rule is the invalid-call error
+     and the answer of `capabilities(described)` (`ES-D28`). A value set that breaks a rule is the invalid-call error
      of `ES-D4`, whose message names the rule. A broken rule in the answer of an instance fails the call as `EO-D30`
      says, and a descriptor that breaks one is not offered by its shim.
   4. A rule is not on the wire of the shim contract: `CapabilityValue` (`ES-D13`) stays as it is, and the
@@ -228,5 +217,16 @@
      `component` say `component` (`componentId`, `contractId`, `RequesterKind` `shim` and `component`).
   4. The old keys and the old type are not read: there is no alias, because nothing is released (`EO-D22`). The
      structure of a schema, `instanceCapabilities` and every other key stay as they are.
+
+- **ES-D28** *(approved; supersedes ES-D18; modifies ES-D25)* **A contract declares no report of capabilities.**
+  This replaces `ES-D18` (`P-C28`). The schema says nothing about an instance that reports its own values:
+  1. The key `instanceCapabilities` and the method `capabilities(described)` are gone, and the name `capabilities` is
+     not reserved for a method. A schema with `instanceCapabilities` is refused as an unknown key, with no alias
+     (`EO-D22`).
+  2. A contract declares the names, types and rules of its capabilities (`ES-D5`, `ES-D25`). A language makes one typed
+     record from that declaration, for the described values (those of the descriptor, `ES-D6`, as the shim adjusted
+     them) and for the reported ones (the answer of an instance). The record is an ordinary record on the wire, and the
+     rules hold for it (`ES-D25` point 3).
+  3. Whether an instance reports its values is decided by its language or its binding (`EO-D33`), and not by the schema.
 
 ## Questions

@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -126,10 +126,26 @@ Summary: JT-I8 Status: done Blocked By: Desc: `JarShim` hands out one stable pro
 - *Evidence:* `JarShim` in `java/shims/tengri-java-shim-jar`: `present` and `wrap` give the stable proxy for every contract (the guard that kept the real object for an unmarked contract with no `any` is removed), `Instance` keeps the `TengriProxy.Handle`, `restartInstance` (begin swap, drain, close the old object, make the new one, ask `capabilities`, stop the children, install; a failure installs no object), `reconfigureInPlace` (`TengriReconfigurable`), `replace` (swap and close the old one after the drain) and `retire` (stops the proxy, closes the object, releases the class loader); `JarShimTest` (`jh_d41_*`, `jh_d42_*` and the identity assertions of `jt_d3_*`, `jt_d7_*`), `JarShimChildrenTest` (`jt_d8_*`, `eo_d28_*`) and `JarShimAnyTest`; `manual/jar-components.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-components.md`
 
+### JT-I9 The JAR shim asks through TengriCapabilityReporter
+
+Summary: JT-I9 Status: blocked Blocked By: JH-I61 Desc: The Tengri JAR shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
+
+- *Covers:* `EO-D33`, `JH-D43`
+- *Deliverables:*
+  - Code: the shim keeps its three calls of the helper (after `start`, after `restart` and `reconfigure`, and after the start of a child); a test contract no longer declares `instanceCapabilities`
+  - Unit tests: the tests of `JT-I3` and `JT-I4` implement `TengriCapabilityReporter` in place of the method (`eo_d33_*`, `jt_d8_*`)
+  - Manual: `manual/jar-components.md`, section on the capabilities of an instance: the interface in place of the method, and when it is called
+- *Done when:*
+  - a JAR component that implements the interface shows its reported values in `running()` and in `find`
+- *Implementation Item Dependencies:* `JH-I61`
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D33` | `JT-I9` | `eo_d33_*` |
+| `JH-D43` | `JT-I9` | `jh_d43_*` |
 | `JT-D1` | `JT-I1` | `jt_d1_*` |
 | `JT-D3` | `JT-I1` | `jt_d3_*` |
 | `JT-D4` | `JT-I2` | `jt_d4_*` |

@@ -616,14 +616,14 @@ Summary: JH-I40 Status: done Blocked By: Desc: The `any` type in the reader, `Te
 
 Summary: JH-I41 Status: done Blocked By: Desc: The `instanceCapabilities` flag, the generated `capabilities(described)` method, and `toValues()`, `fromValues()` and `TYPES` of the typed capabilities record.
 
-- *Covers:* `ES-D18`, `JH-D29`
+- *Covers:* `ES-D28`, `JH-D43`
 - *Deliverables:*
   - Code: in the reader, `instanceCapabilities: true` (only with capabilities, and the name `capabilities` refused for any other method and for an `as:`); in the generator, the `default` method that returns null or an empty `Optional` with `@ContractMethod("capabilities")`, and in the typed record `toValues()`, the static `fromValues(...)` that raises `TengriInvalidCallException` for a wrong type or an unknown enum name, and `TYPES`
-  - Unit tests: the flag, the reserved name, the default answer, a round trip of `toValues` and `fromValues`, a wrong value, and an enum capability (`es_d18_*`, `jh_d29_*`)
+  - Unit tests: the flag, the reserved name, the default answer, a round trip of `toValues` and `fromValues`, a wrong value, and an enum capability (`es_d28_*`, `jh_d43_*`)
   - Manual: `manual/contract-schema-mappings.md` gets the flag and the method
 - *Done when:*
   - medialy's speech engine generates with a `capabilities(described)` method that a component can leave alone
-- *Evidence:* `Schema.instanceCapabilities`, the key and the reserved name in `SchemaReader`, `Parameters` (the `default` method `capabilities(described)` and the check of the reserved name) and `Capabilities` (`TYPES`, `toValues()` and `fromValues(...)` of the typed record), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `InstanceCapabilitiesTest` (`es_d18_*`, `jh_d29_*`, with a schema that has an enum, a list of an enum, a bool, an int, text and a list of text, generated and compiled) passed with `./mvnw.cmd -q install`
+- *Evidence:* `Schema.instanceCapabilities`, the key and the reserved name in `SchemaReader`, `Parameters` (the `default` method `capabilities(described)` and the check of the reserved name) and `Capabilities` (`TYPES`, `toValues()` and `fromValues(...)` of the typed record), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `InstanceCapabilitiesTest` (`es_d28_*`, `jh_d43_*`, with a schema that has an enum, a list of an enum, a bool, an int, text and a list of text, generated and compiled) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I35`, `JH-I37`, `JH-I38`
 - *Manual:* `manual/contract-schema-mappings.md`
 
@@ -725,7 +725,7 @@ Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
-  - Code: in `tengri-java-core`, a public helper that finds the `capabilities` method taking the typed record (`JH-D29`), passes the values, and returns the values of the instance, with `ComponentFailed` for a failed or impossible call; the routine moved from `EmbeddedShim` with no change of behaviour
+  - Code: in `tengri-java-core`, a public helper that finds the `capabilities` method taking the typed record (`JH-D43`), passes the values, and returns the values of the instance, with `ComponentFailed` for a failed or impossible call; the routine moved from `EmbeddedShim` with no change of behaviour
   - Unit tests: a component with no `capabilities` method gives the passed values, one that answers gives its values, an `Optional` answer, an answer of null, a method that throws, and a record that does not fit (`jh_d36_*`)
   - Manual: none: a host API
 - *Done when:*
@@ -899,10 +899,40 @@ Summary: JH-I59 Status: done Blocked By: Desc: The API, the implementation, the 
 - *Implementation Item Dependencies:* `JH-I58`
 - *Manual:* none: the manual pages are renamed by `JH-I57`
 
+### JH-I60 The schema has no report of capabilities
+
+Summary: JH-I60 Status: todo Blocked By: Desc: The schema reader refuses `instanceCapabilities`, and the generator writes no `capabilities` method, and keeps the typed record of the capabilities.
+
+- *Covers:* `ES-D28`, `JH-D43`
+- *Deliverables:*
+  - Code: the reader of the schema generator refuses the key `instanceCapabilities` as an unknown key, with no alias; the generator no longer writes the method `capabilities(<Contract>Capabilities)` with its `@ContractMethod("capabilities")`; the record `<Contract>Capabilities` (`toValues`, `fromValues`, `TYPES`, the enum mapping and the rules) is written as before for every contract that declares capabilities; the generated sources of the core API are made again; every schema and test fixture that has the key is changed
+  - Unit tests: the refusal of `instanceCapabilities`, a contract with capabilities that has the record and no method (`es_d28_*`, `jh_d43_*`)
+  - Manual: `manual/contract-schema-mappings.md` loses the key and the method, and says that the record stays
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+  - no schema, fixture or page names `instanceCapabilities` but the test of its refusal
+- *Manual:* `manual/contract-schema-mappings.md`
+
+### JH-I61 The core API has the interface that reports capabilities
+
+Summary: JH-I61 Status: blocked Blocked By: JH-I60 Desc: The core API gets `TengriCapabilityReporter<C>`, and the helper that asks an instance uses it in place of the search for a method.
+
+- *Covers:* `EO-D33`, `JH-D43`
+- *Deliverables:*
+  - Code: the interface `TengriCapabilityReporter<C>` with `C reported(C described) throws Exception` beside `TengriReconfigurable`; `ComponentCapabilities.ask` checks `instanceof TengriCapabilityReporter`, finds the record class from the contract (the class named `<Contract>Capabilities`, as `typedRecord` already does as a fallback), builds `C` with `fromValues`, calls `reported` and converts the answer with `toValues`, and no longer searches for a method `capabilities`; `ComponentCapabilities.check` drops its search for that method too; a null answer leaves the described values and a failure is `ComponentFailed`
+  - Unit tests: an object with the interface that answers, one that answers null, one that throws, one with no interface, one with both interfaces, and a rule broken by the answer (`eo_d33_*`, `jh_d43_*`, `eo_d30_*`); the existing tests of `ComponentCapabilities` change from the method to the interface
+  - Manual: none: the pages of the shims are changed by `JE-I9` and `JT-I9`
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+  - nothing in the API or the implementation looks for a method named `capabilities`
+- *Implementation Item Dependencies:* `JH-I60`
+- *Manual:* none: the pages of the shims are changed by `JE-I9` and `JT-I9`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D33` | `JH-I61` | `eo_d33_*` |
 | `EO-D21` | `JH-I27` | `eo_d21_*` |
 | `EO-D32` | `JH-I57`, `JH-I58`, `JH-I59` | none |
 | `ES-D27` | `JH-I58` | `es_d27_*` |
@@ -970,8 +1000,8 @@ Summary: JH-I59 Status: done Blocked By: Desc: The API, the implementation, the 
 | `ES-D23` | `JH-I40` | `es_d23_*` |
 | `JH-D32` | `JH-I40` | `jh_d32_*` |
 | `JH-D35` | `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16` | `jh_d35_*` |
-| `ES-D18` | `JH-I41` | `es_d18_*` |
-| `JH-D29` | `JH-I41` | `jh_d29_*` |
+| `ES-D28` | `JH-I41`, `JH-I60` | `es_d28_*` |
+| `JH-D43` | `JH-I41`, `JH-I60`, `JH-I61` | `jh_d43_*` |
 | `ES-D24` | `JH-I42` | `es_d24_*` |
 | `EO-D23` | `JH-I43`, `JE-I3`, `JT-I3`, `JP-I9`, `JX-I9` | `eo_d23_*` |
 | `EO-D24` | `JH-I43` | `eo_d24_*` |

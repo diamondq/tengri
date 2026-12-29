@@ -176,7 +176,7 @@ the server by the binding of each component (`EH-`).
      declares it is made with the exception types of the method, and a subclass passes.
   3. A status whose entry cannot be made is `HttpFailureException`, as before (`JP-D3`).
 
-- **JP-D17** *(approved)* **The HTTP shim makes a child of a returned instance and asks for capabilities.**
+- **JP-D17** *(approved; modified by EH-D10)* **The HTTP shim makes a child of a returned instance and asks for capabilities.**
   The shim implements `EH-D8` and `EO-D23` (`P-C13` requests 4 and 6):
   1. For a method whose result has `encoding: handle`, the shim reads the handle, and makes a child instance
      (`EO-D25`) with a proxy for the nested `methods`, in which `{handle}` is the handle. It registers it with

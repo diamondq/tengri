@@ -104,4 +104,15 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
      interface has a parameter named `handle` makes the file be skipped with a logged warning, so that no value is
      shadowed.
 
+- **EH-D10** *(approved; modifies JP-D17)* **A binding may have a report entry.**
+  This is the HTTP side of `EO-D33` (`P-C28`), in place of a method `capabilities` in `methods`:
+  1. The key `binding` may have `report`, beside `methods` and not in it: one entry in the form of a method (`EH-D3`,
+     `EH-D4`), with the parameter `described`, the typed record of the described values (`ES-D28`), and the typed
+     record as its result. The top-level `capabilities` of the file stay the static values of the descriptor.
+  2. The shim sends it after `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
+     A binding with no `report` gives no answer, and the described values stand. A failed response, or an answer that
+     does not fit the record, fails the call (`EO-D30`).
+  3. A nested binding of a returned instance (`EH-D8`) may have its own `report`, which is asked with the values of the
+     parent (`EO-D25` point 3).
+
 ## Questions

@@ -1,9 +1,9 @@
 # P-C28 Report capabilities through an optional Java interface
 
-Summary: P-C28 Status: open Scope: project Desc: Replace the schema key instanceCapabilities and the method capabilities(described) (ES-D18) with an optional Java interface that an instance implements, like TengriReconfigurable (JH-D42).
+Summary: P-C28 Status: accepted Scope: project Desc: Replace the schema key instanceCapabilities and the method capabilities(described) (ES-D18) with an optional Java interface that an instance implements, like TengriReconfigurable (JH-D42).
 
 - *Created:* 2026-12-29
-- *Spawned:*
+- *Spawned:* `ES-D28`, `EO-D33`, `JH-D43`, `EH-D10`, `EX-D15`, `JH-I60`, `JH-I61`, `JE-I9`, `JT-I9`, `JP-I17`, `JX-I17`, `EH-I3`, `EX-I3`
 - *Outcome:*
 
 Source: the user's request of 2026-12-29 to create a change that turns `instanceCapabilities: true` and `capabilities(described)` into a Java interface similar to `TengriReconfigurable`, made during the naming review of `P-C27`.
@@ -37,8 +37,8 @@ Source: the user's request of 2026-12-29 to create a change that turns `instance
 
 ## Questions to settle when accepted
 
-1. Does the optional Java interface replace `instanceCapabilities` entirely, or may a contract still say it in the schema?
-2. How does a remote component (HTTP, process) report its values, if the schema no longer has the method (point 3 of "What to explore")?
-3. Is the answer a typed record, as today, or a plain map of `CapabilityValue`?
-4. What is the Java interface called, and does it share a package with `TengriReconfigurable`?
-5. Does one Java interface cover both reconfigure and the report, or are they two Java interfaces?
+1. *(done; by ES-D28)* Does the optional Java interface replace `instanceCapabilities` entirely, or may a contract still say it in the schema?
+2. *(done; by EH-D10, EX-D15)* How does a remote component (HTTP, process) report its values, if the schema no longer has the method (point 3 of "What to explore")?
+3. *(done; by JH-D43)* Is the answer a typed record, as today, or a plain map of `CapabilityValue`?
+4. *(done; by JH-D43)* What is the Java interface called, and does it share a package with `TengriReconfigurable`?
+5. *(done; by JH-D43)* Does one Java interface cover both reconfigure and the report, or are they two Java interfaces?

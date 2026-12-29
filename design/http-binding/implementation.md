@@ -2,7 +2,7 @@
 
 *Subsystem `EH` (HTTP Binding). Design: `design.md`. Implementation item IDs are `EH-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -32,10 +32,23 @@ Summary: EH-I2 Status: done Blocked By: Desc: The manual page of the HTTP bindin
 - *Implementation Item Dependencies:* `JP-I8`, `JP-I10`
 - *Manual:* `manual/http-binding.md`
 
+### EH-I3 The manual page for the HTTP binding: the report entry
+
+Summary: EH-I3 Status: blocked Blocked By: JP-I17 Desc: The manual page of the HTTP binding describes the `report` entry in place of the mapped method `capabilities`.
+
+- *Covers:* `EH-D10`
+- *Deliverables:*
+  - Manual: `manual/http-binding.md`, section "The capabilities of an instance": the `report` entry beside `methods`, with the parameter `described` and the typed record as the result, when it is asked, a binding with none, a failure, a nested `report`, and a note that the top-level `capabilities` of the file stay the static values; the examples that map `capabilities` are changed
+- *Done when:*
+  - the examples of the page are the bindings that the tests of `JP-I17` read
+- *Implementation Item Dependencies:* `JP-I17`
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EH-D10` | `EH-I3` | `eh_d10_*` |
 | `EH-D1` | `EH-I1` | `eh_d1_*` |
 | `EH-D2` | `EH-I1` | `eh_d2_*` |
 | `EH-D3` | `EH-I1` | `eh_d3_*` |

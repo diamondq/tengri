@@ -99,7 +99,7 @@ The Java shim for components that are local executables, read from the process b
   2. An error that extends an error that the method lists is allowed (`ES-D16` point 4).
   3. A failure that nothing maps is the failure of the shim, as before (`EX-D7` point 4).
 
-- **JX-D11** *(approved)* **The process shim makes a child of a returned instance and asks for capabilities.**
+- **JX-D11** *(approved; modified by EX-D15)* **The process shim makes a child of a returned instance and asks for capabilities.**
   The shim implements `EX-D11` and `EO-D23` (`P-C13` requests 4 and 6):
   1. For a method whose result has `encoding: handle`, the shim reads the handle, and makes a child instance
      (`EO-D25`) whose methods run the nested `methods`, in which `{handle}` is the handle. It registers it with

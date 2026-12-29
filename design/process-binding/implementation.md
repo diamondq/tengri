@@ -2,7 +2,7 @@
 
 *Subsystem `EX` (Process Binding). Design: `design.md`. Implementation item IDs are `EX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -33,10 +33,23 @@ Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process bin
 - *Implementation Item Dependencies:* `JX-I8`, `JX-I10`
 - *Manual:* `manual/process-binding.md`
 
+### EX-I3 The manual page for the process binding: the report entry
+
+Summary: EX-I3 Status: blocked Blocked By: JX-I17 Desc: The manual page of the process binding describes the `report` entry in place of the mapped method `capabilities`.
+
+- *Covers:* `EX-D15`
+- *Deliverables:*
+  - Manual: `manual/process-binding.md`, the section on the capabilities of an instance: the `report` command beside `methods` or `service`, with the parameter `described` and the typed record as the result, when it runs, a binding with none, a failure, a nested `report`, and a note that the top-level `capabilities` of the file stay the static values; the examples that map `capabilities` are changed
+- *Done when:*
+  - the examples of the page are the bindings that the tests of `JX-I17` read
+- *Implementation Item Dependencies:* `JX-I17`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EX-D15` | `EX-I3` | `ex_d15_*` |
 | `EX-D1` | `JX-I2` | `ex_d1_*` |
 | `EX-D2` | `JX-I3`, `JX-I4` | `ex_d2_*` |
 | `EX-D3` | `JX-I3` | `ex_d3_*` |

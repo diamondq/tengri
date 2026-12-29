@@ -155,8 +155,8 @@
      `src/main/resources/schemas`), on Nexus under the same version as every other module. A copy is attached to the
      GitHub release.
 
-- **EO-D23** *(approved; modifies EO-D17; modified by EO-D30)* **A shim asks an instance for its capabilities.**
-  When the contract of a component has `instanceCapabilities` (`ES-D18`), the shim asks each instance for its values
+- **EO-D23** *(approved; modifies EO-D17; modified by EO-D30, EO-D33; revised 2026-12-29)* **A shim asks an instance for its capabilities.**
+  When the contract of a component has `instanceCapabilities` (`ES-D28`), the shim asks each instance for its values
   (`P-C13` request 4):
   1. The shim calls `capabilities(described)` after `start` (before `start` returns), after `restart` and after
      `reconfigure`, each time with the described values: those of the descriptor (`ES-D6`), as the shim adjusts them
@@ -178,7 +178,7 @@
   3. The descriptor values are a first filter that says what a component may offer, and the answer of the instance is the
      truth. A mismatch is not remembered, because an answer can change with the config.
 
-- **EO-D25** *(approved; modifies EO-D14; modified by EO-D27, EO-D28)* **A component that a method returns is a child instance.**
+- **EO-D25** *(approved; modifies EO-D14; modified by EO-D27, EO-D28, EO-D33)* **A component that a method returns is a child instance.**
   A method whose result is a component (`ES-D20`) makes an instance of its own (`P-C13` request 6):
   1. The instance is ordinary: it has its own `instanceId`, and `stop` works on it. Its `ComponentRef` has the component id
      `<parentComponentId>/<method>`, with the schema name of the method, and the contract of its parent.
@@ -254,5 +254,17 @@
      keep their ids and are not superseded: the user commits that replace with the approval bypass, and an old
      decision reads in the new words with the same rule. A bare "instance" in old prose keeps its meaning of a
      started component.
+
+- **EO-D33** *(approved; modifies EO-D23, EO-D25)* **An instance reports its capabilities through its language or its binding.**
+  This changes how an instance says that it reports (`P-C28`). `EO-D23` and `EO-D25` otherwise stand:
+  1. A shim asks an instance for its reported values when the instance has a way to answer: for a Java object, the
+     interface `TengriCapabilityReporter` (`JH-D43`); for an HTTP or a process component, the `report` entry of its
+     binding (`EH-D10`, `EX-D15`). With no way to answer, the described values stand.
+  2. The shim asks at the times of `EO-D23` point 1, and for a child as `EO-D25` point 3 says, passing the described
+     values (those of the parent for a child). The answer is the typed record of `ES-D28` and replaces the whole set
+     (`EO-D23` point 2). A failure fails the call (`EO-D30`).
+  3. `EO-D23` point 5 is dropped: no host asks an instance for a live answer. A host reads `InstanceRef.capabilities`,
+     which is as fresh as the last `start`, `restart` or `reconfigure`.
+  4. The contract of a component has no method for the report. A language that adds a way to report follows point 2.
 
 ## Questions

@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -244,10 +244,26 @@ Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag o
 - *Evidence:* `ProcessProxy.invoke` in `java/shims/tengri-java-shim-process` (for a contract that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the parameters are written and `AnyCallCheck.resultRead` after the result is read, so that a null where an any is not nullable is refused too; the tag and the value of an envelope were already checked by `Values`); `ProcessShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
+### JX-I17 The process shim reads the report entry of a binding
+
+Summary: JX-I17 Status: blocked Blocked By: JH-I60, JH-I61 Desc: The process shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
+
+- *Covers:* `EO-D33`, `EX-D15`
+- *Deliverables:*
+  - Code: the binding reader takes `binding.report` (and the one of a nested binding), as a command in the form of a method with the parameter `described`; the shim runs it after `start`, `restart` and `reconfigure`, and after the start of a child, with the described values (those of the parent for a child), and replaces the set with the answer; a binding with no `report` gives no answer, also for a service binding; the check of a mapped method `capabilities` and the method `capabilities` of the proxy are removed
+  - Unit tests: an answer that replaces the values, no `report`, a failed command, an answer that breaks a rule of the contract, a child with its own `report`, a service binding, and `restart` and `reconfigure` (`ex_d15_*`, `eo_d33_*`, `eo_d30_*`)
+  - Manual: none: the page is changed by `EX-I3`
+- *Done when:*
+  - a process component with a `report` shows its reported values in `running()` and in `find`
+- *Implementation Item Dependencies:* `JH-I60`, `JH-I61`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D33` | `JX-I17` | `eo_d33_*` |
+| `EX-D15` | `JX-I17` | `ex_d15_*` |
 | `EX-D1` | `JX-I2` | `ex_d1_*` |
 | `JX-D1` | `JX-I2` | `jx_d1_*` |
 | `JX-D5` | `JX-I2` | `jx_d5_*` |
