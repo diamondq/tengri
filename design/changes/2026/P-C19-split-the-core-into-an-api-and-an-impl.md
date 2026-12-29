@@ -1,10 +1,10 @@
 # P-C19 Split the Java core into tengri-java-api and tengri-java-impl
 
-Summary: P-C19 Status: accepted Scope: JH Desc: Split `tengri-java-core` into `tengri-java-api` (the interfaces, the annotations, the errors, the shim types, `RecordRules` and `CapabilityFilter`) and `tengri-java-impl` (the `Tengri` implementation and its tests), make `Tengri` an interface found by a `ServiceLoader`, and make every shim and the test support depend on the API only.
+Summary: P-C19 Status: done Scope: JH Desc: Split `tengri-java-core` into `tengri-java-api` (the interfaces, the annotations, the errors, the shim types, `RecordRules` and `CapabilityFilter`) and `tengri-java-impl` (the `Tengri` implementation and its tests), make `Tengri` an interface found by a `ServiceLoader`, and make every shim and the test support depend on the API only.
 
 - *Created:* 2026-12-28
-- *Spawned:* `JH-D37`, `JH-I52`, `JH-I53`, `JH-I54`
-- *Outcome:*
+- *Spawned:* `JH-D37`, `JH-D38`, `JH-D39`, `JH-I52`, `JH-I53`, `JH-I54`
+- *Outcome:* `tengri-java-core` is now `tengri-java-api` and `tengri-java-impl`; `Tengri` is an interface found by a `ServiceLoader` through the `TengriFactory` (`JH-D37`, `JH-D39`); the shims, the schema generator and the test support depend on the API, and the shim tests have the impl in test scope (`JH-D38`); `JH-I52`, `JH-I53` and `JH-I54` are done.
 
 Source: the discussion of `P-C18` point 1 (test support). `tengri-java-test-support` must build fakes and conformance tests on the public API, and `tengri-java-core` holds the implementation of the `Tengri` object, so test support cannot depend on it without a cycle with the core tests.
 

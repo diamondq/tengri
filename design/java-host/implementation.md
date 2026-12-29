@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -797,7 +797,7 @@ Summary: JH-I52 Status: done Blocked By: Desc: `tengri-java-core` becomes `tengr
 
 ### JH-I53 Tengri is an interface found by a ServiceLoader
 
-Summary: JH-I53 Status: blocked Blocked By: JH-D39 Desc: `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
+Summary: JH-I53 Status: done Blocked By: Desc: `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
 
 - *Covers:* `JH-D37`, `JH-D38`, `JH-D39`
 - *Deliverables:*
@@ -806,6 +806,7 @@ Summary: JH-I53 Status: blocked Blocked By: JH-D39 Desc: `Tengri.builder()` load
   - Manual: none
 - *Done when:*
   - a host compiles against the API and runs with the impl on its class path
+- *Evidence:* `Tengri` (interface with nested `Builder`, static `builder()` and `requireMethod`), `TengriFactory` and the package-private `TengriFactories` (context loader, then API loader, `JH-D39`; no factory or two factories is a `TengriException` that names the module or both factories) in `java/tengri-java-api`; `TengriImpl` (the former `Tengri` class, which still loads the two shims by class name), `TengriFactoryImpl` and its `META-INF/services` entry in `java/tengri-java-impl`; `TengriFactoryTest` (`jh_d37_*`, `jh_d39_*`: factory found, new object per `build()`, none, two, unmakeable, both loaders) and the present tests passed with `./mvnw.cmd -q clean install`; the shim POMs have the impl in test scope (`JH-D38`)
 - *Implementation Item Dependencies:* `JH-I52`
 - *Manual:* none: no host page exists yet, and the choice of the implementation is written with the test support page of `P-C18`
 
