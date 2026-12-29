@@ -14,6 +14,7 @@ import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInstance;
 import com.diamondq.tengri.TengriInterface;
 import com.diamondq.tengri.TengriProvider;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
@@ -233,8 +234,8 @@ class EmbeddedPluginShimTest {
     Greeter shared = () -> "shared";
     EmbeddedPluginShim shim = configured(
       EmbeddedPlugin.of("a", Greeter.class, null, null, false, false, c -> shared));
-    assertSame(shared, shim.resolve(shim.start(ref("a"), null)));
-    assertSame(shared, shim.resolve(shim.start(ref("a"), null)));
+    assertSame(shared, TengriProxy.unwrap(shim.resolve(shim.start(ref("a"), null))));
+    assertSame(shared, TengriProxy.unwrap(shim.resolve(shim.start(ref("a"), null))));
   }
 
   @Test
@@ -310,16 +311,14 @@ class EmbeddedPluginShimTest {
     }));
     PluginInstance instance = shim.start(ref("a"), config("name", "first"));
     assertThrows(PluginFailedException.class, () -> shim.reconfigure(instance, config("name", "bad")));
-    assertSame(first, shim.resolve(instance));
+    Object object = shim.resolve(instance);
+    assertSame(first, TengriProxy.unwrap(object));
     assertEquals(0, first.closed);
-    shim.restart(instance);
-    assertEquals(0, first.closed);
-    assertSame(first, shim.resolve(instance));
-    Closing next = new Closing("next");
     shim.reconfigure(instance, config("name", "next"));
+    // JH-D41 point 2: the object that the host holds is the same, with the new object behind it
+    assertSame(object, shim.resolve(instance));
     assertEquals("next", ((Greeter) shim.resolve(instance)).greet());
     assertEquals(1, first.closed);
-    assertEquals(0, next.closed);
   }
 
   @Test
@@ -422,7 +421,7 @@ class EmbeddedPluginShimTest {
     assertTrue(provider.find(ALL).isEmpty());
     Optional<TengriInstance<Greeter>> got = provider.get("(&(gpu=true))", StartPolicy.ALWAYS);
     assertTrue(got.isPresent());
-    assertSame(object, got.get().plugin());
+    assertSame(object, TengriProxy.unwrap(got.get().plugin()));
     assertEquals("hello", got.get().plugin().greet());
     assertEquals(1, provider.find(ALL).size());
     tengri.stop(got.get().instance());

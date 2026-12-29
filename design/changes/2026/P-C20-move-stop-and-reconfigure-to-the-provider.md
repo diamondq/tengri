@@ -1,6 +1,6 @@
 # P-C20 Move the instance operations of Tengri to TengriProvider
 
-Summary: P-C20 Status: blocked; by P-C25 Scope: JH Desc: Move `stop` and `reconfigure` from `Tengri` to `TengriProvider<T>`, where they take a `TengriInstance<T>`, and leave `Tengri` with the operations of the host as a whole.
+Summary: P-C20 Status: open Scope: JH Desc: Move `stop` and `reconfigure` from `Tengri` to `TengriProvider<T>`, where they take a `TengriInstance<T>`, and leave `Tengri` with the operations of the host as a whole.
 
 - *Created:* 2026-12-28
 - *Spawned:* `JH-D40`, `JH-I55`

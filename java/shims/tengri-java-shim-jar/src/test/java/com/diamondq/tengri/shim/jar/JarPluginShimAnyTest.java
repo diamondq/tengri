@@ -2,12 +2,12 @@ package com.diamondq.tengri.shim.jar;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.TengriInvalidCallException;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.PluginConfig;
 import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
@@ -124,12 +124,13 @@ class JarPluginShimAnyTest {
   }
 
   @Test
-  void jh_d35_a_plugin_with_no_any_is_not_proxied() throws Exception {
+  void jh_d41_a_plugin_with_no_any_gets_the_stable_proxy_which_checks_nothing() throws Exception {
     String source = "package p; public class Gr implements " + Greeter.class.getName() + " { public Gr("
       + PluginConfig.class.getName() + " c) { } public String greet() { return \"hi\"; } }";
     JarPluginShim shim = shim("Gr", Greeter.class.getName(), "Greeter", source);
     Object object = shim.resolve(shim.start(new PluginRef("a", "Greeter"), new PluginConfig(Map.of())));
-    assertFalse(Proxy.isProxyClass(object.getClass()));
+    assertTrue(Proxy.isProxyClass(object.getClass()));
+    assertEquals(Greeter.class.getName(), TengriProxy.unwrap(object).getClass().getInterfaces()[0].getName());
     assertEquals("hi", ((Greeter) object).greet());
   }
 }

@@ -11,9 +11,9 @@ import java.lang.annotation.Target;
  * {@code plugin(Name)} in the schema (ES-D20, JH-D31 point 1). The schema generator writes it on such an interface.
  *
  * <p>
- * The in-JVM shims put the {@link TengriProxy} around the plugin object of a marked interface, so that a plugin which a
- * method returns becomes a child instance (EO-D25). They hand the host the real object for an interface that is not
- * marked.
+ * The in-JVM shims put the {@link TengriProxy} around the plugin object of every interface (JH-D41). For a marked
+ * interface the proxy also makes a plugin which a method returns a child instance (EO-D25); for an unmarked one it only
+ * holds the swappable target.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

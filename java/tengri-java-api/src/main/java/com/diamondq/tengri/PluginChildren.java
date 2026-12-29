@@ -38,8 +38,7 @@ public final class PluginChildren {
    *
    * @param instance the instance, with the id of the shim (the host adds the name of the shim)
    * @param target the real plugin object that the method returned
-   * @param object the plugin object that the caller got: the proxy of the child, or the target for an interface that is
-   *        not marked
+   * @param object the plugin object that the caller got: the proxy of the child
    */
   public record Child(PluginInstance instance, Object target, Object object) {
   }
@@ -80,43 +79,40 @@ public final class PluginChildren {
   }
 
   /**
-   * Puts the proxy around the plugin object of an instance that the shim started (JH-D31 point 3). An interface that is
-   * not marked with {@link TengriReturnsPlugin} gets the real object.
+   * Puts the stable proxy around the plugin object of an instance that the shim started (JH-D41 point 1, JH-D31 point
+   * 3). Every plugin interface gets one, marked with {@link TengriReturnsPlugin} or not. The shim gets the handle that
+   * swaps the object behind it with {@link TengriProxy#handle}.
    *
    * @param <T> the plugin interface
    * @param pluginInterface the plugin interface
    * @param target the real plugin object
    * @param current gives the instance as it is now, with its current capability values; it gives null once the instance
    *        has stopped, which makes a call on the object raise an {@link IllegalStateException}
-   * @return the proxy, or the target
+   * @return the proxy
    */
   public <T> T wrap(Class<T> pluginInterface, T target, Supplier<PluginInstance> current) {
     return wrap(pluginInterface, target, current, false);
   }
 
   /**
-   * Puts the proxy around the plugin object of an instance that the shim started, and checks the tag of an {@code any}
-   * in each call when asked (JH-D35 point 2). A shim that serves a direct call (the embedded and JAR shims) asks for the
-   * check: an interface that is marked with {@link TengriReturnsPlugin}, or has an {@code any} in a parameter or result,
-   * gets the proxy, and any other interface gets the real object.
+   * Puts the stable proxy around the plugin object of an instance that the shim started, and checks the tag of an
+   * {@code any} in each call when asked (JH-D35 point 2). A shim that serves a direct call (the embedded and JAR shims)
+   * asks for the check.
    *
    * @param <T> the plugin interface
    * @param pluginInterface the plugin interface
    * @param target the real plugin object
    * @param current gives the instance as it is now; it gives null once the instance has stopped
    * @param checkAny whether a call checks the tag of its {@code any} arguments and result
-   * @return the proxy, or the target
+   * @return the proxy
    */
   public <T> T wrap(Class<T> pluginInterface, T target, Supplier<PluginInstance> current, boolean checkAny) {
-    if (!TengriProxy.isMarked(pluginInterface) && !(checkAny && AnyCallCheck.hasAny(pluginInterface))) {
-      // no marked method and no any to check: nothing to hand over or to check (JH-D31, JH-D35)
-      return target;
-    }
     BooleanSupplier alive = () -> current.get() != null;
     Object[] proxy = new Object[1];
     TengriProxy.Returned handler = (method, returned) -> {
-      if (returned == target || returned == proxy[0]) {
-        // it returned itself: that is an instance the host knows, and it stays as it is (EO-D26 point 1)
+      if (returned == proxy[0] || TengriProxy.unwrap(proxy[0]) == returned) {
+        // it returned itself, as it is now (after a swap too): that is an instance the host knows, and it stays as it
+        // is (EO-D26 point 1, JH-D41 point 2)
         return proxy[0];
       }
       return returnedPlugin(pluginInterface, current, method, returned, checkAny);

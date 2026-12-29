@@ -1,10 +1,10 @@
 # P-C25 Keep the plugin object of a Java instance stable across a reconfigure
 
-Summary: P-C25 Status: accepted Scope: JH Desc: Make the plugin object that a Java host holds for an instance one stable proxy, so that a reconfigure that makes a new real object behind it does not leave the host with a stale object.
+Summary: P-C25 Status: done Scope: JH Desc: Make the plugin object that a Java host holds for an instance one stable proxy, so that a reconfigure that makes a new real object behind it does not leave the host with a stale object.
 
 - *Created:* 2026-12-29
 - *Spawned:* `JH-D41`, `JH-D42`, `JH-I56`, `JT-I8`, `JE-I8`
-- *Outcome:*
+- *Outcome:* `JH-I56` (the stable proxy for every plugin interface, its three states, the wait and `TengriReconfigurable`), `JE-I8` (the embedded shim) and `JT-I8` (the Tengri JAR shim) are done. A host now keeps one proxy per instance across `restart` and `reconfigure`. The HTTP and process shims keep a guard that returns the real object for an interface that is not marked, as they have no in-place swap.
 
 Source: the user's question while `P-C20` was accepted, whether `reconfigure` should return a new `TengriInstance`, and the user's choice of the stable object over a returned instance.
 

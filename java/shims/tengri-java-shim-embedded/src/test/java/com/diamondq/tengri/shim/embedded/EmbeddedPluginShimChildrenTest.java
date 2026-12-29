@@ -14,6 +14,7 @@ import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriInstance;
 import com.diamondq.tengri.TengriProvider;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
@@ -116,7 +117,7 @@ class EmbeddedPluginShimChildrenTest {
   }
 
   @Test
-  void je_d4_a_marked_interface_gets_the_proxy_and_an_unmarked_one_gets_the_real_object() throws Exception {
+  void je_d4_a_marked_interface_and_an_unmarked_one_both_get_the_stable_proxy() throws Exception {
     Node node = new Node("p");
     EmbeddedPluginShim shim = shim(plugin("p", c -> node));
     Object object = shim.resolve(start(shim, "p"));
@@ -126,7 +127,9 @@ class EmbeddedPluginShimChildrenTest {
     CapApi real = new EmbeddedPluginShimCapabilitiesTest.Silent();
     EmbeddedPluginShim plain = shim(EmbeddedPlugin.of("c", CapApi.class, new CapApi.CapApiCapabilities(false, 1)
       .toValues(), null, false, false, c -> real));
-    assertSame(real, plain.resolve(plain.start(new PluginRef("c", "CapApi"), new PluginConfig(Map.of()))));
+    Object plainObject = plain.resolve(plain.start(new PluginRef("c", "CapApi"), new PluginConfig(Map.of())));
+    assertTrue(Proxy.isProxyClass(plainObject.getClass()));
+    assertSame(real, TengriProxy.unwrap(plainObject));
   }
 
   @Test
@@ -213,7 +216,8 @@ class EmbeddedPluginShimChildrenTest {
     HandleApi grandchild = child.withModel("b");
     assertEquals(2, children(shim).size());
     shim.restart(parent);
-    assertEquals(List.of("close child-b", "close child-a", "close p"), EVENTS);
+    // JH-D42 point 4: the old object closes first, and the children stop once the new object has answered
+    assertEquals(List.of("close p", "close child-b", "close child-a"), EVENTS);
     assertTrue(children(shim).isEmpty());
     assertThrows(IllegalStateException.class, child::name);
     assertThrows(IllegalStateException.class, grandchild::name);
@@ -263,7 +267,8 @@ class EmbeddedPluginShimChildrenTest {
     HandleApi child = ((HandleApi) shim.resolve(parent)).withModel("a");
     fail[0] = true;
     assertThrows(PluginFailedException.class, () -> shim.restart(parent));
-    assertEquals(List.of("close p"), EVENTS);
+    // JH-D42 point 4: the old object was closed first, then the new one that failed to answer
+    assertEquals(List.of("close p", "close p"), EVENTS);
     assertEquals(1, children(shim).size());
     assertEquals("child-a", child.name());
   }

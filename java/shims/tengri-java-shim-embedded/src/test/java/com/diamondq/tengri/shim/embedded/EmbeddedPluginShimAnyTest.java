@@ -2,7 +2,6 @@ package com.diamondq.tengri.shim.embedded;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.EmbeddedPlugin;
 import com.diamondq.tengri.TengriInterface;
 import com.diamondq.tengri.TengriInvalidCallException;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.PluginConfig;
 import com.diamondq.tengri.shim.PluginInstance;
 import com.diamondq.tengri.shim.PluginRef;
@@ -96,12 +96,13 @@ class EmbeddedPluginShimAnyTest {
   }
 
   @Test
-  void jh_d35_a_plugin_with_no_any_is_not_proxied() throws Exception {
+  void jh_d41_a_plugin_with_no_any_gets_the_stable_proxy_which_checks_nothing() throws Exception {
     NoAnyApi real = value -> value;
     EmbeddedPluginShim shim = configured(EmbeddedPlugin.of("n", NoAnyApi.class, null, null, false, false,
       c -> real));
     Object object = resolve(shim, "n", "NoAnyApi");
-    assertSame(real, object);
-    assertFalse(Proxy.isProxyClass(object.getClass()));
+    assertTrue(Proxy.isProxyClass(object.getClass()));
+    assertSame(real, TengriProxy.unwrap(object));
+    assertEquals("x", ((NoAnyApi) object).name("x"));
   }
 }

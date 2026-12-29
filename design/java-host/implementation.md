@@ -827,7 +827,7 @@ Summary: JH-I54 Status: done Blocked By: Desc: `CoreApiDependencyTest` checks th
 
 ### JH-I55 The typed provider stops and reconfigures
 
-Summary: JH-I55 Status: blocked Blocked By: P-C25 Desc: `stop` and `reconfigure` move from `Tengri` to `TengriProvider<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
+Summary: JH-I55 Status: todo Blocked By: Desc: `stop` and `reconfigure` move from `Tengri` to `TengriProvider<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
 
 - *Covers:* `JH-D40`
 - *Deliverables:*
@@ -841,7 +841,7 @@ Summary: JH-I55 Status: blocked Blocked By: P-C25 Desc: `stop` and `reconfigure`
 
 ### JH-I56 The stable proxy and the in-place reconfigure in the core API
 
-Summary: JH-I56 Status: todo Blocked By: Desc: The core API gets the stable proxy for every interface with a swappable target, its three states and the wait, and `TengriReconfigurable`.
+Summary: JH-I56 Status: done Blocked By: Desc: The core API gets the stable proxy for every interface with a swappable target, its three states and the wait, and `TengriReconfigurable`.
 
 - *Covers:* `JH-D41`, `JH-D42`
 - *Deliverables:*
@@ -850,6 +850,7 @@ Summary: JH-I56 Status: todo Blocked By: Desc: The core API gets the stable prox
   - Manual: the section "A plugin that returns plugins" and a new section on `TengriReconfigurable` in `manual/embedded-plugins.md` and `manual/jar-plugins.md`; `manual/interface-schema-mappings.md` (the unmarked interface no longer gets the real object)
 - *Done when:*
   - `./mvnw.cmd -q install` passes in the API module and the implementation
+- *Evidence:* `TengriProxyTest` in `java/tengri-java-api` (`jh_d41_*`, `jh_d42_*`): the proxy of an unmarked interface, the same object after a swap, a running call that finishes on the old object, a call that waits and runs on the new one, `IllegalStateException` after the limit, on a stopped proxy and with no object, a self-return after a swap that makes no child, and `TengriReconfigurable` found behind the proxy; `PluginReturnHostTest.jh_d41_*` in the implementation; `./mvnw.cmd -q install` passed for the whole reactor. The four shims keep the real object for an interface with nothing to hand over or to check until `JT-I8` and `JE-I8`
 - *Implementation Item Dependencies:* `JH-I44`
 - *Manual:* `manual/embedded-plugins.md`, `manual/jar-plugins.md`, `manual/interface-schema-mappings.md`
 

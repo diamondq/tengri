@@ -9,6 +9,8 @@ import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.TengriProxy;
+import com.diamondq.tengri.TengriReconfigurable;
 import com.diamondq.tengri.shim.NotRestartableException;
 import java.util.Optional;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
@@ -120,9 +122,11 @@ public final class EmbeddedPluginShim
   }
 
   /**
-   * Gives the object that the host gets: the proxy of the core API around the real object when the plugin interface
-   * carries {@code @TengriReturnsPlugin} (JE-D4 point 1) or has an {@code any} in a method (JH-D35 point 2), and the
-   * real object otherwise.
+   * Gives the object that the host gets: the stable proxy of the core API around the real object, for every plugin
+   * interface, marked or not and with an {@code any} or without (JH-D41 point 1, JE-D4 point 1, JH-D35 point 2). It is
+   * made once, at {@code start}; {@code restart} and {@code reconfigure} swap the real object behind it (JH-D41 point
+   * 2). The real object is given as it is only when no interface of its class has the interface id of the plugin, so
+   * that no proxy can be made.
    */
   private Object present(Instance inst, Object target) {
     Class<?> iface = interfaceOf(inst.plugin.interfaceId(), target.getClass());
@@ -131,12 +135,9 @@ public final class EmbeddedPluginShim
   }
 
   private <T> Object wrap(Class<T> iface, Object target, Instance inst) {
-    // JH-D35 point 2: a direct call checks the tag of its any, also for an interface that is not marked
-    return mChildren.wrap(iface, iface.cast(target), () -> {
-      synchronized (mLock) {
-        return mInstances.get(inst.id) == inst ? inst.toInstance() : null;
-      }
-    }, true);
+    // the instance is alive until it is retired, which does not take the lock of the shim: a call that runs on the
+    // proxy while a swap waits for it must not wait for that lock
+    return mChildren.wrap(iface, iface.cast(target), () -> inst.stopped ? null : inst.toInstance(), true);
   }
 
   /** Finds the interface of a class whose {@code @TengriInterface} has the interface id of the plugin. */
@@ -185,8 +186,7 @@ public final class EmbeddedPluginShim
       for (Instance inst : new ArrayList<>(mInstances.values())) {
         if (inst.plugin == plugin) {
           mChildren.stopChildrenOf(inst.id);
-          mInstances.remove(inst.id);
-          closeObject(inst);
+          retire(inst);
         }
       }
     }
@@ -306,14 +306,20 @@ public final class EmbeddedPluginShim
 
     PluginConfig config;
 
-    /** The real plugin object, which the factory made. */
-    Object target;
+    /** The real plugin object, which the factory made; null after a failed restart (JH-D42 point 4). */
+    volatile Object target;
 
-    /** The object that the host gets: the proxy of a marked interface (JE-D4 point 1), else the target. */
+    /** The object that the host gets: the stable proxy (JH-D41), which never changes. */
     Object object;
 
+    /** The handle that swaps the object behind the proxy, or null when no proxy could be made. */
+    TengriProxy.Handle handle;
+
+    /** Set when the instance is removed; the proxy then raises {@link IllegalStateException}. */
+    volatile boolean stopped;
+
     /** The capability values of this instance (EO-D23 point 4): the described values, or the answer of the object. */
-    Map<String, CapabilityValue> capabilities;
+    volatile Map<String, CapabilityValue> capabilities;
 
     Instance(String id, EmbeddedPlugin plugin, PluginConfig config, Object target,
       Map<String, CapabilityValue> capabilities) {
@@ -383,8 +389,17 @@ public final class EmbeddedPluginShim
     }
     Instance inst = new Instance("i" + (++mCounter), plugin, cfg, object, caps);
     inst.object = present(inst, object);
+    inst.handle = TengriProxy.handle(inst.object).orElse(null);
     mInstances.put(inst.id, inst);
     return inst;
+  }
+
+  /** Removes an instance: its proxy is stopped (JH-D41 point 6), and its object is closed. Call it with the lock. */
+  private void retire(Instance inst) {
+    mInstances.remove(inst.id);
+    inst.stopped = true;
+    if (inst.handle != null) inst.handle.stop();
+    closeObject(inst);
   }
 
   /** Closes the object of an instance when it is an {@link AutoCloseable} and the plugin owns it (JE-D3 point 2). */
@@ -428,9 +443,9 @@ public final class EmbeddedPluginShim
     mChildren.stopChildrenOf(id);
     if (mChildren.stop(id)) return;
     synchronized (mLock) {
-      Instance inst = instance == null ? null : mInstances.remove(instance.instanceId());
+      Instance inst = instance == null ? null : mInstances.get(instance.instanceId());
       if (inst == null) return;
-      closeObject(inst);
+      retire(inst);
     }
   }
 
@@ -442,7 +457,7 @@ public final class EmbeddedPluginShim
     synchronized (mLock) {
       configured();
       Instance inst = instance(instance);
-      replace(inst, inst.config);
+      restartInstance(inst);
     }
   }
 
@@ -455,11 +470,40 @@ public final class EmbeddedPluginShim
       Instance inst = instance(instance);
       PluginConfig cfg = normalize(config);
       validate(inst.plugin, cfg);
-      replace(inst, cfg);
+      if (inst.target instanceof TengriReconfigurable inPlace) reconfigureInPlace(inst, inPlace, cfg);
+      else replace(inst, cfg);
     }
   }
 
-  /** Makes a new object with the config, and keeps the old object and config when that fails (EO-D14 point 4). */
+  /**
+   * Gives the config to an object that takes it in place, with no swap and no wait (JH-D42 points 2 and 5). It is a
+   * {@link PluginFailedException} when the method throws or the {@code capabilities} call fails, and the instance then
+   * keeps its old config and values.
+   */
+  private void reconfigureInPlace(Instance inst, TengriReconfigurable object, PluginConfig cfg)
+    throws PluginFailedException {
+    Map<String, CapabilityValue> caps;
+    try {
+      object.reconfigure(cfg);
+      // EO-D23 point 1: the object answers after a reconfigure
+      caps = PluginCapabilities.ask(inst.plugin.pluginId(), inst.target, inst.plugin.capabilities());
+    }
+    catch (PluginFailedException ex) {
+      throw ex;
+    }
+    catch (Exception ex) {
+      throw new PluginFailedException(inst.plugin.pluginId(), ex.toString());
+    }
+    // EO-D28: the object has answered, so the children of the instance stop (deepest first)
+    mChildren.stopChildrenOf(inst.id);
+    inst.config = cfg;
+    inst.capabilities = caps;
+  }
+
+  /**
+   * Makes a new object with the config and swaps it in behind the proxy, and keeps the old object and config when that
+   * fails before the swap (JH-D42 point 3, EO-D14 point 4).
+   */
   private void replace(Instance inst, PluginConfig cfg) throws PluginFailedException {
     Object made = construct(inst.plugin, cfg);
     Map<String, CapabilityValue> caps;
@@ -471,15 +515,69 @@ public final class EmbeddedPluginShim
       if (made != inst.target) closeObject(inst.plugin, made, inst.id);
       throw ex;
     }
+    Object old = inst.target;
+    TengriProxy.Handle handle = inst.handle;
+    if (handle != null) {
+      // JH-D41 point 4: a call that has begun finishes on the old object
+      handle.beginSwap();
+      if (!handle.awaitDrained()) {
+        handle.install(old);
+        if (made != old) closeObject(inst.plugin, made, inst.id);
+        throw new PluginFailedException(inst.plugin.pluginId(),
+          "The running calls did not finish within " + handle.waitLimit());
+      }
+    }
     // EO-D28: the new object is made and answered, so the children of the instance stop (deepest first) before it serves
     mChildren.stopChildrenOf(inst.id);
-    Object old = inst.target;
-    inst.target = made;
-    inst.object = present(inst, made);
+    install(inst, made);
     inst.config = cfg;
     inst.capabilities = caps;
     // a factory that returns one object gives the same object again: it is not closed under the new instance
     if (old != made) closeObject(inst.plugin, old, inst.id);
+  }
+
+  /** Puts the object of an instance behind its proxy (or, with no proxy, as the object of the host). */
+  private void install(Instance inst, Object made) {
+    inst.target = made;
+    if (inst.handle != null) inst.handle.install(made);
+    else inst.object = made;
+  }
+
+  /**
+   * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
+   * and the new one is made with the config of the instance, answers {@code capabilities}, and is installed after the
+   * children stop. A failure leaves the instance in {@code running()} with no object, and the proxy raises
+   * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
+   * do not finish in time) keeps it.
+   */
+  private void restartInstance(Instance inst) throws PluginFailedException {
+    TengriProxy.Handle handle = inst.handle;
+    if (handle != null) {
+      handle.beginSwap();
+      if (!handle.awaitDrained()) {
+        handle.install(inst.target);
+        throw new PluginFailedException(inst.plugin.pluginId(),
+          "The running calls did not finish within " + handle.waitLimit());
+      }
+    }
+    Object old = inst.target;
+    closeObject(inst.plugin, old, inst.id);
+    inst.target = null;
+    Object made = null;
+    try {
+      made = construct(inst.plugin, inst.config);
+      // EO-D23 point 1: the new object answers after a restart
+      Map<String, CapabilityValue> caps = PluginCapabilities.ask(inst.plugin.pluginId(), made,
+        inst.plugin.capabilities());
+      mChildren.stopChildrenOf(inst.id);
+      install(inst, made);
+      inst.capabilities = caps;
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      if (made != null && made != old) closeObject(inst.plugin, made, inst.id);
+      if (handle != null) handle.install(null);
+      throw ex;
+    }
   }
 
   @Override
@@ -509,10 +607,8 @@ public final class EmbeddedPluginShim
   public void close() {
     mChildren.closeAll();
     synchronized (mLock) {
-      for (Instance inst : new ArrayList<>(mInstances.values())) {
-        mInstances.remove(inst.id);
-        closeObject(inst);
-      }
+      for (Instance inst : new ArrayList<>(mInstances.values()))
+        retire(inst);
     }
   }
 }
