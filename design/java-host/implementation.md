@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* done
+*Status:* todo
 
 ## Items
 
@@ -825,6 +825,20 @@ Summary: JH-I54 Status: done Blocked By: Desc: `CoreApiDependencyTest` checks th
 - *Implementation Item Dependencies:* `JH-I52`
 - *Manual:* none
 
+### JH-I55 The typed provider stops and reconfigures
+
+Summary: JH-I55 Status: blocked Blocked By: P-C25 Desc: `stop` and `reconfigure` move from `Tengri` to `TengriProvider<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
+
+- *Covers:* `JH-D40`
+- *Deliverables:*
+  - Code: `stop(TengriInstance<T>)`, `reconfigure(TengriInstance<T>, PluginConfig)` and `instanceOf(Object)` on `TengriProvider<T>` and its implementation, with the interface check; `stop`, `reconfigure` and `requireMethod` removed from `Tengri`; `HttpPluginShim` and the callers in the tests of the shims and of the implementation changed to the provider
+  - Unit tests: `jh_d40_*` (the typed `stop` and `reconfigure`, an instance of another interface and a null raise `TengriInvalidCallException`, a child is found by `instanceOf` and stopped); the present tests pass with the new calls
+  - Manual: `manual/embedded-plugins.md` and `manual/jar-plugins.md` use `provider.stop` and `provider.instanceOf`
+- *Done when:*
+  - `./mvnw.cmd -q install` passes and `Tengri` has no `stop`, `reconfigure` or `requireMethod`
+- *Implementation Item Dependencies:* `JH-I53`
+- *Manual:* `manual/embedded-plugins.md`, `manual/jar-plugins.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -911,3 +925,4 @@ Summary: JH-I54 Status: done Blocked By: Desc: `CoreApiDependencyTest` checks th
 | `JH-D34` | `JH-I45` | `jh_d34_*` |
 | `ES-D25` | `JH-I49`, `JH-I51` | `es_d25_*` |
 | `ES-D26` | `JH-I49`, `JH-I50`, `JH-I51` | `es_d26_*` |
+| `JH-D40` | `JH-I55` | `jh_d40_*` |

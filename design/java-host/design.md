@@ -94,7 +94,7 @@
   3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
      start of an instance, such as an auto start (`JT-D5`), is not made by the host and is not checked by it.
 
-- **JH-D19** *(approved; modifies JH-D37 and JH-D16; modified by JH-D22; revised 2026-12-28)* **The Tengri object makes the two always-available shims.**
+- **JH-D19** *(approved; modifies JH-D37 and JH-D16; modified by JH-D22, JH-D40; revised 2026-12-28)* **The Tengri object makes the two always-available shims.**
   This modifies `JH-D37` and `JH-D16` (`P-C6`):
   1. The builder of the Tengri object takes the `PluginShimConfig` of the Tengri JAR shim (its `folder`), and no shim
      object. `build()` makes the embedded shim and the Tengri JAR shim, checks their configs (`JH-D18`) and calls
@@ -110,7 +110,7 @@
      the shim.
   5. The embedded shim has no design yet, so until it has one the Tengri object makes only the Tengri JAR shim.
 
-- **JH-D20** *(approved; modifies JH-D14)* **The Java provider, the interface id and the start policy.**
+- **JH-D20** *(approved; modifies JH-D14; modified by JH-D40)* **The Java provider, the interface id and the start policy.**
   This modifies `JH-D14`, as the Java form of `EO-D18` (`P-C6`), in the package `com.diamondq.tengri` of the core API:
   1. A plugin interface `T` carries the annotation `@TengriInterface("Greeter")` with its YAML interface id
      (`ES-D6`), which does not depend on the Java name or package. The schema generator writes it on the interfaces
@@ -235,7 +235,7 @@
      `List<B>`.
   4. The embedded shim and the JAR shim need nothing, because the plugin object implements the interface.
 
-- **JH-D31** *(approved; modified by JH-D34, JH-D36)* **A returned plugin in Java, and what the core API gives the shims.**
+- **JH-D31** *(approved; modified by JH-D34, JH-D36, JH-D40)* **A returned plugin in Java, and what the core API gives the shims.**
   This is the Java side of `ES-D20`, `EO-D25` and `EO-D26` (`P-C13` request 6):
   1. The generated method returns the interface itself, and `Optional<Interface>` with `optional` and a `plugin(Name)?`
      result. A generated interface that has such a method carries the annotation `@TengriReturnsPlugin` of the core API.
@@ -349,3 +349,16 @@
   This completes point 3 of `JH-D37` (`P-C19`): `Tengri.builder()` loads the `TengriFactory` with a `ServiceLoader` of
   the thread context class loader. When that finds none, it uses the class loader of the API classes. A factory that
   both loaders can see is one factory. The errors of point 4 apply to the loader that was used last.
+
+- **JH-D40** *(approved; modifies JH-D19, JH-D20, JH-D31)* **The instance operations are on the typed provider.**
+  This moves `stop` and `reconfigure` from `Tengri` to `TengriProvider<T>` (`P-C20`):
+  1. `TengriProvider<T>` has `void stop(TengriInstance<T>)` and `void reconfigure(TengriInstance<T>, PluginConfig)`.
+     `Tengri` has neither, and the provider has no `stop(PluginInstance)`: a caller with only an instance id finds the
+     instance with `find` first.
+  2. The behaviour is that of `Tengri.stop` and `Tengri.reconfigure` (`EO-D25` point 4, `EO-D14` point 4, `JH-D18`,
+     `EO-D19`, `EO-D28`). Only the `PluginInstance` of the argument is used. The plugin object that the host holds
+     stays the same after `reconfigure` (`P-C25`).
+  3. An instance of another interface, or a null argument, raises `TengriInvalidCallException`.
+  4. `TengriProvider<T>` has `Optional<TengriInstance<T>> instanceOf(Object plugin)`: the instance of a plugin object
+     of its interface that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
+  5. `Tengri.requireMethod` is deleted, with its test: no code calls it.

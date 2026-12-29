@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | · | 17 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 150 | · | · | 3 | · | 103 | · | · | · | · | 100% |
+| **P: All of tengri** |  | 7 | · | 17 | · | · | · | 1 | 14 | · | · | · | · | 1 | · | · | · | 151 | · | · | 3 | · | 103 | · | · | 1 | · | 99% |
 | &nbsp;&nbsp;Project-scoped |  | 5 | · | 11 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 75 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 14 | · | · | · | · | 2 | · | · | · | · | 100% |
-| **J: Java** |  | 2 | · | 4 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 75 | · | · | 3 | · | 99 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 2 | · | 2 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 36 | · | · | 3 | · | 53 | · | · | · | · | 100% |
+| **J: Java** |  | 2 | · | 4 | · | · | · | 1 | 11 | · | · | · | · | · | · | · | · | 76 | · | · | 3 | · | 99 | · | · | 1 | · | 99% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 2 | · | 2 | · | · | · | 1 | 5 | · | · | · | · | · | · | · | · | 37 | · | · | 3 | · | 53 | · | · | 1 | · | 98% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 7 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 7 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 16 | · | · | · | · | 100% |
@@ -27,15 +27,20 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C18 Test support, config forms, a list of available plugins and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | open | project |  | Give the Java test support a fake plugin and conformance tests, give config entries a decimal kind and an encoding for a list, list the available plugins and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
-| [P-C20 Move the instance operations of Tengri to TengriProvider](changes/2026/P-C20-move-stop-and-reconfigure-to-the-provider.md) | open | JH |  | Move `stop` and `reconfigure` from `Tengri` to `TengriProvider&lt;T&gt;`, where they take a `TengriInstance&lt;T&gt;`, and leave `Tengri` with the operations of the host as a whole. |
 | [P-C21 Share types between interface schemas with an import](changes/2026/P-C21-share-types-between-interface-schemas.md) | open | project |  | Let an interface schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language. |
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | open | JH |  | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C23 One plugin finds and uses another plugin](changes/2026/P-C23-one-plugin-finds-and-uses-another-plugin.md) | open | project |  | Explore and verify, with a real test, that one plugin can find another plugin through the host and use it, for the Java plugins of the Tengri JAR shim and the embedded shim, and record what the design still lacks. |
 | [P-C24 The host exports its code as plugins](changes/2026/P-C24-the-host-exports-its-code-as-plugins.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as plugins that other plugins can find and use, with little or no wrapper code. |
+| [P-C25 Keep the plugin object of a Java instance stable across a reconfigure](changes/2026/P-C25-keep-the-plugin-object-stable-across-reconfigure.md) | open | JH |  | Make the plugin object that a Java host holds for an instance one stable proxy, so that a reconfigure that makes a new real object behind it does not leave the host with a stale object. |
 
 ## Blocked items
 
-Nothing is blocked.
+<details><summary>Host (<code>JH-</code>): 2 blocked</summary>
+
+- `JH-I55` waits on `P-C25` (other): `stop` and `reconfigure` move from `Tengri` to `TengriProvider<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
+- `P-C20` waits on `P-C25` (other): Move `stop` and `reconfigure` from `Tengri` to `TengriProvider&lt;T&gt;`, where they take a `TengriInstance&lt;T&gt;`, and leave `Tengri` with the operations of the host as a whole.
+
+</details>
 
 ## Waiting on a person
 
@@ -45,13 +50,19 @@ Nothing is waiting on a person.
 
 Nothing blocked waits on a person.
 
+### Other things implementation items wait on
+
+| Blocker | Kind | Blocks | Items | Defined at |
+|---|---|---:|---|---|
+| `P-C25` | other | 1 | `JH-I55` |  |
+
 ## Build order
 
 Derived from the `Implementation Item Dependencies` of every implementation item, rolled up to subsystems; nothing here is written by hand. A step builds on the steps above it. Subsystems that depend on each other share a step and are built together behind their seams. Only subsystems with an `implementation.md` are listed.
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 53 / 53 |
+| 1 | `JH` | nothing | 53 / 54 |
 | 2 | `JE` | `JH` | 7 / 7 |
 | 3 | `JP` | `JH` | 16 / 16 |
 | 4 | `JT` | `JH` | 7 / 7 |

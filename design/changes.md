@@ -12,11 +12,11 @@ Every change, by the year of its `Created:` date and then by status. The id link
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C18](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | Test support, config forms, a list of available plugins and a host restart | project | 2026-12-28 |  |  |
-| [P-C20](changes/2026/P-C20-move-stop-and-reconfigure-to-the-provider.md) | Move the instance operations of Tengri to TengriProvider | JH | 2026-12-28 |  |  |
 | [P-C21](changes/2026/P-C21-share-types-between-interface-schemas.md) | Share types between interface schemas with an import | project | 2026-12-28 |  |  |
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  |  |
 | [P-C23](changes/2026/P-C23-one-plugin-finds-and-uses-another-plugin.md) | One plugin finds and uses another plugin | project | 2026-12-29 |  |  |
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-plugins.md) | The host exports its code as plugins | project | 2026-12-29 |  |  |
+| [P-C25](changes/2026/P-C25-keep-the-plugin-object-stable-across-reconfigure.md) | Keep the plugin object of a Java instance stable across a reconfigure | JH | 2026-12-29 |  |  |
 
 ### done (17)
 
@@ -39,3 +39,9 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C16](changes/2026/P-C16-answers-to-the-p-c13-observation-questions.md) | The answers to the questions raised by the run of P-C13 | project | 2026-12-28 |  | `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `JP-Q2`, `JP-I14`, `JX-I14`, `JX-Q2`, `JP-Q3`, `EH-D9`, `EX-D14`, `JP-I15`, `JX-I15`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16`, `EO-D31`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12` |
 | [P-C17](changes/2026/P-C17-rules-and-optional-on-capabilities.md) | Rules and optional values on a capabilities record | project | 2026-12-28 |  | `ES-D25`, `ES-D26`, `JH-I49`, `JH-I50`, `JH-I51` |
 | [P-C19](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | Split the Java core into tengri-java-api and tengri-java-impl | JH | 2026-12-28 |  | `JH-D37`, `JH-D38`, `JH-D39`, `JH-I52`, `JH-I53`, `JH-I54` |
+
+### blocked (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C20](changes/2026/P-C20-move-stop-and-reconfigure-to-the-provider.md) | Move the instance operations of Tengri to TengriProvider | JH | 2026-12-28 |  | `JH-D40`, `JH-I55` |
