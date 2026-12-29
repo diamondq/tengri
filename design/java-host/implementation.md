@@ -797,9 +797,9 @@ Summary: JH-I52 Status: done Blocked By: Desc: `tengri-java-core` becomes `tengr
 
 ### JH-I53 Tengri is an interface found by a ServiceLoader
 
-Summary: JH-I53 Status: todo Blocked By: Desc: `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
+Summary: JH-I53 Status: blocked Blocked By: JH-D39 Desc: `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
 
-- *Covers:* `JH-D37`
+- *Covers:* `JH-D37`, `JH-D38`, `JH-D39`
 - *Deliverables:*
   - Code: `Tengri` as an interface, `TengriFactory` in the API, the implementation and its `META-INF/services` entry in the impl, the removal of the class-name lookup of the two shims from the API
   - Unit tests: the factory is found, each `build()` makes a new object, no factory and two factories each throw a `TengriException` that names the module or both factories (`jh_d37_*`)
@@ -811,7 +811,7 @@ Summary: JH-I53 Status: todo Blocked By: Desc: `Tengri.builder()` loads a `Tengr
 
 ### JH-I54 The API module checks its own dependencies
 
-Summary: JH-I54 Status: todo Blocked By: Desc: `CoreApiDependencyTest` checks that the API module declares no dependency on a shim or on the implementation and has none on its class path.
+Summary: JH-I54 Status: done Blocked By: Desc: `CoreApiDependencyTest` checks that the API module declares no dependency on a shim or on the implementation and has none on its class path.
 
 - *Covers:* `JH-D37`
 - *Deliverables:*
@@ -820,6 +820,7 @@ Summary: JH-I54 Status: todo Blocked By: Desc: `CoreApiDependencyTest` checks th
   - Manual: none
 - *Done when:*
   - the build fails if a module breaks `JH-D37` points 1 and 5
+- *Evidence:* `ApiDependencyTest` in `java/tengri-java-api` (`jh_d37_*`): the API POM and class path name no shim and no implementation, and `jh_d37_shims_schema_generator_and_test_support_depend_on_the_api_only` reads the POMs of the four shims, the schema generator and the test support and fails for any dependency on `tengri-java-impl` that is not in the test scope of a shim (`JH-D38`); passed with `./mvnw.cmd -q clean install`
 - *Implementation Item Dependencies:* `JH-I52`
 - *Manual:* none
 
@@ -900,6 +901,8 @@ Summary: JH-I54 Status: todo Blocked By: Desc: `CoreApiDependencyTest` checks th
 | `EO-D29` | `JH-I47` | `eo_d29_*` |
 | `JH-D36` | `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12` | `jh_d36_*` |
 | `JH-D37` | `JH-I1`, `JH-I52`, `JH-I53`, `JH-I54` | `jh_d37_*` |
+| `JH-D38` | `JH-I53` | `jh_d37_*` |
+| `JH-D39` | `JH-I53` | `jh_d37_*` |
 | `ES-D20` | `JH-I44` | `es_d20_*` |
 | `EO-D25` | `JH-I42`, `JH-I44`, `JE-I4`, `JT-I4`, `JP-I10`, `JX-I10` | `eo_d25_*` |
 | `EO-D26` | `JH-I44`, `JE-I4`, `JT-I4` | `eo_d26_*` |

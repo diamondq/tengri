@@ -80,7 +80,7 @@ class ConfigurationLookupTest {
   }
 
   private static Tengri host(FakeShim shim) {
-    return Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
   }
 
   @Test
@@ -182,7 +182,7 @@ class ConfigurationLookupTest {
     shim.pluginEntries.add(entry("name", true, false, null));
     FakeStore store = new FakeStore().with("name", "fromStore");
     store(shim, store, null);
-    Tengri tengri = Tengri.builder().configurationLookup(false)
+    Tengri tengri = TengriImpl.builder().configurationLookup(false)
       .shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
     TengriProvider<Greeter> provider = tengri.provider(Greeter.class);
     assertThrows(TengriException.class, () -> provider.get(null, StartPolicy.ALWAYS));
@@ -223,7 +223,7 @@ class ConfigurationLookupTest {
     store(stores, store, null);
     FakeShim later = new FakeShim("l");
     later.shimEntries.add(entry("folder", true, false, null));
-    Tengri.builder().shimForTest("stores", stores, new PluginShimConfig(Map.of()))
+    TengriImpl.builder().shimForTest("stores", stores, new PluginShimConfig(Map.of()))
       .shimForTest("later", later, new PluginShimConfig(Map.of())).build();
     assertEquals(Map.of("folder", "fromStore"), later.shimConfig.settings());
     assertEquals(new Requester(RequesterKind.shim, "later"), store.requesters.get(0));
@@ -233,7 +233,7 @@ class ConfigurationLookupTest {
   void jh_d21_a_shim_is_not_asked_for_its_instances_before_it_is_configured() {
     FakeShim only = new FakeShim("o");
     only.shimEntries.add(entry("folder", true, false, "dflt"));
-    Tengri.builder().shimForTest("only", only, new PluginShimConfig(Map.of())).build();
+    TengriImpl.builder().shimForTest("only", only, new PluginShimConfig(Map.of())).build();
     assertTrue(only.calls.indexOf("running") < 0 || only.calls.indexOf("running") > only.calls.indexOf("configShim"));
   }
 

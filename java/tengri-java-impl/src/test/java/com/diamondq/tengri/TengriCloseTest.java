@@ -43,7 +43,7 @@ class TengriCloseTest {
   }
 
   private static Tengri host(CloseShim shim) {
-    return Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
   }
 
   private static TengriInstance<Medialy> start(Tengri tengri) {

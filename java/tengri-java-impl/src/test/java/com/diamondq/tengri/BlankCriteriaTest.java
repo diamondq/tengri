@@ -22,7 +22,7 @@ class BlankCriteriaTest {
   }
 
   private static Tengri host(FakeShim shim) {
-    return Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
   }
 
   private static int starts(FakeShim shim) {
@@ -57,7 +57,7 @@ class BlankCriteriaTest {
     FakeShim second = new FakeShim("b");
     first.running("p", "Greeter", Map.of(), "first");
     second.running("p", "Greeter", Map.of(), "second");
-    Tengri tengri = Tengri.builder().shimForTest("one", first, new PluginShimConfig(Map.of()))
+    Tengri tengri = TengriImpl.builder().shimForTest("one", first, new PluginShimConfig(Map.of()))
       .shimForTest("two", second, new PluginShimConfig(Map.of())).build();
     assertEquals(List.of("first", "second"), greetings(tengri.provider(Greeter.class).find(null)));
   }

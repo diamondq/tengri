@@ -63,8 +63,8 @@ class EmbeddedPluginHostTest {
     return EmbeddedPlugin.of(id, Greeter.class, null, null, false, false, config -> (Greeter) () -> id);
   }
 
-  private static Tengri.Builder builder(FakeEmbeddedShim shim) {
-    return Tengri.builder().shimForTest(Tengri.EMBEDDED_SHIM_NAME, shim, new PluginShimConfig(Map.of()));
+  private static TengriImpl.Builder builder(FakeEmbeddedShim shim) {
+    return TengriImpl.builder().shimForTest(TengriImpl.EMBEDDED_SHIM_NAME, shim, new PluginShimConfig(Map.of()));
   }
 
   @Test
@@ -87,7 +87,7 @@ class EmbeddedPluginHostTest {
       () -> EmbeddedPlugin.of("p", null, null, null, false, false, config -> "x"));
     assertThrows(TengriInvalidCallException.class, () -> new EmbeddedPlugin("", "G", null, null, false, false, c -> "x"));
     assertThrows(TengriInvalidCallException.class, () -> new EmbeddedPlugin("p", "G", null, null, false, false, null));
-    assertThrows(TengriInvalidCallException.class, () -> Tengri.builder().embeddedPlugin(null));
+    assertThrows(TengriInvalidCallException.class, () -> TengriImpl.builder().embeddedPlugin(null));
   }
 
   @Test
@@ -100,7 +100,7 @@ class EmbeddedPluginHostTest {
   @Test
   void je_d1_duplicate_plugin_id_fails_at_build() {
     FakeEmbeddedShim shim = new FakeEmbeddedShim();
-    Tengri.Builder builder = builder(shim).embeddedPlugin(plugin("one")).embeddedPlugin(plugin("one"));
+    TengriImpl.Builder builder = builder(shim).embeddedPlugin(plugin("one")).embeddedPlugin(plugin("one"));
     TengriException e = assertThrows(TengriException.class, builder::build);
     assertTrue(e.getMessage().contains("one"), e.getMessage());
     assertTrue(shim.events.isEmpty(), "nothing is registered or configured: " + shim.events);
@@ -152,18 +152,18 @@ class EmbeddedPluginHostTest {
   @Test
   void jh_d22_without_an_embedded_shim_a_later_registration_raises() {
     FakeShimOnly other = new FakeShimOnly();
-    Tengri tengri = Tengri.builder().shimForTest("other", other, new PluginShimConfig(Map.of())).build();
+    Tengri tengri = TengriImpl.builder().shimForTest("other", other, new PluginShimConfig(Map.of())).build();
     assertThrows(TengriException.class, () -> tengri.embeddedPlugin(plugin("one")));
     assertThrows(TengriException.class, () -> tengri.removeEmbeddedPlugin("one"));
     assertThrows(TengriException.class,
-      () -> Tengri.builder().shimForTest("other", other, new PluginShimConfig(Map.of())).embeddedPlugin(plugin("one"))
+      () -> TengriImpl.builder().shimForTest("other", other, new PluginShimConfig(Map.of())).embeddedPlugin(plugin("one"))
         .build());
   }
 
   @Test
   void jh_d22_build_without_the_embedded_class_and_with_a_plugin_raises() {
     // the shim classes are not on the class path of the core API (JH-D2)
-    TengriException e = assertThrows(TengriException.class, () -> Tengri.builder().embeddedPlugin(plugin("one")).build());
+    TengriException e = assertThrows(TengriException.class, () -> TengriImpl.builder().embeddedPlugin(plugin("one")).build());
     assertTrue(e.getMessage().contains("com.diamondq.tengri.shim.embedded.EmbeddedPluginShim"), e.getMessage());
   }
 
@@ -172,8 +172,8 @@ class EmbeddedPluginHostTest {
     FakeEmbeddedShim embedded = new FakeEmbeddedShim();
     TengriHostApiTest.FakeShim jar = new TengriHostApiTest.FakeShim("j");
     // the jar shim is added first on purpose: the embedded shim still comes first
-    Tengri tengri = Tengri.builder().shimForTest("jar", jar, new PluginShimConfig(Map.of()))
-      .shimForTest(Tengri.EMBEDDED_SHIM_NAME, embedded, new PluginShimConfig(Map.of())).build();
+    Tengri tengri = TengriImpl.builder().shimForTest("jar", jar, new PluginShimConfig(Map.of()))
+      .shimForTest(TengriImpl.EMBEDDED_SHIM_NAME, embedded, new PluginShimConfig(Map.of())).build();
     Map<String, CapabilityValue> values = Map.of("a", new CapabilityValue(true, null, null, null));
     jar.running("p", "Greeter", values, "from jar");
     embedded.running("p", "Greeter", values, "from embedded");

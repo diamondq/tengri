@@ -48,7 +48,7 @@ class ProviderDescribeOneTest {
   }
 
   private static Tengri host(FakeShim shim) {
-    return Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
   }
 
   private static long count(FakeShim shim, String call) {

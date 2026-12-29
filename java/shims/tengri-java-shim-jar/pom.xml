@@ -18,5 +18,10 @@
       <groupId>com.diamondq.tengri.java</groupId>
       <artifactId>tengri-java-api</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-impl</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

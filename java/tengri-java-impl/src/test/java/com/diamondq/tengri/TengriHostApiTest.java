@@ -172,7 +172,7 @@ class TengriHostApiTest {
   }
 
   private static Tengri host(FakeShim shim) {
-    return Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
   }
 
   @Test
@@ -226,7 +226,7 @@ class TengriHostApiTest {
     assertTrue(RuntimeException.class.isAssignableFrom(TengriException.class));
     assertThrows(TengriInvalidCallException.class, () -> tengri.provider(null));
     assertThrows(TengriInvalidCallException.class, () -> tengri.provider(String.class));
-    assertThrows(TengriInvalidCallException.class, () -> Tengri.builder().jarShimConfig(null));
+    assertThrows(TengriInvalidCallException.class, () -> TengriImpl.builder().jarShimConfig(null));
     TengriProvider<Greeter> provider = tengri.provider(Greeter.class);
     assertThrows(TengriInvalidCallException.class, () -> provider.find("(x"));
     assertThrows(TengriInvalidCallException.class, () -> provider.get(null, null));
@@ -248,7 +248,7 @@ class TengriHostApiTest {
   @Test
   void eo_d3_host_api_has_no_way_to_name_a_placement() {
     List<String> names = new ArrayList<>();
-    for (Class<?> type : List.of(Tengri.class, Tengri.Builder.class, TengriProvider.class)) {
+    for (Class<?> type : List.of(Tengri.class, TengriImpl.Builder.class, TengriProvider.class)) {
       for (Method method : type.getDeclaredMethods()) {
         names.add(method.getName().toLowerCase());
       }
@@ -274,7 +274,10 @@ class TengriHostApiTest {
           continue;
         }
         String code = stripComments(Files.readString(file));
-        assertFalse(code.contains("ServiceLoader"), file + " uses ServiceLoader");
+        // JH-D37 point 3 supersedes JH-D9 for the one class that finds the factory
+        if (!file.getFileName().toString().equals("TengriFactories.java")) {
+          assertFalse(code.contains("ServiceLoader"), file + " uses ServiceLoader");
+        }
         assertFalse(code.contains("java.lang.module"), file + " uses the module system");
         assertFalse(code.contains("org.osgi"), file + " uses OSGi");
         assertFalse(code.contains("ModuleLayer"), file + " uses module layers");
@@ -290,7 +293,7 @@ class TengriHostApiTest {
 
   @Test
   void jh_d19_build_without_the_jar_shim_class_raises_an_unchecked_error() {
-    TengriException e = assertThrows(TengriException.class, () -> Tengri.builder().build());
+    TengriException e = assertThrows(TengriException.class, () -> TengriImpl.builder().build());
     assertTrue(e.getMessage().contains("Tengri JAR shim is not on the class path"), e.getMessage());
     assertTrue(e.getMessage().contains("com.diamondq.tengri.shim.jar.JarPluginShim"), e.getMessage());
   }
@@ -300,7 +303,7 @@ class TengriHostApiTest {
     FakeShim shim = new FakeShim("a");
     shim.shimEntries.add(required("folder", null));
     PluginShimConfig config = new PluginShimConfig(Map.of("folder", "plugins"));
-    Tengri.builder().shimForTest("fake", shim, config).build();
+    TengriImpl.builder().shimForTest("fake", shim, config).build();
     assertEquals(List.of("describeShim", "configShim"), shim.calls);
     assertSame(config, shim.shimConfig);
   }
@@ -310,7 +313,7 @@ class TengriHostApiTest {
     FakeShim shim = new FakeShim("a");
     shim.shimEntries.add(required("folder", null));
     TengriException e = assertThrows(TengriException.class,
-      () -> Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build());
+      () -> TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build());
     ConfigInvalidException cause = (ConfigInvalidException) e.getCause();
     assertEquals("folder", cause.entry());
     assertTrue(e.getMessage().contains("folder"));
@@ -321,7 +324,7 @@ class TengriHostApiTest {
   void jh_d18_a_required_entry_with_a_default_is_not_an_error() {
     FakeShim shim = new FakeShim("a");
     shim.shimEntries.add(required("folder", "plugins"));
-    Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
     assertTrue(shim.calls.contains("configShim"));
   }
 
@@ -329,7 +332,7 @@ class TengriHostApiTest {
   void jh_d18_an_optional_entry_may_be_absent() {
     FakeShim shim = new FakeShim("a");
     shim.shimEntries.add(new ConfigEntryDescription("x", "x", ConfigEntryKind.text, false, false, null));
-    Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
     assertTrue(shim.calls.contains("configShim"));
   }
 
@@ -379,7 +382,7 @@ class TengriHostApiTest {
     FakeShim two = new FakeShim("i");
     one.running("p", "Greeter", Map.of("x", flag(true)), "from one");
     two.running("p", "Greeter", Map.of("x", flag(true)), "from two");
-    Tengri tengri = Tengri.builder().shimForTest("one", one, new PluginShimConfig(Map.of()))
+    Tengri tengri = TengriImpl.builder().shimForTest("one", one, new PluginShimConfig(Map.of()))
       .shimForTest("two", two, new PluginShimConfig(Map.of())).build();
     TengriProvider<Greeter> provider = tengri.provider(Greeter.class);
     List<TengriInstance<Greeter>> found = provider.find("(x=true)");

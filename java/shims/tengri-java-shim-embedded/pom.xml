@@ -24,5 +24,10 @@
       <artifactId>tengri-java-shim-jar</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-impl</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

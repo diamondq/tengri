@@ -52,6 +52,37 @@ class ApiDependencyTest {
     assertFalse(classIsVisible("com.diamondq.tengri.shim.embedded.Anything"));
   }
 
+  /** JH-D37 point 5, JH-D38: only the test scope of a shim may name the implementation. */
+  @Test
+  void jh_d37_shims_schema_generator_and_test_support_depend_on_the_api_only() throws Exception {
+    List<Path> poms = new ArrayList<>();
+    try (java.util.stream.Stream<Path> shims = Files.list(Path.of("..", "shims"))) {
+      shims.forEach(shim -> poms.add(shim.resolve("pom.xml")));
+    }
+    poms.add(Path.of("..", "tengri-java-schema-generator", "pom.xml"));
+    poms.add(Path.of("..", "tengri-java-test-support", "pom.xml"));
+    assertTrue(poms.size() >= 6, "the shims and the two modules are found: " + poms);
+    List<String> broken = new ArrayList<>();
+    for (Path pom : poms) {
+      boolean shim = pom.toString().contains("shims");
+      Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(pom.toFile());
+      NodeList dependencies = document.getElementsByTagName("dependency");
+      for (int i = 0; i < dependencies.getLength(); i++) {
+        org.w3c.dom.Element dependency = (org.w3c.dom.Element) dependencies.item(i);
+        String artifact = text(dependency, "artifactId");
+        if (artifact != null && artifact.startsWith(IMPL_PREFIX) && !(shim && "test".equals(text(dependency, "scope")))) {
+          broken.add(pom + " depends on " + artifact);
+        }
+      }
+    }
+    assertTrue(broken.isEmpty(), "these modules depend on the implementation: " + broken);
+  }
+
+  private static String text(org.w3c.dom.Element parent, String tag) {
+    NodeList nodes = parent.getElementsByTagName(tag);
+    return nodes.getLength() == 0 ? null : nodes.item(0).getTextContent().trim();
+  }
+
   private static List<String> declared(String prefix) throws Exception {
     Path pom = Path.of("pom.xml");
     assertTrue(Files.exists(pom), "the test runs in the module folder");

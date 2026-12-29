@@ -52,7 +52,7 @@ class ProviderRecheckTest {
   }
 
   private static Tengri host(FakeShim shim) {
-    return Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
   }
 
   private static List<String> calls(FakeShim shim, String prefix) {

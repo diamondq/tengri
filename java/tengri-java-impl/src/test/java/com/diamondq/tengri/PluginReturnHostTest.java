@@ -233,7 +233,7 @@ class PluginReturnHostTest {
   }
 
   private static Tengri host(ChildShim shim) {
-    return Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
   }
 
   private static TengriInstance<Medialy> start(Tengri tengri) {
@@ -513,7 +513,7 @@ class PluginReturnHostTest {
     PluginInstance grandchild = new PluginInstance("a3", new PluginRef("p/with/with", "Greeter"), Map.of(), "a2");
     shim.instances.put("a3", grandchild);
     shim.instances.put("a2", child);
-    Tengri tengri = Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
     tengri.stop(new PluginInstance("fake:a1", parent.plugin(), Map.of(), null));
     List<String> stops = new ArrayList<>();
     for (String call : shim.calls) {
@@ -531,7 +531,7 @@ class PluginReturnHostTest {
     PluginInstance parent = shim.running("p", "Greeter", Map.of(), "parent");
     shim.instances.put("a2", new PluginInstance("a2", new PluginRef("p/with", "Greeter"), Map.of(), parent.instanceId()));
     shim.objects.put("a2", (TengriHostApiTest.Greeter) () -> "child");
-    Tengri tengri = Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
     // find skips the child, which is private
     List<TengriInstance<TengriHostApiTest.Greeter>> found =
       tengri.provider(TengriHostApiTest.Greeter.class).find("(!(pluginId=none))");

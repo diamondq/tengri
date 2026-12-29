@@ -93,7 +93,7 @@ class EnumFilterTest {
     PluginInstance made = shim.running("p", "Moody", Map.of("mode", new CapabilityValue(null, null, "FAST", null)),
       "hi");
     shim.objects.put(made.instanceId(), (Moody) () -> "hi");
-    Tengri tengri = Tengri.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
     TengriProvider<Moody> provider = tengri.provider(Moody.class);
     assertEquals(1, provider.find("(mode=FAST)").size());
     assertTrue(provider.find("(mode>=FAST)").isEmpty());
