@@ -2,7 +2,7 @@
 
 *Subsystem `EX` (Process Binding). Design: `design.md`. Implementation item IDs are `EX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -35,7 +35,7 @@ Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process bin
 
 ### EX-I3 The manual page for the process binding: the report entry
 
-Summary: EX-I3 Status: todo Blocked By: Desc: The manual page of the process binding describes the `report` entry in place of the mapped method `capabilities`.
+Summary: EX-I3 Status: done Blocked By: Desc: The manual page of the process binding describes the `report` entry in place of the mapped method `capabilities`.
 
 - *Covers:* `EX-D15`
 - *Deliverables:*
@@ -43,6 +43,7 @@ Summary: EX-I3 Status: todo Blocked By: Desc: The manual page of the process bin
 - *Done when:*
   - the examples of the page are the bindings that the tests of `JX-I17` read
 - *Implementation Item Dependencies:* `JX-I17`
+- *Evidence:* `manual/process-binding.md`: the section "The capabilities of an instance" describes the `report` entry (beside `methods` or `service`, the form of a method, the parameter `described`, the typed record as the result, when it runs, a binding with none, a failure, a nested `report`, the top-level `capabilities` as the static values), and the `withModel` example is the `HANDLES` binding of `ProcessShimHandleTest` (`JX-I17`, `ex_d15_*`) with `report` entries in place of the mapped method `capabilities`
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage
