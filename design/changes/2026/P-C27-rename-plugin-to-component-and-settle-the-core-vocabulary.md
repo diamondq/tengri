@@ -1,10 +1,10 @@
 # P-C27 Rename plugin to component and settle the core vocabulary
 
-Summary: P-C27 Status: accepted Scope: project Desc: Replace the overloaded word "plugin" with "component", rename "interface" to "contract" and "plugin object" to "instance", and settle the other core names, in the design, the schema and the code.
+Summary: P-C27 Status: done Scope: project Desc: Replace the overloaded word "plugin" with "component", rename "interface" to "contract" and "plugin object" to "instance", and settle the other core names, in the design, the schema and the code.
 
 - *Created:* 2026-12-29
 - *Spawned:* `EO-D32`, `ES-D27`, `JH-I57`, `JH-I58`, `JH-I59`
-- *Outcome:*
+- *Outcome:* The core vocabulary is settled by `EO-D32` and `ES-D27` (component, contract, instance, `InstanceRef`, `InstanceEntry`, `Shim`, `ComponentFinder`, `ConfigSource`, `filter`, described and reported capabilities), and the design, the manual, the schema, the generator and the Java tree use it. `scripts/rename_vocabulary.py` made the replace, and the user committed it with the approval bypass (`JH-I57` to `JH-I59`).
 
 Source: the user's review of 2026-12-29 of the naming conventions of Tengri, started from the request to look through the code and the design and name the top 5 to 10 concepts.
 

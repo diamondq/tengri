@@ -885,7 +885,7 @@ Summary: JH-I58 Status: done Blocked By: Desc: The schema YAML, the module `teng
 
 ### JH-I59 The API, the implementation, the shims and the tests
 
-Summary: JH-I59 Status: in progress Blocked By: Desc: The API, the implementation, the four shims and the tests use the new names, with `git mv` for each renamed file and no alias.
+Summary: JH-I59 Status: done Blocked By: Desc: The API, the implementation, the four shims and the tests use the new names, with `git mv` for each renamed file and no alias.
 
 - *Covers:* `EO-D32`
 - *Deliverables:*
