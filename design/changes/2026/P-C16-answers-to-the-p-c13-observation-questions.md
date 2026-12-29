@@ -3,7 +3,7 @@
 Summary: P-C16 Status: accepted Scope: project Desc: Settle the questions that the run of `P-C13` raised, one at a time with the user, and carry each answer into a decision and the implementation items that it needs.
 
 - *Created:* 2026-12-28
-- *Spawned:* `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `JP-Q2`, `JP-I14`, `JX-I14`, `JX-Q2`, `JP-Q3`, `EH-D9`, `EX-D14`, `JP-I15`, `JX-I15`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12`
+- *Spawned:* `EX-Q2`, `EX-Q3`, `JH-Q1`, `JH-Q2`, `JH-Q3`, `JH-Q4`, `JH-Q5`, `JP-Q1`, `JP-Q2`, `JP-I14`, `JX-I14`, `JX-Q2`, `JP-Q3`, `EH-D9`, `EX-D14`, `JP-I15`, `JX-I15`, `EO-D30`, `JP-I13`, `JX-I13`, `JH-D36`, `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12`, `EO-D29`, `JH-I47`, `JH-D35`, `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16`, `EO-D31`, `JH-I27`, `EX-D12`, `EX-D13`, `EO-D28`, `JX-I11`, `JE-I5`, `JT-I5`, `JP-I11`, `JX-I12`
 
 Source: the questions that the user asked to be recorded from the observations of the run of `P-C13` (2026-12-28), and the user's answers to them, taken one by one. The observations that became their own changes are `P-C14` and `P-C15`.
 

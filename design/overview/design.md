@@ -232,4 +232,10 @@
   3. The described values do not stand in place of a failed answer. They stand only when there is no answer (`EO-D23`
      point 2).
 
+- **EO-D31** *(proposed)* **The release of a child goes to the transport that issued its handle.**
+  When a successful `restart` or `reconfigure` stops the children of an instance (`EO-D28`), the `release` request of
+  each child goes to the transport that issued its handle, which is the old transport of the parent, also when
+  `reconfigure` changes its address. The old transport closes after the children are stopped. A failed `restart` or
+  `reconfigure` stops no child (`EO-D28`, `EO-D30` point 2). (`P-C16`, the answer to the question on `JP-I11`.)
+
 ## Questions
