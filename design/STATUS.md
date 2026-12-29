@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | 1 | 17 | · | · | · | 1 | 14 | · | · | · | · | 1 | · | · | · | 153 | · | · | 3 | · | 104 | · | 2 | 1 | · | 97% |
+| **P: All of tengri** |  | 7 | 1 | 17 | · | · | · | 1 | 14 | · | · | · | · | 1 | · | · | · | 153 | · | · | 3 | · | 105 | · | 1 | 1 | · | 98% |
 | &nbsp;&nbsp;Project-scoped |  | 5 | · | 11 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 75 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,9 +14,9 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 14 | · | · | · | · | 2 | · | · | · | · | 100% |
-| **J: Java** |  | 1 | 1 | 4 | · | · | · | 1 | 11 | · | · | · | · | · | · | · | · | 78 | · | · | 3 | · | 100 | · | 2 | 1 | · | 97% |
+| **J: Java** |  | 1 | 1 | 4 | · | · | · | 1 | 11 | · | · | · | · | · | · | · | · | 78 | · | · | 3 | · | 101 | · | 1 | 1 | · | 98% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | 1 | 2 | · | · | · | 1 | 5 | · | · | · | · | · | · | · | · | 39 | · | · | 3 | · | 54 | · | · | 1 | · | 98% |
-| &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 7 | · | 1 | · | · | 88% |
+| &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 8 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 7 | · | 1 | · | · | 88% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 16 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 16 | · | · | · | · | 100% |
@@ -31,7 +31,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | open | JH |  | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C23 One plugin finds and uses another plugin](changes/2026/P-C23-one-plugin-finds-and-uses-another-plugin.md) | open | project |  | Explore and verify, with a real test, that one plugin can find another plugin through the host and use it, for the Java plugins of the Tengri JAR shim and the embedded shim, and record what the design still lacks. |
 | [P-C24 The host exports its code as plugins](changes/2026/P-C24-the-host-exports-its-code-as-plugins.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as plugins that other plugins can find and use, with little or no wrapper code. |
-| [P-C25 Keep the plugin object of a Java instance stable across a reconfigure](changes/2026/P-C25-keep-the-plugin-object-stable-across-reconfigure.md) | accepted | JH | 3 done, `JT-I8`, `JE-I8` | Make the plugin object that a Java host holds for an instance one stable proxy, so that a reconfigure that makes a new real object behind it does not leave the host with a stale object. |
+| [P-C25 Keep the plugin object of a Java instance stable across a reconfigure](changes/2026/P-C25-keep-the-plugin-object-stable-across-reconfigure.md) | accepted | JH | 4 done, `JT-I8` | Make the plugin object that a Java host holds for an instance one stable proxy, so that a reconfigure that makes a new real object behind it does not leave the host with a stale object. |
 | [P-C26 Revisit whether a returned plugin is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-plugins-as-children.md) | open | EO |  | Decide whether a plugin that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
 
 ## Blocked items
@@ -64,7 +64,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
 | 1 | `JH` | nothing | 54 / 55 |
-| 2 | `JE` | `JH` | 7 / 8 |
+| 2 | `JE` | `JH` | 8 / 8 |
 | 3 | `JP` | `JH` | 16 / 16 |
 | 4 | `JT` | `JH` | 7 / 8 |
 | 5 | `JX` | `JH` | 16 / 16 |

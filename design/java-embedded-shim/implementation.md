@@ -114,7 +114,7 @@ Summary: JE-I7 Status: done Blocked By: Desc: `EmbeddedPluginShim` asks capabili
 
 ### JE-I8 The embedded shim keeps one proxy and reconfigures in place
 
-Summary: JE-I8 Status: todo Blocked By: Desc: `EmbeddedPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
+Summary: JE-I8 Status: done Blocked By: Desc: `EmbeddedPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
 
 - *Covers:* `JH-D41`, `JH-D42`
 - *Deliverables:*
@@ -124,6 +124,7 @@ Summary: JE-I8 Status: todo Blocked By: Desc: `EmbeddedPluginShim` hands out one
 - *Done when:*
   - the object that the host holds is the same after `restart` and `reconfigure`, and an object with `TengriReconfigurable` is reconfigured with no swap
 - *Implementation Item Dependencies:* `JH-I56`, `JE-I5`
+- *Evidence:* `EmbeddedPluginShim` in `java/shims/tengri-java-shim-embedded`: `present` and `wrap` give the stable proxy for every interface (the guard that kept the real object for an unmarked interface with no `any` is removed), `Instance` keeps the `TengriProxy.Handle`, `restartInstance` (begin swap, drain, close the old object, make the new one, ask `capabilities`, stop the children, install; a failure installs no object), `reconfigureInPlace` (`TengriReconfigurable`), `replace` (swap and close the old one after the drain) and `retire` (stops the proxy); `EmbeddedPluginShimSwapTest` (`jh_d41_*`, `jh_d42_*`) and the changed identity assertions of `EmbeddedPluginShimTest` (`je_d3_*`), `EmbeddedPluginShimChildrenTest` (`je_d4_*`, `eo_d28_*`) and `EmbeddedPluginShimAnyTest`; `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ## Coverage

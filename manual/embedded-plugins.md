@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JH-D41, JH-D42 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42 -->
 # Embedded plugins
 
 An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -49,9 +49,15 @@ tengri.removeEmbeddedPlugin("german");  // stops its running instances first, th
 ## The factory and the config
 
 `start` calls the factory with the `PluginConfig` of the call and makes a new object each time. A host that wants one
-object returns that same object from the factory. `restart` calls the factory again with the config that the instance
-had, and `reconfigure` calls it with the new config under the same instance id; if the factory throws, the instance
-keeps its old object and config and the call fails. `describe` returns the entries and the capability values of the
+object returns that same object from the factory. `restart` closes the old object first and then calls the factory again
+with the config that the instance had; `reconfigure` calls the factory with the new config under the same instance id,
+unless the object takes the config in place (see "A plugin that takes its config in place"). Both swap the object
+behind the stable proxy, so the host keeps the same plugin object (see "The stable proxy"). If the factory throws in
+`reconfigure`, the instance keeps its old object and config and the call fails. If it throws in `restart`, the old
+object is already closed: the call fails with `PluginFailed`, the instance stays in `running()` with no object (a call
+on its plugin object raises `IllegalStateException` at once), and `stop` removes it. A factory that returns one object
+gives that object again after a `reconfigure` and it is not closed; a `restart` has closed it before it asked the
+factory. `describe` returns the entries and the capability values of the
 registration; the shim itself has no entries, so `configShim` of an empty config succeeds.
 
 ## Capabilities of an instance
@@ -63,8 +69,8 @@ of the capabilities, filled with the values of the registration. The shim calls 
 of the values of the instance, with no merge; `running()`, `find` and the capability filter then see the answer. When
 the method returns `null` or an empty `Optional`, or the object does not override it, the values of the registration
 stand, also after an earlier answer. The host adds `pluginId` itself, so an answer never holds it. If the call throws,
-`start` fails with `PluginFailedException` and no instance is made, and a failed `restart` or `reconfigure` keeps the old
-object, config and values.
+`start` fails with `PluginFailedException` and no instance is made, and a failed `reconfigure` keeps the old object,
+config and values (a failed `restart` leaves the instance with no object, see "The factory and the config").
 
 ## Auto start
 
@@ -166,9 +172,10 @@ instance for its whole life, and the core API gives the shim the handle that swa
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `get` skip it.
 - A successful `restart` or `reconfigure` of a parent stops its children, deepest first, once the new object is made and
   has answered `capabilities`, and before it serves a call (EO-D28). A call on a stopped child raises
-  `IllegalStateException`, and the caller makes a new child by calling the method again. A `restart` or `reconfigure`
-  that fails (a factory error, a bad config, a failed `capabilities` call) leaves the old object, its config and its
-  children as they were.
+  `IllegalStateException`, and the caller makes a new child by calling the method again. A `reconfigure` that fails
+  before the swap (a factory error, a bad config, a failed `capabilities` call) leaves the old object, its config and
+  its children as they were. A `restart` that fails has closed the old object already (JH-D42 point 4): the instance has
+  no object, and its children, which the failure did not stop, run until `stop` of the instance stops them.
 
 ```java
 HandleApi translator = provider.get("(pluginId=translator)", StartPolicy.IF_NONE).orElseThrow().plugin();
@@ -233,7 +240,10 @@ implement the interface is replaced: the factory makes a new object with the new
 stable proxy and closes the old one. The proxy does not implement `TengriReconfigurable`; the shim asks the real object
 (`TengriProxy.unwrap`). `restart` always makes a new object.
 
-The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side.
+The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side, and `EmbeddedPluginShimSwapTest`
+(`jh_d41_*`, `jh_d42_*`) in `tengri-java-shim-embedded` runs the embedded shim: the same object after `restart` and
+`reconfigure`, a running call that finishes on the old object before it closes, `restart` that closes first and leaves no
+object when it fails, and `reconfigure` in place.
 
 ## Notes for a host and its tests
 
