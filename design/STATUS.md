@@ -6,13 +6,13 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 8 | 1 | 19 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 159 | · | · | 5 | · | 113 | · | 5 | · | · | 96% |
+| **P: All of tengri** |  | 8 | 1 | 19 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 159 | · | · | 5 | · | 114 | · | 4 | · | · | 97% |
 | &nbsp;&nbsp;Project-scoped |  | 5 | 1 | 12 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 80 | · | · | 1 | · | 4 | · | 2 | · | · | 67% |
+| **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 80 | · | · | 1 | · | 5 | · | 1 | · | · | 83% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 28 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 27 | · | · | 1 | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 2 | · | 1 | · | · | 67% |
+| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 15 | · | · | · | · | 2 | · | 1 | · | · | 67% |
 | **J: Java** |  | 2 | · | 5 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 79 | · | · | 4 | · | 109 | · | 3 | · | · | 97% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 2 | · | 3 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 40 | · | · | 4 | · | 59 | · | 1 | · | · | 98% |
@@ -33,7 +33,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C23 One component finds and uses another component](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | open | project |  | Explore and verify, with a real test, that one component can find another component through the host and use it, for the Java components of the Tengri JAR shim and the embedded shim, and record what the design still lacks. |
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
 | [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | open | EO |  | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
-| [P-C28 Report capabilities through an optional Java interface](changes/2026/P-C28-report-capabilities-through-an-optional-java-interface.md) | accepted | project | 9 done, `JE-I9`, `JT-I9`, `EH-I3`, `EX-I3` | Replace the schema key instanceCapabilities and the method capabilities(described) (ES-D18) with an optional Java interface that an instance implements, like TengriReconfigurable (JH-D42). |
+| [P-C28 Report capabilities through an optional Java interface](changes/2026/P-C28-report-capabilities-through-an-optional-java-interface.md) | accepted | project | 10 done, `JE-I9`, `JT-I9`, `EX-I3` | Replace the schema key instanceCapabilities and the method capabilities(described) (ES-D18) with an optional Java interface that an instance implements, like TengriReconfigurable (JH-D42). |
 
 ## Blocked items
 
@@ -58,7 +58,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | 3 | `JP` | `JH` | 17 / 17 |
 | 4 | `JT` | `JH` | 8 / 9 |
 | 5 | `JX` | `JH` | 17 / 17 |
-| 6 | `EH` | `JP` | 2 / 3 |
+| 6 | `EH` | `JP` | 3 / 3 |
 | 7 | `EX` | `JX` | 2 / 3 |
 
 ## Dependency view: completion by subsystem
