@@ -6,12 +6,14 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
+        <module name="tengri-java-shim-process" />
+        <module name="tengri-java-shim-embedded" />
+        <module name="tengri-java-shim-http" />
         <module name="tengri-java-shim-jar" />
         <module name="tengri-java-core" />
         <module name="tengri-java-schema-generator" />
         <module name="tengri-java-test-support" />
         <module name="tengri-interfaces" />
-        <module name="tengri-java-shim-embedded" />
       </profile>
     </annotationProcessing>
   </component>
@@ -21,7 +23,9 @@
       <module name="tengri-java-core" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-schema-generator" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-shim-embedded" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-shim-http" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-shim-jar" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-shim-process" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-test-support" options="-parameters -Xlint:unchecked" />
     </option>
   </component>
