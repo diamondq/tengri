@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriInstance;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigEntryKind;
@@ -339,12 +340,12 @@ class JarPluginShimTest {
     shim();
     Object a = mShim.resolve(mShim.start(greeterRef("a"), settings()));
     Object b = mShim.resolve(mShim.start(greeterRef("b"), settings()));
-    ClassLoader first = a.getClass().getClassLoader();
-    ClassLoader second = b.getClass().getClassLoader();
+    ClassLoader first = TengriProxy.unwrap(a).getClass().getClassLoader();
+    ClassLoader second = TengriProxy.unwrap(b).getClass().getClassLoader();
     assertNotSame(first, second);
     assertSame(JarPluginShim.class.getClassLoader(), first.getParent());
     assertSame(JarPluginShim.class.getClassLoader(), second.getParent());
-    assertSame(Greeter.class, a.getClass().getInterfaces()[0]);
+    assertSame(Greeter.class, TengriProxy.unwrap(a).getClass().getInterfaces()[0]);
   }
 
   // ---- JT-D4 ----
@@ -632,7 +633,8 @@ class JarPluginShimTest {
     Object before = mShim.resolve(inst);
     mShim.restart(inst);
     Object after = mShim.resolve(inst);
-    assertNotSame(before, after);
+    // JH-D41 point 2: the object that the host holds is the same, with a new real object behind it
+    assertSame(before, after);
     assertEquals("a:bob", ((Greeter) after).greet());
     assertEquals(List.of(inst), mShim.running());
   }
@@ -646,7 +648,7 @@ class JarPluginShimTest {
     Object before = mShim.resolve(inst);
     mShim.reconfigure(inst, settings("who", "eve"));
     Object after = mShim.resolve(inst);
-    assertNotSame(before, after);
+    assertSame(before, after);
     assertEquals("a:eve", ((Greeter) after).greet());
     assertEquals(1, mShim.running().size());
     assertEquals(inst.instanceId(), mShim.running().get(0).instanceId());
@@ -656,6 +658,108 @@ class JarPluginShimTest {
     mShim.restart(inst);
     assertEquals("a:eve", greet(inst));
     assertEquals(1, mShim.openLoaders());
+  }
+
+  // ---- JH-D41 and JH-D42 ----
+
+  /** A greeter that logs its make and close to the list in the system property, and fails on demand. */
+  private static String logged(String cls) {
+    return PRE + cls + " implements com.diamondq.tengri.shim.jar.Greeter, AutoCloseable { final String w; public "
+      + cls + "(PluginConfig c) { if (System.getProperty(\"jt.fail\") != null) throw new IllegalStateException(\"no\");"
+      + " w = c.settings().get(\"who\"); log(\"make:\" + w); } @SuppressWarnings(\"unchecked\") static void log("
+      + "String s) { ((java.util.List<String>) System.getProperties().get(\"jt.events\")).add(s); } public String "
+      + "greet() { return \"l:\" + w; } public void close() { log(\"close:\" + w); } }";
+  }
+
+  /** A greeter that takes its config in place, and refuses the setting fail=true. */
+  private static String inPlace(String cls) {
+    return PRE + cls + " implements com.diamondq.tengri.shim.jar.Greeter, com.diamondq.tengri.TengriReconfigurable { "
+      + "volatile String w; public " + cls + "(PluginConfig c) { w = c.settings().get(\"who\"); } public String greet() "
+      + "{ return \"r:\" + w; } public void reconfigure(PluginConfig c) throws Exception { if (\"true\".equals(c"
+      + ".settings().get(\"fail\"))) throw new Exception(\"refused\"); w = c.settings().get(\"who\"); } }";
+  }
+
+  private List<String> mEvents;
+
+  private void events() {
+    mEvents = new java.util.concurrent.CopyOnWriteArrayList<>();
+    System.getProperties().put("jt.events", mEvents);
+  }
+
+  @AfterEach
+  void clearEvents() {
+    System.getProperties().remove("jt.events");
+    System.clearProperty("jt.fail");
+  }
+
+  @Test
+  void jh_d41_restart_and_reconfigure_keep_the_object_and_swap_the_real_one_behind_it() throws Exception {
+    events();
+    jar("a.jar", compile(sources("A", logged("A"))), cat(plugins("a"), greeterHeaders("a", "A")));
+    shim();
+    PluginInstance inst = mShim.start(greeterRef("a"), settings("who", "bob"));
+    Object object = mShim.resolve(inst);
+    Object real = TengriProxy.unwrap(object);
+    mShim.restart(inst);
+    // JH-D42 point 4: the old object closes first, then the new one is made
+    assertEquals(List.of("make:bob", "close:bob", "make:bob"), mEvents);
+    assertSame(object, mShim.resolve(inst));
+    assertNotSame(real, TengriProxy.unwrap(object));
+    mEvents.clear();
+    mShim.reconfigure(inst, settings("who", "eve"));
+    // JH-D42 point 3: the new object is made, swapped in, and the old one is closed
+    assertEquals(List.of("make:eve", "close:bob"), mEvents);
+    assertSame(object, mShim.resolve(inst));
+    assertEquals("l:eve", ((Greeter) object).greet());
+    assertEquals(1, mShim.openLoaders());
+  }
+
+  @Test
+  void jh_d42_a_failed_restart_leaves_the_instance_with_no_object_until_it_is_stopped() throws Exception {
+    events();
+    jar("a.jar", compile(sources("A", logged("A"))), cat(plugins("a"), greeterHeaders("a", "A")));
+    shim();
+    PluginInstance inst = mShim.start(greeterRef("a"), settings("who", "bob"));
+    Greeter object = (Greeter) mShim.resolve(inst);
+    System.setProperty("jt.fail", "yes");
+    assertThrows(PluginFailedException.class, () -> mShim.restart(inst));
+    assertEquals(List.of("make:bob", "close:bob"), mEvents);
+    assertEquals(1, mShim.running().size());
+    assertSame(object, mShim.resolve(inst));
+    assertThrows(IllegalStateException.class, object::greet);
+    mShim.stop(inst);
+    assertTrue(mShim.running().isEmpty());
+    assertEquals(0, mShim.openLoaders());
+    assertThrows(IllegalStateException.class, object::greet);
+  }
+
+  @Test
+  void jh_d41_a_stopped_instance_makes_its_proxy_raise() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "a"))), cat(plugins("a"), greeterHeaders("a", "A")));
+    shim();
+    PluginInstance inst = mShim.start(greeterRef("a"), settings());
+    Greeter object = (Greeter) mShim.resolve(inst);
+    assertEquals("a", object.greet());
+    mShim.stop(inst);
+    assertThrows(IllegalStateException.class, object::greet);
+  }
+
+  @Test
+  void jh_d42_an_object_with_tengri_reconfigurable_takes_the_config_in_place() throws Exception {
+    jar("a.jar", compile(sources("A", inPlace("A"))), cat(plugins("a"), greeterHeaders("a", "A")));
+    shim();
+    PluginInstance inst = mShim.start(greeterRef("a"), settings("who", "bob"));
+    Greeter object = (Greeter) mShim.resolve(inst);
+    Object real = TengriProxy.unwrap(object);
+    mShim.reconfigure(inst, settings("who", "eve"));
+    assertSame(real, TengriProxy.unwrap(object));
+    assertEquals("r:eve", object.greet());
+    // JH-D42 point 5: the method throws, so the instance keeps its config, which a restart uses again
+    assertThrows(PluginFailedException.class, () -> mShim.reconfigure(inst, settings("who", "zed", "fail", "true")));
+    assertSame(real, TengriProxy.unwrap(object));
+    mShim.restart(inst);
+    assertEquals("r:eve", object.greet());
+    assertNotSame(real, TengriProxy.unwrap(object));
   }
 
   @Test

@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -113,7 +113,7 @@ Summary: JT-I7 Status: done Blocked By: Desc: `JarPluginShim` asks capabilities 
 
 ### JT-I8 The Tengri JAR shim keeps one proxy and reconfigures in place
 
-Summary: JT-I8 Status: todo Blocked By: Desc: `JarPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
+Summary: JT-I8 Status: done Blocked By: Desc: `JarPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
 
 - *Covers:* `JH-D41`, `JH-D42`
 - *Deliverables:*
@@ -123,6 +123,7 @@ Summary: JT-I8 Status: todo Blocked By: Desc: `JarPluginShim` hands out one stab
 - *Done when:*
   - a restart of a JAR plugin that holds a port makes no error, and the object that the host holds is the same after `restart` and `reconfigure`
 - *Implementation Item Dependencies:* `JH-I56`, `JT-I5`
+- *Evidence:* `JarPluginShim` in `java/shims/tengri-java-shim-jar`: `present` and `wrap` give the stable proxy for every interface (the guard that kept the real object for an unmarked interface with no `any` is removed), `Instance` keeps the `TengriProxy.Handle`, `restartInstance` (begin swap, drain, close the old object, make the new one, ask `capabilities`, stop the children, install; a failure installs no object), `reconfigureInPlace` (`TengriReconfigurable`), `replace` (swap and close the old one after the drain) and `retire` (stops the proxy, closes the object, releases the class loader); `JarPluginShimTest` (`jh_d41_*`, `jh_d42_*` and the identity assertions of `jt_d3_*`, `jt_d7_*`), `JarPluginShimChildrenTest` (`jt_d8_*`, `eo_d28_*`) and `JarPluginShimAnyTest`; `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
 ## Coverage

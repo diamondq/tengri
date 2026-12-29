@@ -1,7 +1,6 @@
 package com.diamondq.tengri.shim.jar;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -14,6 +13,7 @@ import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriInstance;
 import com.diamondq.tengri.TengriProvider;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
@@ -157,7 +157,7 @@ public class JarPluginShimChildrenTest {
   }
 
   @Test
-  void jt_d8_a_marked_interface_gets_the_proxy_and_an_unmarked_one_gets_the_real_object() throws Exception {
+  void jt_d8_a_marked_interface_and_an_unmarked_one_both_get_the_stable_proxy() throws Exception {
     shim("Pa");
     assertTrue(Proxy.isProxyClass(mShim.resolve(start()).getClass()));
 
@@ -182,7 +182,8 @@ public class JarPluginShimChildrenTest {
     try {
       plain.configShim(new PluginShimConfig(Map.of("folder", other.toString())));
       Object object = plain.resolve(plain.start(new PluginRef("g", "Greeter"), new PluginConfig(Map.of())));
-      assertFalse(Proxy.isProxyClass(object.getClass()));
+      assertTrue(Proxy.isProxyClass(object.getClass()));
+      assertNotNull(TengriProxy.unwrap(object));
       assertEquals("hi", ((Greeter) object).greet());
     }
     finally {
@@ -305,7 +306,8 @@ public class JarPluginShimChildrenTest {
     assertEquals(2, children().size());
     EVENTS.clear();
     mShim.restart(parent);
-    assertEquals(List.of("close child-b", "close child-a", "close Pm"), EVENTS);
+    // JH-D42 point 4: the old object closes first, and the children stop once the new object has answered
+    assertEquals(List.of("close Pm", "close child-b", "close child-a"), EVENTS);
     assertTrue(children().isEmpty());
     assertThrows(IllegalStateException.class, child::name);
     assertThrows(IllegalStateException.class, grandchild::name);

@@ -827,7 +827,7 @@ Summary: JH-I54 Status: done Blocked By: Desc: `CoreApiDependencyTest` checks th
 
 ### JH-I55 The typed provider stops and reconfigures
 
-Summary: JH-I55 Status: blocked Blocked By: P-C25 Desc: `stop` and `reconfigure` move from `Tengri` to `TengriProvider<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
+Summary: JH-I55 Status: todo Blocked By: Desc: `stop` and `reconfigure` move from `Tengri` to `TengriProvider<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
 
 - *Covers:* `JH-D40`
 - *Deliverables:*

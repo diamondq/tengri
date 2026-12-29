@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JH-D41, JH-D42 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
@@ -60,10 +60,14 @@ With no `Config` header the plugin has no entries. The shim checks the value of 
 
 The entry class has a public constructor with one parameter, a `PluginConfig`. A constructor without parameters is not
 used, and a class that has only that is skipped with a logged warning. `start` makes a new object with the config of the
-call; `restart` makes a new object with the config that the instance had; `reconfigure` makes a new object with the new
-config under the same instance id, and if the constructor fails the instance keeps its old object and config. A plugin
-that starts automatically gets an empty `PluginConfig`, so the defaults of its entries must be enough. An object that
-implements `AutoCloseable` is closed when it is replaced or stopped.
+call; `restart` closes the old object first and then makes a new one with the config that the instance had; `reconfigure`
+makes a new object with the new config under the same instance id, unless the object takes the config in place (see "A
+plugin that takes its config in place"). Both swap the object behind the stable proxy, so the host keeps the same plugin
+object (see "The stable proxy"). If the constructor fails in `reconfigure`, the instance keeps its old object and config
+and the call fails. If it fails in `restart`, the old object is already closed: the call fails with `PluginFailed`, the
+instance stays in `running()` with no object (a call on its plugin object raises `IllegalStateException` at once), and
+`stop` removes it. A plugin that starts automatically gets an empty `PluginConfig`, so the defaults of its entries must
+be enough. An object that implements `AutoCloseable` is closed when it is replaced or stopped.
 
 ## Capabilities of an instance
 
@@ -75,7 +79,8 @@ of the capabilities, filled with the values of the header. The shim calls it on 
 the capability filter then see the answer. When the method returns `null` or an empty `Optional`, or the object does not
 override it, the values of the header stand, also after an earlier answer. The host adds `pluginId` itself, so an answer
 never holds it. If the call throws, `start` fails with `PluginFailedException` and no instance is made, and a failed
-`restart` or `reconfigure` keeps the old object, config and values.
+`reconfigure` keeps the old object, config and values (a failed `restart` leaves the instance with no object, see "The
+entry class").
 
 ## Auto start
 
@@ -141,8 +146,10 @@ proxy" below). Then:
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `get` skip it.
 - A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first (EO-D28), once the
   new object is made and has answered its capabilities and before it serves a call. A call on a stopped child raises
-  `IllegalStateException`, and the caller makes a new child by calling the method again on the parent. One that fails
-  leaves the old object, its config and its children running.
+  `IllegalStateException`, and the caller makes a new child by calling the method again on the parent. A `reconfigure`
+  that fails before the swap leaves the old object, its config and its children running. A `restart` that fails has
+  closed the old object already (JH-D42 point 4): the instance has no object, and its children, which the failure did not
+  stop, run until `stop` of the instance stops them.
 
 ```java
 HandleApi translator = provider.get("(pluginId=translator)", StartPolicy.IF_NONE).orElseThrow().plugin();
@@ -210,4 +217,7 @@ implement the interface is replaced: the shim makes a new object with the new co
 proxy and closes the old one. The proxy does not implement `TengriReconfigurable`; the shim asks the real object
 (`TengriProxy.unwrap`). `restart` always makes a new object.
 
-The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side.
+The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side, and `JarPluginShimTest`
+(`jh_d41_*`, `jh_d42_*`) in `tengri-java-shim-jar` runs the Tengri JAR shim: the same object after `restart` and
+`reconfigure`, a `restart` that closes first and leaves no object when it fails, a stopped instance whose proxy raises,
+and `reconfigure` in place.
