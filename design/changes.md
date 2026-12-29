@@ -19,13 +19,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  |  |
 | [P-C26](changes/2026/P-C26-revisit-returned-components-as-children.md) | Revisit whether a returned instance is a child that is tied to its producer | EO | 2026-12-29 |  |  |
 
-### accepted (1)
-
-| Change | Title | Scope | Created | Source | Spawned |
-|---|---|---|---|---|---|
-| [P-C28](changes/2026/P-C28-report-capabilities-through-an-optional-java-interface.md) | Report capabilities through an optional Java interface | project | 2026-12-29 |  | `ES-D28`, `EO-D33`, `JH-D43`, `EH-D10`, `EX-D15`, `JH-I60`, `JH-I61`, `JE-I9`, `JT-I9`, `JP-I17`, `JX-I17`, `EH-I3`, `EX-I3` |
-
-### done (19)
+### done (20)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -48,3 +42,4 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C19](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | Split the Java core into tengri-java-api and tengri-java-impl | JH | 2026-12-28 |  | `JH-D37`, `JH-D38`, `JH-D39`, `JH-I52`, `JH-I53`, `JH-I54` |
 | [P-C25](changes/2026/P-C25-keep-the-instance-stable-across-reconfigure.md) | Keep the instance of a Java instance stable across a reconfigure | JH | 2026-12-29 |  | `JH-D41`, `JH-D42`, `JH-I56`, `JT-I8`, `JE-I8` |
 | [P-C27](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | Rename plugin to component and settle the core vocabulary | project | 2026-12-29 |  | `EO-D32`, `ES-D27`, `JH-I57`, `JH-I58`, `JH-I59` |
+| [P-C28](changes/2026/P-C28-report-capabilities-through-an-optional-java-interface.md) | Report capabilities through an optional Java interface | project | 2026-12-29 |  | `ES-D28`, `EO-D33`, `JH-D43`, `EH-D10`, `EX-D15`, `JH-I60`, `JH-I61`, `JE-I9`, `JT-I9`, `JP-I17`, `JX-I17`, `EH-I3`, `EX-I3` |
