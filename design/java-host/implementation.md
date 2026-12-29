@@ -747,14 +747,13 @@ Summary: JH-I49 Status: done Blocked By: Desc: The schema reader and the Java ge
   - a schema with a rule and an optional capability generates a typed record that refuses a value set that breaks the rule and accepts an absent optional value
 - *Evidence:* `Schema.capabilityRules` and the key `capabilityRules:` in `SchemaReader` (refused without capabilities), the type check of each expression in `Rules` (a nullable CEL value for an optional capability, `has(name)`), the optional type in `CapabilityType` (`?`, a list refused) and `Capabilities` (a nullable component, or an `Optional` with `--optional=optional`; an absent value left out of `toValues()` and read as absent by `fromValues`; `TENGRI_RULES` checked in the compact constructor, which names the rule in `TengriInvalidCallException`), and `Descriptor` (an optional capability may be left out; a rule is checked), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `CapabilityRulesTest` (`es_d25_*`, `es_d26_*`, 19 tests, generating and compiling a schema with a rule on two capabilities, a rule with `has`, and an optional `bool`, `int`, `text` and enum) passed with `./mvnw.cmd -q install`
 - *Known gaps:*
-  - the capability filter does not yet know an optional type (`text?` in `TYPES` is read as an enum type by `CapabilityFilter`, and `(name=*)` is not parsed) [tracked: JH-I50]
   - a rule is not yet enforced by the shims [tracked: JH-I51]
 - *Implementation Item Dependencies:* `JH-I41`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I50 The filter on an absent capability and the presence test
 
-Summary: JH-I50 Status: todo Blocked By: Desc: `CapabilityFilter` is false for a comparison on an absent capability and reads the presence test `(name=*)`.
+Summary: JH-I50 Status: done Blocked By: Desc: `CapabilityFilter` is false for a comparison on an absent capability and reads the presence test `(name=*)`.
 
 - *Covers:* `ES-D26`
 - *Deliverables:*
@@ -763,12 +762,13 @@ Summary: JH-I50 Status: todo Blocked By: Desc: `CapabilityFilter` is false for a
   - Manual: `manual/capability-filter.md`, the absent value and the presence test
 - *Done when:*
   - a filter selects the instances that have an optional capability and those that do not
+- *Evidence:* `CapabilityFilter` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`: a `Presence` filter for `(name=*)` (a value that is exactly one unescaped `*` with `=`; true when the map has a value for the name), any other `*` and `\*` a literal, a comparison on a name with no value false (so `!` of it is true), and `isEnum` reading a `TYPES` entry such as `text?` without its `?`; `OptionalCapabilityFilterTest` (`es_d26_*`, 8 tests) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I14`
 - *Manual:* `manual/capability-filter.md`
 
 ### JH-I51 Rules are checked where the shims read capabilities
 
-Summary: JH-I51 Status: blocked Blocked By: JH-I50 Desc: A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
+Summary: JH-I51 Status: todo Blocked By: Desc: A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
 
 - *Covers:* `ES-D25`, `ES-D26`
 - *Deliverables:*

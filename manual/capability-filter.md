@@ -1,4 +1,4 @@
-<!-- covers: JH-I14, JH-I39, JH-I27, ES-D11, ES-D21, JH-D33, EO-D21 -->
+<!-- covers: JH-I14, JH-I39, JH-I27, ES-D11, ES-D21, ES-D26, JH-I50, JH-D33, EO-D21 -->
 # The capability filter
 
 The criteria that a host gives to `TengriProvider.find` (ES-D11) is a filter string in the style of an OSGi service
@@ -35,6 +35,24 @@ the next character literal, which is how a value holds `(`, `)` or `\`: `\(`, `\
 
 A comparison is false when the descriptor has no capability of that name, or when the value cannot be read as the type
 of the capability (`(version=two)` for an integer). So `(!(colour=red))` is true for a descriptor with no `colour`.
+
+## An absent value and the presence test
+
+A capability may be optional (ES-D26), and then an instance or a descriptor may leave it out. An absent value is a name
+that is not in the map, so every comparison (`=`, `>=`, `<=`) on it is false, as for a name the interface does not
+declare, and `(!(pronunciationType=ipa))` is true for it. An empty text is a value, not an absence.
+
+The presence test `(name=*)` is true when the map has a value for the name, and false when it has none or the interface
+does not declare the name. `(!(name=*))` selects the instances without the value.
+
+| Filter | Selects |
+|---|---|
+| `(pronunciationType=*)` | an instance that has a `pronunciationType` |
+| `(!(pronunciationType=*))` | an instance that has none |
+| `(!(pronunciationType=ipa))` | one with another value, and one with none |
+
+A `*` is the presence test only when it is the whole value of an `=`. Any other `*` in a value is a literal character
+(`(label=a*b)` compares with `a*b`), and `\*` is a literal `*`, so `(label=\*)` compares with the text `*`.
 
 ## An enum capability
 

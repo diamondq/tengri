@@ -18,6 +18,11 @@ import java.util.Map;
  * {@code =}; {@code >=} and {@code <=} on a boolean are false. Text is compared in the order of {@link String#compareTo}.
  * In the text on the right, a backslash makes the next character literal (so {@code \(}, {@code \)} and {@code \\}).
  * Whitespace is allowed between the parts of a filter, and is part of a value.
+ *
+ * <p>
+ * A capability that has no value (an optional one that is absent, ES-D26) is not in the map, so a comparison on it is
+ * false and {@code !} of it is true. The presence test {@code (name=*)} is true when the map has a value for the name.
+ * Any other {@code *} in a value is a literal, and {@code \*} is a literal {@code *}.
  */
 public abstract class CapabilityFilter {
 
@@ -69,6 +74,8 @@ public abstract class CapabilityFilter {
     String type = types.get(name);
     if (type == null) return false;
     type = type.replaceAll("\\s+", "");
+    // an optional type keeps its '?' in TYPES (ES-D26 point 1)
+    if (type.endsWith("?")) type = type.substring(0, type.length() - 1);
     return !(type.equals("bool") || type.equals("int") || type.equals("text") || type.equals("[text]"));
   }
 
@@ -145,6 +152,23 @@ public abstract class CapabilityFilter {
 
   private enum Op {
     EQ, GE, LE
+  }
+
+  /**
+   * The presence test {@code (name=*)} (ES-D26 point 4): true when the capabilities hold a value for the name.
+   */
+  private static final class Presence extends CapabilityFilter {
+    private final String mName;
+
+    Presence(String source, String name) {
+      super(source);
+      mName = name;
+    }
+
+    @Override
+    boolean eval(Map<String, ?> capabilities, Map<String, String> types) {
+      return capabilities.get(mName) != null;
+    }
   }
 
   private static final class Compare extends CapabilityFilter {
@@ -296,6 +320,8 @@ public abstract class CapabilityFilter {
         throw fault(mPos, "'=', '>=' or '<=' is expected");
       }
       StringBuilder value = new StringBuilder();
+      int valueStart = mPos;
+      boolean bareStar = false;
       while (true) {
         if (mPos >= mText.length()) throw fault(mPos, "')' is expected, but the string ends");
         char v = mText.charAt(mPos);
@@ -310,8 +336,12 @@ public abstract class CapabilityFilter {
           mPos++;
         }
       }
+      // the whole value is one unescaped '*': the presence test; any other '*' is a literal (ES-D26 point 4)
+      bareStar = op == Op.EQ && mText.startsWith("*", valueStart) && mPos == valueStart + 1;
       mPos++;
-      return new Compare(mText.substring(start, mPos), name, op, value.toString());
+      String source = mText.substring(start, mPos);
+      if (bareStar) return new Presence(source, name);
+      return new Compare(source, name, op, value.toString());
     }
   }
 }
