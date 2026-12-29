@@ -28,7 +28,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * The proxy that {@code resolve} returns for a plugin interface (JP-D4 point 2): a call of a method is the request that
+ * The proxy that {@code resolve} returns for a contract (JP-D4 point 2): a call of a method is the request that
  * the binding describes for it (EH-D3), and the response is the result or the error (EH-D4, JP-D8, JP-D9, JP-D10).
  */
 final class HttpProxy
@@ -36,7 +36,7 @@ final class HttpProxy
 
   private static final Logger LOG = Logger.getLogger(HttpProxy.class.getName());
 
-  private final String mPluginId;
+  private final String mComponentId;
 
   private final Class<?> mInterface;
 
@@ -44,7 +44,7 @@ final class HttpProxy
 
   private final Supplier<HttpTransport> mTransport;
 
-  /** The handle of a child, which {@code {handle}} stands for in its requests (EH-D8), or null for a plugin. */
+  /** The handle of a child, which {@code {handle}} stands for in its requests (EH-D8), or null for a component. */
   private final String mHandle;
 
   /** The {@code release} of the nested binding of a child (EH-D8 point 3), or null. */
@@ -53,26 +53,26 @@ final class HttpProxy
   /** The transport that issued the handle of a child, to which its {@code release} goes (EO-D28), or null. */
   private final HttpTransport mIssuer;
 
-  /** Whether a method of the interface has an any, so that a call is checked (JH-D35 point 2). */
+  /** Whether a method of the contract has an any, so that a call is checked (JH-D35 point 2). */
   private final boolean mChecksAny;
 
   private final AtomicBoolean mReleased = new AtomicBoolean();
 
   /**
-   * @param pluginId the plugin id
-   * @param iface the Java interface of the plugin
-   * @param binding the {@code binding} map of the plugin file
+   * @param componentId the component id
+   * @param iface the Java interface of the component
+   * @param binding the {@code binding} map of the component file
    * @param transport gives the transport of the instance at the time of a call, and raises
    *   {@link HttpShimUnavailableException} when the instance is stopped
    */
-  HttpProxy(String pluginId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport) {
-    this(pluginId, iface, binding, transport, null, null, null);
+  HttpProxy(String componentId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport) {
+    this(componentId, iface, binding, transport, null, null, null);
   }
 
-  private HttpProxy(String pluginId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport, String handle,
+  private HttpProxy(String componentId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport, String handle,
     Map<?, ?> release, HttpTransport issuer) {
     mIssuer = issuer;
-    mPluginId = pluginId;
+    mComponentId = componentId;
     mInterface = iface;
     mChecksAny = AnyCallCheck.hasAny(iface);
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
@@ -91,7 +91,7 @@ final class HttpProxy
 
   /**
    * Sends the {@code release} request of a child (EH-D8 point 3), once. A failure is logged, because the child is gone
-   * for the caller in any case. A plugin, which has no handle, and a binding with no {@code release} send nothing.
+   * for the caller in any case. A component, which has no handle, and a binding with no {@code release} send nothing.
    */
   private void release() {
     if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
@@ -105,11 +105,11 @@ final class HttpProxy
       int status = response.statusCode();
       boolean ok = mRelease.containsKey("ok") ? HttpTransport.statuses(mRelease.get("ok")).contains((long) status)
         : status >= 200 && status < 300;
-      if (!ok) LOG.log(Level.WARNING, "The release of the handle of {0} got the status {1}", new Object[] {mPluginId,
+      if (!ok) LOG.log(Level.WARNING, "The release of the handle of {0} got the status {1}", new Object[] {mComponentId,
         status});
     }
     catch (RuntimeException ex) {
-      LOG.log(Level.WARNING, "The handle of " + mPluginId + " was not released: " + ex);
+      LOG.log(Level.WARNING, "The handle of " + mComponentId + " was not released: " + ex);
     }
   }
 
@@ -147,7 +147,7 @@ final class HttpProxy
     throws Throwable {
     if (method.getDeclaringClass() == Object.class) {
       return switch (method.getName()) {
-        case "toString" -> "HttpPlugin[" + mPluginId + ", " + mInterface.getSimpleName() + "]";
+        case "toString" -> "HttpComponent[" + mComponentId + ", " + mInterface.getSimpleName() + "]";
         case "hashCode" -> System.identityHashCode(proxy);
         case "equals" -> proxy == args[0];
         default -> throw new UnsupportedOperationException(method.getName());
@@ -159,7 +159,7 @@ final class HttpProxy
     }
     String schemaName = schemaName(method);
     if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
-      "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
+      "The binding of the component '" + mComponentId + "' has no method '" + schemaName + "'");
     if (!(binding.get("request") instanceof Map<?, ?> request)) throw new TengriException("The binding of the method '"
       + schemaName + "' has no request");
     // JH-D35 point 2: the tag of an any is checked before the envelope is written, as a direct call is
@@ -189,7 +189,7 @@ final class HttpProxy
     Map<String, Object> values = new HashMap<>();
     Parameter[] parameters = method.getParameters();
     for (int i = 0; i < parameters.length; i++) {
-      if (!parameters[i].isNamePresent()) throw new TengriInvalidCallException("The interface "
+      if (!parameters[i].isNamePresent()) throw new TengriInvalidCallException("The contract "
         + method.getDeclaringClass().getName() + " was not compiled with -parameters, so the parameter " + i
         + " of the method '" + method.getName() + "' has no name");
       Object value = args == null ? null : args[i];
@@ -220,7 +220,7 @@ final class HttpProxy
       Object path = entry instanceof Map<?, ?> m ? m.get("message") : null;
       throw declared(method, name, path == null ? null : String.valueOf(path), status, body);
     }
-    if (status == 401 || status == 403) throw new AuthenticationFailedException(mPluginId);
+    if (status == 401 || status == 403) throw new AuthenticationFailedException(mComponentId);
     throw new HttpFailureException("The server answered the status " + status + " to '" + method.getName() + "'",
       status, body);
   }
@@ -357,8 +357,8 @@ final class HttpProxy
   }
 
   /**
-   * Reads the handle of a method whose result is a plugin (EH-D8 points 1 and 2) and makes the child that its calls go
-   * to. The proxy of the interface that wraps the plugin object (JH-D31) makes it an instance (EO-D25).
+   * Reads the handle of a method whose result is a component (EH-D8 points 1 and 2) and makes the child that its calls go
+   * to. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D25).
    */
   private Object handle(Method method, Map<?, ?> resultBinding, Map<?, ?> responseBinding, HttpResponse<byte[]> response,
     String body, HttpTransport issuer) {
@@ -405,11 +405,11 @@ final class HttpProxy
       throw new HttpFailureException("The answer to '" + method.getName() + "' gives no handle at '" + path + "'",
         status, body);
     }
-    HttpProxy child = new HttpProxy(mPluginId + "/" + name, mInterface, nestedBinding, mTransport, handle,
+    HttpProxy child = new HttpProxy(mComponentId + "/" + name, mInterface, nestedBinding, mTransport, handle,
       (Map<?, ?>) release, issuer);
-    Class<?>[] interfaces = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
+    Class<?>[] contracts = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
       : new Class<?>[] {mInterface, AutoCloseable.class};
-    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), interfaces, child);
+    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), contracts, child);
     return optional ? Optional.of(object) : object;
   }
 

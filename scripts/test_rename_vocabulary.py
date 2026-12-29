@@ -7,7 +7,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rename_vocabulary as rv  # noqa: E402
 
-RULES, DATA = rv.load_mapping(Path(__file__).resolve().parent / "rename-mapping.toml")
+ALL_RULES, DATA = rv.load_mapping(Path(__file__).resolve().parent / "rename-mapping.toml")
+# the rules of the design and the manual; the ones for the Java tree only (only_paths) are tested apart
+RULES = [r for r in ALL_RULES if not r.only_paths]
 
 
 def run(text: str, statuses=("agreed", "derived"), keep=()) -> str:
@@ -77,6 +79,17 @@ class RenameTest(unittest.TestCase):
     def test_eo_d32_a_keyword_in_code_and_a_header_are_left(self):
         self.assertEqual("`interface ComponentFinder<T>` and Tengri-Component-<id>-Interface and a contract",
                          run("`interface TengriProvider<T>` and Tengri-Plugin-<id>-Interface and an interface"))
+
+    def test_eo_d32_a_name_in_the_java_tree_with_the_old_word_follows_it(self):
+        text = "SeedPlugin pluginEntries mPlugins PluginDef PluginShim"
+        code = [r for r in ALL_RULES if not r.only_paths or "java/".startswith(tuple(r.only_paths))]
+        self.assertEqual("SeedComponent componentEntries mComponents ComponentDef Shim",
+                         rv.apply(text, rv.find_matches(text, code, ("agreed", "derived")), []))
+
+    def test_eo_d32_a_declaration_keeps_the_java_keyword(self):
+        text = "public interface Greeter {\n  interface Builder {\n  }\n}\n// an interface of the schema\ninterface: Store\n"
+        self.assertEqual("public interface Greeter {\n  interface Builder {\n  }\n}\n// a contract of the schema\n"
+                         "contract: Store\n", run(text))
 
     def test_eo_d32_file_names(self):
         self.assertEqual(Path("manual/embedded-components.md"), rv.renamed_path(Path("manual/embedded-plugins.md"), RULES))

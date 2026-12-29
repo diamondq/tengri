@@ -1,6 +1,6 @@
 # Process Shim
 
-The Java shim for plugins that are local executables, read from the process binding (`EX-`), in the module
+The Java shim for components that are local executables, read from the process binding (`EX-`), in the module
 `tengri-java-shim-process` (`JH-D8`).
 
 *Depends on:* Process Binding, Host.
@@ -9,51 +9,50 @@ The Java shim for plugins that are local executables, read from the process bind
 ## Decisions
 
 - **JX-D1** *(approved)* **The shim is configured with a list of folders.**
-  This is for the process shim what `JP-D1` and `JP-D6` are for the HTTP shim. The shim implements the plugin shim
-  interface (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, a required `texts`, read as one folder on each
+  This is for the process shim what `JP-D1` and `JP-D6` are for the HTTP shim. The shim implements the shim contract (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, a required `texts`, read as one folder on each
   line, and `configShim` raises `ConfigInvalid` for `folders` when it is empty or when an item is not a folder.
-  `discover` reads the `*.yaml` files of each folder, not its sub-folders. A file is a plugin (`EX-D1`) when it has the
+  `discover` reads the `*.yaml` files of each folder, not its sub-folders. A file is a component (`EX-D1`) when it has the
   descriptor and a `binding` map with `methods` or `service`; any other file is skipped with a logged warning. When two
-  files have one plugin id, the first by the order of `folders` and then by file name wins. The seed of `discover`
+  files have one component id, the first by the order of `folders` and then by file name wins. The seed of `discover`
   stands for the file names and modification times.
 
-- **JX-D2** *(approved)* **The config entries and the instances of a plugin.**
+- **JX-D2** *(approved)* **The config entries and the instances of a component.**
   This is for the process shim what `JP-D2` and `JP-D5` are for the HTTP shim.
-  1. `describe` returns the entries of a plugin: the one that `program.config` names (text, required); `workDir`
+  1. `describe` returns the entries of a component: the one that `program.config` names (text, required); `workDir`
      (optional text, `EX-D2`); `programSearchPath` (optional `texts`, one folder on each line) and `inheritPath`
      (optional flag, `false`, `EX-D3`); and each `{config.name}` that the binding uses (text, required). An entry is
      secret when its placeholder is used only in an `env` value. The file may give `defaults` as in `JP-D5` point 1.
   2. `start` resolves the program (`EX-D3`), makes the health check (`EX-D7` point 5) and fails when it does not
-     succeed. A binding with no `health` only needs the program to resolve. A service plugin then launches its
+     succeed. A binding with no `health` only needs the program to resolve. A service component then launches its
      process (`EX-D8`).
   3. `stop`, `restart`, `reconfigure` and `running` work on the instance table (`EO-D14`); `reconfigure` makes the
-     checks with the new config before it keeps it. `restart` of a service plugin restarts its process.
+     checks with the new config before it keeps it. `restart` of a service component restarts its process.
   4. A bad value raises `ConfigInvalid` for the entry; an executable that is not found, or a `.cmd` or `.bat`, is
-     `ConfigInvalid` for the program entry (`EX-D3`), and a failed check or launch is `PluginFailed`.
+     `ConfigInvalid` for the program entry (`EX-D3`), and a failed check or launch is `ComponentFailed`.
 
 - **JX-D3** *(approved)* **The module, the proxy, the errors and the tests.**
   1. The shim is the module `tengri-java-shim-process` (`com.diamondq.tengri.java.shims`, `JH-D8`), with the class
-     `com.diamondq.tengri.shim.process.ProcessPluginShim`, a `JavaPluginShim` (`JH-D17`) with a public constructor
+     `com.diamondq.tengri.shim.process.ProcessShim`, a `JavaShim` (`JH-D17`) with a public constructor
      without parameters. It uses `ProcessBuilder` and `ProcessHandle`, with no shell and no other library.
   2. `resolve` returns a `java.lang.reflect.Proxy` that implements the Java interface; a call runs one process by the
      method's binding (`EX-D5`, `EX-D6`). A binding may name an `adapter` class as in `JP-D4` point 3.
   3. A launch failure, a timeout, a limit passed, a failure that nothing maps and a missing file (`EX-D7` point 4)
      raise `ProcessShimFailure`, with the exit code, if any, and the tail of stderr; they are errors of the shim, not
-     of the interface. A file reference passes through as a path (`EX-D6` point 4).
+     of the contract. A file reference passes through as a path (`EX-D6` point 4).
   4. The tests run real, small programs: the JDK `java` launcher on a test helper class, and nothing else installed.
      One test shows that a parameter value holding spaces, quotes or `--` stays one argument.
 
 - **JX-D4** *(approved)* **The services of the Java shim.**
   This completes `EX-D4` and `EX-D8` for Java. The shim keeps a table of the processes it started, counted by their
-  users (`EX-D4` point 3). Its `Service` plugin object returns the `exports` of the instance from `endpoints()`.
+  users (`EX-D4` point 3). Its `Service` instance returns the `exports` of the instance from `endpoints()`.
   The process keeps the last 200 lines of stdout and stderr in a ring buffer. A JVM shutdown hook ends the processes
   that the shim started, and the shim ends the whole process tree (`ProcessHandle.descendants()`), never only the
   child. A start that fails, or a process that is ended, leaves no process of the shim behind.
 
 - **JX-D5** *(approved)* **A file with both `methods` and `service` is skipped.**
   This completes `JX-D1` with `EX-D4` point 1 (`binding.service` is "in place of" `binding.methods`). A file whose
-  `binding` holds both `methods` and `service` is not a plugin: `discover` skips it with a logged warning, as it does
-  any other file that is not a plugin.
+  `binding` holds both `methods` and `service` is not a component: `discover` skips it with a logged warning, as it does
+  any other file that is not a component.
 
 - **JX-D6** *(approved)* **A method opts in to a `cwd` from a parameter with `cwdFromParameter: true`.**
   This completes `EX-D2` point 3. A method that sets `cwdFromParameter: true` (a boolean next to `cwd` in the
@@ -64,7 +63,7 @@ The Java shim for plugins that are local executables, read from the process bind
 - **JX-D7** *(approved)* **The declared errors of the process shim are made as in the HTTP shim.**
   This completes `EX-D7` and `JX-D3` point 3 for the Java proxy, as `JP-D10` does for the HTTP shim. An error named
   in `exitCodes.errors`, in a `patterns` entry or in `error` of `error-if-nonempty` is the generated class
-  `<package of the interface>.<name>Exception`. The shim calls its public constructor and gives each declared field
+  `<package of the contract>.<name>Exception`. The shim calls its public constructor and gives each declared field
   null, or the zero of a primitive, since stderr is not a document with fields. The generated class has a fixed
   message, so the shim sets as its cause a `ProcessShimFailureException` with the exit code and stderr as its message.
   A class that cannot be made, or that the method does not declare (and is not unchecked), raises
@@ -73,8 +72,8 @@ The Java shim for plugins that are local executables, read from the process bind
 - **JX-D8** *(approved)* **How a service is shared, its ports and its Java object.**
   This completes `EX-D4` point 3, `EX-D8` and `JX-D4`, which leave open how the shim learns of `shared: false` (the
   requirer is `P-C10`) and what makes two users one.
-  1. A service plugin has one more config entry, `shared` (optional flag, `true`), listed by `describe`. Each
-     `start` of an instance is one user of a process. Instances of one plugin whose effective config is equal
+  1. A service component has one more config entry, `shared` (optional flag, `true`), listed by `describe`. Each
+     `start` of an instance is one user of a process. Instances of one component whose effective config is equal
      (`shared` apart) and whose `shared` is `true` use one process, which the shim starts for the first and ends when
      the last of them is stopped. An instance with `shared: false` has its own process. `restart` and `reconfigure`
      of an instance restart the process of that instance only when no other instance uses it; otherwise
@@ -91,7 +90,7 @@ The Java shim for plugins that are local executables, read from the process bind
   1. `Optional<T>` is absent when empty, and an absent value is an empty `Optional` where the type says so.
   2. A map keyed by an enum is an object whose keys are the names, and an unknown name is `TengriInvalidCallException`.
   3. An `any` is the envelope `{type, value}` of `TengriAny` (`JH-D32`).
-  4. A proxy finds the binding of a method by the schema name of its `@TengriMethod` (`JH-D30`).
+  4. A proxy finds the binding of a method by the schema name of its `@ContractMethod` (`JH-D30`).
 
 - **JX-D10** *(approved)* **The process shim makes an error with a message, a cause and a family.**
   The shim makes the declared error of an exit code or a stderr pattern as `EX-D10` says (`P-C13` requests 2 and 9):
@@ -100,14 +99,14 @@ The Java shim for plugins that are local executables, read from the process bind
   2. An error that extends an error that the method lists is allowed (`ES-D16` point 4).
   3. A failure that nothing maps is the failure of the shim, as before (`EX-D7` point 4).
 
-- **JX-D11** *(approved)* **The process shim makes a child of a returned plugin and asks for capabilities.**
+- **JX-D11** *(approved)* **The process shim makes a child of a returned instance and asks for capabilities.**
   The shim implements `EX-D11` and `EO-D23` (`P-C13` requests 4 and 6):
   1. For a method whose result has `encoding: handle`, the shim reads the handle, and makes a child instance
      (`EO-D25`) whose methods run the nested `methods`, in which `{handle}` is the handle. It registers it with
      `parentInstanceId`.
   2. `stop` of the child runs the `release` command when there is one. `restart` and `reconfigure` of it raise
      `NotRestartable`.
-  3. When the interface has `instanceCapabilities`, the shim runs the `capabilities` method of the binding after `start`
+  3. When the contract has `instanceCapabilities`, the shim runs the `capabilities` method of the binding after `start`
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
 
@@ -116,7 +115,7 @@ The Java shim for plugins that are local executables, read from the process bind
 - **JX-Q1** *(done; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**
   `EX-D2` point 3 says the binding must opt in, but no key is defined. Found during `JX-I4`.
 
-- **JX-Q2** *(done; by EX-D4)* **A service plugin and the capabilities call.**
-  A service plugin in the process shim never answers `capabilities`, because `ServiceProxy` handles only `endpoints`.
-  Should a service binding be able to map `capabilities`, or is an interface with `instanceCapabilities` refused for
+- **JX-Q2** *(done; by EX-D4)* **A service component and the capabilities call.**
+  A service component in the process shim never answers `capabilities`, because `ServiceProxy` handles only `endpoints`.
+  Should a service binding be able to map `capabilities`, or is a contract with `instanceCapabilities` refused for
   a service? Found during `JX-I9` (`P-C13`).

@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.shim.PluginConfig;
-import com.diamondq.tengri.shim.PluginInstance;
-import com.diamondq.tengri.shim.PluginRef;
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.InstanceRef;
+import com.diamondq.tengri.shim.ComponentRef;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -25,14 +25,14 @@ import org.junit.jupiter.api.Test;
  */
 class TengriProxyTest {
 
-  /** An interface that is not marked. */
+  /** A contract that is not marked. */
   interface Plain {
     String name();
 
     String slow(CountDownLatch started, CountDownLatch release) throws InterruptedException;
   }
 
-  /** A marked interface. */
+  /** A marked contract. */
   @ReturnsInstance
   interface Node {
     String name();
@@ -73,7 +73,7 @@ class TengriProxyTest {
   }
 
   @Test
-  void jh_d41_an_unmarked_interface_gets_a_proxy() {
+  void jh_d41_an_unmarked_contract_gets_a_proxy() {
     Plain real = new PlainImpl("a");
     Plain proxy = proxy(real);
     assertNotSame(real, proxy);
@@ -214,9 +214,9 @@ class TengriProxyTest {
   }
 
   @Test
-  void jh_d41_a_plugin_that_returns_itself_after_a_swap_is_not_made_a_child() {
-    PluginInstance[] instance = { new PluginInstance("i1", new PluginRef("p", "Node"), Map.of(), null) };
-    PluginChildren children = new PluginChildren(() -> null, () -> "child");
+  void jh_d41_a_component_that_returns_itself_after_a_swap_is_not_made_a_child() {
+    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "Node"), Map.of(), null) };
+    InstanceChildren children = new InstanceChildren(() -> null, () -> "child");
     Node first = new NodeImpl("a");
     Node proxy = children.wrap(Node.class, first, () -> instance[0]);
     assertSame(proxy, proxy.self());
@@ -229,8 +229,8 @@ class TengriProxyTest {
 
   @Test
   void jh_d41_a_stopped_instance_raises_illegal_state() {
-    PluginInstance[] instance = { new PluginInstance("i1", new PluginRef("p", "Node"), Map.of(), null) };
-    PluginChildren children = new PluginChildren(() -> null, () -> "child");
+    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "Node"), Map.of(), null) };
+    InstanceChildren children = new InstanceChildren(() -> null, () -> "child");
     Node proxy = children.wrap(Node.class, new NodeImpl("a"), () -> instance[0]);
     assertEquals("a", proxy.name());
     instance[0] = null;
@@ -238,16 +238,16 @@ class TengriProxyTest {
   }
 
   @Test
-  void jh_d41_a_class_that_is_not_an_interface_is_refused() {
+  void jh_d41_a_class_that_is_not_an_contract_is_refused() {
     assertThrows(TengriInvalidCallException.class,
       () -> TengriProxy.wrap(PlainImpl.class, new PlainImpl("a"), () -> true, (m, p) -> p));
     assertThrows(TengriInvalidCallException.class, () -> TengriProxy.wrap(Plain.class, null, () -> true, (m, p) -> p));
   }
 
-  /** A plugin object that takes a config in place. */
+  /** An instance that takes a config in place. */
   private static final class InPlace
     implements Plain, TengriReconfigurable {
-    PluginConfig config;
+    ComponentConfig config;
 
     @Override
     public String name() {
@@ -260,7 +260,7 @@ class TengriProxyTest {
     }
 
     @Override
-    public void reconfigure(PluginConfig newConfig) throws Exception {
+    public void reconfigure(ComponentConfig newConfig) throws Exception {
       if (newConfig.settings().containsKey("fail")) {
         throw new Exception("no");
       }
@@ -272,10 +272,10 @@ class TengriProxyTest {
   void jh_d42_the_shim_finds_reconfigurable_behind_the_proxy_and_calls_it_with_no_swap() throws Exception {
     InPlace real = new InPlace();
     Plain proxy = proxy(real);
-    assertFalse(proxy instanceof TengriReconfigurable, "the proxy implements the plugin interface only");
+    assertFalse(proxy instanceof TengriReconfigurable, "the proxy implements the contract only");
     assertTrue(TengriProxy.unwrap(proxy) instanceof TengriReconfigurable);
     TengriProxy.Handle handle = TengriProxy.handle(proxy).orElseThrow();
-    ((TengriReconfigurable) TengriProxy.unwrap(proxy)).reconfigure(new PluginConfig(Map.of("name", "x")));
+    ((TengriReconfigurable) TengriProxy.unwrap(proxy)).reconfigure(new ComponentConfig(Map.of("name", "x")));
     assertEquals("x", proxy.name());
     assertSame(real, handle.target());
     assertEquals(TengriProxy.State.RUNNING, handle.state());
@@ -284,12 +284,12 @@ class TengriProxyTest {
   @Test
   void jh_d42_the_method_may_throw_any_exception() {
     InPlace real = new InPlace();
-    var error = assertThrows(Exception.class, () -> real.reconfigure(new PluginConfig(Map.of("fail", "1"))));
+    var error = assertThrows(Exception.class, () -> real.reconfigure(new ComponentConfig(Map.of("fail", "1"))));
     assertEquals("no", error.getMessage());
   }
 
   @Test
-  void jh_d42_a_plugin_object_that_is_not_reconfigurable_is_swapped() {
+  void jh_d42_a_component_object_that_is_not_reconfigurable_is_swapped() {
     Plain proxy = proxy(new PlainImpl("a"));
     assertFalse(TengriProxy.unwrap(proxy) instanceof TengriReconfigurable);
   }

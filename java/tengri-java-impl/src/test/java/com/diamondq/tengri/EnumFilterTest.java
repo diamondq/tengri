@@ -6,18 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.TengriHostApiTest.FakeShim;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.PluginInstance;
-import com.diamondq.tengri.shim.PluginShimConfig;
+import com.diamondq.tengri.shim.InstanceRef;
+import com.diamondq.tengri.shim.ShimConfig;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * ES-D21 and JH-D33: the capability filter on an enum, with the capability types of an interface.
+ * ES-D21 and JH-D33: the capability filter on an enum, with the capability types of a contract.
  */
 class EnumFilterTest {
 
-  /** The capability types of a fake interface, as the generator writes them. */
+  /** The capability types of a fake contract, as the generator writes them. */
   private static final Map<String, String> TYPES = Map.of("mode", "Mode", "modes", "[Mode]", "name", "text", "version",
     "int", "ok", "bool", "tags", "[text]");
 
@@ -77,7 +77,7 @@ class EnumFilterTest {
     assertTrue(m("(tags=b)", TYPES));
   }
 
-  /** A fake plugin interface with an enum capability and its generated typed form. */
+  /** A fake contract with an enum capability and its generated typed form. */
   @Contract("Moody")
   interface Moody extends TengriHostApiTest.Greeter {
   }
@@ -88,15 +88,15 @@ class EnumFilterTest {
   }
 
   @Test
-  void jh_d33_the_provider_of_an_interface_gives_its_types() {
+  void jh_d33_the_provider_of_an_contract_gives_its_types() {
     FakeShim shim = new FakeShim("a");
-    PluginInstance made = shim.running("p", "Moody", Map.of("mode", new CapabilityValue(null, null, "FAST", null)),
+    InstanceRef made = shim.running("p", "Moody", Map.of("mode", new CapabilityValue(null, null, "FAST", null)),
       "hi");
     shim.objects.put(made.instanceId(), (Moody) () -> "hi");
-    Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
-    TengriProvider<Moody> provider = tengri.provider(Moody.class);
-    assertEquals(1, provider.find("(mode=FAST)").size());
-    assertTrue(provider.find("(mode>=FAST)").isEmpty());
-    assertTrue(provider.find("(mode=NOPE)").isEmpty());
+    Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
+    ComponentFinder<Moody> finder = tengri.finder(Moody.class);
+    assertEquals(1, finder.find("(mode=FAST)").size());
+    assertTrue(finder.find("(mode>=FAST)").isEmpty());
+    assertTrue(finder.find("(mode=NOPE)").isEmpty());
   }
 }

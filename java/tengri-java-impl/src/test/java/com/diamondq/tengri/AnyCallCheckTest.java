@@ -16,12 +16,12 @@ import org.junit.jupiter.api.Test;
  */
 class AnyCallCheckTest {
 
-  /** A record that the interface declares, with an any. */
+  /** A record that the contract declares, with an any. */
   record Box(Object content, List<Object> more) {
   }
 
-  /** A record that the interface does not declare (another package would be needed), so only its any is checked. */
-  interface Plugin {
+  /** A record that the contract does not declare (another package would be needed), so only its any is checked. */
+  interface Component {
     Object plain(Object a);
 
     @Nullable
@@ -43,7 +43,7 @@ class AnyCallCheckTest {
   }
 
   private static Method method(String name) throws Exception {
-    for (Method method : Plugin.class.getMethods())
+    for (Method method : Component.class.getMethods())
       if (method.getName().equals(name))
         return method;
     throw new IllegalArgumentException(name);

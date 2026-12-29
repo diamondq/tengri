@@ -1,5 +1,5 @@
-pluginId: web-example
-interfaceId: Service
+componentId: web-example
+contractId: Service
 javaInterface: com.diamondq.tengri.shim.process.ServiceApi
 binding:
   program: {name: java, config: java}

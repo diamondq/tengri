@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.PluginConfig;
-import com.diamondq.tengri.shim.PluginInstance;
-import com.diamondq.tengri.shim.PluginRef;
-import com.diamondq.tengri.shim.PluginShimConfig;
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.InstanceRef;
+import com.diamondq.tengri.shim.ComponentRef;
+import com.diamondq.tengri.shim.ShimConfig;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -40,7 +40,7 @@ class ProcessBindingExamplesTest {
   private static final List<String> EXAMPLES = List.of("py-transcriber", "docker-tts", "docker-kokoro-service",
     "tool-example", "web-example");
 
-  private final ProcessPluginShim mShim = new ProcessPluginShim();
+  private final ProcessShim mShim = new ProcessShim();
 
   @TempDir
   Path mTemp;
@@ -65,7 +65,7 @@ class ProcessBindingExamplesTest {
 
   @BeforeEach
   void setUp() throws Exception {
-    mShim.configShim(new PluginShimConfig(Map.of(ProcessPluginShim.ENTRY_FOLDERS, examples().toString())));
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, examples().toString())));
   }
 
   @AfterEach
@@ -73,18 +73,18 @@ class ProcessBindingExamplesTest {
     mShim.stopAllProcesses();
   }
 
-  private PluginConfig config(String... pairs) {
+  private ComponentConfig config(String... pairs) {
     Map<String, String> config = new LinkedHashMap<>();
     config.put("java", JAVA);
     config.put("cp", classesDir());
     for (int i = 0; i < pairs.length; i += 2)
       config.put(pairs[i], pairs[i + 1]);
-    return new PluginConfig(config);
+    return new ComponentConfig(config);
   }
 
-  private Set<String> entryNames(String id, String interfaceId) throws Exception {
+  private Set<String> entryNames(String id, String contractId) throws Exception {
     Set<String> names = new TreeSet<>();
-    for (ConfigEntryDescription e : mShim.describe(new PluginRef(id, interfaceId)).entries())
+    for (ConfigEntryDescription e : mShim.describe(new ComponentRef(id, contractId)).entries())
       names.add(e.name());
     return names;
   }
@@ -111,9 +111,9 @@ class ProcessBindingExamplesTest {
   // ---- the three examples of EX-R1: loaded, not run ----
 
   @Test
-  void ex_i1_every_example_file_is_a_plugin_of_the_shim() throws Exception {
+  void ex_i1_every_example_file_is_a_component_of_the_shim() throws Exception {
     Set<String> ids = new TreeSet<>();
-    mShim.discover(null).plugins().forEach(p -> ids.add(p.pluginId()));
+    mShim.discover(null).components().forEach(p -> ids.add(p.componentId()));
     assertEquals(new TreeSet<>(List.of("py-transcriber", "docker-tts", "docker-kokoro-service", "tool-example",
       "web-example")), ids);
   }
@@ -122,7 +122,7 @@ class ProcessBindingExamplesTest {
   void ex_i1_the_script_example_has_the_config_entries_that_the_page_names() throws Exception {
     assertEquals(new TreeSet<>(List.of("python", "workDir", "programSearchPath", "inheritPath", "script", "modelDir")),
       entryNames("py-transcriber", "Transcriber"));
-    for (ConfigEntryDescription e : mShim.describe(new PluginRef("py-transcriber", "Transcriber")).entries())
+    for (ConfigEntryDescription e : mShim.describe(new ComponentRef("py-transcriber", "Transcriber")).entries())
       assertEquals(e.name().equals("modelDir"), e.secret(), e.name());
   }
 
@@ -141,7 +141,7 @@ class ProcessBindingExamplesTest {
   // ---- the method example, run ----
 
   private ToolApi tool() throws Exception {
-    PluginInstance instance = mShim.start(new PluginRef("tool-example", "Tool"), config("label", "L"));
+    InstanceRef instance = mShim.start(new ComponentRef("tool-example", "Tool"), config("label", "L"));
     return (ToolApi) mShim.resolve(instance);
   }
 
@@ -187,14 +187,14 @@ class ProcessBindingExamplesTest {
 
   @Test
   void ex_i1_the_service_example_starts_a_server_and_instances_share_it_unless_shared_is_false() throws Exception {
-    PluginRef ref = new PluginRef("web-example", "Service");
-    PluginInstance first = mShim.start(ref, config());
+    ComponentRef ref = new ComponentRef("web-example", "Service");
+    InstanceRef first = mShim.start(ref, config());
     String base = ((ServiceApi) mShim.resolve(first)).endpoints().get("baseUrl");
     assertEquals(200, get(base + "/health"));
-    PluginInstance second = mShim.start(ref, config());
+    InstanceRef second = mShim.start(ref, config());
     assertEquals(1, mShim.processCount());
     assertEquals(base, ((ServiceApi) mShim.resolve(second)).endpoints().get("baseUrl"));
-    PluginInstance own = mShim.start(ref, config("shared", "false"));
+    InstanceRef own = mShim.start(ref, config("shared", "false"));
     assertEquals(2, mShim.processCount());
     assertFalse(base.equals(((ServiceApi) mShim.resolve(own)).endpoints().get("baseUrl")));
     mShim.stop(own);

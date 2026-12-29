@@ -8,7 +8,7 @@ import java.util.Map;
  * A parsed capability filter (ES-D11): a string in the style of an OSGi service filter, such as
  * {@code (&(gpu=true)(version>=2))}. It compares the capabilities of a descriptor (ES-D5) with {@code =}, {@code >=}
  * and {@code <=}, and combines the comparisons with {@code &}, {@code |} and {@code !}. It reads only the capabilities,
- * so no plugin needs to be started. A filter is immutable, and the same string gives the same result in every call.
+ * so no component needs to be started. A filter is immutable, and the same string gives the same result in every call.
  *
  * <p>
  * The capabilities are a map from a capability name to its value, which is a {@link Boolean}, an integer
@@ -54,14 +54,14 @@ public abstract class CapabilityFilter {
   }
 
   /**
-   * Matches with the capability types of an interface (ES-D21 point 2, JH-D33 point 2), such as the {@code TYPES} of
+   * Matches with the capability types of a contract (ES-D21 point 2, JH-D33 point 2), such as the {@code TYPES} of
    * the generated typed capabilities record: a capability name to its type as the schema writes it ({@code bool},
    * {@code int}, {@code text}, {@code [text]}, the name of an enum or {@code [Enum]}). A capability whose type is an
    * enum or a list of one is compared by name, and {@code >=} and {@code <=} are false on it. A name that is not in the
    * types, and a null map, compare as text, as {@link #matches(Map)} does.
    *
    * @param capabilities the capabilities of a descriptor or an instance, by name
-   * @param types the capability types of the interface, or null
+   * @param types the capability types of the contract, or null
    * @return true when the capabilities satisfy the filter
    */
   public final boolean matches(Map<String, ?> capabilities, Map<String, String> types) {
@@ -90,7 +90,7 @@ public abstract class CapabilityFilter {
   abstract boolean eval(Map<String, ?> capabilities, Map<String, String> types);
 
   /**
-   * The filter of a null or blank criteria, which matches every plugin and every instance (EO-D21 point 1). No filter
+   * The filter of a null or blank filter, which matches every component and every instance (EO-D21 point 1). No filter
    * string is parsed.
    *
    * @return a filter that matches everything

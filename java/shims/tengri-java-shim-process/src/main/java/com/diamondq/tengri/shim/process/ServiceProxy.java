@@ -14,20 +14,20 @@ import java.util.function.Supplier;
 final class ServiceProxy
   implements InvocationHandler {
 
-  private final String mPluginId;
+  private final String mComponentId;
 
   private final Class<?> mInterface;
 
   private final Supplier<ServiceProcess> mProcess;
 
   /**
-   * @param pluginId the plugin id
+   * @param componentId the component id
    * @param iface the Service class that the host generated
    * @param process gives the process of the instance, and raises {@link ProcessShimFailureException} when the
    *   instance is stopped
    */
-  ServiceProxy(String pluginId, Class<?> iface, Supplier<ServiceProcess> process) {
-    mPluginId = pluginId;
+  ServiceProxy(String componentId, Class<?> iface, Supplier<ServiceProcess> process) {
+    mComponentId = componentId;
     mInterface = iface;
     mProcess = process;
   }
@@ -36,14 +36,14 @@ final class ServiceProxy
   public Object invoke(Object proxy, Method method, Object[] args) {
     if (method.getDeclaringClass() == Object.class) {
       return switch (method.getName()) {
-        case "toString" -> "ServicePlugin[" + mPluginId + ", " + mInterface.getSimpleName() + "]";
+        case "toString" -> "ServiceComponent[" + mComponentId + ", " + mInterface.getSimpleName() + "]";
         case "hashCode" -> System.identityHashCode(proxy);
         case "equals" -> proxy == args[0];
         default -> throw new UnsupportedOperationException(method.getName());
       };
     }
     if (!BindingCheck.schemaName(method).equals("endpoints") || method.getParameterCount() != 0) throw new TengriException(
-      "The service plugin '" + mPluginId + "' has no method '" + method.getName() + "'");
+      "The service component '" + mComponentId + "' has no method '" + method.getName() + "'");
     return new LinkedHashMap<>(mProcess.get().endpoints());
   }
 }

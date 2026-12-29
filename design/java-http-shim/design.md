@@ -1,7 +1,7 @@
 # HTTP Shim
 
-The Java shim for plugins that are servers reached over HTTP(S). It reads the plugin files of its folders, and calls
-the server by the binding of each plugin (`EH-`).
+The Java shim for components that are servers reached over HTTP(S). It reads the component files of its folders, and calls
+the server by the binding of each component (`EH-`).
 
 *Depends on:* HTTP Binding.
 *Used by:* nothing.
@@ -9,26 +9,26 @@ the server by the binding of each plugin (`EH-`).
 ## Decisions
 
 - **JP-D1** *(approved; settles P-C7 question 1)* **The shim is configured with a list of folders.**
-  The shim implements the plugin shim interface (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, of kind
+  The shim implements the shim contract (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, of kind
   `texts` and required, the folders to read. `describeShim` returns it, and `configShim` raises `ConfigInvalid` for
   `folders` when it is empty or when an item is not a folder. `discover` reads the `*.yaml` files in each folder, not
-  its sub-folders, and each valid file is one plugin (`EH-D1`). A file that is malformed is skipped with a logged
-  warning. The plugin id is unique across the folders: when two files have the same id, the first by the order of
+  its sub-folders, and each valid file is one component (`EH-D1`). A file that is malformed is skipped with a logged
+  warning. The component id is unique across the folders: when two files have the same id, the first by the order of
   `folders` and then by file name wins, and the other is skipped with a logged warning. The seed of `discover` stands
   for the files seen (their names and modification times), so a changed, added or removed file, and a folder added or
-  removed by a later `configShim`, appear in `plugins` and `removed`.
+  removed by a later `configShim`, appear in `components` and `removed`.
 
 - **JP-D2** *(approved; settles P-C7 questions 2 and 4)* **The base URL and the credentials are config entries of the instance.**
-  `describe` returns the config entries of a plugin: `baseUrl` (text, required), the entries that its binding names
+  `describe` returns the config entries of a component: `baseUrl` (text, required), the entries that its binding names
   with `{config.name}` (secret when they hold a credential, `EO-D15`), and the settings of the transport (`JP-D3`).
-  They are given to `start`, changed by `reconfigure`, and never kept in the plugin file. A plugin file may give a
+  They are given to `start`, changed by `reconfigure`, and never kept in the component file. A component file may give a
   default for an entry, such as a default `baseUrl`. `start` makes the `health` request of the binding (`EH-D4`) and fails when
   it does not get the `ok` status. When the binding has no `health`, `start` only checks that it can connect to the
   base URL, and any HTTP status counts as reachable. One file and one `baseUrl` make one instance, so two servers of
   one type are two instances with their own capability values (`EO-D17`).
 
 - **JP-D3** *(approved; modified by JP-D13)* **Security, lifecycle, errors and types of the HTTP shim.**
-  1. The shim owns the security of its transport (`EO-D12`). The config entries of a plugin include `trustStore`
+  1. The shim owns the security of its transport (`EO-D12`). The config entries of a component include `trustStore`
      (optional) for TLS and `timeoutSeconds` (a number, 30 by default). A binding sends a credential in a header with
      `{config.name}`, so that bearer, a named header and basic are all written in the binding.
   2. The shim does not own the server. `stop` drops the instance and does not touch the server, `restart` makes the
@@ -37,27 +37,27 @@ the server by the binding of each plugin (`EH-`).
   3. A connection failure or a timeout raises `HttpShimUnavailable`. A status of 401 or 403 that the binding does not
      map to a declared error raises `AuthenticationFailed`, the failure that `EO-D12` requires. Any other status that
      the binding does not map raises `HttpFailure` with the status and the body as text. These are errors of the shim,
-     not of the interface.
+     not of the contract.
   4. A `bytes` parameter or result is a body (`EH-D3`). A file reference (`ES-D8`) is a path of the host and does not
      cross HTTP: the shim reads the file and sends it as `bytes`, or raises `InvalidCall` (`ES-D4`) for a path it
      cannot read. A response is read whole, because there is no streaming (`ES-D9`).
 
 - **JP-D4** *(approved)* **The module, the proxy, the adapter and the tests.**
   1. The shim is the module `tengri-java-shim-http` (`com.diamondq.tengri.java.shims`, `JH-D8`), with the class
-     `com.diamondq.tengri.shim.http.HttpPluginShim`, a `JavaPluginShim` (`JH-D17`) with a public constructor without
+     `com.diamondq.tengri.shim.http.HttpShim`, a `JavaShim` (`JH-D17`) with a public constructor without
      parameters, as `JH-D19` needs. It uses the JDK `java.net.http.HttpClient`.
-  2. `resolve` returns a `java.lang.reflect.Proxy` that implements the Java interface of the plugin. A call is a
+  2. `resolve` returns a `java.lang.reflect.Proxy` that implements the Java interface of the component. A call is a
      request made by the binding (`EH-D3`), and the response is the result or the error.
   3. A binding that cannot describe a server names, in its file, an adapter class (`adapter: <class>`) that implements
-     the interface and is made in place of the proxy. It is a normal class on the class path of the host, with the
+     the contract and is made in place of the proxy. It is a normal class on the class path of the host, with the
      config of the instance.
   4. The tests start a mock HTTP server in the test (the JDK `com.sun.net.httpserver.HttpServer`), which checks the
      path, query, headers and body of each request and returns the response that the test sets. No real server is
      needed.
 
-- **JP-D5** *(approved)* **The config entries of a plugin: defaults, secrets and kinds.**
+- **JP-D5** *(approved)* **The config entries of a component: defaults, secrets and kinds.**
   This completes `JP-D2` and `JP-D3`. The entries that `describe` returns are these:
-  1. The plugin file may have a top-level key `defaults`, a map from the name of an entry to its default, a text, a
+  1. The component file may have a top-level key `defaults`, a map from the name of an entry to its default, a text, a
      whole number or a boolean, given to the entry as text. It may name `baseUrl`, `trustStore`, `timeoutSeconds` or an
      entry of the binding. A file whose `defaults` is not a map, or has a value of another type, is malformed
      (`JP-D1`); a name that is no entry is ignored with a logged warning.
@@ -77,22 +77,22 @@ the server by the binding of each plugin (`EH-`).
   line is ignored, and a line is not split at a path separator, because a folder name may hold any other character.
   The text with no folder left is empty, which `JP-D1` makes `ConfigInvalid` for `folders`.
 
-- **JP-D7** *(approved)* **The Java interface and the adapter of a plugin file.**
-  This completes `JP-D4`. `resolve` has only the instance, so the shim needs the Java interface of the plugin from the
-  file. Two optional top-level keys of a plugin file are only for the Java shim, and another shim ignores them:
-  1. `javaInterface` is the fully qualified name of the Java interface of the plugin. The shim loads it with its own
-     class loader and checks that its `@TengriInterface` value (`JH-D20`) is the `interfaceId` of the file.
+- **JP-D7** *(approved)* **The Java interface and the adapter of a component file.**
+  This completes `JP-D4`. `resolve` has only the instance, so the shim needs the Java interface of the component from the
+  file. Two optional top-level keys of a component file are only for the Java shim, and another shim ignores them:
+  1. `javaInterface` is the fully qualified name of the Java interface of the component. The shim loads it with its own
+     class loader and checks that its `@Contract` value (`JH-D20`) is the `contractId` of the file.
   2. `adapter` is the fully qualified name of the adapter class (`JP-D4` point 3). It has a public constructor with one
-     parameter, the `PluginConfig` that holds the effective config of the instance (`JP-D5` point 4, secrets
-     included), and it implements the interface.
+     parameter, the `ComponentConfig` that holds the effective config of the instance (`JP-D5` point 4, secrets
+     included), and it implements the contract.
   3. A file with `adapter` needs no `javaInterface`, and a file with neither has no Java object: `resolve` of its
      instance raises a `TengriException` (unchecked) with the reason. A class that cannot be loaded or made, or that is
-     not the interface, raises the same.
+     not the contract, raises the same.
   4. A file that has an `adapter` still holds the `binding` map (`EH-D5`), which may be empty.
 
 - **JP-D8** *(approved)* **The proxy: the parameters of a call.**
   This completes `EH-D3` for the Java proxy of `JP-D4`:
-  1. A parameter is named by its Java parameter name (`Parameter.getName()`), so the interface must be compiled with
+  1. A parameter is named by its Java parameter name (`Parameter.getName()`), so the contract must be compiled with
      `-parameters`, as the schema generator output of the DiamondQ build is; a method whose parameter names are
      missing raises `TengriInvalidCallException`.
   2. A placeholder in a text takes the text of a parameter: a `String` as it is, a `long`, a `double` or a `boolean` as
@@ -114,17 +114,17 @@ the server by the binding of each plugin (`EH-`).
 
 - **JP-D10** *(approved)* **The proxy: the declared errors and the errors of the shim.**
   This completes `EH-D4` point 2 and `JP-D3` point 3 for the Java proxy of `JP-D4`:
-  1. An error named in `errors` is the generated class `<package of the interface>.<name>Exception`. The shim calls
+  1. An error named in `errors` is the generated class `<package of the contract>.<name>Exception`. The shim calls
      its public constructor and gives each declared field the field of the same name of a JSON body (null, or the zero
      of a primitive, when it is absent or the body is not JSON). The generated class has a fixed message, so the shim
      sets as its cause an `HttpFailureException` with the status and the body: the body is the message of the cause.
      A class that cannot be made raises `HttpFailureException`.
   2. The errors of the shim are unchecked and in the package of the shim: `HttpShimUnavailableException` and
      `HttpFailureException` (with `status()` and `body()`) extend `TengriException`. `AuthenticationFailed` is the
-     `AuthenticationFailedException` of the core, with the plugin id.
+     `AuthenticationFailedException` of the core, with the component id.
 
 - **JP-D11** *(approved)* **The trust store has an optional password entry.**
-  This completes `JP-D3` point 1. The config entries of a plugin include `trustStorePassword`, an optional secret text
+  This completes `JP-D3` point 1. The config entries of a component include `trustStorePassword`, an optional secret text
   (`EO-D15`) that is the password of the `trustStore` file. With no password the shim reads the store with none, as
   before. A store that the password does not open, or that holds no certificate, makes `start` and `reconfigure`
   raise `ConfigInvalid` for `trustStore`, so that a PKCS12 store made with `keytool` is not read as an empty one.
@@ -132,40 +132,40 @@ the server by the binding of each plugin (`EH-`).
 - **JP-D12** *(approved)* **A 401 or 403 on the health request is AuthenticationFailed.**
   This completes `JP-D2` and `JP-D3` point 3. When the `health` request of `start`, `restart` or `reconfigure` gets a
   status of 401 or 403 that the binding does not map to a declared error, it raises `AuthenticationFailed` with the
-  plugin id, as a call does, and not `PluginFailed`. Any other status that is not the `ok` status stays `PluginFailed`.
+  component id, as a call does, and not `ComponentFailed`. Any other status that is not the `ok` status stays `ComponentFailed`.
 
-- **JP-D13** *(approved; settles P-C10 questions 1 and 2; modifies JP-D3, EX-D4; modified by JP-D14)* **An HTTP plugin may require a service.**
-  This changes `JP-D3` point 2 (the shim does not start the server) for a plugin that declares `requires`:
-  1. The plugin file may have a top-level key `requires`, a list of entries `{plugin: <pluginId>, shared: <boolean>}`.
-     `plugin` is the plugin id of a plugin that implements `Service` (`EX-D4`); `shared` is optional and true by
+- **JP-D13** *(approved; settles P-C10 questions 1 and 2; modifies JP-D3, EX-D4; modified by JP-D14)* **An HTTP component may require a service.**
+  This changes `JP-D3` point 2 (the shim does not start the server) for a component that declares `requires`:
+  1. The component file may have a top-level key `requires`, a list of entries `{component: <componentId>, shared: <boolean>}`.
+     `component` is the component id of a component that implements `Service` (`EX-D4`); `shared` is optional and true by
      default, and `shared: false` gives the instance its own process (`EX-D4` point 3). A malformed `requires` makes
      the file malformed (`JP-D1`).
-  2. On `start`, the shim asks the `TengriProvider` for the plugin, starts it and reads `endpoints()`. The value of
+  2. On `start`, the shim asks the `ComponentFinder` for the component, starts it and reads `endpoints()`. The value of
      the key `baseUrl` is the base URL of the instance. A `baseUrl` in the config of the instance wins over it.
   3. When neither gives a `baseUrl`, `start` raises `ConfigInvalid` for `baseUrl` and releases the service it
      started. A service that fails to start fails `start` with its error.
   4. The shim stops the service it started when the instance stops (the process shim counts the users, `EX-D4`
      point 3), and `restart` starts it again if it no longer runs. The shim still never starts a server that is not
-     a required plugin.
+     a required component.
 
 - **JP-D14** *(approved; modifies JP-D13, JH-D24)* **A requires entry names the Java class of the service.**
   This completes `JP-D13` point 1 and replaces point 3 of `JH-D24`, which assumed a `Service` class in the module of
-  the shim. No module has one: the host generates it from `tengri-interfaces` (`JH-D15`) into a package of its own.
+  the shim. No module has one: the host generates it from `tengri-schemas` (`JH-D15`) into a package of its own.
   1. A `requires` entry has the key `javaInterface`, required for the Java shim (as in `JP-D7`): the fully qualified
      name of the `Service` class of the host, which the shim loads with its own class loader. A class that is not found,
-     is not an interface, or has no `@TengriInterface("Service")` makes the file malformed (`JP-D1`).
-  2. The shim gets the provider with `tengri.provider(<that class>)` and selects the service with
-     `(pluginId=<plugin>)` (`JH-D24` point 3). The `endpoints()` method is called through the interface.
+     is not a contract, or has no `@Contract("Service")` makes the file malformed (`JP-D1`).
+  2. The shim gets the finder with `tengri.finder(<that class>)` and selects the service with
+     `(componentId=<component>)` (`JH-D24` point 3). The `endpoints()` method is called through the contract.
 
 - **JP-D15** *(approved)* **The HTTP shim marshals Optional, enum keys, any and overloads.**
-  The shim turns Java values into JSON and back by the declared Java type, so a host and a plugin that were generated
+  The shim turns Java values into JSON and back by the declared Java type, so a host and a component that were generated
   with different options (`JH-D26`) can talk (`P-C13` requests 3, 5, 7 and 8):
   1. A component or result of type `Optional<T>` is written as absent when empty, and an absent or null JSON value is read
      as an empty `Optional`. A component of type `T` is null when absent, as before.
   2. A map whose key type is an enum is an object whose keys are the names. A key that the enum does not have is
      `TengriInvalidCallException` on read.
   3. A value of type `any` is the envelope `{type, value}`, written and read with `TengriAny` (`JH-D32`).
-  4. A proxy finds the binding of a method by the schema name of its `@TengriMethod` (`JH-D30`), and by the Java name
+  4. A proxy finds the binding of a method by the schema name of its `@ContractMethod` (`JH-D30`), and by the Java name
      when there is none.
 
 - **JP-D16** *(approved)* **The HTTP shim makes an error with a message, a cause and a family.**
@@ -176,21 +176,21 @@ the server by the binding of each plugin (`EH-`).
      declares it is made with the exception types of the method, and a subclass passes.
   3. A status whose entry cannot be made is `HttpFailureException`, as before (`JP-D3`).
 
-- **JP-D17** *(approved)* **The HTTP shim makes a child of a returned plugin and asks for capabilities.**
+- **JP-D17** *(approved)* **The HTTP shim makes a child of a returned instance and asks for capabilities.**
   The shim implements `EH-D8` and `EO-D23` (`P-C13` requests 4 and 6):
   1. For a method whose result has `encoding: handle`, the shim reads the handle, and makes a child instance
      (`EO-D25`) with a proxy for the nested `methods`, in which `{handle}` is the handle. It registers it with
      `parentInstanceId`.
   2. `stop` of the child sends the `release` request when there is one. `restart` and `reconfigure` of it raise
      `NotRestartable`.
-  3. When the interface has `instanceCapabilities`, the shim calls the `capabilities` method of the binding after `start`
+  3. When the contract has `instanceCapabilities`, the shim calls the `capabilities` method of the binding after `start`
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
 
 ## Questions
 
 - **JP-Q1** *(done; by EO-D30)* **A failing capabilities call.**
-  When the `capabilities` call fails after `start`, the HTTP shim fails the start with `PluginFailed`. `restart` and
+  When the `capabilities` call fails after `start`, the HTTP shim fails the start with `ComponentFailed`. `restart` and
   `reconfigure` also throw, and the new transport stays on HTTP. `JP-D17` point 3 does not say what a failure does.
   Should start fail, or should the instance run without capability values? Found during `JP-I9` (`P-C13`); `JX-I9`
   has the same choice.

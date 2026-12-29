@@ -4,12 +4,12 @@ This file names the layers and subsystems that the whole tool is built on: the s
 
 ## E: Ecosystem
 
-The plugin ecosystem as a whole: what tengri is, the concepts that every other part builds on, and the rules that hold across all of it.
+The component ecosystem as a whole: what tengri is, the concepts that every other part builds on, and the rules that hold across all of it.
 
 | Prefix | Name | Folder |
 |---|---|---|
 | `EO-` | Overview | `overview/` |
-| `ES-` | Interface Schema | `schema/` |
+| `ES-` | Contract Schema | `schema/` |
 | `EH-` | HTTP Binding | `http-binding/` |
 | `EX-` | Process Binding | `process-binding/` |
 
@@ -17,13 +17,13 @@ The plugin ecosystem as a whole: what tengri is, the concepts that every other p
 
 Each language that tengri supports is represented by a layer of its own, after the layer `E` that it builds on. The
 layer has a subsystem for the host implementation in that language, and a subsystem for each shim of that language.
-The subsystem of a shim also holds the details of how a plugin is implemented under that shim.
+The subsystem of a shim also holds the details of how a component is implemented under that shim.
 
 ## J: Java
 
 The first supported language (`P-C4`): the Java host and the shims of Java. Two shims are always available. `JT-` is the
-Tengri JAR shim: a shim for plugins that are JARs in a folder, whose `MANIFEST.MF` headers hold what is needed to load
-the plugin dynamically, so it can load further shims. `JE-` is the embedded shim, which loads only embedded plugins and
+Tengri JAR shim: a shim for components that are JARs in a folder, whose `MANIFEST.MF` headers hold what is needed to load
+the component dynamically, so it can load further shims. `JE-` is the embedded shim, which loads only embedded components and
 so cannot have new shims added dynamically.
 
 | Prefix | Name | Folder |

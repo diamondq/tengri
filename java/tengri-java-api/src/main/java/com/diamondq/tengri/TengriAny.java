@@ -19,12 +19,12 @@ import org.jspecify.annotations.Nullable;
  * The tag is the type in the schema notation: {@code Long} is {@code int}, {@code Double} is {@code float},
  * {@code Boolean} is {@code bool}, {@code String} is {@code text}, {@code byte[]} is {@code bytes}, {@link Path} is
  * {@code file}, a {@link List} is {@code [any]}, a {@link Map} is {@code {text: any}}, and a record or an enum that the
- * interface declares is its name. A reader also accepts a typed tag, such as {@code [text]} for a list of strings. An
+ * contract declares is its name. A reader also accepts a typed tag, such as {@code [text]} for a list of strings. An
  * {@code any} does not hold another {@code any} directly, and not an optional or a null (ES-D23 point 2).
  * </p>
  *
  * <p>
- * Whether a record or enum is one that the interface declares is told by the set of the generated classes, which the
+ * Whether a record or enum is one that the contract declares is told by the set of the generated classes, which the
  * generated code passes in.
  * </p>
  */
@@ -35,7 +35,7 @@ public final class TengriAny {
 
   /**
    * @param value a Java value
-   * @param declared the generated records and enums of the interface
+   * @param declared the generated records and enums of the contract
    * @return the tag of the value: {@code int}, {@code float}, {@code bool}, {@code text}, {@code bytes}, {@code file},
    *         {@code [any]}, {@code {text: any}}, or the name of a declared record or enum. The elements of a list and the
    *         values of a map are checked too
@@ -81,11 +81,11 @@ public final class TengriAny {
 
   /**
    * Checks a tag against a value (ES-D23 point 4): the tag must be an allowed type, the value must fit it, and a record
-   * or enum must be one that the interface declares.
+   * or enum must be one that the contract declares.
    *
    * @param tag the tag, in the schema notation; {@code any} alone and an optional are not allowed
    * @param value the value
-   * @param declared the generated records and enums of the interface
+   * @param declared the generated records and enums of the contract
    * @throws TengriInvalidCallException if the tag is not allowed or the value does not fit it
    */
   public static void check(String tag, @Nullable Object value, Set<Class<?>> declared) {
@@ -102,7 +102,7 @@ public final class TengriAny {
    * @param value the value of a component; null or an empty {@link Optional} where the type is optional
    * @param type the type of the component as written in the schema, such as {@code any?}, {@code [any]} or
    *        {@code {Kind: [any]}}
-   * @param declared the generated records and enums of the interface
+   * @param declared the generated records and enums of the contract
    * @throws TengriInvalidCallException if an {@code any} part holds a value that is not allowed
    */
   public static void checkValue(@Nullable Object value, String type, Set<Class<?>> declared) {
@@ -115,7 +115,7 @@ public final class TengriAny {
    *
    * @param value the value of a component
    * @param type the type of the component as written in the schema
-   * @param declared the generated records and enums of the interface
+   * @param declared the generated records and enums of the contract
    * @return the value, with each {@code any} replaced by a map of {@code type} and {@code value}
    */
   public static @Nullable Object forRule(@Nullable Object value, String type, Set<Class<?>> declared) {

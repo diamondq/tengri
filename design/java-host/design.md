@@ -6,7 +6,7 @@
 ## Decisions
 
 - **JH-D1** *(approved; settles P-C4 question 1)* **Java 21 or later, virtual threads allowed.**
-  The minimum Java version of tengri is 21. The concurrency of plugin calls may use virtual threads.
+  The minimum Java version of tengri is 21. The concurrency of component calls may use virtual threads.
 
 - **JH-D2** *(superseded; by JH-D37)* **A DiamondQ multi-module Maven build.** Archived: see archive.md.
 
@@ -14,20 +14,20 @@
   The Java packages and modules of tengri are named `com.diamondq.tengri.*`.
 
 - **JH-D4** *(approved; settles P-C4 question 3)* **The host does not choose a module system.**
-  The Java host part is as agnostic as possible about how plugins are packaged and loaded. Whether a plugin uses the
+  The Java host part is as agnostic as possible about how components are packaged and loaded. Whether a component uses the
   Java module system, OSGi or the plain class path, and what class-loader isolation it gets, is decided by each shim.
 
 - **JH-D5** *(approved; settles P-C4 question 4)* **Discovery is provided by the shims.**
-  The rule of medialy that forbids `ServiceLoader` and a scan of the class path does not apply to tengri. How plugins
+  The rule of medialy that forbids `ServiceLoader` and a scan of the class path does not apply to tengri. How components
   are found is decided by each shim (`P-C2` requirement 6).
 
 - **JH-D6** *(approved; settles P-C4 question 4; modified by JH-D16)* **A Java host builds a Tengri object.**
-  A Java host builds an object with a builder and passes it around, and gets a `TengriProvider` for a plugin interface
+  A Java host builds an object with a builder and passes it around, and gets a `ComponentFinder` for a contract
   from that object. There is no global state.
 
 - **JH-D7** *(approved; settles P-C4 question 6; modified by JH-D28)* **Tengri's own errors are unchecked in Java.**
   An error that tengri itself raises (an invalid call, an unknown method) is a `RuntimeException`. Whether the errors
-  that an interface declares are checked is set by the schema (`P-C3`), and Java honours it.
+  that a contract declares are checked is set by the schema (`P-C3`), and Java honours it.
 
 - **JH-D8** *(approved; modifies JH-D37; revised 2026-12-28)* **Maven group ids follow the folders.**
   This modifies `JH-D37`. The core API module is in `java/` and has the group id `com.diamondq.tengri.java`. The shim
@@ -39,7 +39,7 @@
 - **JH-D10** *(superseded; by JH-D37)* **A module folder is named for its artifact id.** Archived: see archive.md.
 
 - **JH-D11** *(approved)* **A command line for the schema generator.**
-  The schema generator module can be run from the command line. It takes the interface schema file (YAML, `ES-D1`), the
+  The schema generator module can be run from the command line. It takes the contract schema file (YAML, `ES-D1`), the
   root folder of the output and the Java package name, and writes the generated Java source under the root, in the
   folders of the package. A schema that is refused makes the command fail with a non-zero exit code and a message
   that names the fault.
@@ -61,34 +61,33 @@
   `bytes` (`byte[]`): the two are never interchangeable. A declared enum or record may not be named `file`. It follows
   the other rules of `JH-D12`: it may be listed, held in a map value or made optional (`file?`).
 
-- **JH-D14** *(approved; settles P-C2 question 9; modified by ES-D12, JH-D20)* **The Java TengriProvider is generic in the plugin interface.**
-  In Java the provider is `interface TengriProvider<T>`, where `T` is the plugin interface, and its method is
-  `List<T> select(String criteria)` (`EO-D9`, `ES-D11`). The host gets a provider for an interface from the Tengri
+- **JH-D14** *(approved; settles P-C2 question 9; modified by ES-D12, JH-D20)* **The Java ComponentFinder is generic in the contract.**
+  In Java the finder is `interface ComponentFinder<T>`, where `T` is the contract, and its method is
+  `List<T> select(String filter)` (`EO-D9`, `ES-D11`). The host gets a finder for a contract from the Tengri
   object (`JH-D6`) by naming the interface class.
 
-- **JH-D15** *(approved; modifies JH-D37; modified by EO-D16; revised 2026-12-28)* **The interface schemas of tengri are in a module of their own.**
-  This modifies `JH-D37`. The reactor has one more module, `tengri-interfaces`, in the folder `tengri-interfaces` at the
+- **JH-D15** *(approved; modifies JH-D37; modified by EO-D16; revised 2026-12-28)* **The contract schemas of tengri are in a module of their own.**
+  This modifies `JH-D37`. The reactor has one more module, `tengri-schemas`, in the folder `tengri-schemas` at the
   root of the repository, with the group id `com.diamondq.tengri`. It is not part of the Java tree, so its artifact id
-  does not start with `tengri-java` (`JH-D37`). It holds the interface schemas that tengri itself defines (the plugin
-  shim interface and the `TengriProvider`, `ES-D10`) as YAML files (`ES-D1`) in `src/main/resources`, so that a
+  does not start with `tengri-java` (`JH-D37`). It holds the contract schemas that tengri itself defines (the shim contract and the `ComponentFinder`, `ES-D10`) as YAML files (`ES-D1`) in `src/main/resources`, so that a
   language binding, a test or a tool reads them from the class path, and it holds no code.
 
-- **JH-D16** *(approved; modifies JH-D6; modified by JH-D19)* **The host takes plugin shims.**
-  `TengriPluginSource` is replaced by the plugin shim interface (`P-C6`), and no adapter is kept. The builder of the
-  Tengri object (`JH-D6`) takes shims. A `TengriProvider` finds the plugins of its interface through `discover` and
+- **JH-D16** *(approved; modifies JH-D6; modified by JH-D19)* **The host takes shims.**
+  `TengriComponentSource` is replaced by the shim contract (`P-C6`), and no adapter is kept. The builder of the
+  Tengri object (`JH-D6`) takes shims. A `ComponentFinder` finds the components of its contract through `discover` and
   `describe` of each shim, selects them by their capability values, starts an instance with `start` and returns the
-  plugin object that `resolve` of the shim gives (`JH-D17`).
+  instance that `resolve` of the shim gives (`JH-D17`).
 
-- **JH-D17** *(approved)* **A Java shim also has a Java-only interface.**
-  `PluginShim` is written in YAML for every language, and an instance in it is only an id. A Java interface in
-  `tengri-java-core`, outside the YAML, extends `PluginShim` with `Object resolve(PluginInstance instance)`, which
-  returns the Java object of the plugin that the instance runs, and every shim that serves a Java host implements it. It
-  raises `PluginInstanceNotFound` for an instance that is gone.
+- **JH-D17** *(approved)* **A Java shim also has a Java-only contract.**
+  `Shim` is written in YAML for every language, and an instance in it is only an id. A Java interface in
+  `tengri-java-core`, outside the YAML, extends `Shim` with `Object resolve(InstanceRef instance)`, which
+  returns the Java object of the component that the instance runs, and every shim that serves a Java host implements it. It
+  raises `InstanceNotFound` for an instance that is gone.
 
 - **JH-D18** *(approved; modifies EO-D15; modified by EO-D19)* **The host checks the required config entries.**
-  The host checks the required config entries before it calls a shim, so that no shim and no plugin has to (`P-C6`):
+  The host checks the required config entries before it calls a shim, so that no shim and no component has to (`P-C6`):
   1. Before `configShim`, it checks the config against the entries of `describeShim`. Before `start` and `reconfigure`,
-     it checks the config against the entries of `describe` of the plugin.
+     it checks the config against the entries of `describe` of the component.
   2. An entry that is required, has no default and has no value in the config is an error: the host raises
      `ConfigInvalid`, which names the entry, and does not call the shim.
   3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
@@ -96,46 +95,46 @@
 
 - **JH-D19** *(approved; modifies JH-D37 and JH-D16; modified by JH-D22, JH-D40; revised 2026-12-28)* **The Tengri object makes the two always-available shims.**
   This modifies `JH-D37` and `JH-D16` (`P-C6`):
-  1. The builder of the Tengri object takes the `PluginShimConfig` of the Tengri JAR shim (its `folder`), and no shim
+  1. The builder of the Tengri object takes the `ShimConfig` of the Tengri JAR shim (its `folder`), and no shim
      object. `build()` makes the embedded shim and the Tengri JAR shim, checks their configs (`JH-D18`) and calls
      `configShim`; a `ConfigInvalid` becomes an unchecked `TengriException` with that cause.
   2. The Tengri object, in the core API, makes these two shims itself: the one exception to the rule of `JH-D37` that
      the core API does not depend on a shim. A shim module depends on the core API, so the core API declares no Maven
      dependency on one: it loads the shim classes by name, and their jars must be on the class path. A test of the core
-     API gives it a fake `JavaPluginShim` through an internal method.
+     API gives it a fake `JavaShim` through an internal method.
   3. The host gives each instance an `instanceId` that is unique over its shims (the name of the shim and the id that
      the shim made) and strips the name before it calls the shim, so `stop` and `reconfigure` reach the shim that
      made the instance. `stop` of an unknown instance raises no error (`EO-D14` point 4).
-  4. The Tengri object has `reconfigure(PluginInstance, PluginConfig)`, which checks the config (`JH-D18`) and calls
+  4. The Tengri object has `reconfigure(InstanceRef, ComponentConfig)`, which checks the config (`JH-D18`) and calls
      the shim.
   5. The embedded shim has no design yet, so until it has one the Tengri object makes only the Tengri JAR shim.
 
-- **JH-D20** *(approved; modifies JH-D14; modified by JH-D40)* **The Java provider, the interface id and the start policy.**
+- **JH-D20** *(approved; modifies JH-D14; modified by JH-D40)* **The Java finder, the contract id and the start policy.**
   This modifies `JH-D14`, as the Java form of `EO-D18` (`P-C6`), in the package `com.diamondq.tengri` of the core API:
-  1. A plugin interface `T` carries the annotation `@TengriInterface("Greeter")` with its YAML interface id
-     (`ES-D6`), which does not depend on the Java name or package. The schema generator writes it on the interfaces
-     that it generates. `provider(Class<T>)` of the Tengri object (`JH-D6`) raises `TengriInvalidCallException` for a
-     class with no annotation, and the host matches `PluginRef.interfaceId` to the id of the annotation.
-  2. `TengriProvider<T>` has `List<TengriInstance<T>> find(String criteria)`,
-     `Optional<TengriInstance<T>> get(String criteria, StartPolicy policy)`, the same with a `PluginConfig`
-     parameter, and `void stop(PluginInstance instance)`. `TengriInstance<T>` is a record of `PluginInstance instance`
-     and `T plugin`, the plugin object that `resolve` (`JH-D17`) gives. `StartPolicy` is the enum `NEVER`, `ALWAYS`,
+  1. A contract `T` carries the annotation `@Contract("Greeter")` with its YAML contract id
+     (`ES-D6`), which does not depend on the Java name or package. The schema generator writes it on the contracts
+     that it generates. `finder(Class<T>)` of the Tengri object (`JH-D6`) raises `TengriInvalidCallException` for a
+     class with no annotation, and the host matches `ComponentRef.contractId` to the id of the annotation.
+  2. `ComponentFinder<T>` has `List<InstanceEntry<T>> find(String filter)`,
+     `Optional<InstanceEntry<T>> get(String filter, StartPolicy policy)`, the same with a `ComponentConfig`
+     parameter, and `void stop(InstanceRef instance)`. `InstanceEntry<T>` is a record of `InstanceRef instance`
+     and `T component`, the instance that `resolve` (`JH-D17`) gives. `StartPolicy` is the enum `NEVER`, `ALWAYS`,
      `IF_NONE`.
 
 - **JH-D21** *(approved)* **The Java host and the Configuration stores.**
   This is the Java form of `EO-D19` (`P-C8`):
-  1. The Java `Configuration` interface is generated from `Configuration.yaml` (`ES-D14`) into the core API, as the
-     plugin shim interface is.
+  1. The Java `ConfigSource` contract is generated from `ConfigSource.yaml` (`ES-D14`) into the core API, as the
+     shim contract is.
   2. The builder of the Tengri object has `configurationLookup(boolean)`, true by default. With it true, the Tengri
-     object finds the `Configuration` instances through the shims and queries them as `EO-D19` says.
+     object finds the `ConfigSource` instances through the shims and queries them as `EO-D19` says.
   3. The lookup is part of the host's check of the config, so a start that a shim makes itself (an auto start,
      `JT-D5`) does not use it.
 
 - **JH-D22** *(approved; modifies JH-D19)* **The Tengri object makes the embedded shim.**
   This modifies `JH-D19` (`P-C11`):
   1. Point 5 of `JH-D19` is dropped. `build()` makes the embedded shim (`JE-D2`) as well as the Tengri JAR shim, and
-     the builder takes the embedded plugins (`JE-D1`).
-  2. The embedded shim comes first, so `find` lists the embedded instances first. A plugin id that is in both shims is
+     the builder takes the embedded components (`JE-D1`).
+  2. The embedded shim comes first, so `find` lists the embedded instances first. A component id that is in both shims is
      no clash, because the instance id carries the name of the shim (`JH-D19` point 3).
 
 - **JH-D23** *(approved)* **Deploying and starting a release.**
@@ -143,23 +142,23 @@
   1. A leaf project does not inherit `distributionManagement` from `master-parent`. The root POM declares it: the
      release repository `https://nexus.diamondq.com/repository/maven-public-releases/` (server id `dq-release`) and
      the snapshot repository `https://nexus.diamondq.com/repository/maven-public-snapshots/`. The deploy uses the plain
-     `maven-deploy-plugin`: there is no `profiles/nexus-deploy` marker and no staging plugin.
+     `maven-deploy-component`: there is no `profiles/nexus-deploy` marker and no staging component.
   2. The workflows read these GitHub repository secrets: `NEXUS_USERNAME` and `NEXUS_PASSWORD` for the Nexus servers,
      and `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` for signing. The workflow writes a `settings.xml` and imports the key
      at run time. The repository owner sets the secrets.
   3. A release is started by hand (`workflow_dispatch`) with the version as input. The tag `vX.Y.Z` is made only after
      the deploy succeeded.
 
-- **JH-D24** *(approved; see JP-D13; modified by JP-D14)* **A shim that needs another plugin is given the Tengri object.**
-  `JP-D13` has the HTTP shim ask the `TengriProvider` for a service, but a shim is made by name with no parameters
-  (`JH-D19`) and has no provider. The proposal:
-  1. The core API has the interface `TengriAware` with one method, `attach(Tengri tengri)`. After `build()` has made
+- **JH-D24** *(approved; see JP-D13; modified by JP-D14)* **A shim that needs another component is given the Tengri object.**
+  `JP-D13` has the HTTP shim ask the `ComponentFinder` for a service, but a shim is made by name with no parameters
+  (`JH-D19`) and has no finder. The proposal:
+  1. The core API has the contract `TengriAware` with one method, `attach(Tengri tengri)`. After `build()` has made
      the shims, and before it calls `configShim`, the Tengri object calls it on each shim that implements it.
-  2. The shim gets the provider with `tengri.provider(Class)`, so it finds the instances that run and starts one in the
-     normal way (`EO-D14` point 8). The class is the `Service` that the host generated from `tengri-interfaces`
+  2. The shim gets the finder with `tengri.finder(Class)`, so it finds the instances that run and starts one in the
+     normal way (`EO-D14` point 8). The class is the `Service` that the host generated from `tengri-schemas`
      (`JH-D15`); the HTTP shim module depends on it, the core API does not.
-  3. A `requires` entry is matched by the capability `pluginId`, which the host adds to the values of every instance
-     (`EO-D17`): the filter is `(pluginId=<id>)`, so that `get` with `StartPolicy.IF_NONE` (a shared entry) or
+  3. A `requires` entry is matched by the capability `componentId`, which the host adds to the values of every instance
+     (`EO-D17`): the filter is `(componentId=<id>)`, so that `acquire` with `StartPolicy.IF_NONE` (a shared entry) or
      `ALWAYS` (`shared: false`) gives the instance.
 
 - **JH-D25** *(approved; revised 2026-12-28)* **Rules are checked in Java by a CEL engine of the core API.**
@@ -214,38 +213,38 @@
 
 - **JH-D29** *(approved)* **The generated interface and record of the capabilities of an instance.**
   This is the Java side of `ES-D18`, `ES-D21` and `ES-D22` (`P-C13` requests 4 and 7):
-  1. An interface with `instanceCapabilities` has the method `capabilities(<Interface>Capabilities described)`. It is a
-     `default` method that returns null (an empty `Optional` with `optional`), so a plugin that has only static values
-     implements nothing. It carries `@TengriMethod("capabilities")` (`JH-D30`).
-  2. The typed record `<Interface>Capabilities` has `toValues()`, which gives the `{text: CapabilityValue}` of `ES-D13`,
+  1. A contract with `instanceCapabilities` has the method `capabilities(<Contract>Capabilities described)`. It is a
+     `default` method that returns null (an empty `Optional` with `optional`), so a component that has only static values
+     implements nothing. It carries `@ContractMethod("capabilities")` (`JH-D30`).
+  2. The typed record `<Contract>Capabilities` has `toValues()`, which gives the `{text: CapabilityValue}` of `ES-D13`,
      and the static `fromValues(...)`, the reverse, which raises `TengriInvalidCallException` for a value of the wrong
      type or an enum name that the enum does not have.
   3. A capability of an enum type is a component of that Java enum, and a list of an enum is an unmodifiable
      `List<Enum>`.
-  4. The record has a constant map `TYPES` from the name of a capability to its type, which the provider gives the filter
+  4. The record has a constant map `TYPES` from the name of a capability to its type, which the finder gives the filter
      (`JH-D33`).
 
 - **JH-D30** *(approved)* **An overload is a Java method, found by its schema name.**
   This is the Java side of `ES-D19` (`P-C13` request 5):
   1. The generated interface names a method by its `as:`, so two methods may share a Java name. Each method carries
-     `@TengriMethod("<schema name>")`, an annotation of the core API beside `@TengriInterface` (`JH-D20`). A method with
+     `@ContractMethod("<schema name>")`, an annotation of the core API beside `@Contract` (`JH-D20`). A method with
      no annotation uses its Java name, so code that was generated before still works.
   2. A proxy of a remote shim reads the schema name from the annotation and finds its binding with it.
   3. The generator refuses two overloads whose Java signatures are the same after erasure, such as `List<A>` and
      `List<B>`.
-  4. The embedded shim and the JAR shim need nothing, because the plugin object implements the interface.
+  4. The embedded shim and the JAR shim need nothing, because the instance implements the contract.
 
-- **JH-D31** *(approved; modified by JH-D34, JH-D36, JH-D40, JH-D41)* **A returned plugin in Java, and what the core API gives the shims.**
+- **JH-D31** *(approved; modified by JH-D34, JH-D36, JH-D40, JH-D41)* **A returned instance in Java, and what the core API gives the shims.**
   This is the Java side of `ES-D20`, `EO-D25` and `EO-D26` (`P-C13` request 6):
-  1. The generated method returns the interface itself, and `Optional<Interface>` with `optional` and a `plugin(Name)?`
-     result. A generated interface that has such a method carries the annotation `@TengriReturnsPlugin` of the core API.
-  2. The core API has `Tengri.instanceOf(Object)`, which gives the `PluginInstance` of a plugin object that the host
+  1. The generated method returns the contract itself, and `Optional<Contract>` with `optional` and an `instance(Name)?`
+     result. A generated interface that has such a method carries the annotation `@ReturnsInstance` of the core API.
+  2. The core API has `Tengri.instanceOf(Object)`, which gives the `InstanceRef` of an instance that the host
      knows, or empty. It decides `EO-D26`, and gives a caller the instance to stop.
-  3. The core API has a proxy that the in-JVM shims put around the plugin object of a marked interface. It intercepts the
-     marked methods, registers the child (`EO-D25`) and gives the caller the plugin object of the child. The shims hand
-     the host the real object for an interface that is not marked.
+  3. The core API has a proxy that the in-JVM shims put around the instance of a marked contract. It intercepts the
+     marked methods, registers the child (`EO-D25`) and gives the caller the instance of the child. The shims hand
+     the host the real object for a contract that is not marked.
   4. The host stops the children of an instance before it, and everything when it closes. `running()` lists the children
-     with their `parentInstanceId`, and the provider's `find` and `get` skip them.
+     with their `parentInstanceId`, and the finder's `find` and `acquire` skip them.
 
 - **JH-D32** *(approved; modified by JH-D35)* **An any is an Object in Java, tagged by TengriAny.**
   This is the Java side of `ES-D23` (`P-C13` request 8):
@@ -259,9 +258,9 @@
 - **JH-D33** *(approved; modifies JH-D12)* **A map keyed by an enum, and the filter on an enum.**
   This is the Java side of `ES-D21` and `ES-D22` (`P-C13` request 7):
   1. A map `{Name: T}` is `Map<Name, T>`, with `Name` the generated enum. `{text: T}` stays `Map<String, T>`.
-  2. `CapabilityFilter` of the core API takes the capability types of an interface (`TYPES` of `JH-D29`) when it is
+  2. `CapabilityFilter` of the core API takes the capability types of a contract (`TYPES` of `JH-D29`) when it is
      given them, and then `>=` and `<=` are false on an enum capability. With no types it compares text as before. The
-     provider of an interface gives its types.
+     finder of a contract gives its types.
 
 - **JH-D34** *(approved; modifies JH-D31)* **The host closes, and what the core API gives beyond instanceOf.**
   This settles `P-C14`:
@@ -270,7 +269,7 @@
      stop does not prevent the others from stopping: the failures are collected and raised at the end as one
      `TengriException`, with the others suppressed. A second `close()` does nothing.
   2. `Tengri.knownInstance(Object)` is public, next to `instanceOf` (`JH-D31` point 2): it gives the instance and the
-     plugin object that the host hands out for it, which the shims in other modules need for `EO-D26`.
+     instance that the host hands out for it, which the shims in other modules need for `EO-D26`.
   3. A call on a stopped instance raises `IllegalStateException`, the Java error for an instance that is gone
      (`EO-D25` point 4).
 
@@ -280,29 +279,29 @@
      does. It has no rules (`ES-D15` point 4), so no CEL is run. A bad value raises the invalid-call error.
   2. Every shim checks the tag of an `any` parameter and of an `any` result (also inside a list, a map, a record and an
      optional). The HTTP and process shims do it when they write and read the envelope, and the embedded and JAR shims do
-     it on a direct call, so that a plugin behaves the same wherever it runs (`EO-D3`). The core API gives the shims
+     it on a direct call, so that a component behaves the same wherever it runs (`EO-D3`). The core API gives the shims
      the check.
   3. A record nested in another keeps its `any` fields as the pair `{type, value}` in the rules of the outer record
      (`JH-D25` point 4).
 
-- **JH-D36** *(approved; modifies JH-D31; settles JH-Q5)* **The core API asks a plugin object for its capabilities.**
+- **JH-D36** *(approved; modifies JH-D31; settles JH-Q5)* **The core API asks an instance for its capabilities.**
   This adds to what the core API gives the shims (`JH-D31`), for `EO-D23`:
-  1. The core API has one helper that asks a plugin object for the capabilities of its instance. It finds the
+  1. The core API has one helper that asks an instance for the capabilities of its instance. It finds the
      `capabilities` method that takes the typed record of `JH-D29`, passes the values (the described ones, or those of
      the parent for a child, `EO-D25` point 3), and returns the values of the instance. A failed or impossible call is
-     `PluginFailed`.
+     `ComponentFailed`.
   2. The embedded, JAR and HTTP shims use it in place of a routine of their own. Their behaviour does not change.
 
 ## Questions
 
-- **JH-Q1** *(done; by EO-D28)* **Restart of a parent plugin and its children.**
-  When a plugin that returned plugins is restarted or reconfigured, its existing children keep running. Should they be
+- **JH-Q1** *(done; by EO-D28)* **Restart of a parent component and its children.**
+  When a component that returned instances is restarted or reconfigured, its existing children keep running. Should they be
   stopped, restarted with it, or left, and does the answer differ for a parent that is itself a child? Found during
   `JE-I4` and `JT-I4` (`P-C13`); `EO-D25` does not say.
 
-- **JH-Q2** *(done; by EO-D21)* **A blank or null criteria in ShimProvider.parse.**
-  `EO-D21` says a blank criteria matches every instance, but `ShimProvider.parse` still throws for a null or blank
-  criteria, and `manual/embedded-plugins.md` repeats the old rule. Should `parse` accept it (and the manual change), or
+- **JH-Q2** *(done; by EO-D21)* **A blank or null filter in ShimProvider.parse.**
+  `EO-D21` says a blank filter matches every instance, but `ShimProvider.parse` still throws for a null or blank
+  filter, and `manual/embedded-components.md` repeats the old rule. Should `parse` accept it (and the manual change), or
   does the blank case never reach `parse`? Found during `JH-I36` (`P-C13`).
 
 - **JH-Q3** *(done; by JH-D35)* **The tag check on any in generated errors and parameters.**
@@ -311,25 +310,25 @@
   should the nested record be unfolded? Found during `JH-I40` (`P-C13`), which asked only for the record compact
   constructor.
 
-- **JH-Q4** *(done; by EO-D29)* **The provider describes every matching shim before the first start.**
-  Since `JH-I43` the provider describes every matching shim before it starts the first one (`EO-D24` point 2). That is a
-  small change of behaviour for a provider with several shims. Is it wanted, or should a shim be described only when it
+- **JH-Q4** *(done; by EO-D29)* **The finder describes every matching shim before the first start.**
+  Since `JH-I43` the finder describes every matching shim before it starts the first one (`EO-D24` point 2). That is a
+  small change of behaviour for a finder with several shims. Is it wanted, or should a shim be described only when it
   is needed?
 
 - **JH-Q5** *(done; by JH-D36)* **A shared helper for asking capabilities in the shims.**
-  `EmbeddedPluginShim` and `JarPluginShim` hold a near-identical reflection routine for `askCapabilities` and
+  `EmbeddedShim` and `JarShim` hold a near-identical reflection routine for `askCapabilities` and
   `hasValues`. Should it become a helper of the core API (so the shims share it), or stay in each shim? Found during
   `JE-I3` and `JT-I3` (`P-C13`).
 
 - **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19, JH-D38, JH-D39)* **The Java core is split into an API and an implementation.**
   The artifact `tengri-java-core` ends. The Java tree has these changes (`P-C19`):
-  1. `tengri-java-api` (`com.diamondq.tengri.java`, folder `java/tengri-java-api`) holds what a host, a plugin and a
-     shim use: the interfaces, records, annotations, errors, the `shim` and `configuration` packages, `RecordRules`,
-     `CapabilityFilter`, and the helpers `TengriProxy`, `TengriAny`, `AnyCallCheck`, `PluginCapabilities` and
-     `PluginChildren`. It declares no dependency on a shim or on the implementation.
+  1. `tengri-java-api` (`com.diamondq.tengri.java`, folder `java/tengri-java-api`) holds what a host, a component and a
+     shim use: the contracts, records, annotations, errors, the `shim` and `configuration` packages, `RecordRules`,
+     `CapabilityFilter`, and the helpers `TengriProxy`, `TengriAny`, `AnyCallCheck`, `ComponentCapabilities` and
+     `InstanceChildren`. It declares no dependency on a shim or on the implementation.
   2. `tengri-java-impl` (`com.diamondq.tengri.java`, folder `java/tengri-java-impl`) holds the implementation of
      `Tengri` and the tests that exist now in the core.
-  3. `Tengri` is an interface. `Tengri.builder()` loads a `TengriFactory` (an interface of the API with
+  3. `Tengri` is a contract. `Tengri.builder()` loads a `TengriFactory` (a contract of the API with
      `Tengri.Builder newBuilder()`) with a `ServiceLoader`; the implementation registers it in `META-INF/services`. Each
      `build()` makes a new object, so there is still no global state (`JH-D6`).
   4. With no factory, or with more than one, `builder()` throws a `TengriException` that names the module or both
@@ -350,26 +349,26 @@
   the thread context class loader. When that finds none, it uses the class loader of the API classes. A factory that
   both loaders can see is one factory. The errors of point 4 apply to the loader that was used last.
 
-- **JH-D40** *(approved; modifies JH-D19, JH-D20, JH-D31)* **The instance operations are on the typed provider.**
-  This moves `stop` and `reconfigure` from `Tengri` to `TengriProvider<T>` (`P-C20`):
-  1. `TengriProvider<T>` has `void stop(TengriInstance<T>)` and `void reconfigure(TengriInstance<T>, PluginConfig)`.
-     `Tengri` has neither, and the provider has no `stop(PluginInstance)`: a caller with only an instance id finds the
+- **JH-D40** *(approved; modifies JH-D19, JH-D20, JH-D31)* **The instance operations are on the typed finder.**
+  This moves `stop` and `reconfigure` from `Tengri` to `ComponentFinder<T>` (`P-C20`):
+  1. `ComponentFinder<T>` has `void stop(InstanceEntry<T>)` and `void reconfigure(InstanceEntry<T>, ComponentConfig)`.
+     `Tengri` has neither, and the finder has no `stop(InstanceRef)`: a caller with only an instance id finds the
      instance with `find` first.
   2. The behaviour is that of `Tengri.stop` and `Tengri.reconfigure` (`EO-D25` point 4, `EO-D14` point 4, `JH-D18`,
-     `EO-D19`, `EO-D28`). Only the `PluginInstance` of the argument is used. The plugin object that the host holds
+     `EO-D19`, `EO-D28`). Only the `InstanceRef` of the argument is used. The instance that the host holds
      stays the same after `reconfigure` (`P-C25`).
-  3. An instance of another interface, or a null argument, raises `TengriInvalidCallException`.
-  4. `TengriProvider<T>` has `Optional<TengriInstance<T>> instanceOf(Object plugin)`: the instance of a plugin object
-     of its interface that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
+  3. An instance of another contract, or a null argument, raises `TengriInvalidCallException`.
+  4. `ComponentFinder<T>` has `Optional<InstanceEntry<T>> instanceOf(Object component)`: the instance of an instance
+     of its contract that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
   5. `Tengri.requireMethod` is deleted, with its test: no code calls it.
 
-- **JH-D41** *(approved; modifies JH-D31, JH-D35)* **The plugin object of an in-JVM instance is one stable proxy.**
+- **JH-D41** *(approved; modifies JH-D31, JH-D35)* **The instance of an in-JVM instance is one stable proxy.**
   This is the Java side of `P-C25` for the jar and embedded shims. It modifies `JH-D31` and `JH-D35`:
-  1. They make one proxy per instance at `start`, for every plugin interface, marked or not, with an `any` or without.
-     It implements the plugin interface only. It keeps the handling of the marked methods and of an `any` (`JH-D31`
-     point 3, `JH-D35` point 2), and replaces the real object that an unmarked interface got.
-  2. It is never replaced. `restart` and `reconfigure` swap the real object behind it, so the plugin object, the
-     `TengriInstance` and the instance id stay the same, and `instanceOf` and `knownInstance` match through it.
+  1. They make one proxy per instance at `start`, for every contract, marked or not, with an `any` or without.
+     It implements the contract only. It keeps the handling of the marked methods and of an `any` (`JH-D31`
+     point 3, `JH-D35` point 2), and replaces the real object that an unmarked contract got.
+  2. It is never replaced. `restart` and `reconfigure` swap the real object behind it, so the instance, the
+     `InstanceEntry` and the instance id stay the same, and `instanceOf` and `knownInstance` match through it.
   3. It is running, swapping or stopped, and the core API gives the shim the means to swap its target and set its state.
   4. A call that has begun when a swap starts finishes on the object it began on, which closes after its running calls.
   5. A call on a swapping proxy waits and tries again until the new target is in place. It raises
@@ -379,8 +378,8 @@
 
 - **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30)* **A reconfigure may be in place, and a restart closes first.**
   This is the Java side of `P-C25`, for the jar and embedded shims. It modifies `JT-D7`, `JE-D3`, `EO-D14` and `EO-D30`:
-  1. The core API has `TengriReconfigurable` with `void reconfigure(PluginConfig config) throws Exception`, which a
-     plugin object may implement.
+  1. The core API has `TengriReconfigurable` with `void reconfigure(ComponentConfig config) throws Exception`, which a
+     instance may implement.
   2. `reconfigure` of an object that implements it checks and fills the config (`JH-D18`, `EO-D19`) and calls the
      method on the object, with no swap and no wait. The shim then asks `capabilities` and stops the children
      (`EO-D28`). The object handles its own concurrent calls.
@@ -388,7 +387,7 @@
      object in and closes the old one, as `JT-D7` point 3 says. A failure before the swap keeps the old object.
   4. `restart` sets the proxy swapping, waits for the running calls, closes the old object, makes the new one with the
      config of the instance, asks its `capabilities`, stops the children and installs it. A failure raises
-     `PluginFailed`. The instance stays in `running()` with no object, and `stop` removes it. This departs from
+     `ComponentFailed`. The instance stays in `running()` with no object, and `stop` removes it. This departs from
      `EO-D14` point 4 and `EO-D30` point 2, for `restart`: the old object is already closed.
-  5. When the method of point 2 throws, or `capabilities` fails, `reconfigure` raises `PluginFailed` and the instance
+  5. When the method of point 2 throws, or `capabilities` fails, `reconfigure` raises `ComponentFailed` and the instance
      keeps its old config and values. The object stays consistent when its method throws.

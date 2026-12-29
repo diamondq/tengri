@@ -3,22 +3,22 @@ package com.diamondq.tengri;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.diamondq.tengri.shim.PluginShim;
+import com.diamondq.tengri.shim.Shim;
 import org.junit.jupiter.api.Test;
 
 /**
- * JH-D20: a generated plugin interface carries the annotation with the interface id of its schema.
+ * JH-D20: a generated contract carries the annotation with the contract id of its schema.
  */
 class ContractTest {
 
   @Test
-  void jh_d20_the_generated_plugin_shim_interface_carries_its_schema_id() {
-    Contract annotation = PluginShim.class.getAnnotation(Contract.class);
-    assertEquals("PluginShim", annotation.value());
+  void jh_d20_the_generated_shim_contract_carries_its_schema_id() {
+    Contract annotation = Shim.class.getAnnotation(Contract.class);
+    assertEquals("Shim", annotation.value());
   }
 
   @Test
-  void jh_d20_a_class_without_the_annotation_has_no_interface_id() {
+  void jh_d20_a_class_without_the_annotation_has_no_contract_id() {
     assertNull(String.class.getAnnotation(Contract.class));
   }
 }

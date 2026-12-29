@@ -1,16 +1,16 @@
 # Process Binding
 
-The language-neutral description of how the methods of a plugin interface map to the command line, environment, stdin,
+The language-neutral description of how the methods of a contract map to the command line, environment, stdin,
 stdout, stderr and exit code of a local executable, and of a `service` that is one process kept for the life of an
-instance. It is kept in one file with the descriptor of the plugin. Every language's process shim reads the same file.
+instance. It is kept in one file with the descriptor of the component. Every language's process shim reads the same file.
 
-*Depends on:* Interface Schema, HTTP Binding.
+*Depends on:* Contract Schema, HTTP Binding.
 *Used by:* nothing.
 
 ## Decisions
 
 - **EX-D1** *(approved; settles P-C9 questions 2 and 3)* **A binding only runs a process.**
-  A plugin that is a local executable is one YAML file, `<pluginId>.yaml`, that holds the descriptor of the plugin
+  A component that is a local executable is one YAML file, `<componentId>.yaml`, that holds the descriptor of the component
   (`ES-D6`) and, under the key `binding`, either `methods` or `service` (`EX-D4`). As in `EH-D1` and `EH-D2`, the
   descriptor and the binding are in one file, and the binding is declarative with no scripting. A command is a list
   of arguments launched directly, never a shell string. The shim only runs the process: it offers no wrappers (docker,
@@ -33,14 +33,14 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   or `.bat` is refused, so that nothing goes through `cmd.exe`. A program that is not found is a shim failure at
   `start`.
 
-- **EX-D4** *(approved; settles P-C9 questions 8 and 9; modified by JP-D13)* **The service binding and the Service interface.**
+- **EX-D4** *(approved; settles P-C9 questions 8 and 9; modified by JP-D13)* **The service binding and the Service contract.**
   1. A binding with `binding.service` in place of `binding.methods` describes one process that runs for the life of
      the instance. It uses the program resolution, `cwd`, `env` and argument rules of a method.
-  2. A plugin with a service binding implements the `Service` interface, which tengri defines in `tengri-interfaces`
+  2. A component with a service binding implements the `Service` contract, which tengri defines in `tengri-schemas`
      (`JH-D15`). It has one method, `endpoints()`, that returns a map of text to text, and nothing else.
-  3. When two plugins require the same service, the shim keeps one process and counts its users, and stops it when
+  3. When two components require the same service, the shim keeps one process and counts its users, and stops it when
      the last releases it; `shared: false` in the requirer gives it its own process.
-  4. How an HTTP plugin declares and uses a service (`requires`) is not settled here (`P-C10`).
+  4. How an HTTP component declares and uses a service (`requires`) is not settled here (`P-C10`).
 
 - **EX-D5** *(approved; settles EX-Q1)* **The command of a method: program, args and groups.**
   This completes `EX-D1` and `EX-D3`. The findings are in `EX-R1`.
@@ -117,8 +117,8 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   3. The fields of the error are read from JSON on stderr by name, when it is JSON, and are absent or zero otherwise.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12, EX-D14)* **A method may return a plugin as a handle.**
-  This completes `EX-D6` point 2, for a method whose result is a plugin (`ES-D20`, `P-C13` request 6):
+- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12, EX-D14)* **A method may return an instance as a handle.**
+  This completes `EX-D6` point 2, for a method whose result is a component (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle`. The handle is the trimmed stdout text, or the text at a dotted `path` into JSON
      on stdout.
   2. The `result` has a nested `methods`, the methods of the child, keyed by the schema names of the methods
@@ -128,11 +128,11 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   4. A program that gives the same handle twice gets two children (`EO-D25`), and keeps the thing alive until both are
      released.
 
-- **EX-D12** *(approved; modifies EX-D11; settles EX-Q2)* **Where the nested binding of a returned plugin sits.**
+- **EX-D12** *(approved; modifies EX-D11; settles EX-Q2)* **Where the nested binding of a returned instance sits.**
   1. The nested binding is part of the `result` of the method, with `encoding: handle`: the nested `methods` and the
      optional `release` of `EX-D11` sit in the `result`, beside `encoding` and `path`, and not in the method.
-  2. A `service` binding (`EX-D8`) maps no methods, so it has no handle and returns no plugin. A plugin that a service
-     plugin gives is served by the shim that uses the service (`EH-D8`).
+  2. A `service` binding (`EX-D8`) maps no methods, so it has no handle and returns no component. A component that a service
+     component gives is served by the shim that uses the service (`EH-D8`).
 
 - **EX-D13** *(approved; modifies EX-D9; settles EX-Q3)* **error-if-nonempty may name a message path.**
   A `stderr` of policy `error-if-nonempty` may have a `message`, a dotted path into JSON on stderr, as an entry of
@@ -143,7 +143,7 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
 
 - **EX-D14** *(approved; modifies EX-D11; settles JP-Q3)* **A method with a parameter named handle is refused.**
   `{handle}` always stands for the handle in the nested binding (`EX-D11` point 2). A method of the nested binding whose
-  method in the interface has a parameter named `handle` makes the file be skipped with a logged warning, so that no
+  method in the contract has a parameter named `handle` makes the file be skipped with a logged warning, so that no
   value is shadowed (`P-C16`, as `EH-D9` point 2 does for the HTTP binding).
 
 ## Questions
@@ -152,8 +152,8 @@ instance. It is kept in one file with the descriptor of the plugin. Every langua
   How is a group of arguments left out for an absent optional parameter, and how are the `file` result, the stderr
   patterns, and the `ready` checks and `exports` of a service written? It needs the worked examples of `EX-R1`.
 
-- **EX-Q2** *(done; by EX-D12)* **Where the nested binding of a returned plugin sits.**
-  `EX-D11` does not say where the nested binding of a method that returns a plugin sits. `JX-I10` put it under
+- **EX-Q2** *(done; by EX-D12)* **Where the nested binding of a returned instance sits.**
+  `EX-D11` does not say where the nested binding of a method that returns an instance sits. `JX-I10` put it under
   `result`, with `methods` and `release` beside `encoding` and `path`, and documented it in
   `manual/process-binding.md`. Should `EX-D11` state that, or is another place wanted? A service binding has no handle
   support; is that intended?

@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The plugin interface of the tests of JH-D35 in the HTTP shim: an {@code any} in a parameter and in a result, also in a
+ * The contract of the tests of JH-D35 in the HTTP shim: an {@code any} in a parameter and in a result, also in a
  * list, a map, a record and an optional.
  */
 @Contract("AnyCheckApi")

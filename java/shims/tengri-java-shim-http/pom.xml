@@ -12,7 +12,7 @@
   <groupId>com.diamondq.tengri.java.shims</groupId>
   <artifactId>tengri-java-shim-http</artifactId>
   <name>DiamondQ: Tengri: HTTP Shim</name>
-  <description>The shim for plugins that are servers reached over HTTP(S), described by plugin files (JP-D1)</description>
+  <description>The shim for components that are servers reached over HTTP(S), described by component files (JP-D1)</description>
   <dependencies>
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>
@@ -30,7 +30,7 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <!-- the required services of the tests are embedded plugins (JP-D13) -->
+      <!-- the required services of the tests are embedded components (JP-D13) -->
       <groupId>com.diamondq.tengri.java.shims</groupId>
       <artifactId>tengri-java-shim-embedded</artifactId>
       <scope>test</scope>

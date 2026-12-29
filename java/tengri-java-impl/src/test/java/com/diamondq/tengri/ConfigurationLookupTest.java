@@ -8,16 +8,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.TengriHostApiTest.FakeShim;
 import com.diamondq.tengri.TengriHostApiTest.Greeter;
-import com.diamondq.tengri.configuration.Configuration;
+import com.diamondq.tengri.configuration.ConfigSource;
 import com.diamondq.tengri.configuration.ConfigEntryDescription;
 import com.diamondq.tengri.configuration.Requester;
 import com.diamondq.tengri.configuration.RequesterKind;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
-import com.diamondq.tengri.shim.PluginConfig;
-import com.diamondq.tengri.shim.PluginInstance;
-import com.diamondq.tengri.shim.PluginShimConfig;
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.InstanceRef;
+import com.diamondq.tengri.shim.ShimConfig;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,11 +27,11 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import org.junit.jupiter.api.Test;
 
-/** EO-D19 and JH-D21: the host fills config from the Configuration stores, with fake stores. */
+/** EO-D19 and JH-D21: the host fills config from the ConfigSource stores, with fake stores. */
 class ConfigurationLookupTest {
 
   /** A fake store: it answers from a map by entry name, and records what it was asked. */
-  static class FakeStore implements Configuration {
+  static class FakeStore implements ConfigSource {
     final Map<String, String> values = new LinkedHashMap<>();
     final List<Requester> requesters = new ArrayList<>();
     final List<List<String>> asked = new ArrayList<>();
@@ -59,10 +59,10 @@ class ConfigurationLookupTest {
     }
   }
 
-  private static PluginInstance store(FakeShim shim, FakeStore store, Long priority) {
+  private static InstanceRef store(FakeShim shim, FakeStore store, Long priority) {
     Map<String, CapabilityValue> values =
       priority == null ? Map.of() : Map.of("priority", new CapabilityValue(null, priority, null, null));
-    PluginInstance made = shim.running("store" + (shim.counter + 1), "Configuration", values, "unused");
+    InstanceRef made = shim.running("store" + (shim.counter + 1), "ConfigSource", values, "unused");
     shim.objects.put(made.instanceId(), store);
     return made;
   }
@@ -75,35 +75,35 @@ class ConfigurationLookupTest {
 
   private static FakeShim greeterShim() {
     FakeShim shim = new FakeShim("g");
-    shim.plugin("p", "Greeter", Map.of());
+    shim.component("p", "Greeter", Map.of());
     return shim;
   }
 
   private static Tengri host(FakeShim shim) {
-    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
   }
 
   @Test
-  void eo_d19_a_value_comes_from_a_store_for_a_plugin_started_with_an_empty_config() {
+  void eo_d19_a_value_comes_from_a_store_for_a_component_started_with_an_empty_config() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, null));
+    shim.componentEntries.add(entry("name", true, false, null));
     FakeStore store = new FakeStore().with("name", "fromStore");
     store(shim, store, null);
-    var found = host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS, new PluginConfig(Map.of()));
+    var found = host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS, new ComponentConfig(Map.of()));
     assertTrue(found.isPresent());
     assertEquals(Map.of("name", "fromStore"), shim.lastStartConfig.settings());
-    assertEquals(new Requester(RequesterKind.plugin, "p"), store.requesters.get(0));
+    assertEquals(new Requester(RequesterKind.component, "p"), store.requesters.get(0));
     assertEquals(List.of("name"), store.asked.get(0));
   }
 
   @Test
   void eo_d19_a_value_of_the_caller_wins_and_is_not_asked_for() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, null));
-    shim.pluginEntries.add(entry("other", false, false, null));
+    shim.componentEntries.add(entry("name", true, false, null));
+    shim.componentEntries.add(entry("other", false, false, null));
     FakeStore store = new FakeStore().with("name", "fromStore").with("other", "o");
     store(shim, store, null);
-    host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS, new PluginConfig(Map.of("name", "mine")));
+    host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS, new ComponentConfig(Map.of("name", "mine")));
     assertEquals(Map.of("name", "mine", "other", "o"), shim.lastStartConfig.settings());
     assertEquals(List.of("other"), store.asked.get(0));
   }
@@ -111,11 +111,11 @@ class ConfigurationLookupTest {
   @Test
   void eo_d19_a_store_is_not_asked_when_the_caller_gave_every_entry_and_the_config_is_passed_as_given() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, null));
+    shim.componentEntries.add(entry("name", true, false, null));
     FakeStore store = new FakeStore().with("name", "fromStore");
     store(shim, store, null);
-    PluginConfig given = new PluginConfig(Map.of("name", "mine"));
-    host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS, given);
+    ComponentConfig given = new ComponentConfig(Map.of("name", "mine"));
+    host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS, given);
     assertTrue(store.asked.isEmpty());
     assertSame(given, shim.lastStartConfig);
   }
@@ -123,10 +123,10 @@ class ConfigurationLookupTest {
   @Test
   void eo_d19_a_store_beats_the_default_and_the_default_is_used_last() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("a", true, false, "defA"));
-    shim.pluginEntries.add(entry("b", true, false, "defB"));
+    shim.componentEntries.add(entry("a", true, false, "defA"));
+    shim.componentEntries.add(entry("b", true, false, "defB"));
     store(shim, new FakeStore().with("a", "storeA"), null);
-    host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS);
+    host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS);
     // a comes from the store; b has no value from a store, so it has none in the config and the shim uses its default
     assertEquals(Map.of("a", "storeA"), shim.lastStartConfig.settings());
   }
@@ -134,14 +134,14 @@ class ConfigurationLookupTest {
   @Test
   void eo_d19_two_stores_merge_by_priority_and_then_by_order_found() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("a", false, false, null));
-    shim.pluginEntries.add(entry("b", false, false, null));
-    shim.pluginEntries.add(entry("c", false, false, null));
+    shim.componentEntries.add(entry("a", false, false, null));
+    shim.componentEntries.add(entry("b", false, false, null));
+    shim.componentEntries.add(entry("c", false, false, null));
     store(shim, new FakeStore().with("a", "low-a").with("b", "low-b"), 1L);
     store(shim, new FakeStore().with("a", "high-a").with("c", "high-c"), 5L);
     store(shim, new FakeStore().with("b", "first-none-b"), null);
     store(shim, new FakeStore().with("b", "second-none-b").with("z", "ignored"), null);
-    host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS);
+    host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS);
     // priority 5 first, then 1, then the two with no value (priority 0) in the order found
     assertEquals(Map.of("a", "high-a", "b", "low-b", "c", "high-c"), shim.lastStartConfig.settings());
   }
@@ -149,20 +149,20 @@ class ConfigurationLookupTest {
   @Test
   void eo_d19_equal_priority_keeps_the_order_found() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("b", false, false, null));
+    shim.componentEntries.add(entry("b", false, false, null));
     store(shim, new FakeStore().with("b", "first"), 2L);
     store(shim, new FakeStore().with("b", "second"), 2L);
-    host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS);
+    host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS);
     assertEquals(Map.of("b", "first"), shim.lastStartConfig.settings());
   }
 
   @Test
   void eo_d19_a_required_entry_that_no_store_has_is_still_config_invalid() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, null));
+    shim.componentEntries.add(entry("name", true, false, null));
     store(shim, new FakeStore(), null);
-    TengriProvider<Greeter> provider = host(shim).provider(Greeter.class);
-    TengriException e = assertThrows(TengriException.class, () -> provider.get(null, StartPolicy.ALWAYS));
+    ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
+    TengriException e = assertThrows(TengriException.class, () -> finder.acquire(null, StartPolicy.ALWAYS));
     assertEquals("name", ((ConfigInvalidException) e.getCause()).entry());
     assertFalse(shim.calls.contains("start"));
   }
@@ -170,35 +170,35 @@ class ConfigurationLookupTest {
   @Test
   void eo_d19_with_no_instance_the_host_behaves_as_before() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, "dflt"));
-    PluginConfig given = new PluginConfig(Map.of());
-    host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS, given);
+    shim.componentEntries.add(entry("name", true, false, "dflt"));
+    ComponentConfig given = new ComponentConfig(Map.of());
+    host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS, given);
     assertSame(given, shim.lastStartConfig);
   }
 
   @Test
   void jh_d21_the_option_off_does_not_query_a_store() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, null));
+    shim.componentEntries.add(entry("name", true, false, null));
     FakeStore store = new FakeStore().with("name", "fromStore");
     store(shim, store, null);
     Tengri tengri = TengriImpl.builder().configurationLookup(false)
-      .shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
-    TengriProvider<Greeter> provider = tengri.provider(Greeter.class);
-    assertThrows(TengriException.class, () -> provider.get(null, StartPolicy.ALWAYS));
+      .shimForTest("fake", shim, new ShimConfig(Map.of())).build();
+    ComponentFinder<Greeter> finder = tengri.finder(Greeter.class);
+    assertThrows(TengriException.class, () -> finder.acquire(null, StartPolicy.ALWAYS));
     assertTrue(store.asked.isEmpty());
   }
 
   @Test
   void jh_d21_the_lookup_is_on_by_default_and_a_store_is_asked_each_time_with_no_cache() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, null));
+    shim.componentEntries.add(entry("name", true, false, null));
     FakeStore store = new FakeStore().with("name", "one");
     store(shim, store, null);
-    TengriProvider<Greeter> provider = host(shim).provider(Greeter.class);
-    provider.get(null, StartPolicy.ALWAYS);
+    ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
+    finder.acquire(null, StartPolicy.ALWAYS);
     store.with("name", "two");
-    provider.get(null, StartPolicy.ALWAYS);
+    finder.acquire(null, StartPolicy.ALWAYS);
     assertEquals(2, store.asked.size());
     assertEquals(Map.of("name", "two"), shim.lastStartConfig.settings());
   }
@@ -206,12 +206,12 @@ class ConfigurationLookupTest {
   @Test
   void jh_d21_reconfigure_fills_the_entries_the_caller_left_out() {
     FakeShim shim = greeterShim();
-    shim.pluginEntries.add(entry("name", true, false, null));
+    shim.componentEntries.add(entry("name", true, false, null));
     store(shim, new FakeStore().with("name", "fromStore"), null);
-    PluginInstance made = shim.running("p", "Greeter", Map.of(), "hi");
+    InstanceRef made = shim.running("p", "Greeter", Map.of(), "hi");
     Tengri tengri = host(shim);
-    PluginInstance hosted = tengri.provider(Greeter.class).find(null).get(0).instance();
-    tengri.reconfigure(hosted, new PluginConfig(Map.of()));
+    InstanceRef hosted = tengri.finder(Greeter.class).find(null).get(0).ref();
+    tengri.reconfigure(hosted, new ComponentConfig(Map.of()));
     assertEquals(Map.of("name", "fromStore"), shim.lastReconfigure.settings());
     assertTrue(shim.calls.contains("reconfigure " + made.instanceId()));
   }
@@ -223,8 +223,8 @@ class ConfigurationLookupTest {
     store(stores, store, null);
     FakeShim later = new FakeShim("l");
     later.shimEntries.add(entry("folder", true, false, null));
-    TengriImpl.builder().shimForTest("stores", stores, new PluginShimConfig(Map.of()))
-      .shimForTest("later", later, new PluginShimConfig(Map.of())).build();
+    TengriImpl.builder().shimForTest("stores", stores, new ShimConfig(Map.of()))
+      .shimForTest("later", later, new ShimConfig(Map.of())).build();
     assertEquals(Map.of("folder", "fromStore"), later.shimConfig.settings());
     assertEquals(new Requester(RequesterKind.shim, "later"), store.requesters.get(0));
   }
@@ -233,21 +233,21 @@ class ConfigurationLookupTest {
   void jh_d21_a_shim_is_not_asked_for_its_instances_before_it_is_configured() {
     FakeShim only = new FakeShim("o");
     only.shimEntries.add(entry("folder", true, false, "dflt"));
-    TengriImpl.builder().shimForTest("only", only, new PluginShimConfig(Map.of())).build();
+    TengriImpl.builder().shimForTest("only", only, new ShimConfig(Map.of())).build();
     assertTrue(only.calls.indexOf("running") < 0 || only.calls.indexOf("running") > only.calls.indexOf("configShim"));
   }
 
   @Test
-  void eo_d19_the_config_of_a_configuration_plugin_is_never_looked_up() {
+  void eo_d19_the_config_of_a_configuration_component_is_never_looked_up() {
     FakeShim shim = new FakeShim("c");
-    shim.plugin("cfgplugin", "Configuration", Map.of());
-    shim.pluginEntries.add(entry("path", true, false, null));
+    shim.component("cfgcomponent", "ConfigSource", Map.of());
+    shim.componentEntries.add(entry("path", true, false, null));
     FakeStore other = new FakeStore().with("path", "fromStore");
     store(shim, other, null);
     Tengri tengri = host(shim);
-    TengriProvider<Configuration> provider = tengri.provider(Configuration.class);
+    ComponentFinder<ConfigSource> finder = tengri.finder(ConfigSource.class);
     TengriException e =
-      assertThrows(TengriException.class, () -> provider.get(null, StartPolicy.ALWAYS, new PluginConfig(Map.of())));
+      assertThrows(TengriException.class, () -> finder.acquire(null, StartPolicy.ALWAYS, new ComponentConfig(Map.of())));
     assertEquals("path", ((ConfigInvalidException) e.getCause()).entry());
     assertTrue(other.asked.isEmpty());
   }
@@ -276,16 +276,16 @@ class ConfigurationLookupTest {
     logger.addHandler(handler);
     try {
       FakeShim shim = greeterShim();
-      shim.pluginEntries.add(entry("password", true, true, null));
+      shim.componentEntries.add(entry("password", true, true, null));
       store(shim, new FakeStore().with("password", "s3cret-value"), null);
-      host(shim).provider(Greeter.class).get(null, StartPolicy.ALWAYS);
+      host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS);
       assertEquals(Map.of("password", "s3cret-value"), shim.lastStartConfig.settings());
       // a lookup that fails to complete names the entry, not the value
       FakeShim failing = greeterShim();
-      failing.pluginEntries.add(entry("password", true, true, null));
+      failing.componentEntries.add(entry("password", true, true, null));
       store(failing, new FakeStore(), null);
-      TengriProvider<Greeter> provider = host(failing).provider(Greeter.class);
-      TengriException e = assertThrows(TengriException.class, () -> provider.get(null, StartPolicy.ALWAYS));
+      ComponentFinder<Greeter> finder = host(failing).finder(Greeter.class);
+      TengriException e = assertThrows(TengriException.class, () -> finder.acquire(null, StartPolicy.ALWAYS));
       assertFalse(String.valueOf(e.getMessage()).contains("s3cret"));
     }
     finally {

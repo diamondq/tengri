@@ -53,11 +53,11 @@ final class HttpTransport
    */
   HttpTransport(Map<String, String> config) throws IOException, GeneralSecurityException, ConfigInvalidException {
     mConfig = Map.copyOf(config);
-    mBase = URI.create(config.get(HttpPluginShim.ENTRY_BASE_URL));
-    mTimeout = Duration.ofSeconds(Long.parseLong(config.get(HttpPluginShim.ENTRY_TIMEOUT_SECONDS)));
+    mBase = URI.create(config.get(HttpShim.ENTRY_BASE_URL));
+    mTimeout = Duration.ofSeconds(Long.parseLong(config.get(HttpShim.ENTRY_TIMEOUT_SECONDS)));
     HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(mTimeout);
-    String trustStore = config.get(HttpPluginShim.ENTRY_TRUST_STORE);
-    String password = config.get(HttpPluginShim.ENTRY_TRUST_STORE_PASSWORD);
+    String trustStore = config.get(HttpShim.ENTRY_TRUST_STORE);
+    String password = config.get(HttpShim.ENTRY_TRUST_STORE_PASSWORD);
     if (trustStore != null) builder.sslContext(sslContext(Path.of(trustStore), password));
     mClient = builder.build();
   }
@@ -75,13 +75,13 @@ final class HttpTransport
       store = KeyStore.getInstance(file.toFile(), password == null ? null : password.toCharArray());
     }
     catch (IOException | GeneralSecurityException ex) {
-      throw new ConfigInvalidException(HttpPluginShim.ENTRY_TRUST_STORE, "The trust store " + file
+      throw new ConfigInvalidException(HttpShim.ENTRY_TRUST_STORE, "The trust store " + file
         + " cannot be opened" + (password == null ? "" : " with the password") + ": " + ex.getMessage());
     }
     boolean found = false;
     for (Enumeration<String> aliases = store.aliases(); aliases.hasMoreElements() && !found;)
       found = store.isCertificateEntry(aliases.nextElement());
-    if (!found) throw new ConfigInvalidException(HttpPluginShim.ENTRY_TRUST_STORE, "The trust store " + file
+    if (!found) throw new ConfigInvalidException(HttpShim.ENTRY_TRUST_STORE, "The trust store " + file
       + " holds no certificate");
     TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
     factory.init(store);
@@ -138,7 +138,7 @@ final class HttpTransport
    * Runs the check of {@code start} (JP-D2): the {@code health} request of the binding, which must get one of its
    * {@code ok} statuses, or, with no {@code health}, a connection to the base URL, where any HTTP status counts.
    *
-   * @param binding the {@code binding} map of the plugin file
+   * @param binding the {@code binding} map of the component file
    * @throws IOException when the server cannot be reached, or does not get an ok status
    * @throws IllegalArgumentException when the health request of the binding is malformed
    */

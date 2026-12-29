@@ -12,7 +12,7 @@
   <groupId>com.diamondq.tengri.java.shims</groupId>
   <artifactId>tengri-java-shim-process</artifactId>
   <name>DiamondQ: Tengri: Process Shim</name>
-  <description>The shim for plugins that are local executables, described by plugin files (JX-D1)</description>
+  <description>The shim for components that are local executables, described by component files (JX-D1)</description>
   <dependencies>
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>

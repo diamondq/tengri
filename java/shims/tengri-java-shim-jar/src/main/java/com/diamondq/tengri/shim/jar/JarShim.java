@@ -1,0 +1,930 @@
+package com.diamondq.tengri.shim.jar;
+
+import com.diamondq.tengri.JavaShim;
+import com.diamondq.tengri.ComponentCapabilities;
+import com.diamondq.tengri.InstanceChildren;
+import com.diamondq.tengri.Tengri;
+import com.diamondq.tengri.TengriAware;
+import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.Contract;
+import com.diamondq.tengri.TengriProxy;
+import com.diamondq.tengri.TengriReconfigurable;
+import com.diamondq.tengri.shim.NotRestartableException;
+import com.diamondq.tengri.shim.CapabilityValue;
+import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.DiscoverResult;
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.ComponentDescription;
+import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.InstanceRef;
+import com.diamondq.tengri.shim.InstanceNotFoundException;
+import com.diamondq.tengri.shim.ComponentNotFoundException;
+import com.diamondq.tengri.shim.ComponentRef;
+import com.diamondq.tengri.shim.ShimConfig;
+import com.diamondq.tengri.shim.ShimConfigDescription;
+import com.diamondq.tengri.shim.ShimNotConfiguredException;
+import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Modifier;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.jar.Attributes;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.regex.Pattern;
+
+/**
+ * The Tengri JAR shim: it loads the component JARs of a folder and serves their components as a {@link JavaShim}
+ * (JT-D1, JT-D3 to JT-D7).
+ *
+ * <p>
+ * A JAR lists its components in the main-section header {@code Tengri-Components}. For each id, the headers
+ * {@code Tengri-Component-<id>-Interface}, {@code -ContractId}, {@code -Class}, {@code -Capabilities}, {@code -Config},
+ * {@code -Config-<n>-Kind} (and {@code -Description}, {@code -Required}, {@code -Secret}, {@code -Default}) and
+ * {@code -AutoStart} describe it. A component with a missing or malformed header is skipped with a logged warning. Each
+ * JAR has its own class loader whose parent is the class loader of this shim; it is opened with the first instance of
+ * a component of the JAR and closed with the last. The entry class has a public constructor with one {@link ComponentConfig}
+ * parameter.
+ *
+ * <p>
+ * The class has a public constructor without parameters, because the Tengri object loads it by name (JH-D19).
+ */
+public final class JarShim
+  implements JavaShim, TengriAware, AutoCloseable {
+
+  /** The main-section header that lists the component ids (JT-D3). */
+  public static final String HEADER_COMPONENTS = "Tengri-Components";
+
+  /** The name of the one config entry of the shim (JT-D6). */
+  public static final String ENTRY_FOLDER = "folder";
+
+  private static final Logger LOG = Logger.getLogger(JarShim.class.getName());
+
+  private static final Pattern ID = Pattern.compile("[A-Za-z0-9._-]+");
+
+  private static final String SEED_MAGIC = "tengri-jar-seed-1";
+
+  private final Object mLock = new Object();
+
+  /** The folder, or null while the shim is not configured. */
+  private Path mFolder;
+
+  private boolean mAutoStartDone;
+
+  private final Map<String, List<ComponentDef>> mJarCache = new HashMap<>();
+
+  private final Map<String, Loader> mLoaders = new HashMap<>();
+
+  private final Map<String, Instance> mInstances = new LinkedHashMap<>();
+
+  private long mCounter;
+
+  private volatile Tengri mTengri;
+
+  /** The child instances: the components that a method of a marked component returned (EO-D25, EO-D26, JT-D8 point 2). */
+  private final InstanceChildren mChildren = new InstanceChildren(() -> mTengri, this::nextChildId,
+    this::childCapabilities);
+
+  /** Makes a shim that is not configured. */
+  public JarShim() {
+  }
+
+  @Override
+  public void attach(Tengri tengri) {
+    mTengri = tengri;
+  }
+
+  private String nextChildId() {
+    synchronized (mLock) {
+      return "c" + (++mCounter);
+    }
+  }
+
+  /**
+   * The capability values of a new child (EO-D25 point 3): its object answers {@code capabilities(parentValues)} when its
+   * contract has {@code instanceCapabilities}. The object is closed when the call fails, because no child is made.
+   */
+  private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
+    try {
+      return ComponentCapabilities.ask(child.getClass().getName(), child, parentValues);
+    }
+    catch (ComponentFailedException | RuntimeException ex) {
+      closeObject(child, child.getClass().getName());
+      if (ex instanceof RuntimeException runtime) throw runtime;
+      throw new TengriException(ex.getMessage(), ex);
+    }
+  }
+
+  /**
+   * Gives the object that the host gets: the stable proxy of the core API around the real object, for every component
+   * contract, marked or not and with an {@code any} or without (JH-D41 point 1, JT-D8 point 1, JH-D35 point 2). It is
+   * made once, at {@code start}; {@code restart} and {@code reconfigure} swap the real object behind it (JH-D41 point
+   * 2). The real object is given as it is only when no contract of its class has the contract id of the component, so
+   * that no proxy can be made.
+   */
+  private Object present(Instance inst, Object target) {
+    Class<?> iface = interfaceOf(inst.def.contractId, target.getClass());
+    if (iface == null) return target;
+    return wrap(iface, target, inst);
+  }
+
+  private <T> Object wrap(Class<T> iface, Object target, Instance inst) {
+    // the instance is alive until it is retired, which does not take the lock of the shim: a call that runs on the
+    // proxy while a swap waits for it must not wait for that lock
+    return mChildren.wrap(iface, iface.cast(target), () -> inst.stopped ? null : inst.toInstance(), true);
+  }
+
+  /** Finds the contract of a class whose {@code @Contract} has the contract id of the component. */
+  private static Class<?> interfaceOf(String contractId, Class<?> type) {
+    for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+      if (c.isInterface()) {
+        Contract a = c.getAnnotation(Contract.class);
+        if (a != null && a.value().equals(contractId)) return c;
+      }
+      for (Class<?> i : c.getInterfaces()) {
+        Class<?> found = interfaceOf(contractId, i);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  }
+
+  // ---- shim config ----
+
+  @Override
+  public ShimConfigDescription describeShim() {
+    return new ShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDER,
+      "The folder whose *.jar files (not those of its sub-folders) are scanned for components", ConfigEntryKind.text, true,
+      false, null)));
+  }
+
+  @Override
+  public void configShim(ShimConfig config) throws ConfigInvalidException {
+    String value = config == null || config.settings() == null ? null : config.settings().get(ENTRY_FOLDER);
+    if (value == null || value.isBlank()) throw new ConfigInvalidException(ENTRY_FOLDER, "The folder is missing");
+    Path folder;
+    try {
+      folder = Path.of(value.trim()).toAbsolutePath().normalize();
+    }
+    catch (InvalidPathException ex) {
+      throw new ConfigInvalidException(ENTRY_FOLDER, "The folder is not a valid path: " + value);
+    }
+    if (!Files.isDirectory(folder)) throw new ConfigInvalidException(ENTRY_FOLDER, "Not a folder: " + value);
+    synchronized (mLock) {
+      mFolder = folder;
+      if (mAutoStartDone) return;
+      mAutoStartDone = true;
+      for (ComponentDef def : scan(false).components.values()) {
+        if (!def.autoStart) continue;
+        try {
+          startInternal(def, new ComponentConfig(Map.of()));
+        }
+        catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
+          LOG.log(Level.WARNING, "The component " + def.id + " did not auto start: " + describe(ex));
+        }
+      }
+    }
+  }
+
+  private static String describe(Exception ex) {
+    if (ex instanceof ComponentFailedException pf) return pf.reason();
+    if (ex instanceof ConfigInvalidException ci) return ci.entry() + ": " + ci.reason();
+    return ex.toString();
+  }
+
+  private Path folder() {
+    Path f = mFolder;
+    if (f == null) throw new ShimNotConfiguredException();
+    return f;
+  }
+
+  // ---- scanning ----
+
+  private record JarInfo(String name, Path path, long modified, long size) {
+
+    String key() {
+      return name + "|" + modified + "|" + size;
+    }
+  }
+
+  private record ComponentDef(String id, String contractId, String contractName, String className,
+    Map<String, CapabilityValue> capabilities, List<ConfigEntryDescription> entries, boolean autoStart, JarInfo jar) {
+
+    ComponentRef ref() {
+      return new ComponentRef(id, contractId);
+    }
+  }
+
+  private static final class Scan {
+
+    final Map<String, JarInfo> jars = new LinkedHashMap<>();
+
+    final Map<String, ComponentDef> components = new LinkedHashMap<>();
+  }
+
+  private Scan scan(boolean warnDuplicates) {
+    Path folder = folder();
+    List<Path> files = new ArrayList<>();
+    try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "*.jar")) {
+      for (Path p : stream)
+        if (Files.isRegularFile(p)) files.add(p);
+    }
+    catch (IOException ex) {
+      LOG.log(Level.WARNING, "Cannot read the component folder " + folder, ex);
+    }
+    Collections.sort(files);
+    Scan result = new Scan();
+    Set<String> keys = new LinkedHashSet<>();
+    for (Path file : files) {
+      JarInfo info;
+      try {
+        info = new JarInfo(file.getFileName().toString(), file, Files.getLastModifiedTime(file).toMillis(),
+          Files.size(file));
+      }
+      catch (IOException ex) {
+        LOG.log(Level.WARNING, "Cannot read the component JAR " + file, ex);
+        continue;
+      }
+      result.jars.put(info.name(), info);
+      keys.add(info.key());
+      List<ComponentDef> defs = mJarCache.get(info.key());
+      if (defs == null) {
+        defs = loadJar(info);
+        mJarCache.put(info.key(), defs);
+      }
+      for (ComponentDef def : defs) {
+        ComponentDef first = result.components.get(def.id);
+        if (first == null) result.components.put(def.id, def);
+        else if (warnDuplicates)
+          warn(file, "the component id '" + def.id + "' is already defined by the JAR " + first.jar.name()
+            + ", which wins; this one is skipped");
+      }
+    }
+    mJarCache.keySet().retainAll(keys);
+    return result;
+  }
+
+  private List<ComponentDef> loadJar(JarInfo jar) {
+    Attributes main;
+    try (JarFile jf = new JarFile(jar.path().toFile())) {
+      Manifest mf = jf.getManifest();
+      if (mf == null) return List.of();
+      main = mf.getMainAttributes();
+    }
+    catch (IOException ex) {
+      LOG.log(Level.WARNING, "Cannot read the component JAR " + jar.path(), ex);
+      return List.of();
+    }
+    String list = main.getValue(HEADER_COMPONENTS);
+    if (list == null) return List.of();
+    List<ComponentDef> result = new ArrayList<>();
+    List<String> seen = new ArrayList<>();
+    URLClassLoader loader = null;
+    try {
+      for (String raw : list.split(",", -1)) {
+        String id = raw.trim();
+        if (!ID.matcher(id).matches()) {
+          warn(jar.path(), "the component id '" + id + "' is malformed");
+          continue;
+        }
+        if (seen.contains(id)) {
+          warn(jar.path(), "the component id '" + id + "' is listed twice");
+          continue;
+        }
+        seen.add(id);
+        ComponentDef def;
+        try {
+          def = parseComponent(jar, main, id);
+        }
+        catch (IllegalArgumentException ex) {
+          warn(jar.path(), "component " + id + ": " + ex.getMessage());
+          continue;
+        }
+        if (loader == null) {
+          try {
+            loader = new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader());
+          }
+          catch (IOException ex) {
+            LOG.log(Level.WARNING, "Cannot open the component JAR " + jar.path(), ex);
+            return result;
+          }
+        }
+        try {
+          check(def, loader);
+        }
+        catch (IllegalArgumentException | ReflectiveOperationException | LinkageError ex) {
+          warn(jar.path(), "component " + id + " cannot be loaded: " + ex);
+          continue;
+        }
+        result.add(def);
+      }
+    }
+    finally {
+      if (loader != null) {
+        try {
+          loader.close();
+        }
+        catch (IOException ex) {
+          // nothing to do
+        }
+      }
+    }
+    return result;
+  }
+
+  private static void check(ComponentDef def, ClassLoader loader)
+    throws ClassNotFoundException, NoSuchMethodException {
+    Class<?> iface = Class.forName(def.contractName, false, loader);
+    Class<?> impl = Class.forName(def.className, false, loader);
+    if (!iface.isAssignableFrom(impl))
+      throw new IllegalArgumentException(def.className + " does not implement " + def.contractName);
+    if (!Modifier.isPublic(impl.getModifiers())) throw new IllegalArgumentException(def.className + " is not public");
+    impl.getConstructor(ComponentConfig.class);
+    // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
+    String broken = ComponentCapabilities.check(iface, def.capabilities);
+    if (broken != null) throw new IllegalArgumentException("the capabilities break the contract: " + broken);
+  }
+
+  private ComponentDef parseComponent(JarInfo jar, Attributes main, String id) {
+    String prefix = "Tengri-Component-" + id + "-";
+    String ifaceName = trimmed(main.getValue(prefix + "Interface"));
+    String className = trimmed(main.getValue(prefix + "Class"));
+    String contractId = trimmed(main.getValue(prefix + "ContractId"));
+    if (ifaceName == null) throw new IllegalArgumentException("no Contract header");
+    if (className == null) throw new IllegalArgumentException("no Class header");
+    if (contractId == null) throw new IllegalArgumentException("no ContractId header");
+    Map<String, CapabilityValue> caps = parseCapabilities(main.getValue(prefix + "Capabilities"));
+    List<ConfigEntryDescription> entries = parseEntries(main, prefix);
+    boolean autoStart = "true".equals(trimmed(main.getValue(prefix + "AutoStart")));
+    return new ComponentDef(id, contractId, ifaceName, className, caps, entries, autoStart, jar);
+  }
+
+  private static List<ConfigEntryDescription> parseEntries(Attributes main, String prefix) {
+    String list = trimmed(main.getValue(prefix + "Config"));
+    List<ConfigEntryDescription> result = new ArrayList<>();
+    if (list == null) return result;
+    Set<String> names = new LinkedHashSet<>();
+    for (String raw : list.split(",", -1)) {
+      String name = raw.trim();
+      if (!ID.matcher(name).matches()) throw new IllegalArgumentException("the config entry name '" + name
+        + "' is malformed");
+      if (!names.add(name)) throw new IllegalArgumentException("the config entry '" + name + "' is listed twice");
+      String p = prefix + "Config-" + name + "-";
+      String kindText = trimmed(main.getValue(p + "Kind"));
+      if (kindText == null) throw new IllegalArgumentException("the config entry '" + name + "' has no Kind");
+      ConfigEntryKind kind;
+      try {
+        kind = ConfigEntryKind.valueOf(kindText);
+      }
+      catch (IllegalArgumentException ex) {
+        throw new IllegalArgumentException("the config entry '" + name + "' has an unknown Kind '" + kindText + "'");
+      }
+      String description = trimmed(main.getValue(p + "Description"));
+      if (description == null)
+        throw new IllegalArgumentException("the config entry '" + name + "' has no Description");
+      boolean required = bool(main.getValue(p + "Required"), name, "Required");
+      boolean secret = bool(main.getValue(p + "Secret"), name, "Secret");
+      String def = main.getValue(p + "Default");
+      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def));
+    }
+    return result;
+  }
+
+  private static boolean bool(String value, String entry, String header) {
+    String t = trimmed(value);
+    if (t == null || t.equals("false")) return false;
+    if (t.equals("true")) return true;
+    throw new IllegalArgumentException("the config entry '" + entry + "' has a " + header + " that is not true or "
+      + "false: '" + t + "'");
+  }
+
+  private static String trimmed(String s) {
+    if (s == null) return null;
+    String t = s.trim();
+    return t.isEmpty() ? null : t;
+  }
+
+  private static void warn(Path jar, String message) {
+    LOG.log(Level.WARNING, "Component JAR {0}: {1}", new Object[] {jar, message});
+  }
+
+  /**
+   * Reads the value of a {@code Capabilities} header (JT-D3).
+   *
+   * @param text the header value, or null
+   * @return the capability values, empty for null or blank
+   * @throws IllegalArgumentException when an entry is not {@code name=value} with a non-empty name
+   */
+  static Map<String, CapabilityValue> parseCapabilities(String text) {
+    Map<String, CapabilityValue> result = new LinkedHashMap<>();
+    if (text == null || text.isBlank()) return result;
+    for (String entry : text.split(",", -1)) {
+      int eq = entry.indexOf('=');
+      String name = eq < 0 ? "" : entry.substring(0, eq).trim();
+      if (name.isEmpty()) throw new IllegalArgumentException("the capability '" + entry.trim() + "' is malformed");
+      String value = entry.substring(eq + 1).trim();
+      CapabilityValue parsed;
+      if (value.equals("true")) parsed = new CapabilityValue(Boolean.TRUE, null, null, null);
+      else if (value.equals("false")) parsed = new CapabilityValue(Boolean.FALSE, null, null, null);
+      else {
+        CapabilityValue v;
+        try {
+          v = new CapabilityValue(null, Long.valueOf(value), null, null);
+        }
+        catch (NumberFormatException ex) {
+          v = new CapabilityValue(null, null, value, null);
+        }
+        parsed = v;
+      }
+      result.put(name, parsed);
+    }
+    return result;
+  }
+
+  // ---- discover and describe ----
+
+  @Override
+  public DiscoverResult discover(String seed) {
+    synchronized (mLock) {
+      Scan scan = scan(true);
+      String newSeed = encodeSeed(folder(), scan);
+      Seed old = decodeSeed(seed, folder());
+      List<ComponentRef> components = new ArrayList<>();
+      List<ComponentRef> removed = new ArrayList<>();
+      if (old == null) {
+        for (ComponentDef def : scan.components.values())
+          components.add(def.ref());
+        return new DiscoverResult(newSeed, components, removed, true);
+      }
+      for (ComponentDef def : scan.components.values()) {
+        SeedComponent before = old.components.get(def.id);
+        if (before == null || !before.equals(new SeedComponent(def.id, def.contractId, def.jar.key())))
+          components.add(def.ref());
+        if (before != null && !before.contractId.equals(def.contractId))
+          removed.add(new ComponentRef(before.id, before.contractId));
+      }
+      for (SeedComponent before : old.components.values())
+        if (!scan.components.containsKey(before.id)) removed.add(new ComponentRef(before.id, before.contractId));
+      return new DiscoverResult(newSeed, components, removed, false);
+    }
+  }
+
+  private record SeedComponent(String id, String contractId, String jarKey) {
+  }
+
+  private record Seed(Map<String, SeedComponent> components) {
+  }
+
+  private static String enc(String s) {
+    return URLEncoder.encode(s, StandardCharsets.UTF_8);
+  }
+
+  private static String dec(String s) {
+    return URLDecoder.decode(s, StandardCharsets.UTF_8);
+  }
+
+  private static String encodeSeed(Path folder, Scan scan) {
+    StringBuilder sb = new StringBuilder(SEED_MAGIC).append('\n');
+    sb.append("F\t").append(enc(folder.toString())).append('\n');
+    for (JarInfo jar : scan.jars.values())
+      sb.append("J\t").append(enc(jar.name())).append('\t').append(jar.modified()).append('\t').append(jar.size())
+        .append('\n');
+    for (ComponentDef def : scan.components.values())
+      sb.append("P\t").append(enc(def.id)).append('\t').append(enc(def.contractId)).append('\t')
+        .append(enc(def.jar.key())).append('\n');
+    return sb.toString();
+  }
+
+  /** Reads a seed; a null result means the seed is unknown or stale (for another folder, or not a seed). */
+  private static Seed decodeSeed(String seed, Path folder) {
+    if (seed == null || seed.isEmpty()) return null;
+    try {
+      String[] lines = seed.split("\n", -1);
+      if (lines.length < 2 || !lines[0].equals(SEED_MAGIC)) return null;
+      String[] f = lines[1].split("\t", -1);
+      if (f.length != 2 || !f[0].equals("F") || !dec(f[1]).equals(folder.toString())) return null;
+      Map<String, SeedComponent> components = new LinkedHashMap<>();
+      for (int i = 2; i < lines.length; i++) {
+        if (lines[i].isEmpty()) continue;
+        String[] c = lines[i].split("\t", -1);
+        if (c[0].equals("P") && c.length == 4) {
+          String id = dec(c[1]);
+          components.put(id, new SeedComponent(id, dec(c[2]), dec(c[3])));
+        }
+        else if (!(c[0].equals("J") && c.length == 4)) return null;
+      }
+      return new Seed(components);
+    }
+    catch (RuntimeException ex) {
+      return null;
+    }
+  }
+
+  private ComponentDef find(ComponentRef component) throws ComponentNotFoundException {
+    if (component == null) throw new ComponentNotFoundException(null);
+    ComponentDef def = scan(false).components.get(component.componentId());
+    if (def == null || !def.contractId.equals(component.contractId())) throw new ComponentNotFoundException(component.componentId());
+    return def;
+  }
+
+  @Override
+  public ComponentDescription describe(ComponentRef component) throws ComponentNotFoundException {
+    synchronized (mLock) {
+      folder();
+      ComponentDef def = find(component);
+      return new ComponentDescription(def.ref(), List.copyOf(def.entries), new LinkedHashMap<>(def.capabilities));
+    }
+  }
+
+  // ---- instances ----
+
+  /** An open class loader and the number of instances that use it. */
+  private static final class Loader {
+
+    final URLClassLoader loader;
+
+    int count;
+
+    Loader(URLClassLoader loader) {
+      this.loader = loader;
+    }
+  }
+
+  private static final class Instance {
+
+    final String id;
+
+    final ComponentDef def;
+
+    /** The capability values of this instance (EO-D23 point 4): the described values, or the answer of the object. */
+    volatile Map<String, CapabilityValue> capabilities;
+
+    ComponentConfig config;
+
+    /** The real instance, which the constructor made; null after a failed restart (JH-D42 point 4). */
+    volatile Object target;
+
+    /** The object that the host gets: the stable proxy (JH-D41), which never changes. */
+    Object object;
+
+    /** The handle that swaps the object behind the proxy, or null when no proxy could be made. */
+    TengriProxy.Handle handle;
+
+    /** Set when the instance is removed; the proxy then raises {@link IllegalStateException}. */
+    volatile boolean stopped;
+
+    Instance(String id, ComponentDef def, ComponentConfig config, Object target, Map<String, CapabilityValue> capabilities) {
+      this.id = id;
+      this.def = def;
+      this.capabilities = capabilities;
+      this.config = config;
+      this.target = target;
+      this.object = target;
+    }
+
+    InstanceRef toInstance() {
+      return new InstanceRef(id, def.ref(), new LinkedHashMap<>(capabilities), null);
+    }
+  }
+
+  private static ComponentConfig normalize(ComponentConfig config) {
+    return config == null || config.settings() == null ? new ComponentConfig(Map.of()) : config;
+  }
+
+  private static void validate(ComponentDef def, ComponentConfig config) throws ConfigInvalidException {
+    for (ConfigEntryDescription e : def.entries) {
+      String v = config.settings().get(e.name());
+      if (v == null) {
+        if (e.required() && e.defaultValue() == null)
+          throw new ConfigInvalidException(e.name(), "The entry is required and has no default");
+        continue;
+      }
+      if (e.kind() == ConfigEntryKind.flag && !v.equals("true") && !v.equals("false"))
+        throw new ConfigInvalidException(e.name(), "Not true or false: " + v);
+      if (e.kind() == ConfigEntryKind.number) {
+        try {
+          Long.parseLong(v.trim());
+        }
+        catch (NumberFormatException ex) {
+          throw new ConfigInvalidException(e.name(), "Not a whole number: " + v);
+        }
+      }
+    }
+  }
+
+  private Loader acquire(JarInfo jar) throws ComponentFailedException {
+    Loader l = mLoaders.get(jar.key());
+    if (l == null) {
+      try {
+        l = new Loader(new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader()));
+      }
+      catch (IOException ex) {
+        throw new ComponentFailedException(null, "Cannot open the component JAR " + jar.path() + ": " + ex);
+      }
+      mLoaders.put(jar.key(), l);
+    }
+    l.count++;
+    return l;
+  }
+
+  private void release(JarInfo jar) {
+    Loader l = mLoaders.get(jar.key());
+    if (l == null) return;
+    if (--l.count > 0) return;
+    mLoaders.remove(jar.key());
+    try {
+      l.loader.close();
+    }
+    catch (IOException ex) {
+      LOG.log(Level.WARNING, "Cannot close the class loader of " + jar.path(), ex);
+    }
+  }
+
+  private Object construct(ComponentDef def, Loader loader, ComponentConfig config) throws ComponentFailedException {
+    try {
+      Class<?> impl = Class.forName(def.className, true, loader.loader);
+      return impl.getConstructor(ComponentConfig.class).newInstance(config);
+    }
+    catch (InvocationTargetException ex) {
+      Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+      throw new ComponentFailedException(def.id, cause.toString());
+    }
+    catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
+      throw new ComponentFailedException(def.id, ex.toString());
+    }
+  }
+
+  private Instance startInternal(ComponentDef def, ComponentConfig config)
+    throws ComponentFailedException, ConfigInvalidException {
+    ComponentConfig cfg = normalize(config);
+    validate(def, cfg);
+    Loader loader = acquire(def.jar);
+    Object object;
+    try {
+      object = construct(def, loader, cfg);
+    }
+    catch (ComponentFailedException | RuntimeException ex) {
+      release(def.jar);
+      throw ex;
+    }
+    Map<String, CapabilityValue> caps;
+    try {
+      // EO-D23 point 1: the object answers before start returns
+      caps = ComponentCapabilities.ask(def.id, object, def.capabilities);
+    }
+    catch (ComponentFailedException | RuntimeException ex) {
+      closeObject(object, def.id);
+      release(def.jar);
+      throw ex;
+    }
+    Instance inst = new Instance("i" + (++mCounter), def, cfg, object, caps);
+    inst.object = present(inst, object);
+    inst.handle = TengriProxy.handle(inst.object).orElse(null);
+    mInstances.put(inst.id, inst);
+    return inst;
+  }
+
+  private static void closeObject(Object object, String id) {
+    if (object instanceof AutoCloseable c) {
+      try {
+        c.close();
+      }
+      catch (Exception ex) {
+        LOG.log(Level.WARNING, "The instance of " + id + " did not close: " + ex);
+      }
+    }
+  }
+
+  /**
+   * Removes an instance: its proxy is stopped (JH-D41 point 6), its object is closed and its class loader is released.
+   * Call it with the lock.
+   */
+  private void retire(Instance inst) {
+    mInstances.remove(inst.id);
+    inst.stopped = true;
+    if (inst.handle != null) inst.handle.stop();
+    closeObject(inst.target, inst.id);
+    release(inst.def.jar);
+  }
+
+  private Instance instance(InstanceRef instance) throws InstanceNotFoundException {
+    Instance inst = instance == null ? null : mInstances.get(instance.instanceId());
+    if (inst == null) throw new InstanceNotFoundException(instance == null ? null : instance.instanceId());
+    return inst;
+  }
+
+  @Override
+  public InstanceRef start(ComponentRef component, ComponentConfig config)
+    throws ComponentNotFoundException, ComponentFailedException, ConfigInvalidException {
+    synchronized (mLock) {
+      folder();
+      return startInternal(find(component), config).toInstance();
+    }
+  }
+
+  @Override
+  public void stop(InstanceRef instance) {
+    synchronized (mLock) {
+      folder();
+    }
+    String id = instance == null ? null : instance.instanceId();
+    // EO-D25 point 4: the children of an instance stop first, and a child stops alone
+    mChildren.stopChildrenOf(id);
+    if (mChildren.stop(id)) return;
+    synchronized (mLock) {
+      Instance inst = instance == null ? null : mInstances.get(instance.instanceId());
+      if (inst == null) return;
+      retire(inst);
+    }
+  }
+
+  @Override
+  public void restart(InstanceRef instance)
+    throws InstanceNotFoundException, NotRestartableException, ComponentFailedException {
+    // EO-D25 point 6: the shim cannot rebuild a child from a config
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
+    synchronized (mLock) {
+      folder();
+      restartInstance(instance(instance));
+    }
+  }
+
+  @Override
+  public void reconfigure(InstanceRef instance, ComponentConfig config)
+    throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
+    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
+    synchronized (mLock) {
+      folder();
+      Instance inst = instance(instance);
+      ComponentConfig cfg = normalize(config);
+      validate(inst.def, cfg);
+      if (inst.target instanceof TengriReconfigurable inPlace) reconfigureInPlace(inst, inPlace, cfg);
+      else replace(inst, cfg);
+    }
+  }
+
+  /**
+   * Gives the config to an object that takes it in place, with no swap and no wait (JH-D42 points 2 and 5). It is a
+   * {@link ComponentFailedException} when the method throws or the {@code capabilities} call fails, and the instance then
+   * keeps its old config and values.
+   */
+  private void reconfigureInPlace(Instance inst, TengriReconfigurable object, ComponentConfig cfg)
+    throws ComponentFailedException {
+    Map<String, CapabilityValue> caps;
+    try {
+      object.reconfigure(cfg);
+      // EO-D23 point 1: the object answers after a reconfigure
+      caps = ComponentCapabilities.ask(inst.def.id, inst.target, inst.def.capabilities);
+    }
+    catch (ComponentFailedException ex) {
+      throw ex;
+    }
+    catch (Exception ex) {
+      throw new ComponentFailedException(inst.def.id, ex.toString());
+    }
+    // EO-D28: the object has answered, so the children of the instance stop (deepest first)
+    mChildren.stopChildrenOf(inst.id);
+    inst.config = cfg;
+    inst.capabilities = caps;
+  }
+
+  /**
+   * Makes a new object with the config and swaps it in behind the proxy, and keeps the old object and config when that
+   * fails before the swap (JH-D42 point 3, EO-D14 point 4).
+   */
+  private void replace(Instance inst, ComponentConfig cfg) throws ComponentFailedException {
+    Loader loader = mLoaders.get(inst.def.jar.key());
+    Object made = construct(inst.def, loader, cfg);
+    Map<String, CapabilityValue> caps;
+    try {
+      // EO-D23 point 1: the new object answers after a restart and a reconfigure, from the described values
+      caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
+    }
+    catch (ComponentFailedException | RuntimeException ex) {
+      closeObject(made, inst.id);
+      throw ex;
+    }
+    Object old = inst.target;
+    TengriProxy.Handle handle = inst.handle;
+    if (handle != null) {
+      // JH-D41 point 4: a call that has begun finishes on the old object
+      handle.beginSwap();
+      if (!handle.awaitDrained()) {
+        handle.install(old);
+        closeObject(made, inst.id);
+        throw new ComponentFailedException(inst.def.id, "The running calls did not finish within " + handle.waitLimit());
+      }
+    }
+    // EO-D28: the new object is made and has answered, so the children of the instance stop (deepest first) before it
+    // serves a call
+    mChildren.stopChildrenOf(inst.id);
+    install(inst, made);
+    inst.config = cfg;
+    inst.capabilities = caps;
+    closeObject(old, inst.id);
+  }
+
+  /** Puts the object of an instance behind its proxy (or, with no proxy, as the object of the host). */
+  private void install(Instance inst, Object made) {
+    inst.target = made;
+    if (inst.handle != null) inst.handle.install(made);
+    else inst.object = made;
+  }
+
+  /**
+   * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
+   * and the new one is made with the config of the instance, answers {@code capabilities}, and is installed after the
+   * children stop. A failure leaves the instance in {@code running()} with no object, and the proxy raises
+   * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
+   * do not finish in time) keeps it.
+   */
+  private void restartInstance(Instance inst) throws ComponentFailedException {
+    TengriProxy.Handle handle = inst.handle;
+    if (handle != null) {
+      handle.beginSwap();
+      if (!handle.awaitDrained()) {
+        handle.install(inst.target);
+        throw new ComponentFailedException(inst.def.id, "The running calls did not finish within " + handle.waitLimit());
+      }
+    }
+    closeObject(inst.target, inst.id);
+    inst.target = null;
+    Object made = null;
+    try {
+      Loader loader = mLoaders.get(inst.def.jar.key());
+      made = construct(inst.def, loader, inst.config);
+      // EO-D23 point 1: the new object answers after a restart
+      Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
+      mChildren.stopChildrenOf(inst.id);
+      install(inst, made);
+      inst.capabilities = caps;
+    }
+    catch (ComponentFailedException | RuntimeException ex) {
+      if (made != null) closeObject(made, inst.id);
+      if (handle != null) handle.install(null);
+      throw ex;
+    }
+  }
+
+  @Override
+  public List<InstanceRef> running() {
+    synchronized (mLock) {
+      folder();
+      List<InstanceRef> result = new ArrayList<>();
+      for (Instance inst : mInstances.values())
+        result.add(inst.toInstance());
+      result.addAll(mChildren.running());
+      return result;
+    }
+  }
+
+  @Override
+  public Object resolve(InstanceRef instance) throws InstanceNotFoundException {
+    synchronized (mLock) {
+      folder();
+      Optional<Object> child = mChildren.resolve(instance == null ? null : instance.instanceId());
+      if (child.isPresent()) return child.get();
+      return instance(instance).object;
+    }
+  }
+
+  /** Stops every instance, which closes the class loaders. */
+  @Override
+  public void close() {
+    mChildren.closeAll();
+    synchronized (mLock) {
+      for (Instance inst : new ArrayList<>(mInstances.values())) {
+        retire(inst);
+      }
+    }
+  }
+
+  /**
+   * @return the number of class loaders that are open now (for tests)
+   */
+  int openLoaders() {
+    synchronized (mLock) {
+      return mLoaders.size();
+    }
+  }
+}

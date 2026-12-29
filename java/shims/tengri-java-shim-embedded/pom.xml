@@ -12,7 +12,7 @@
   <groupId>com.diamondq.tengri.java.shims</groupId>
   <artifactId>tengri-java-shim-embedded</artifactId>
   <name>DiamondQ: Tengri: Embedded Shim</name>
-  <description>The shim for plugins that are embedded in the host</description>
+  <description>The shim for components that are embedded in the host</description>
   <dependencies>
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>

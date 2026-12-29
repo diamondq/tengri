@@ -16,20 +16,20 @@ import org.junit.jupiter.api.Test;
  */
 class TengriAnyTest {
 
-  /** A record that the interface declares. */
+  /** A record that the contract declares. */
   record Person(String name) {
   }
 
-  /** An enum that the interface declares. */
+  /** An enum that the contract declares. */
   enum Gender {
     FEMALE, MALE
   }
 
-  /** A record that the interface does not declare. */
+  /** A record that the contract does not declare. */
   record Stranger(String name) {
   }
 
-  /** An enum that the interface does not declare. */
+  /** An enum that the contract does not declare. */
   enum Mood {
     CALM
   }

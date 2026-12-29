@@ -25,8 +25,8 @@ rule = [
   { status = "agreed", kind = "word1", old = "criteria", new = "filter" },
   { status = "agreed", kind = "word1", old = "criteria are", new = "filter is" },
   # A method that returns a plugin returns an instance (ES-D20)
-  { status = "agreed", kind = "regex", old = '\b(returns?|returned|returning)((?:[ \t]+(?:a|an|the|another))?)[ \t]+plugin\b', new = '\1\2 instance' },
-  { status = "agreed", kind = "regex", old = '\b(returns?|returned|returning)((?:[ \t]+(?:the|its|all))?)[ \t]+plugins\b', new = '\1\2 instances' },
+  { status = "agreed", kind = "regex", old = '\b(returns?|returned|returning)((?:[ \t]+(?:a|an|the|another))?)[ \t]+plugin\b', new = '\1\2 instance', skip_paths = ["java/", "tengri-schemas/"] },
+  { status = "agreed", kind = "regex", old = '\b(returns?|returned|returning)((?:[ \t]+(?:the|its|all))?)[ \t]+plugins\b', new = '\1\2 instances', skip_paths = ["java/", "tengri-schemas/"] },
   # Every other plugin is a component. This row has the shortest match, so every row above wins over it.
   { status = "agreed", kind = "word", old = "plugin", new = "component" },
 
@@ -86,7 +86,7 @@ rule = [
   { status = "agreed", kind = "text", old = "pluginInterface", new = "componentContract" },
 
   # --- ES-D27: the schema language, and the names in the schema module and the generator (JH-I58) ---
-  { status = "agreed", kind = "text", old = "plugin(", new = "instance(" },
+  { status = "agreed", kind = "regex", old = '(?<![.\w])plugin\(', new = 'instance(' },
   { status = "agreed", kind = "text", old = "TypeExpr.Plugin", new = "TypeExpr.Instance" },
   { status = "agreed", kind = "text", old = "returnsPlugin", new = "returnsInstance" },
   { status = "agreed", kind = "text", old = "interfaceName", new = "contractName" },
@@ -97,6 +97,18 @@ rule = [
   { status = "agreed", kind = "text", old = "\"Configuration\"", new = "\"ConfigSource\"" },
   { status = "agreed", kind = "text", old = "proof/Configuration", new = "proof/ConfigSource" },
   { status = "agreed", kind = "text", old = "## Configuration\n", new = "## ConfigSource\n" },
+  { status = "agreed", kind = "text", old = "PluginObject", new = "Instance" },
+  { status = "agreed", kind = "text", old = "returnedPlugin", new = "returnedInstance" },
+  # In the Java tree, any other name that holds the old word (SeedPlugin, pluginEntries, mPlugins) follows the same word
+  { status = "agreed", kind = "text", old = "Plugin", new = "Component", only_paths = ["java/", "tengri-schemas/"] },
+  { status = "agreed", kind = "text", old = "plugin", new = "component", only_paths = ["java/", "tengri-schemas/"] },
+  { status = "agreed", kind = "text", old = "KEY_PLUGIN_ID", new = "KEY_COMPONENT_ID", only_paths = ["java/"] },
+  { status = "agreed", kind = "text", old = "KEY_INTERFACE_ID", new = "KEY_CONTRACT_ID", only_paths = ["java/"] },
+  { status = "agreed", kind = "text", old = "HEADER_PLUGINS", new = "HEADER_COMPONENTS", only_paths = ["java/"] },
+  { status = "agreed", kind = "text", old = "hasInterfaceId", new = "hasContractId", only_paths = ["java/"] },
+  { status = "agreed", kind = "text", old = "implementsInterfaceId", new = "implementsContractId", only_paths = ["java/"] },
+  # The text of a generated Java source in a test: the Java keyword "interface" stays
+  { status = "agreed", kind = "text", old = "\\npublic interface Store {", new = "\\npublic interface Store {", only_paths = ["java/"] },
   # A name in snake_case, such as the name of a test method
   { status = "agreed", kind = "regex", old = '(?<=_)plugin_shim(?=_|\b)', new = 'shim' },
   { status = "agreed", kind = "regex", old = '(?<=_)plugin_instance(?=_|\b)', new = 'instance' },
@@ -111,7 +123,7 @@ rule = [
   { status = "agreed", kind = "text", old = "JarPluginSource", new = "JarComponentSource" },
   { status = "agreed", kind = "word", old = "interface schema", new = "contract schema" },
   # A bare "interface" is a contract in most places, and a Java interface in a few. The exceptions below leave the Java ones.
-  { status = "agreed", kind = "word", old = "interface", new = "contract", except_before = ["Java", "generated", "public", "functional", "marker", "the Java", "sealed", "nested", "private", "protected", "static", "abstract", "non-sealed"], except_after = ["keyword", "method", "methods", "class", "name", "type", "annotation"], except_char_before = ["`", "-"] },
+  { status = "agreed", kind = "word", old = "interface", new = "contract", except_before = ["Java", "generated", "public", "functional", "marker", "the Java", "sealed", "nested", "private", "protected", "static", "abstract", "non-sealed"], except_decl = true, except_after = ["keyword", "method", "methods", "class", "name", "type", "annotation"], except_char_before = ["`", "-", "@"] },
   { status = "agreed", kind = "word", old = "provider", new = "finder", except_char_before = ["."] },
   { status = "agreed", kind = "text", old = "`get`", new = "`acquire`" },
   { status = "agreed", kind = "text", old = "configuration-store", new = "config-source" },
@@ -120,7 +132,7 @@ rule = [
 
 # Records and files that the script never changes: the mapping source (P-C27) and the records that are about the rename
 # itself, which name the old words.
-keep_files = ["P-C27-*", "vocabulary.md", "ReservedWords*.java"]
+keep_files = ["P-C27-*", "vocabulary.md", "ReservedWords*.java", "SchemaLanguageTest.java"]
 keep_records = ["EO-D32", "JH-I57", "JH-I58", "JH-I59"]
 
 # Generated files, which dq-design build writes again.

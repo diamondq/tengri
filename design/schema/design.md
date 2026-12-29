@@ -1,4 +1,4 @@
-# Interface Schema
+# Contract Schema
 
 *Depends on:* Overview.
 *Used by:* nothing.
@@ -13,7 +13,7 @@
   1. the primitives, text and bytes;
   2. lists and maps;
   3. optional values;
-  4. enums and records, which an interface declares itself from the other types.
+  4. enums and records, which a contract declares itself from the other types.
 
   Unions and generics are not allowed.
 
@@ -29,12 +29,12 @@
   error says whether it is checked or unchecked, as decided in `P-C4` question 6.
 
 - **ES-D5** *(approved; settles P-C3 question 5; modified by ES-D21, ES-D25, ES-D26)* **Capabilities.**
-  A capability is a name with a single value, which is a boolean, an integer, text or a list of text. The interface
+  A capability is a name with a single value, which is a boolean, an integer, text or a list of text. The contract
   fixes the type of each capability name.
 
 - **ES-D6** *(approved; settles P-C3 question 6; modified by ES-D27)* **Descriptor file.**
-  The descriptor of a plugin is a file of its own, kept next to the plugin. It names the plugin id, the interface id and
-  the capabilities, so that it can be read for a plugin that is not started. Each shim says how it finds the file.
+  The descriptor of a component is a file of its own, kept next to the component. It names the component id, the contract id and
+  the capabilities, so that it can be read for a component that is not started. Each shim says how it finds the file.
 
 - **ES-D7** *(approved; settles P-C3 question 7)* **Parameters.**
   A method has named parameters in a fixed order. A parameter may be optional, and is then null when absent. The schema
@@ -47,39 +47,39 @@
   A method does not stream in the first version. The model must not prevent adding streaming later.
 
 - **ES-D10** *(approved; settles P-C3 question 10; modified by EO-D16)* **Proof of the first version.**
-  The plugin shim interface and the `TengriProvider` of `P-C2` are written in the schema. Each is shown, on paper, to
+  The shim contract and the `ComponentFinder` of `P-C2` are written in the schema. Each is shown, on paper, to
   map to OpenAPI and to Protobuf.
 
 - **ES-D11** *(approved; settles P-C2 question 3; modified by ES-D12, ES-D21, ES-D26)* **The capability filter.**
-  The criteria of `select` are a string in the style of an OSGi service filter, such as
+  The filter of `select` are a string in the style of an OSGi service filter, such as
   `(&(gpu=true)(version>=2))`, that is parsed in the same way in every language. It compares the capabilities of a
   descriptor (`ES-D5`) with the operators `=`, `>=` and `<=`, and combines them with `&`, `|` and `!`. The filter reads
-  only the descriptor, so it does not need the plugin to be started.
+  only the descriptor, so it does not need the component to be started.
 
-- **ES-D12** *(approved; modifies EO-D9, ES-D11, JH-D14; modified by EO-D14, EO-D16)* **The first interfaces avoid reserved words in their names.**
-  The rule of `ES-D3` applies to the two interfaces of `ES-D10`, and `select` (Go) and `delegate` (C#) are reserved
-  words of a major language. This modifies `EO-D9`, `ES-D11` and `JH-D14`: the method of the `TengriProvider` that
+- **ES-D12** *(approved; modifies EO-D9, ES-D11, JH-D14; modified by EO-D14, EO-D16)* **The first contracts avoid reserved words in their names.**
+  The rule of `ES-D3` applies to the two contracts of `ES-D10`, and `select` (Go) and `delegate` (C#) are reserved
+  words of a major language. This modifies `EO-D9`, `ES-D11` and `JH-D14`: the method of the `ComponentFinder` that
   they call `select` is called `find` everywhere, in the schema and in every language binding including the Java
-  `TengriProvider<T>`, whose method is `List<T> find(String criteria)`. The operation of the plugin shim interface
+  `ComponentFinder<T>`, whose method is `List<T> find(String filter)`. The operation of the shim contract
   (`EO-D10`) that delegates to another shim is called `handOver`. The behaviour of the method stays as `EO-D9` and
   `ES-D11` say.
 
 - **ES-D13** *(approved; modified by EO-D17, ES-D24)* **Capability values travel as a record.**
-  The interface of a plugin declares its capability names and types (`ES-D5`), and the plugin shim interface declares
-  none (`P-C5`). A shim reports the values of a plugin, which are those of its descriptor (`ES-D6`), as
-  `{text: CapabilityValue}` in the plugin description of `EO-D15`. A `CapabilityValue` has four optional fields, `flag`,
+  The contract of a component declares its capability names and types (`ES-D5`), and the shim contract declares
+  none (`P-C5`). A shim reports the values of a component, which are those of its descriptor (`ES-D6`), as
+  `{text: CapabilityValue}` in the component description of `EO-D15`. A `CapabilityValue` has four optional fields, `flag`,
   `number`, `text` and `texts`, of which exactly one is set, because the schema has no unions (`ES-D2`). The receiver
-  checks each value against the interface of the plugin. The placement of a plugin stays hidden from the host
+  checks each value against the contract of the component. The placement of a component stays hidden from the host
   (`EO-D3`).
 
-- **ES-D14** *(approved)* **The Configuration interface.**
-  `tengri-interfaces` holds a second plugin interface, `Configuration` (`Configuration.yaml`, `P-C8`), a store that a
-  host queries for the values of config entries (`EO-D15`). It is a plugin interface like any other, found and started
+- **ES-D14** *(approved)* **The ConfigSource contract.**
+  `tengri-schemas` holds a second contract, `ConfigSource` (`ConfigSource.yaml`, `P-C8`), a store that a
+  host queries for the values of config entries (`EO-D15`). It is a contract like any other, found and started
   by the host, and not a host API (`EO-D16`):
   1. It has one method, `lookup(requester, entries)`. The `requester` says whether the question is for a shim or for a
-     plugin, and gives the shim id or the plugin id. The `entries` are the config entries of `describeShim` or of
+     component, and gives the shim id or the component id. The `entries` are the config entries of `describeShim` or of
      `describe`. It returns `values`, a `{text: text}` of the values found, by entry name.
-  2. The store makes its key from the requester: `<pluginId>.<entry>` for a plugin and `shim.<shimId>.<entry>` for a
+  2. The store makes its key from the requester: `<componentId>.<entry>` for a component and `shim.<shimId>.<entry>` for a
      shim. How it finds the value for a key is its own business.
   3. An entry that the store does not know is absent from `values`, which is not an error. A value is text, as the
      `settings` of a config are (`EO-D15`), and a secret entry is answered as any other.
@@ -119,10 +119,10 @@
   3. A field of an error may not be named `message`.
 
 - **ES-D18** *(approved)* **An instance may answer for its own capabilities.**
-  An interface that declares capabilities (`ES-D5`) may say that an instance has values of its own (`EO-D17`; `P-C13`
+  A contract that declares capabilities (`ES-D5`) may say that an instance has values of its own (`EO-D17`; `P-C13`
   request 4):
   1. The schema has the key `instanceCapabilities: true`, beside `capabilities:`.
-  2. The interface then has the method `capabilities(described)`. The parameter is the typed record of the described
+  2. The contract then has the method `capabilities(described)`. The parameter is the typed record of the described
      values (the values of the descriptor, `ES-D6`, as the shim adjusted them) and the result is the typed record of the
      instance's own values, or absent, which means that the described values stand. The record is an ordinary record on
      the wire.
@@ -141,14 +141,14 @@
   4. A language without overloads uses the schema name and treats `as:` as a hint. The bindings stay keyed by the
      schema name.
 
-- **ES-D20** *(approved; modifies ES-D2; modified by ES-D27)* **A method may return a plugin.**
-  A method result may be a plugin of an interface, written `plugin(Name)` (`P-C13` request 6):
-  1. It is allowed only as the result of a method, plain or optional (`plugin(Name)?`). A parameter, a field, a list or a
-     map cannot hold a plugin.
-  2. `Name` must be the interface that the schema itself declares. A reference to another interface is not part of the
+- **ES-D20** *(approved; modifies ES-D2; modified by ES-D27)* **A method may return an instance.**
+  A method result may be a component of a contract, written `instance(Name)` (`P-C13` request 6):
+  1. It is allowed only as the result of a method, plain or optional (`instance(Name)?`). A parameter, a field, a list or a
+     map cannot hold a component.
+  2. `Name` must be the contract that the schema itself declares. A reference to another contract is not part of the
      first version.
   3. In OpenAPI and Protobuf the result is an opaque `handle` of type text. `EO-D25` says what the host makes of the
-     returned plugin, and `EH-D8` and `EX-D11` how a remote shim carries it.
+     returned instance, and `EH-D8` and `EX-D11` how a remote shim carries it.
 
 - **ES-D21** *(approved; modifies ES-D5, ES-D11)* **An enum may be a capability type.**
   A capability may have the type of an enum that the schema declares, or a list of one (`P-C13` request 7):
@@ -158,7 +158,7 @@
   2. The filter (`ES-D11`) compares an enum by name. `=` works, and `>=` and `<=` are false on an enum value, as on a
      boolean. A list matches when any element has the name. A name that is not in the enum never matches. The values
      of an instance are plain `CapabilityValue`s, so the filter knows that a capability is an enum only when it is
-     given the capability types of the interface, which the provider of an interface has. A filter evaluated with no
+     given the capability types of the contract, which the finder of a contract has. A filter evaluated with no
      interface compares an enum name as any other text.
   3. There is no set type: a list of an enum is a list, and a language turns it into a set.
 
@@ -182,19 +182,19 @@
      an envelope for each element. A writer that has only a Java list or map tags it `[any]` or `{text: any}`, and a
      reader also accepts a typed tag.
   4. The receiver checks the tag: the type must be allowed, the value must fit it, and a record or enum must be one that
-     the interface declares, or it is the invalid-call error.
+     the contract declares, or it is the invalid-call error.
   5. It is not a union, which `ES-D2` still forbids: it is one built-in, its members are all the allowed types, and it
      gives no named alternatives to branch on. In a rule (`ES-D15`) it is the pair `{type, value}`.
 
 - **ES-D24** *(approved; modifies ES-D13)* **A CapabilityValue says in the schema that one field is set.**
   `CapabilityValue` stays a record of four optional fields, `flag`, `number`, `text` and `texts`, and is not rewritten
-  as an `any` (`P-C13` request 8). The rule that exactly one is set is a rule of `CapabilityValue` in the interface of the
-  plugin shim (`ES-D15`), and not a sentence of `ES-D13`:
+  as an `any` (`P-C13` request 8). The rule that exactly one is set is a rule of `CapabilityValue` in the contract of the
+  shim (`ES-D15`), and not a sentence of `ES-D13`:
   `[has(flag), has(number), has(text), has(texts)].filter(x, x).size() == 1`. An enum value travels as `text`
   (`ES-D21`).
 
-- **ES-D25** *(approved; modifies ES-D5)* **An interface may have rules on its capabilities.**
-  This modifies `ES-D5`: the capabilities of an interface may have rules, as a record does (`ES-D15`; `P-C17`):
+- **ES-D25** *(approved; modifies ES-D5)* **A contract may have rules on its capabilities.**
+  This modifies `ES-D5`: the capabilities of a contract may have rules, as a record does (`ES-D15`; `P-C17`):
   1. The schema has the key `capabilityRules:` beside `capabilities:`, a list of rules in the form of `ES-D15` point 1.
      A rule is a name and a CEL expression over the names of the capabilities, written bare, true for valid values.
      The key is not nested in `capabilities:`, so that no capability name clashes with it.
@@ -205,8 +205,8 @@
      and the answer of `capabilities(described)` (`ES-D18`). A value set that breaks a rule is the invalid-call error
      of `ES-D4`, whose message names the rule. A broken rule in the answer of an instance fails the call as `EO-D30`
      says, and a descriptor that breaks one is not offered by its shim.
-  4. A rule is not on the wire of the plugin shim interface: `CapabilityValue` (`ES-D13`) stays as it is, and the
-     receiver checks the rules with the interface.
+  4. A rule is not on the wire of the shim contract: `CapabilityValue` (`ES-D13`) stays as it is, and the
+     receiver checks the rules with the contract.
 
 - **ES-D26** *(approved; modifies ES-D5, ES-D11)* **A capability may be optional.**
   This modifies `ES-D5` and `ES-D11`: a capability type may be written optional, as `pronunciationType: text?` (`ES-D2` point 3; `P-C17`):
@@ -215,17 +215,17 @@
   2. An absent value is a name left out of the descriptor and out of the answer of an instance, and a field of the
      typed record that is absent. An empty text is a value, not an absence. A value that is not optional must be given.
   3. The filter (`ES-D11`) is false for a comparison (`=`, `>=`, `<=`) on an absent capability, as it is for a name
-     the interface does not declare, so `!(pronunciationType=ipa)` is true for it.
-  4. The filter has the presence test `(name=*)`, true when the capability has a value. A name that the interface
+     the contract does not declare, so `!(pronunciationType=ipa)` is true for it.
+  4. The filter has the presence test `(name=*)`, true when the capability has a value. A name that the contract
      does not declare is false. Any other use of `*` in a value is not a wildcard, and `\*` is a literal `*`.
 
 - **ES-D27** *(approved; modifies ES-D6, ES-D20)* **The schema language says contract, component and instance.**
   The words that the schema language itself uses follow `EO-D32` (`P-C27`). This modifies `ES-D6` and `ES-D20`:
   1. A schema file starts with `contract: <Name>`, where it started with `interface: <Name>`.
-  2. A descriptor file (`ES-D6`) has `component: <id>` and `contract: <id>`, where it had `plugin:` and `interface:`.
+  2. A descriptor file (`ES-D6`) has `component: <id>` and `contract: <id>`, where it had `component:` and `interface:`.
   3. The result type of a method that returns an instance of its own contract is written `instance(Name)`, where it
-     was `plugin(Name)` (`ES-D20`); the schema type names, field names, parameter names and enum values that said
-     `plugin` say `component` (`componentId`, `contractId`, `RequesterKind` `shim` and `component`).
+     was `instance(Name)` (`ES-D20`); the schema type names, field names, parameter names and enum values that said
+     `component` say `component` (`componentId`, `contractId`, `RequesterKind` `shim` and `component`).
   4. The old keys and the old type are not read: there is no alias, because nothing is released (`EO-D22`). The
      structure of a schema, `instanceCapabilities` and every other key stay as they are.
 

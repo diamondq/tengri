@@ -1,7 +1,7 @@
 package com.diamondq.tengri;
 
 /**
- * The base of the errors that tengri itself raises (JH-D7). It is unchecked. The errors that a plugin interface declares
+ * The base of the errors that tengri itself raises (JH-D7). It is unchecked. The errors that a contract declares
  * are not in this family: the schema sets whether they are checked (P-C3).
  */
 public class TengriException extends RuntimeException {

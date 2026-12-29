@@ -5,7 +5,7 @@ import com.diamondq.tengri.TengriException;
 /**
  * The error HttpFailure (JP-D3 point 3, JP-D10): the server answered with a status that the binding does not map, or the
  * answer does not fit the result type, or the declared error of the binding cannot be made. It is an error of the shim,
- * not of the interface, and it is unchecked.
+ * not of the contract, and it is unchecked.
  */
 public class HttpFailureException extends TengriException {
 

@@ -7,11 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.TengriHostApiTest.FakeShim;
 import com.diamondq.tengri.TengriHostApiTest.Greeter;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.PluginConfig;
-import com.diamondq.tengri.shim.PluginFailedException;
-import com.diamondq.tengri.shim.PluginInstance;
-import com.diamondq.tengri.shim.PluginRef;
-import com.diamondq.tengri.shim.PluginShimConfig;
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.InstanceRef;
+import com.diamondq.tengri.shim.ComponentRef;
+import com.diamondq.tengri.shim.ShimConfig;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** EO-D23 point 3 and EO-D24: the provider checks the criteria again on the values of a new instance. */
+/** EO-D23 point 3 and EO-D24: the finder checks the filter again on the values of a new instance. */
 class ProviderRecheckTest {
 
   /** A shim whose instances have values of their own, which can differ from those of the descriptor. */
@@ -31,13 +31,13 @@ class ProviderRecheckTest {
     }
 
     @Override
-    public PluginInstance start(PluginRef plugin, PluginConfig config) throws PluginFailedException {
-      PluginInstance made = super.start(plugin, config);
-      Map<String, CapabilityValue> own = ownValues.get(plugin.pluginId());
+    public InstanceRef start(ComponentRef component, ComponentConfig config) throws ComponentFailedException {
+      InstanceRef made = super.start(component, config);
+      Map<String, CapabilityValue> own = ownValues.get(component.componentId());
       if (own == null) {
         return made;
       }
-      PluginInstance changed = new PluginInstance(made.instanceId(), made.plugin(), own, null);
+      InstanceRef changed = new InstanceRef(made.instanceId(), made.component(), own, null);
       instances.put(changed.instanceId(), changed);
       return changed;
     }
@@ -52,7 +52,7 @@ class ProviderRecheckTest {
   }
 
   private static Tengri host(FakeShim shim) {
-    return TengriImpl.builder().shimForTest("fake", shim, new PluginShimConfig(Map.of())).build();
+    return TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
   }
 
   private static List<String> calls(FakeShim shim, String prefix) {
@@ -68,9 +68,9 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_a_start_that_matches_is_returned_with_no_stop() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("x", flag(true)));
-    Optional<TengriInstance<Greeter>> found =
-      host(shim).provider(Greeter.class).get("(x=true)", StartPolicy.ALWAYS);
+    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    Optional<InstanceEntry<Greeter>> found =
+      host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
     assertTrue(found.isPresent());
     assertEquals(1, calls(shim, "start").size());
     assertTrue(calls(shim, "stop").isEmpty());
@@ -79,13 +79,13 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_a_start_that_does_not_match_is_stopped_and_the_next_candidate_is_tried() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("x", flag(true)));
-    shim.plugin("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
-    Optional<TengriInstance<Greeter>> found =
-      host(shim).provider(Greeter.class).get("(x=true)", StartPolicy.ALWAYS);
+    Optional<InstanceEntry<Greeter>> found =
+      host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
     assertTrue(found.isPresent());
-    assertEquals("p2", found.get().instance().plugin().pluginId());
+    assertEquals("p2", found.get().ref().component().componentId());
     assertEquals(2, calls(shim, "start").size());
     assertEquals(List.of("stop a1"), calls(shim, "stop"));
     assertEquals(1, shim.instances.size());
@@ -94,12 +94,12 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_every_candidate_failing_gives_none_and_no_more_starts_than_candidates() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("x", flag(true)));
-    shim.plugin("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
     shim.ownValues.put("p2", Map.of("x", flag(false)));
-    Optional<TengriInstance<Greeter>> found =
-      host(shim).provider(Greeter.class).get("(x=true)", StartPolicy.ALWAYS);
+    Optional<InstanceEntry<Greeter>> found =
+      host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
     assertFalse(found.isPresent());
     assertEquals(2, calls(shim, "start").size());
     assertEquals(2, calls(shim, "stop").size());
@@ -109,50 +109,50 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_no_candidate_starts_nothing() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("x", flag(false)));
-    assertFalse(host(shim).provider(Greeter.class).get("(x=true)", StartPolicy.ALWAYS).isPresent());
+    shim.component("p1", "Greeter", Map.of("x", flag(false)));
+    assertFalse(host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS).isPresent());
     assertTrue(calls(shim, "start").isEmpty());
   }
 
   @Test
   void eo_d24_a_descriptor_that_matches_and_an_answer_that_does_not_with_if_none() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("kind", text("a")));
+    shim.component("p1", "Greeter", Map.of("kind", text("a")));
     shim.ownValues.put("p1", Map.of("kind", text("b")));
-    TengriProvider<Greeter> provider = host(shim).provider(Greeter.class);
-    assertFalse(provider.get("(kind=a)", StartPolicy.IF_NONE).isPresent());
+    ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
+    assertFalse(finder.acquire("(kind=a)", StartPolicy.IF_NONE).isPresent());
     // a mismatch is not remembered (EO-D24 point 3): the same call starts the candidate again
-    assertFalse(provider.get("(kind=a)", StartPolicy.IF_NONE).isPresent());
+    assertFalse(finder.acquire("(kind=a)", StartPolicy.IF_NONE).isPresent());
     assertEquals(2, calls(shim, "start").size());
     shim.ownValues.put("p1", Map.of("kind", text("a")));
-    assertTrue(provider.get("(kind=a)", StartPolicy.IF_NONE).isPresent());
+    assertTrue(finder.acquire("(kind=a)", StartPolicy.IF_NONE).isPresent());
   }
 
   @Test
   void eo_d24_a_candidate_is_tried_at_most_once_in_a_call_even_when_an_answer_would_change() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
-    assertFalse(host(shim).provider(Greeter.class).get("(x=true)", StartPolicy.ALWAYS).isPresent());
+    assertFalse(host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS).isPresent());
     assertEquals(1, calls(shim, "start").size());
   }
 
   @Test
-  void eo_d23_plugin_id_is_added_after_an_answer() {
+  void eo_d23_component_id_is_added_after_an_answer() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("x", flag(true)));
-    // the answer has no pluginId, and the filter still sees it
+    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    // the answer has no componentId, and the filter still sees it
     shim.ownValues.put("p1", Map.of("x", flag(true)));
-    assertTrue(host(shim).provider(Greeter.class).get("(&(x=true)(pluginId=p1))", StartPolicy.ALWAYS).isPresent());
-    assertFalse(host(shim).provider(Greeter.class).get("(&(x=true)(pluginId=other))", StartPolicy.ALWAYS)
+    assertTrue(host(shim).finder(Greeter.class).acquire("(&(x=true)(componentId=p1))", StartPolicy.ALWAYS).isPresent());
+    assertFalse(host(shim).finder(Greeter.class).acquire("(&(x=true)(componentId=other))", StartPolicy.ALWAYS)
       .isPresent());
   }
 
   @Test
-  void eo_d23_an_answer_cannot_set_the_plugin_id() {
+  void eo_d23_an_answer_cannot_set_the_component_id() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.plugin("p1", "Greeter", Map.of("x", flag(true)));
-    shim.ownValues.put("p1", Map.of("x", flag(true), "pluginId", text("other")));
-    assertTrue(host(shim).provider(Greeter.class).get("(pluginId=p1)", StartPolicy.ALWAYS).isPresent());
+    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    shim.ownValues.put("p1", Map.of("x", flag(true), "componentId", text("other")));
+    assertTrue(host(shim).finder(Greeter.class).acquire("(componentId=p1)", StartPolicy.ALWAYS).isPresent());
   }
 }

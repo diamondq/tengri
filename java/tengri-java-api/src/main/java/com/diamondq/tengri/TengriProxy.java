@@ -13,15 +13,15 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
 
 /**
- * The stable proxy that the in-JVM shims put around the plugin object of every instance (JH-D41, JH-D31 point 3,
+ * The stable proxy that the in-JVM shims put around the instance of every instance (JH-D41, JH-D31 point 3,
  * EO-D25).
  *
  * <p>
- * The proxy implements the plugin interface only, whether or not it carries {@link ReturnsInstance} (JH-D41 point 1).
- * It is never replaced: a {@link Handle} swaps the real object behind it, so the plugin object that a caller holds stays
+ * The proxy implements the contract only, whether or not it carries {@link ReturnsInstance} (JH-D41 point 1).
+ * It is never replaced: a {@link Handle} swaps the real object behind it, so the instance that a caller holds stays
  * the same after a {@code restart} or a {@code reconfigure} (JH-D41 point 2). It intercepts the marked methods: those that
- * return the plugin interface itself, or an {@link Optional} of it. It hands what such a method returns to a
- * {@link Returned}, and gives the caller what that gives back, which is the plugin object of the child instance (EO-D25)
+ * return the instance contract itself, or an {@link Optional} of it. It hands what such a method returns to a
+ * {@link Returned}, and gives the caller what that gives back, which is the instance of the child instance (EO-D25)
  * or of the instance that the host already knows (EO-D26). Every other method goes through to the real object.
  *
  * <p>
@@ -47,17 +47,17 @@ public final class TengriProxy {
   }
 
   /**
-   * What the shim does with a plugin that a marked method returned.
+   * What the shim does with a component that a marked method returned.
    */
   @FunctionalInterface
   public interface Returned {
 
     /**
      * @param method the name of the method in the schema (the value of {@link ContractMethod}, or the Java name)
-     * @param plugin the plugin object that the method returned, never null
-     * @return the plugin object that the caller of the method gets
+     * @param component the instance that the method returned, never null
+     * @return the instance object that the caller of the method gets
      */
-    Object returned(String method, Object plugin);
+    Object returned(String method, Object component);
   }
 
   /**
@@ -242,26 +242,26 @@ public final class TengriProxy {
         long nanos = waitLimit.toNanos();
         while (true) {
           if (state == State.STOPPED) {
-            throw new IllegalStateException("The plugin instance of " + what + " has been stopped");
+            throw new IllegalStateException("The instance of " + what + " has been stopped");
           }
           if (state == State.RUNNING) {
             Object current = target;
             if (current == null) {
-              throw new IllegalStateException("The plugin instance of " + what + " has no object");
+              throw new IllegalStateException("The instance of " + what + " has no object");
             }
             running++;
             return current;
           }
           if (nanos <= 0) {
             throw new IllegalStateException(
-              "The plugin instance of " + what + " is being replaced, and did not become ready within " + waitLimit);
+              "The instance of " + what + " is being replaced, and did not become ready within " + waitLimit);
           }
           try {
             nanos = changed.awaitNanos(nanos);
           }
           catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("The wait on the plugin instance of " + what + " was interrupted", e);
+            throw new IllegalStateException("The wait on the instance of " + what + " was interrupted", e);
           }
         }
       }
@@ -288,58 +288,58 @@ public final class TengriProxy {
   }
 
   /**
-   * @param pluginInterface a plugin interface
+   * @param componentContract a contract
    * @return whether it carries {@link ReturnsInstance}
    */
-  public static boolean isMarked(Class<?> pluginInterface) {
-    return pluginInterface != null && pluginInterface.isInterface()
-      && pluginInterface.isAnnotationPresent(ReturnsInstance.class);
+  public static boolean isMarked(Class<?> componentContract) {
+    return componentContract != null && componentContract.isInterface()
+      && componentContract.isAnnotationPresent(ReturnsInstance.class);
   }
 
   /**
-   * Puts the proxy around a plugin object. Every plugin interface gets one, marked or not (JH-D41 point 1).
+   * Puts the proxy around an instance. Every contract gets one, marked or not (JH-D41 point 1).
    *
-   * @param <T> the plugin interface
-   * @param pluginInterface the plugin interface
-   * @param target the real plugin object
+   * @param <T> the contract
+   * @param componentContract the contract
+   * @param target the real instance
    * @param alive tells whether the instance still runs; a call raises an {@link IllegalStateException} when it does not
-   * @param handler what the shim does with a plugin that a marked method returns
-   * @return the proxy, which implements the plugin interface
-   * @throws TengriInvalidCallException when an argument is null, or the class is not an interface
+   * @param handler what the shim does with a component that a marked method returns
+   * @return the proxy, which implements the contract
+   * @throws TengriInvalidCallException when an argument is null, or the class is not a contract
    */
-  public static <T> T wrap(Class<T> pluginInterface, T target, BooleanSupplier alive, Returned handler) {
-    return wrap(pluginInterface, target, alive, handler, false);
+  public static <T> T wrap(Class<T> componentContract, T target, BooleanSupplier alive, Returned handler) {
+    return wrap(componentContract, target, alive, handler, false);
   }
 
   /**
-   * Puts the proxy around a plugin object, and checks the tag of an {@code any} in each call when asked (JH-D35 point 2).
+   * Puts the proxy around an instance, and checks the tag of an {@code any} in each call when asked (JH-D35 point 2).
    * An in-JVM shim that serves a direct call asks for the check; a shim that writes and reads the envelope does not,
    * because it checks there.
    *
-   * @param <T> the plugin interface
-   * @param pluginInterface the plugin interface
-   * @param target the real plugin object
+   * @param <T> the contract
+   * @param componentContract the contract
+   * @param target the real instance
    * @param alive tells whether the instance still runs; a call raises an {@link IllegalStateException} when it does not
-   * @param handler what the shim does with a plugin that a marked method returns
+   * @param handler what the shim does with a component that a marked method returns
    * @param checkAny whether a call checks the tag of its {@code any} arguments and result
-   * @return the proxy, which implements the plugin interface
-   * @throws TengriInvalidCallException when an argument is null, or the class is not an interface
+   * @return the proxy, which implements the contract
+   * @throws TengriInvalidCallException when an argument is null, or the class is not a contract
    */
-  public static <T> T wrap(Class<T> pluginInterface, T target, BooleanSupplier alive, Returned handler,
+  public static <T> T wrap(Class<T> componentContract, T target, BooleanSupplier alive, Returned handler,
     boolean checkAny) {
-    if (pluginInterface == null || target == null || alive == null || handler == null) {
-      throw new TengriInvalidCallException("The plugin interface, the object, alive and the handler are required");
+    if (componentContract == null || target == null || alive == null || handler == null) {
+      throw new TengriInvalidCallException("The contract, the object, alive and the handler are required");
     }
-    if (!pluginInterface.isInterface()) {
-      throw new TengriInvalidCallException(pluginInterface.getName() + " is not an interface");
+    if (!componentContract.isInterface()) {
+      throw new TengriInvalidCallException(componentContract.getName() + " is not a contract");
     }
-    Handler invocation = new Handler(pluginInterface, new Handle(target), alive, handler, checkAny);
-    return pluginInterface.cast(Proxy.newProxyInstance(pluginInterface.getClassLoader(),
-      new Class<?>[] { pluginInterface }, invocation));
+    Handler invocation = new Handler(componentContract, new Handle(target), alive, handler, checkAny);
+    return componentContract.cast(Proxy.newProxyInstance(componentContract.getClassLoader(),
+      new Class<?>[] { componentContract }, invocation));
   }
 
   /**
-   * @param object a plugin object, which may be a proxy of this class
+   * @param object an instance, which may be a proxy of this class
    * @return the handle of the proxy, or empty when the object is not such a proxy
    */
   public static Optional<Handle> handle(Object object) {
@@ -351,7 +351,7 @@ public final class TengriProxy {
   }
 
   /**
-   * @param object a plugin object, which may be a proxy of this class
+   * @param object an instance, which may be a proxy of this class
    * @return the real object that the proxy has now behind it, or the object itself when it is not such a proxy or has no
    *         object behind it. It reads the current target, so it differs after a swap.
    */
@@ -368,7 +368,7 @@ public final class TengriProxy {
   private static final class Handler
     implements InvocationHandler {
 
-    private final Class<?> pluginInterface;
+    private final Class<?> componentContract;
 
     private final Handle handle;
 
@@ -376,16 +376,16 @@ public final class TengriProxy {
 
     private final Returned returned;
 
-    /** Whether the interface carries {@link ReturnsInstance}, so that a returned plugin is handed over. */
+    /** Whether the contract carries {@link ReturnsInstance}, so that a returned instance is handed over. */
     private final boolean marked;
 
-    /** Whether a method of the interface has an any, so that a call is checked (JH-D35). */
+    /** Whether a method of the contract has an any, so that a call is checked (JH-D35). */
     private final boolean checksAny;
 
-    Handler(Class<?> pluginInterface, Handle handle, BooleanSupplier alive, Returned returned, boolean checkAny) {
-      this.marked = isMarked(pluginInterface);
-      this.checksAny = checkAny && AnyCallCheck.hasAny(pluginInterface);
-      this.pluginInterface = pluginInterface;
+    Handler(Class<?> componentContract, Handle handle, BooleanSupplier alive, Returned returned, boolean checkAny) {
+      this.marked = isMarked(componentContract);
+      this.checksAny = checkAny && AnyCallCheck.hasAny(componentContract);
+      this.componentContract = componentContract;
       this.handle = handle;
       this.alive = alive;
       this.returned = returned;
@@ -401,9 +401,9 @@ public final class TengriProxy {
         };
       }
       if (!alive.getAsBoolean()) {
-        throw new IllegalStateException("The plugin instance of " + pluginInterface.getName() + " has been stopped");
+        throw new IllegalStateException("The instance of " + componentContract.getName() + " has been stopped");
       }
-      Object current = handle.enter(pluginInterface.getName());
+      Object current = handle.enter(componentContract.getName());
       Object result;
       try {
         if (checksAny) {
@@ -427,7 +427,7 @@ public final class TengriProxy {
           return proxy;
         }
         String name = methodName(method);
-        if (method.getReturnType() == pluginInterface) {
+        if (method.getReturnType() == componentContract) {
           return returned.returned(name, result);
         }
         if (method.getReturnType() == Optional.class && returnsOptionalOfInterface(method)
@@ -448,7 +448,7 @@ public final class TengriProxy {
     }
 
     private boolean sameClass(Type type) {
-      return type == pluginInterface;
+      return type == componentContract;
     }
 
     private static String methodName(Method method) {

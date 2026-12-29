@@ -1,8 +1,8 @@
 package com.diamondq.tengri;
 
 /**
- * The interface of a shim that needs other plugins (JH-D24). A shim that implements it is given the Tengri object, so
- * that it gets the provider of a plugin interface with {@link Tengri#provider(Class)} and starts the plugin in the
+ * The contract of a shim that needs other components (JH-D24). A shim that implements it is given the Tengri object, so
+ * that it gets the finder of a contract with {@link Tengri#finder(Class)} and starts the component in the
  * normal way.
  *
  * <p>

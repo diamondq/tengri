@@ -7,9 +7,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Gives a Java plugin interface its YAML interface id (JH-D20, EO-D18, ES-D6), such as
- * {@code @Contract("Greeter")}. The id does not depend on the Java name or package of the interface. The schema
- * generator writes it on each interface that it generates, and the host matches the interface id of a plugin to the
+ * Gives a Java contract its YAML contract id (JH-D20, EO-D18, ES-D6), such as
+ * {@code @Contract("Greeter")}. The id does not depend on the Java name or package of the contract. The schema
+ * generator writes it on each contract that it generates, and the host matches the contract id of a component to the
  * value of this annotation.
  */
 @Documented
@@ -18,7 +18,7 @@ import java.lang.annotation.Target;
 public @interface Contract {
 
   /**
-   * @return the interface id, as the YAML interface schema (and the plugin descriptor) names it
+   * @return the contract id, as the YAML contract schema (and the component descriptor) names it
    */
   String value();
 }

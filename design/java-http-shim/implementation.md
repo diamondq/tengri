@@ -6,34 +6,34 @@
 
 ## Items
 
-### JP-I1 The plugin files, the folders and discovery
+### JP-I1 The component files, the folders and discovery
 
-Summary: JP-I1 Status: done Blocked By: Desc: The new module `tengri-java-shim-http` with `HttpPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
+Summary: JP-I1 Status: done Blocked By: Desc: The new module `tengri-java-shim-http` with `HttpShim`, configured with the list of folders, that discovers and describes the components of the `<componentId>.yaml` files.
 
 - *Covers:* `EH-D1`, `JP-D1`
 - *Deliverables:*
-  - Code: the module `java/shims/tengri-java-shim-http` (added to the reactor and the bom), `HttpPluginShim` with a public constructor without parameters, the `folders` entry of `describeShim` and `configShim`, the reading of the descriptor part of a plugin file (the plugin id, the interface id and the capabilities), `discover` with its seed over the files of all the folders, the first of two files with one id, and `describe`
-  - Unit tests: the `folders` entry and `ConfigInvalid`, one file and several files in several folders, a malformed file skipped, two files with one id, a scan with a seed, a stale seed, a changed, a removed and an added file, and a folder added by a later `configShim` (`jp_d1_*`); the plugin file as one file (`eh_d1_*`)
+  - Code: the module `java/shims/tengri-java-shim-http` (added to the reactor and the bom), `HttpShim` with a public constructor without parameters, the `folders` entry of `describeShim` and `configShim`, the reading of the descriptor part of a component file (the component id, the contract id and the capabilities), `discover` with its seed over the files of all the folders, the first of two files with one id, and `describe`
+  - Unit tests: the `folders` entry and `ConfigInvalid`, one file and several files in several folders, a malformed file skipped, two files with one id, a scan with a seed, a stale seed, a changed, a removed and an added file, and a folder added by a later `configShim` (`jp_d1_*`); the component file as one file (`eh_d1_*`)
 - *Done when:*
-  - a host given a folder of plugin files finds their plugins through `discover`, with their capability values
+  - a host given a folder of component files finds their components through `discover`, with their capability values
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I21`
 - *Builds On:* `P-C7`, `JT-I2`
-- *Evidence:* `HttpPluginShim` (a `JavaPluginShim`, `AutoCloseable`, public constructor without parameters) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, with the module in the reactor and the bom; `HttpPluginShimTest` (`jp_d1_*`, `eh_d1_*`, 21 tests) passed with `./mvnw.cmd -q install`; the `folders` text is one folder on each line, as the schema leaves the reading of `texts` to the shim; a file with no `binding` map is not a plugin; the instance operations are stubs until `JP-I2`
-- *Manual:* none: the plugin file is written up by `EH-I1`
+- *Evidence:* `HttpShim` (a `JavaShim`, `AutoCloseable`, public constructor without parameters) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, with the module in the reactor and the bom; `HttpShimTest` (`jp_d1_*`, `eh_d1_*`, 21 tests) passed with `./mvnw.cmd -q install`; the `folders` text is one folder on each line, as the schema leaves the reading of `texts` to the shim; a file with no `binding` map is not a component; the instance operations are stubs until `JP-I2`
+- *Manual:* none: the component file is written up by `EH-I1`
 
 ### JP-I2 The instances and the config of an instance
 
-Summary: JP-I2 Status: done Blocked By: Desc: The instances of `HttpPluginShim`: the config entries of a plugin, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+Summary: JP-I2 Status: done Blocked By: Desc: The instances of `HttpShim`: the config entries of a component, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
 - *Covers:* `JP-D2`, `JP-D5`
 - *Deliverables:*
   - Code: `describe` returning `baseUrl`, the entries that the binding names with `{config.name}` (secret when they hold a credential) and their defaults, `start` with the `health` request or the connect check, and the table of instances for `stop`, `restart`, `reconfigure` and `running`, with the capability values of an instance (`EO-D17`)
-  - Unit tests: the entries and their secrets and defaults, `start` that succeeds and fails with a health endpoint, `start` with no health endpoint that only connects, two instances of one plugin, and `restart` and a failed `reconfigure` (`jp_d2_*`)
+  - Unit tests: the entries and their secrets and defaults, `start` that succeeds and fails with a health endpoint, `start` with no health endpoint that only connects, two instances of one component, and `restart` and a failed `reconfigure` (`jp_d2_*`)
 - *Done when:*
-  - a host starts an instance of a plugin with a `baseUrl`, and a wrong `baseUrl` fails the start
+  - a host starts an instance of a component with a `baseUrl`, and a wrong `baseUrl` fails the start
 - *Implementation Item Dependencies:* `JP-I1`
 - *Builds On:* `EH-D4`
-- *Evidence:* `HttpPluginShim` (`describe`, the entries and the instance table) and `HttpTransport` (the `HttpClient` with the trust store and the timeout, and the health or connect check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimInstanceTest` (`jp_d2_*`, `jp_d5_*`, 26 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; `resolve` of a live instance throws `UnsupportedOperationException` until `JP-I3`; a config name that is no entry is ignored with a logged warning, `reconfigure` makes the health check with the new config before it keeps it, and a trust store that cannot be read fails `start` with `PluginFailed`
+- *Evidence:* `HttpShim` (`describe`, the entries and the instance table) and `HttpTransport` (the `HttpClient` with the trust store and the timeout, and the health or connect check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimInstanceTest` (`jp_d2_*`, `jp_d5_*`, 26 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; `resolve` of a live instance throws `UnsupportedOperationException` until `JP-I3`; a config name that is no entry is ignored with a logged warning, `reconfigure` makes the health check with the new config before it keeps it, and a trust store that cannot be read fails `start` with `ComponentFailed`
 - *Manual:* none: the config entries are written up by `EH-I1`
 
 ### JP-I3 The calls: the binding, the proxy, the errors and the adapter
@@ -42,27 +42,27 @@ Summary: JP-I3 Status: done Blocked By: Desc: The calls of an instance: the bind
 
 - *Covers:* `EH-D2`, `EH-D3`, `EH-D4`, `EH-D6`, `JP-D3`, `JP-D4`, `JP-D7`, `JP-D8`, `JP-D9`, `JP-D10`
 - *Deliverables:*
-  - Code: the reading of the `binding` part of a plugin file, the placeholders, the request and the response of `EH-D3`, the proxy of `resolve`, `HttpShimUnavailable`, `AuthenticationFailed` and `HttpFailure`, the file reference read and sent as `bytes`, the trust store and timeout, and the `adapter` class
+  - Code: the reading of the `binding` part of a component file, the placeholders, the request and the response of `EH-D3`, the proxy of `resolve`, `HttpShimUnavailable`, `AuthenticationFailed` and `HttpFailure`, the file reference read and sent as `bytes`, the trust store and timeout, and the `adapter` class
   - Unit tests against a mock HTTP server started in the test (`com.sun.net.httpserver.HttpServer`): the path, query, headers and body of each encoding, each result encoding, a mapped error, a 401, an unmapped status, a refused connection, a timeout and a file reference (`eh_d3_*`, `jp_d3_*`), the adapter and the proxy (`jp_d4_*`), and the example binding of `EH-D3` end to end (`eh_d2_*`)
 - *Done when:*
-  - a host calls a method of a test interface through the shim, and the mock server receives the request that the binding describes and the host gets the result or the error
-- *Evidence:* `HttpProxy`, `BindingRequest`, `Values`, `Json`, `HttpTransport`, `HttpShimUnavailableException`, `HttpFailureException` and the `resolve` and adapter code of `HttpPluginShim` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimCallTest` (`eh_d2_*` to `eh_d6_*`, `jp_d3_*` to `jp_d10_*`, 46 tests, against a mock `HttpServer` and an `HttpsServer`) passed with `./mvnw.cmd -q install`; the example binding of `EH-D3` is `src/test/resources/kokoro-tts.yaml`
+  - a host calls a method of a test contract through the shim, and the mock server receives the request that the binding describes and the host gets the result or the error
+- *Evidence:* `HttpProxy`, `BindingRequest`, `Values`, `Json`, `HttpTransport`, `HttpShimUnavailableException`, `HttpFailureException` and the `resolve` and adapter code of `HttpShim` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimCallTest` (`eh_d2_*` to `eh_d6_*`, `jp_d3_*` to `jp_d10_*`, 46 tests, against a mock `HttpServer` and an `HttpsServer`) passed with `./mvnw.cmd -q install`; the example binding of `EH-D3` is `src/test/resources/kokoro-tts.yaml`
 - *Implementation Item Dependencies:* `JP-I2`
 - *Builds On:* `EO-D12`
-- *Manual:* none: the plugin file and the binding are written up by `EH-I1`
+- *Manual:* none: the component file and the binding are written up by `EH-I1`
 
 ### JP-I4 The tests of the folders text and of a file with no binding map
 
-Summary: JP-I4 Status: done Blocked By: Desc: The tests that name the proposed rules that `HttpPluginShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a plugin.
+Summary: JP-I4 Status: done Blocked By: Desc: The tests that name the proposed rules that `HttpShim` already follows: the folders text is one folder on each line, and a file with no binding map is not a component.
 
 - *Covers:* `EH-D5`, `JP-D6`
 - *Deliverables:*
   - Unit tests: a folders text of several lines, with blank and padded lines and a folder name that holds a path separator character (`jp_d6_*`), and a file with no `binding` key and a file whose `binding` is not a map, each skipped with a warning (`eh_d5_*`)
 - *Done when:*
   - the tests pass and `JP-D6` and `EH-D5` are approved
-- *Evidence:* `HttpPluginShimRulesTest` (`jp_d6_*`, `eh_d5_*`, 6 tests) in `java/shims/tengri-java-shim-http/src/test/java/com/diamondq/tengri/shim/http/` passed with `./mvnw.cmd -q install`
+- *Evidence:* `HttpShimRulesTest` (`jp_d6_*`, `eh_d5_*`, 6 tests) in `java/shims/tengri-java-shim-http/src/test/java/com/diamondq/tengri/shim/http/` passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JP-I1`
-- *Manual:* none: the plugin file is written up by `EH-I1`
+- *Manual:* none: the component file is written up by `EH-I1`
 
 ### JP-I5 The trust store password and the authentication failure of the health request
 
@@ -75,20 +75,20 @@ Summary: JP-I5 Status: done Blocked By: Desc: The `trustStorePassword` entry and
 - *Done when:*
   - the tests pass and `JP-D11` and `JP-D12` are approved
 - *Implementation Item Dependencies:* `JP-I2`
-- *Evidence:* `HttpPluginShim` (`trustStorePassword`, secret text, after `trustStore`; `open` maps the errors), `HttpTransport` (the trust store opened with the password, `ConfigInvalid` for an unopenable store or one with no certificate entry, the 401 or 403 of the health request) and `HealthAuthenticationException` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimTrustTest` (`jp_d11_*`, 9 tests, against an `HttpsServer` and keytool stores) and the `jp_d12_*` tests of `HttpPluginShimInstanceTest` (5 tests) passed with `./mvnw.cmd -q install`; a missing trust store file still fails `start` with `PluginFailed`; `restart`, which has no `ConfigInvalid`, raises `PluginFailed` for a stored trust store that no longer opens
+- *Evidence:* `HttpShim` (`trustStorePassword`, secret text, after `trustStore`; `open` maps the errors), `HttpTransport` (the trust store opened with the password, `ConfigInvalid` for an unopenable store or one with no certificate entry, the 401 or 403 of the health request) and `HealthAuthenticationException` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimTrustTest` (`jp_d11_*`, 9 tests, against an `HttpsServer` and keytool stores) and the `jp_d12_*` tests of `HttpShimInstanceTest` (5 tests) passed with `./mvnw.cmd -q install`; a missing trust store file still fails `start` with `ComponentFailed`; `restart`, which has no `ConfigInvalid`, raises `ComponentFailed` for a stored trust store that no longer opens
 - *Manual:* `manual/http-binding.md` names the new entry
 
 ### JP-I6 The HTTP shim uses a required service
 
-Summary: JP-I6 Status: done Blocked By: Desc: The `requires` list of a plugin file: the shim starts the service plugin, fills `baseUrl` from `endpoints()` and stops it with the instance.
+Summary: JP-I6 Status: done Blocked By: Desc: The `requires` list of a component file: the shim starts the service component, fills `baseUrl` from `endpoints()` and stops it with the instance.
 
 - *Covers:* `JP-D13`, `JP-D14`
 - *Deliverables:*
-  - The `requires` key of the plugin file with the `javaInterface` of the service, the start, use and release of the service, and `ConfigInvalid` for a missing `baseUrl`, with tests (`jp_d13_*`, `jp_d14_*`)
+  - The `requires` key of the component file with the `javaInterface` of the service, the start, use and release of the service, and `ConfigInvalid` for a missing `baseUrl`, with tests (`jp_d13_*`, `jp_d14_*`)
 - *Done when:*
   - the tests pass and `JP-D13` and `JP-D14` are approved
 - *Implementation Item Dependencies:* `JP-I2`, `JH-I31`
-- *Evidence:* `HttpPluginShim` (`TengriAware`, the `Require` entries read from `requires`, `acquire`, `serviceBase`, `withBase`, and the services stopped by `stop`, `close` and a failed `start`, `restart` or `reconfigure`) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimRequiresTest` (`jp_d13_*` and `jp_d14_*`, 11 tests, with the service as an embedded plugin of a real Tengri object) passed with `./mvnw.cmd -q install`; the pom of the module has the shim-jar and shim-embedded jars as test dependencies. `shared` is passed to the service as its config entry `shared` only when it is `false`; the process shim then keeps one process for the instances whose config is equal (`JX-D8`)
+- *Evidence:* `HttpShim` (`TengriAware`, the `Require` entries read from `requires`, `acquire`, `serviceBase`, `withBase`, and the services stopped by `stop`, `close` and a failed `start`, `restart` or `reconfigure`) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimRequiresTest` (`jp_d13_*` and `jp_d14_*`, 11 tests, with the service as an embedded component of a real Tengri object) passed with `./mvnw.cmd -q install`; the pom of the module has the shim-jar and shim-embedded jars as test dependencies. `shared` is passed to the service as its config entry `shared` only when it is `false`; the process shim then keeps one process for the instances whose config is equal (`JX-D8`)
 - *Manual:* `manual/http-binding.md` describes `requires`
 
 ### JP-I7 Optional, enum keys, any and overloads in the HTTP shim
@@ -97,13 +97,13 @@ Summary: JP-I7 Status: done Blocked By: Desc: `Values` and the proxy of the HTTP
 
 - *Covers:* `JP-D15`
 - *Deliverables:*
-  - Code: in `Values.toJson` and `Values.fromJson`, an empty `Optional` written as absent and an absent value read as an empty `Optional` where the declared type is `Optional<T>`, an enum map key by name with `TengriInvalidCallException` for an unknown name, and the `any` envelope through `TengriAny`; in `HttpProxy` and the binding check, the binding found by the schema name of `@TengriMethod`, and by the Java name when there is none
-  - Unit tests: a host in each mode against a plugin in the other, each form above, an unknown enum key, an `any` of each class, and two overloads with their own bindings (`jp_d15_*`)
+  - Code: in `Values.toJson` and `Values.fromJson`, an empty `Optional` written as absent and an absent value read as an empty `Optional` where the declared type is `Optional<T>`, an enum map key by name with `TengriInvalidCallException` for an unknown name, and the `any` envelope through `TengriAny`; in `HttpProxy` and the binding check, the binding found by the schema name of `@ContractMethod`, and by the Java name when there is none
+  - Unit tests: a host in each mode against a component in the other, each form above, an unknown enum key, an `any` of each class, and two overloads with their own bindings (`jp_d15_*`)
   - Manual: none: the binding page is updated by `EH-I2`
 - *Done when:*
-  - a call between a host generated with `optional` and a plugin generated without it gives the same results as two hosts in one mode
+  - a call between a host generated with `optional` and a component generated without it gives the same results as two hosts in one mode
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I38`, `JH-I40`
-- *Evidence:* `Values` (`toJson` and `fromJson` by the declared type, the any envelope through `TengriAny`, the records and enums of the interface taken from its package and its nested classes) and `HttpProxy` (the binding found by `@TengriMethod`, an `Optional<T>` result) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimValuesTest` (`jp_d15_*`, 12 tests, with `OptionalApi` and `NullableApi` as the two modes against one mock `HttpServer`) passed with `./mvnw.cmd -q install`; bytes and a file reference in an `any` are refused with `TengriInvalidCallException`, because JSON carries neither; an empty `Optional` component is left out of an object, and a null component is still written as null
+- *Evidence:* `Values` (`toJson` and `fromJson` by the declared type, the any envelope through `TengriAny`, the records and enums of the contract taken from its package and its nested classes) and `HttpProxy` (the binding found by `@ContractMethod`, an `Optional<T>` result) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimValuesTest` (`jp_d15_*`, 12 tests, with `OptionalApi` and `NullableApi` as the two modes against one mock `HttpServer`) passed with `./mvnw.cmd -q install`; bytes and a file reference in an `any` are refused with `TengriInvalidCallException`, because JSON carries neither; an empty `Optional` component is left out of an object, and a null component is still written as null
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ### JP-I8 Errors with a message, a cause and a family in the HTTP shim
@@ -118,7 +118,7 @@ Summary: JP-I8 Status: done Blocked By: Desc: `HttpProxy` makes a declared error
 - *Done when:*
   - a server that answers `{"clipId": "x", "detail": "The clip is silent"}` with `message: detail` raises the error whose `getMessage()` is that sentence
 - *Implementation Item Dependencies:* `JH-I36`
-- *Evidence:* `HttpProxy` (`errorEntry` for a bare name or `{error, message}`, `textAt` for the dotted message path, and `declared`, which picks the public constructor whose last two parameters are a `String` and a `Throwable`, reads the fields from the body, and passes the message and the `HttpFailureException` cause) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; the `eh_d7_*` and `jp_d16_*` tests of `HttpPluginShimCallTest` (with the test errors `ClipSilentException`, `GoneException`, `NotFoundException` and `OldStyleException`) passed with `./mvnw.cmd -q install`; the shim has no separate binding check for `errors`, so a malformed entry (an object without `error`) is a `TengriException` when the status answers; with no `message` path the message is now the body, so the earlier tests that expected the declared message changed
+- *Evidence:* `HttpProxy` (`errorEntry` for a bare name or `{error, message}`, `textAt` for the dotted message path, and `declared`, which picks the public constructor whose last two parameters are a `String` and a `Throwable`, reads the fields from the body, and passes the message and the `HttpFailureException` cause) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; the `eh_d7_*` and `jp_d16_*` tests of `HttpShimCallTest` (with the test errors `ClipSilentException`, `GoneException`, `NotFoundException` and `OldStyleException`) passed with `./mvnw.cmd -q install`; the shim has no separate binding check for `errors`, so a malformed entry (an object without `error`) is a `TengriException` when the status answers; with no `message` path the message is now the body, so the earlier tests that expected the declared message changed
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ### JP-I9 The HTTP shim asks an instance for its capabilities
@@ -131,12 +131,12 @@ Summary: JP-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reco
   - Unit tests: an answer that replaces the values, an unmapped method, an absent answer, `reconfigure` giving a new answer, and `find` seeing the answer (`eo_d23_*`, `jp_d17_*`)
   - Manual: none: the binding page is updated by `EH-I2`
 - *Done when:*
-  - an HTTP plugin of an interface with `instanceCapabilities` that answers shows its own values in `running()`
+  - an HTTP component of a contract with `instanceCapabilities` that answers shows its own values in `running()`
 - *Implementation Item Dependencies:* `JH-I41`, `JH-I43`, `JP-I7`
-- *Evidence:* `askCapabilities` of `HttpPluginShim` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/` (called in `start` before the instance is kept, and after `restart` and `reconfigure`; it sets the values to the described ones, then an answer replaces them); `HttpPluginShimCapabilitiesTest` with `CapApi` (`eo_d23_*`, `jp_d17_*`, 6 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; `find` is the host's filter over `running()`, which is tested in `ProviderRecheckTest`, so the shim tests check `running()`; a `capabilities` call that fails makes `start` fail with `PluginFailed` and keeps no instance
+- *Evidence:* `askCapabilities` of `HttpShim` in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/` (called in `start` before the instance is kept, and after `restart` and `reconfigure`; it sets the values to the described ones, then an answer replaces them); `HttpShimCapabilitiesTest` with `CapApi` (`eo_d23_*`, `jp_d17_*`, 6 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; `find` is the host's filter over `running()`, which is tested in `ProviderRecheckTest`, so the shim tests check `running()`; a `capabilities` call that fails makes `start` fail with `ComponentFailed` and keeps no instance
 - *Manual:* none: the binding page is updated by `EH-I2`
 
-### JP-I10 A returned plugin as a handle in the HTTP shim
+### JP-I10 A returned instance as a handle in the HTTP shim
 
 Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
 
@@ -148,7 +148,7 @@ Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from
 - *Done when:*
   - a `withModel` served over HTTP returns an engine whose calls go to the model's handle and that is released on stop
 - *Implementation Item Dependencies:* `JH-I44`, `JP-I7`, `JP-I9`
-- *Evidence:* `HttpProxy` (the result `handle` with its `path`, the nested `binding` of the response with `methods` and `release`, `{handle}` as a value of the child's requests, the child as a proxy of the same interface that is also `AutoCloseable` and sends `release` once on close, a failed release only logged) and `HttpPluginShim` (a `PluginChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the plugin object wrapped for an interface marked `@TengriReturnsPlugin`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` call fails is released and not kept; a `release` with no `request` key is read as the request itself, also in the binding check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpPluginShimHandleTest` with `HandleApi` (`eh_d8_*`, `eo_d25_*`, `jp_d17_*`, 14 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; an interface that is not marked `@TengriReturnsPlugin` and a method that does not return the interface itself or an `Optional` of it fail with `TengriException` on a `handle` result; a missing handle is an `HttpFailureException`, or an empty `Optional`; a plugin that has an `adapter` and no `javaInterface` is not wrapped
+- *Evidence:* `HttpProxy` (the result `handle` with its `path`, the nested `binding` of the response with `methods` and `release`, `{handle}` as a value of the child's requests, the child as a proxy of the same contract that is also `AutoCloseable` and sends `release` once on close, a failed release only logged) and `HttpShim` (an `InstanceChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the instance wrapped for a contract marked `@ReturnsInstance`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` call fails is released and not kept; a `release` with no `request` key is read as the request itself, also in the binding check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimHandleTest` with `HandleApi` (`eh_d8_*`, `eo_d25_*`, `jp_d17_*`, 14 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; a contract that is not marked `@ReturnsInstance` and a method that does not return the contract itself or an `Optional` of it fail with `TengriException` on a `handle` result; a missing handle is an `HttpFailureException`, or an empty `Optional`; a component that has an `adapter` and no `javaInterface` is not wrapped
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ### JP-I11 A restart or reconfigure of the HTTP shim stops the children
@@ -157,43 +157,43 @@ Summary: JP-I11 Status: done Blocked By: Desc: A successful `restart` or `reconf
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
-  - Code: in `HttpPluginShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` request) once the new transport is made and its capabilities are asked, before it serves a call; a failure keeps the old transport, its config and its children
+  - Code: in `HttpShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` request) once the new transport is made and its capabilities are asked, before it serves a call; a failure keeps the old transport, its config and its children
   - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
-  - Manual: `manual/http-binding.md`, the section on a returned plugin
+  - Manual: `manual/http-binding.md`, the section on a returned instance
 - *Done when:*
   - a restart of an HTTP parent releases the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JP-I10`
-- *Evidence:* `HttpPluginShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` (once the new transport is made and the instance has answered `capabilities`, each calls `PluginChildren.stopChildrenOf` for the instance, deepest first, which sends the `release` of each child; a failure of the config, the check of the transport or the services throws before that, so the old config, transport and children stay); `HttpPluginShimHandleTest` (`eo_d28_*`: restart, reconfigure, a failed reconfigure, and a new child afterwards) and the section "A method that returns a plugin" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `HttpShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` (once the new transport is made and the instance has answered `capabilities`, each calls `InstanceChildren.stopChildrenOf` for the instance, deepest first, which sends the `release` of each child; a failure of the config, the check of the transport or the services throws before that, so the old config, transport and children stay); `HttpShimHandleTest` (`eo_d28_*`: restart, reconfigure, a failed reconfigure, and a new child afterwards) and the section "A method that returns an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I12 The HTTP shim uses the capabilities helper
 
-Summary: JP-I12 Status: done Blocked By: Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JP-I12 Status: done Blocked By: Desc: `HttpShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
-  - Code: the reflection routine of `HttpPluginShim` that finds the `capabilities` method and its `hasValues` replaced by the helper of the core API
+  - Code: the reflection routine of `HttpShim` that finds the `capabilities` method and its `hasValues` replaced by the helper of the core API
   - Unit tests: the tests of `JP-I9` and `JP-I10` pass unchanged (`jh_d36_*` for any new one)
   - Manual: none: no change of behaviour
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
 - *Implementation Item Dependencies:* `JH-I48`
-- *Evidence:* `HttpPluginShim` in `java/shims/tengri-java-shim-http` calls `PluginCapabilities.ask` of the core API at its two places (an instance, and the child of a parent), after a check that a binding maps `capabilities`, and its own `ask` and `hasValues` are removed; the tests of `JP-I9` and `JP-I10` pass unchanged, with `./mvnw.cmd -q install`
+- *Evidence:* `HttpShim` in `java/shims/tengri-java-shim-http` calls `ComponentCapabilities.ask` of the core API at its two places (an instance, and the child of a parent), after a check that a binding maps `capabilities`, and its own `ask` and `hasValues` are removed; the tests of `JP-I9` and `JP-I10` pass unchanged, with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
 ### JP-I13 A failed capabilities call rolls back a restart or a reconfigure of the HTTP shim
 
-Summary: JP-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the HTTP shim keeps the old config, transport and capability values and raises `PluginFailed`.
+Summary: JP-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the HTTP shim keeps the old config, transport and capability values and raises `ComponentFailed`.
 
 - *Covers:* `EO-D30`
 - *Deliverables:*
-  - Code: in `HttpPluginShim`, `restart` and `reconfigure` ask for the capabilities before the new config, transport and services replace the old ones, or put the old ones back when the call fails; the new transport and the services that the call acquired are closed; `start` keeps failing with `PluginFailed` and releasing the instance
-  - Unit tests: a failing `capabilities` at `start`, at `restart` and at `reconfigure` raises `PluginFailed`; after a failed `restart` or `reconfigure` the instance still has its old config and capability values and still answers calls; an answer that does not fit the typed record is the same failure (`eo_d30_*`)
+  - Code: in `HttpShim`, `restart` and `reconfigure` ask for the capabilities before the new config, transport and services replace the old ones, or put the old ones back when the call fails; the new transport and the services that the call acquired are closed; `start` keeps failing with `ComponentFailed` and releasing the instance
+  - Unit tests: a failing `capabilities` at `start`, at `restart` and at `reconfigure` raises `ComponentFailed`; after a failed `restart` or `reconfigure` the instance still has its old config and capability values and still answers calls; an answer that does not fit the typed record is the same failure (`eo_d30_*`)
   - Manual: `manual/http-binding.md`, where it describes `capabilities`
 - *Done when:*
   - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
 - *Implementation Item Dependencies:* `JP-I9`
-- *Evidence:* `HttpPluginShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` call `switchTo`: it swaps in the new config, services and transport, asks `capabilities`, and when that fails puts the old config, services, transport and capability values back, closes the new transport and the new services, and raises `PluginFailed`; on success the children stop (their `release` goes to the transport that issued the handle, which `HttpProxy` keeps) and then the old transport closes; `HttpPluginShimCapabilitiesTest` and `HttpPluginShimHandleTest` (`eo_d30_*`, `eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle`) and the section "The capabilities of an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `HttpShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` call `switchTo`: it swaps in the new config, services and transport, asks `capabilities`, and when that fails puts the old config, services, transport and capability values back, closes the new transport and the new services, and raises `ComponentFailed`; on success the children stop (their `release` goes to the transport that issued the handle, which `HttpProxy` keeps) and then the old transport closes; `HttpShimCapabilitiesTest` and `HttpShimHandleTest` (`eo_d30_*`, `eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle`) and the section "The capabilities of an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I14 A record rule that a value read from a binding breaks is the invalid-call error
@@ -222,13 +222,13 @@ Summary: JP-I15 Status: done Blocked By: Desc: The HTTP shim accepts `release` o
   - Manual: `manual/http-binding.md` drops the bare form of `release` and says that a parameter named `handle` is refused
 - *Done when:*
   - a binding with a bare `release`, and one with a `handle` parameter in a nested method, are not loaded
-- *Evidence:* `BindingCheck` (new, the check of the nested bindings at load) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, called by `read` of `HttpPluginShim`; the bare form of `release` is removed from `HttpPluginShim.collect` and `HttpProxy.release`; `HttpPluginShimReleaseFormTest` (`eh_d9_*`, 6 tests, with `HandleParamApi`) and the changed `SECRET` binding of `HttpPluginShimHandleTest` passed with `./mvnw.cmd -q install`; the `handle` parameter is checked only when the `javaInterface` of the file can be loaded
+- *Evidence:* `BindingCheck` (new, the check of the nested bindings at load) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, called by `read` of `HttpShim`; the bare form of `release` is removed from `HttpShim.collect` and `HttpProxy.release`; `HttpShimReleaseFormTest` (`eh_d9_*`, 6 tests, with `HandleParamApi`) and the changed `SECRET` binding of `HttpShimHandleTest` passed with `./mvnw.cmd -q install`; the `handle` parameter is checked only when the `javaInterface` of the file can be loaded
 - *Implementation Item Dependencies:* `JP-I10`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I16 The HTTP shim checks the tag of an any in a call
 
-Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote component behaves as an embedded one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -236,9 +236,9 @@ Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of t
   - Unit tests: a bad `any` argument and a bad `any` result raise the invalid-call error, also inside a list, a map, a record and an optional, and a call with no `any` is unchanged (`jh_d35_*`)
   - Manual: `manual/http-binding.md`
 - *Done when:*
-  - an HTTP plugin called with an `Object` that is not an allowed type raises the invalid-call error
+  - an HTTP component called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
-- *Evidence:* `HttpProxy.invoke` in `java/shims/tengri-java-shim-http` (for an interface that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the envelope is written and the new `AnyCallCheck.resultRead` after the answer is read); `AnyCallCheck.resultRead` in `java/tengri-java-api` (the envelope check of a result: the value was already checked against its tag as it was read, where a map keyed by an enum is allowed, which the direct-call check refuses, so only a null where the any is not nullable is left); the records and enums nested in the interface are declared for `AnyCallCheck` as for the shim; `HttpPluginShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `HttpProxy.invoke` in `java/shims/tengri-java-shim-http` (for a contract that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the envelope is written and the new `AnyCallCheck.resultRead` after the answer is read); `AnyCallCheck.resultRead` in `java/tengri-java-api` (the envelope check of a result: the value was already checked against its tag as it was read, where a map keyed by an enum is allowed, which the direct-call check refuses, so only a null where the any is not nullable is left); the records and enums nested in the contract are declared for `AnyCallCheck` as for the shim; `HttpShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage

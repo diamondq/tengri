@@ -12,7 +12,7 @@
   <groupId>com.diamondq.tengri.java</groupId>
   <artifactId>tengri-java-schema-generator</artifactId>
   <name>DiamondQ: Tengri: Schema Generator</name>
-  <description>The generator of Java code from a tengri interface schema (P-C3)</description>
+  <description>The generator of Java code from a tengri contract schema (P-C3)</description>
   <dependencies>
     <dependency>
       <groupId>org.yaml</groupId>

@@ -56,11 +56,11 @@ final class ServiceProcess {
   /** The number of instances that use the process; the shim changes it under its own lock. */
   int users;
 
-  private final String mPluginId;
+  private final String mComponentId;
 
   private final Map<?, ?> mService;
 
-  private final ProcessPluginShim.Effective mEffective;
+  private final ProcessShim.Effective mEffective;
 
   private final String mInstanceId;
 
@@ -91,16 +91,16 @@ final class ServiceProcess {
   private Pattern mStdoutPattern;
 
   /**
-   * @param pluginId the plugin id
-   * @param binding the {@code binding} map of the plugin file
+   * @param componentId the component id
+   * @param binding the {@code binding} map of the component file
    * @param effective the effective config of the instance that starts the process
    * @param instanceId the instance id for {@code {instanceId}}: that of the first user
    * @param key the key that the shim shares it under
    * @param shared whether other instances may use it
    */
-  ServiceProcess(String pluginId, Map<?, ?> binding, ProcessPluginShim.Effective effective, String instanceId,
+  ServiceProcess(String componentId, Map<?, ?> binding, ProcessShim.Effective effective, String instanceId,
     String key, boolean shared) {
-    mPluginId = pluginId;
+    mComponentId = componentId;
     mService = (Map<?, ?>) binding.get("service");
     mEffective = effective;
     mInstanceId = instanceId;
@@ -130,7 +130,7 @@ final class ServiceProcess {
    */
   Map<String, String> endpoints() {
     synchronized (mLaunchLock) {
-      if (mStopped) throw new ProcessShimFailureException("The service of the plugin '" + mPluginId + "' is stopped",
+      if (mStopped) throw new ProcessShimFailureException("The service of the component '" + mComponentId + "' is stopped",
         null, "");
       Process p = mProcess;
       if (p != null && p.isAlive()) {
@@ -145,7 +145,7 @@ final class ServiceProcess {
         launch();
         return mExports;
       }
-      throw new ProcessShimFailureException("The service process of the plugin '" + mPluginId + "' exited"
+      throw new ProcessShimFailureException("The service process of the component '" + mComponentId + "' exited"
         + (code == null ? "" : " with " + code), code, tail);
     }
   }
@@ -221,7 +221,7 @@ final class ServiceProcess {
         process = builder.start();
       }
       catch (IOException ex) {
-        throw new ProcessShimFailureException("The service of the plugin '" + mPluginId + "' could not be launched: "
+        throw new ProcessShimFailureException("The service of the component '" + mComponentId + "' could not be launched: "
           + ex.getMessage(), ex);
       }
       mProcess = process;
@@ -234,7 +234,7 @@ final class ServiceProcess {
     catch (IOException ex) {
       killTree();
       cleanup();
-      throw new ProcessShimFailureException("The service of the plugin '" + mPluginId + "' could not be launched: "
+      throw new ProcessShimFailureException("The service of the component '" + mComponentId + "' could not be launched: "
         + ex.getMessage(), ex);
     }
     catch (ProcessShimFailureException | InvalidPathException ex) {
@@ -345,18 +345,18 @@ final class ServiceProcess {
       while (true) {
         if (!process.isAlive()) {
           joinReaders();
-          throw new ProcessShimFailureException("The service process of the plugin '" + mPluginId + "' exited with "
+          throw new ProcessShimFailureException("The service process of the component '" + mComponentId + "' exited with "
             + process.exitValue() + " before it was ready", process.exitValue(), tail());
         }
         if (probe(ready)) return;
-        if (System.nanoTime() - deadline >= 0) throw new ProcessShimFailureException("The service of the plugin '"
-          + mPluginId + "' was not ready in " + timeout + " seconds", null, tail());
+        if (System.nanoTime() - deadline >= 0) throw new ProcessShimFailureException("The service of the component '"
+          + mComponentId + "' was not ready in " + timeout + " seconds", null, tail());
         process.waitFor(interval, TimeUnit.MILLISECONDS);
       }
     }
     catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
-      throw new ProcessShimFailureException("The start of the service of the plugin '" + mPluginId
+      throw new ProcessShimFailureException("The start of the service of the component '" + mComponentId
         + "' was interrupted", ex);
     }
   }

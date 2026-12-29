@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /**
  * The health request got a 401 or 403 that is not an {@code ok} status (JP-D12). The shim turns it into
- * {@code AuthenticationFailed} with the plugin id.
+ * {@code AuthenticationFailed} with the component id.
  */
 final class HealthAuthenticationException extends IOException {
 

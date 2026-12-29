@@ -4,7 +4,7 @@ import com.diamondq.tengri.TengriException;
 
 /**
  * The error ProcessShimFailure (JX-D3 point 3): a launch failure, a timeout, a limit passed, a failure that nothing maps
- * and a missing file (EX-D7 point 4). It is an error of the shim, not of the interface, and it is unchecked. It holds
+ * and a missing file (EX-D7 point 4). It is an error of the shim, not of the contract, and it is unchecked. It holds
  * the exit code, if the process ended with one, and the tail of stderr.
  */
 public class ProcessShimFailureException extends TengriException {

@@ -1,5 +1,5 @@
-pluginId: kokoro-tts
-interfaceId: TextToSpeech
+componentId: kokoro-tts
+contractId: TextToSpeech
 capabilities: {streaming: false}
 javaInterface: com.diamondq.tengri.shim.http.TextToSpeech
 binding:

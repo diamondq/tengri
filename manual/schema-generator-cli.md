@@ -1,7 +1,7 @@
 <!-- covers: JH-I13, JH-I33, JH-I35 -->
 # The schema generator command line
 
-The schema generator reads an interface schema (YAML) and writes the generated Java source (JH-D11).
+The schema generator reads a contract schema (YAML) and writes the generated Java source (JH-D11).
 
 ## Arguments
 
@@ -23,7 +23,7 @@ java -jar tengri-java-schema-generator-1.0.0-cli.jar [--optional=null|optional] 
 Any other value of a flag, or an unknown flag, is refused
 with exit code 2 and the usage line.
 
-- `schema-file`: the interface schema file, in UTF-8.
+- `schema-file`: the contract schema file, in UTF-8.
 - `root-folder`: the root folder of the output. It is created if it does not exist.
 - `package`: the Java package of the generated types, such as `com.acme.store`.
 

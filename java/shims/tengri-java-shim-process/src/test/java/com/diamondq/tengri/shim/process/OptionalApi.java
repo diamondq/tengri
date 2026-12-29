@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The plugin interface of the tests of JX-D9, as the schema generator writes it with {@code --optional=optional}
- * (JH-D26). {@link NullableApi} is the same interface written with a null.
+ * The contract of the tests of JX-D9, as the schema generator writes it with {@code --optional=optional}
+ * (JH-D26). {@link NullableApi} is the same contract written with a null.
  */
 @Contract("ModeApi")
 public interface OptionalApi {

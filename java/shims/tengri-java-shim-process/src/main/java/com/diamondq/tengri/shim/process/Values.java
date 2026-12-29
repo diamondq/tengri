@@ -64,7 +64,7 @@ final class Values {
    *
    * @param value the value, or null
    * @param type the declared Java type, or null to go by the class of the value
-   * @param iface the plugin interface, whose package and nested classes hold the records and enums that it declares;
+   * @param iface the contract, whose package and nested classes hold the records and enums that it declares;
    *   null for none
    * @param name the name of the parameter, for the message
    * @return the JSON value
@@ -147,7 +147,7 @@ final class Values {
     return false;
   }
 
-  /** The records and enums that a plugin interface declares: in its package, or nested in it (JH-D32). */
+  /** The records and enums that a contract declares: in its package, or nested in it (JH-D32). */
   private static Set<Class<?>> declared(Class<?> iface) {
     return new AbstractSet<>() {
 
@@ -226,7 +226,7 @@ final class Values {
    *
    * @param json the JSON value (see {@link Json})
    * @param type the Java type
-   * @param iface the plugin interface, whose package and nested classes hold the records and enums that it declares;
+   * @param iface the contract, whose package and nested classes hold the records and enums that it declares;
    *   null for none
    * @return the value
    * @throws IllegalArgumentException when the JSON does not fit the type
@@ -390,7 +390,7 @@ final class Values {
         }
       }
     }
-    throw new TengriInvalidCallException("The tag '" + name + "' is not a record or an enum that the interface declares");
+    throw new TengriInvalidCallException("The tag '" + name + "' is not a record or an enum that the contract declares");
   }
 
   /** A parsed tag: a name ('n'), an any ('a'), a list ('l'), a map ('m') or an optional ('?'). */

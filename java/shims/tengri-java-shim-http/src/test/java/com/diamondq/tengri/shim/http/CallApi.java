@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The plugin interface of the tests of the calls of the HTTP shim, in the shape that the schema generator gives
+ * The contract of the tests of the calls of the HTTP shim, in the shape that the schema generator gives
  * (JH-D12, JH-D13): it is compiled with {@code -parameters}.
  */
 @Contract("CallApi")

@@ -1,5 +1,5 @@
-pluginId: tool-example
-interfaceId: Tool
+componentId: tool-example
+contractId: Tool
 javaInterface: com.diamondq.tengri.shim.process.ToolApi
 binding:
   program: {name: java, config: java}

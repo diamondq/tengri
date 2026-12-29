@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * An interface with {@code instanceCapabilities} (ES-D18), as the schema generator writes it (JH-D29): the typed record
+ * A contract with {@code instanceCapabilities} (ES-D18), as the schema generator writes it (JH-D29): the typed record
  * with {@code toValues()} and {@code fromValues(...)}, and the default method {@code capabilities(described)}.
  */
 @Contract("CapApi")

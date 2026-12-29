@@ -32,6 +32,8 @@ GROUPS = {
     "schema": ["tengri-schemas/src/main/resources/schemas/*.yaml"],
     # JH-I58: the schema module and the schema generator, with its tests and fixtures
     "schemas-module": ["tengri-schemas/**/*.java", "tengri-schemas/**/*.yaml"],
+    # JH-I59: every Java source and YAML of the Java tree, with the tests and the examples
+    "code": ["java/**/*.java", "java/**/*.yaml", "java/**/*.yml"],
     "generator": ["java/tengri-java-schema-generator/**/*.java", "java/tengri-java-schema-generator/**/*.yaml",
                   "java/tengri-java-schema-generator/**/*.yml", "java/tengri-java-schema-generator/**/*.txt",
                   "java/tengri-java-schema-generator/**/*.md"],
@@ -54,6 +56,9 @@ class Rule:
     except_before: list = field(default_factory=list)
     except_after: list = field(default_factory=list)
     except_char_before: list = field(default_factory=list)
+    except_decl: bool = False
+    only_paths: list = field(default_factory=list)
+    skip_paths: list = field(default_factory=list)
     patterns: list = field(default_factory=list)
 
     def label(self) -> str:
@@ -74,7 +79,7 @@ def load_mapping(path: Path):
     for i, row in enumerate(data["rule"]):
         rule = Rule(i, row["status"], row["kind"], row["old"], row["new"],
                     [w.lower() for w in row.get("except_before", [])], [w.lower() for w in row.get("except_after", [])],
-                    row.get("except_char_before", []))
+                    row.get("except_char_before", []), row.get("except_decl", False), row.get("only_paths", []), row.get("skip_paths", []))
         rule.patterns = compile_rule(rule)
         rules.append(rule)
     return rules, data
@@ -118,6 +123,8 @@ def replacement(rule: Rule, m: re.Match) -> str:
     return new
 
 
+DECL_PREFIX = re.compile(r"^[ \t]*(?:@\w+(?:\([^)]*\))?[ \t]+)*(?:(?:public|private|protected|static|abstract|sealed|non-sealed|final)[ \t]+)*$")
+DECL_NAME = re.compile(r"^[ \t]+[A-Za-z]")
 BEFORE = re.compile(r"([A-Za-z0-9_`'-]+)[ \t]*\n?[ \t]*$")
 AFTER = re.compile(r"^[ \t]*\n?[ \t]*([A-Za-z0-9_`'-]+)")
 
@@ -126,6 +133,11 @@ def excepted(rule: Rule, text: str, m: re.Match) -> bool:
     """A match that a rule leaves alone because of the word before it or after it (for example 'Java interface')."""
     if rule.except_char_before and m.start() > 0 and text[m.start() - 1] in rule.except_char_before:
         return True
+    if rule.except_decl:
+        # a Java declaration: the word starts a line (after the modifiers) and a name follows, as in "interface Builder {"
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        if DECL_PREFIX.match(text[line_start:m.start()]) and DECL_NAME.match(text[m.end():m.end() + 3]):
+            return True
     if rule.except_before:
         b = BEFORE.search(text[max(0, m.start() - 40):m.start()])
         if b and b.group(1).lower().strip("`'") in rule.except_before:
@@ -220,6 +232,13 @@ def collect_files(root: Path, groups, skip_files, keep_files) -> list:
     return files
 
 
+def applies(rule: Rule, rel: str) -> bool:
+    """Whether a rule is for the file: only_paths and skip_paths are prefixes of the path from the root."""
+    if rule.only_paths and not rel.startswith(tuple(rule.only_paths)):
+        return False
+    return not (rule.skip_paths and rel.startswith(tuple(rule.skip_paths)))
+
+
 def renamed_path(path: Path, rules) -> Path:
     """The new name of a file whose name holds an old word (the hyphens of a file name stand for spaces)."""
     texts = [r for r in rules if r.status in ("agreed", "derived") and r.kind == "text"]
@@ -237,7 +256,7 @@ def main(argv=None) -> int:
     parser.add_argument("--root", default=str(HERE.parent), help="the tree to change (default: this repository)")
     parser.add_argument("--mapping", default=str(HERE / "rename-mapping.toml"))
     parser.add_argument("--groups", default=",".join(DEFAULT_GROUPS),
-                        help="design, manual, readme, schema, schemas-module, generator, or all (default: design,manual,readme)")
+                        help="design, manual, readme, schema, schemas-module, generator, code, or all (default: design,manual,readme)")
     parser.add_argument("--diff", help="write the unified diff of the whole change to this file")
     parser.add_argument("--write", action="store_true", help="apply the change (the dry run is the default)")
     parser.add_argument("--only", action="append", default=[],
@@ -262,12 +281,13 @@ def main(argv=None) -> int:
         text = path.read_text(encoding="utf-8")
         rel = path.relative_to(root).as_posix()
         protected = protected_ranges(text, keep_records)
-        for match in find_matches(text, rules, ("agreed", "derived", "open")):
+        file_rules = [r for r in rules if applies(r, rel)]
+        for match in find_matches(text, file_rules, ("agreed", "derived", "open")):
             if any(a <= match.start < b for a, b in protected):
                 continue
             counts[match.rule.index] += 1
             per_rule_files[match.rule.index].add(rel)
-        new = apply(text, find_matches(text, rules, ("agreed", "derived")), protected)
+        new = apply(text, find_matches(text, file_rules, ("agreed", "derived")), protected)
         if new != text:
             changed[path] = new
             diffs.extend(difflib.unified_diff(text.splitlines(True), new.splitlines(True), "a/" + rel, "b/" + rel))
@@ -314,7 +334,8 @@ def main(argv=None) -> int:
         print("  none")
     renames = []
     for path in ([] if args.no_rename else files):
-        new_path = renamed_path(path, rules)
+        rel = path.relative_to(root).as_posix()
+        new_path = renamed_path(path, [r for r in rules if applies(r, rel)])
         if new_path != path:
             renames.append((path, new_path))
     print("\nFiles that are renamed:")

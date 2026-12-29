@@ -2,12 +2,12 @@
 
 Question: how are the details of the process binding written (`EX-Q1`, `P-C9` question 11)? This file works three
 examples through the shape that `EH-D3` and `EH-D4` set for HTTP, and then lists the rules that the examples need. The
-YAML is a proposal, to be turned into decisions after the user reads it. The interface names are made up for the
+YAML is a proposal, to be turned into decisions after the user reads it. The contract names are made up for the
 examples.
 
 ## Conventions the examples share
 
-- The descriptor (`pluginId`, `interfaceId`, `capabilities`) is as in `EH-D1`. The binding has `program`, `methods` or
+- The descriptor (`componentId`, `contractId`, `capabilities`) is as in `EH-D1`. The binding has `program`, `methods` or
   `service`, and `health`.
 - `program` is `{name: <logical name>, config: <config entry>}` (`EX-D3`). The command is then `args`, a list that
   does not hold the program itself, so a binding cannot name another executable, and `{program}` is not a placeholder.
@@ -17,11 +17,11 @@ examples.
 
 ## Example 1: a Python script
 
-Interface `Transcriber`, method `transcribe(audio: bytes, language: text?, timestamps: flag?) -> {text, language}`,
+Contract `Transcriber`, method `transcribe(audio: bytes, language: text?, timestamps: flag?) -> {text, language}`,
 served by `python transcribe.py`:
 
-    pluginId: py-transcriber
-    interfaceId: Transcriber
+    componentId: py-transcriber
+    contractId: Transcriber
     binding:
       program: {name: python, config: python}
       health:
@@ -67,11 +67,11 @@ the new `file`. The output is only read when the exit code is in `ok`.
 
 ## Example 2: `docker run`
 
-Interface `TextToSpeech`, method `synthesize(text: text, voice: text?) -> bytes`, served by a one-shot container that
+Contract `TextToSpeech`, method `synthesize(text: text, voice: text?) -> bytes`, served by a one-shot container that
 reads text on stdin and writes a WAV file into a mounted directory:
 
-    pluginId: docker-tts
-    interfaceId: TextToSpeech
+    componentId: docker-tts
+    contractId: TextToSpeech
     binding:
       program: {name: docker, config: docker}
       health: {args: [version, --format, "{{.Server.Version}}"], ok: [0]}
@@ -128,10 +128,10 @@ before it kills the process tree: killing the `docker` client does not stop the 
 
 ## Example 3: a docker image that is a web server (a service)
 
-Interface `Service` (`EX-D4`), served by a container that exposes an HTTP server:
+Contract `Service` (`EX-D4`), served by a container that exposes an HTTP server:
 
-    pluginId: docker-kokoro-service
-    interfaceId: Service
+    componentId: docker-kokoro-service
+    contractId: Service
     binding:
       program: {name: docker, config: docker}
       service:

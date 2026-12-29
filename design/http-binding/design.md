@@ -1,28 +1,28 @@
 # HTTP Binding
 
-The language-neutral description of how the methods of a plugin interface map to the endpoints of an HTTP(S) server,
-kept in one file with the descriptor of the plugin. Every language's HTTP shim reads the same file.
+The language-neutral description of how the methods of a contract map to the endpoints of an HTTP(S) server,
+kept in one file with the descriptor of the component. Every language's HTTP shim reads the same file.
 
-*Depends on:* Interface Schema.
+*Depends on:* Contract Schema.
 *Used by:* nothing.
 
 ## Decisions
 
-- **EH-D1** *(approved; settles P-C7 questions 1 and 3)* **One file per plugin holds the descriptor and the binding.**
-  A plugin that is a server is one YAML file, `<pluginId>.yaml`, that holds the descriptor of the plugin (`ES-D6`: the
-  plugin id, the interface id and the capabilities) and, under the key `binding`, the HTTP binding of its interface.
+- **EH-D1** *(approved; settles P-C7 questions 1 and 3)* **One file per component holds the descriptor and the binding.**
+  A component that is a server is one YAML file, `<componentId>.yaml`, that holds the descriptor of the component (`ES-D6`: the
+  component id, the contract id and the capabilities) and, under the key `binding`, the HTTP binding of its contract.
   The descriptor and the binding are in one file so that they cannot drift apart. The file does not hold the base URL
-  or a credential, which are config entries of the plugin (`JP-D2`).
+  or a credential, which are config entries of the component (`JP-D2`).
 
 - **EH-D2** *(approved)* **The binding is declarative, with a small mapping language.**
-  The binding of a server (`P-C7`) says, for each method of the interface, the request that the shim makes and how it
+  The binding of a server (`P-C7`) says, for each method of the contract, the request that the shim makes and how it
   turns the response into the result or into a declared error (`ES-D4`). It is data, not a script: the only forms are
   the placeholders and field mappings of `EH-D3`. A server that this cannot describe is served by an adapter class
   (`JP-D4`), not by a larger mapping language. OpenAPI is not the binding in the first version; a tool may later make a
   binding from an OpenAPI document.
 
 - **EH-D3** *(approved; settles P-C7 question 6)* **The request of a method in a binding.**
-  The `binding` key holds `methods`, a map from the name of each method of the interface to a `request` and a
+  The `binding` key holds `methods`, a map from the name of each method of the contract to a `request` and a
   `response` (`EH-D4`):
   1. A placeholder is `{name}` in a text value. It is the text of the parameter `name`, or `{config.name}` for a config
      entry of the instance (`JP-D2`), such as `{config.token}`. The base URL is the entry `baseUrl`.
@@ -43,10 +43,10 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
      status in neither `ok` nor `errors` is the HTTP failure of the shim (`JP-D3`).
   3. `health` is a `request` (`EH-D3`) and an `ok`, with no result. It is the check of `JP-D2`.
 
-  An example, for a text-to-speech interface and a Kokoro-like server:
+  An example, for a text-to-speech contract and a Kokoro-like server:
 
-      pluginId: kokoro-tts
-      interfaceId: TextToSpeech
+      componentId: kokoro-tts
+      contractId: TextToSpeech
       capabilities: {streaming: false}
       binding:
         health: {request: {verb: GET, path: /health}}
@@ -63,10 +63,10 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
               result: {encoding: bytes}
               errors: {400: InvalidText}
 
-- **EH-D5** *(approved)* **A file with no binding map is not a plugin.**
-  This completes `EH-D1`. A YAML file is a plugin file only when it has the descriptor of `EH-D1` and a `binding` key
+- **EH-D5** *(approved)* **A file with no binding map is not a component.**
+  This completes `EH-D1`. A YAML file is a component file only when it has the descriptor of `EH-D1` and a `binding` key
   that holds a map. A file with no `binding` key, or with a `binding` that is not a map, is malformed: a shim that reads
-  the file skips it with a logged warning (`JP-D1`), as it does a file with no plugin id.
+  the file skips it with a logged warning (`JP-D1`), as it does a file with no component id.
 
 - **EH-D6** *(approved)* **The parts of a multipart body.**
   This completes `EH-D3` point 3. The `parts` of a `multipart` body is a list, and each entry is a map with exactly two
@@ -85,8 +85,8 @@ kept in one file with the descriptor of the plugin. Every language's HTTP shim r
   3. The fields of the error are read from the same body by name, as before.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EH-D8** *(approved; modifies EH-D4; modified by EH-D9)* **A method may return a plugin as a handle.**
-  This completes `EH-D4` point 1, for a method whose result is a plugin (`ES-D20`, `P-C13` request 6):
+- **EH-D8** *(approved; modifies EH-D4; modified by EH-D9)* **A method may return an instance as a handle.**
+  This completes `EH-D4` point 1, for a method whose result is a component (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle` and a dotted `path` into the JSON body, which gives the handle as text.
   2. The response has a nested `binding` with the `methods` of the child, keyed by the schema names of the methods
      (`ES-D19`). A child does not reuse the methods of its parent. `{handle}` is a placeholder in a path, a query, a

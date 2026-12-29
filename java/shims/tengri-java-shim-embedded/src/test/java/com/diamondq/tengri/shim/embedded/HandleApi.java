@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An interface whose methods return a plugin of the interface itself (ES-D20, JH-D31), with {@code instanceCapabilities}
+ * A contract whose methods return an instance of the contract itself (ES-D20, JH-D31), with {@code instanceCapabilities}
  * (ES-D18), as the schema generator writes it. It is the medialy-style {@code withModel}.
  */
 @Contract("HandleApi")

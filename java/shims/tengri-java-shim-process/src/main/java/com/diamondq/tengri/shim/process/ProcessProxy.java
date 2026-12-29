@@ -33,9 +33,9 @@ import com.diamondq.tengri.TengriProxy;
 import java.util.regex.Matcher;
 
 /**
- * The proxy that {@code resolve} returns for a plugin interface (JX-D3 point 2): a call of a method runs one process by
+ * The proxy that {@code resolve} returns for a contract (JX-D3 point 2): a call of a method runs one process by
  * the binding of the method, with its arguments (EX-D5), environment, working directory, stdin and result (EX-D6). The
- * parameters are named by their Java names, so the interface is compiled with {@code -parameters} (as in JP-D8).
+ * parameters are named by their Java names, so the contract is compiled with {@code -parameters} (as in JP-D8).
  */
 final class ProcessProxy
   implements InvocationHandler {
@@ -45,20 +45,20 @@ final class ProcessProxy
   /** How long the {@code timeoutStop} command may run, in seconds. */
   private static final long STOP_SECONDS = 10;
 
-  private final String mPluginId;
+  private final String mComponentId;
 
   private final Class<?> mInterface;
 
-  /** Whether a method of the interface has an any, so that a call is checked (JH-D35 point 2). */
+  /** Whether a method of the contract has an any, so that a call is checked (JH-D35 point 2). */
   private final boolean mChecksAny;
 
   private final Map<?, ?> mMethods;
 
   private final String mInstanceId;
 
-  private final Supplier<ProcessPluginShim.Effective> mState;
+  private final Supplier<ProcessShim.Effective> mState;
 
-  /** The handle of a child, which {@code {handle}} stands for in its commands (EX-D11), or null for a plugin. */
+  /** The handle of a child, which {@code {handle}} stands for in its commands (EX-D11), or null for a component. */
   private final String mHandle;
 
   /** The {@code release} command of a child (EX-D11 point 3), or null. */
@@ -67,23 +67,23 @@ final class ProcessProxy
   private final AtomicBoolean mReleased = new AtomicBoolean();
 
   /**
-   * @param pluginId the plugin id
-   * @param iface the Java interface of the plugin
-   * @param binding the {@code binding} map of the plugin file
+   * @param componentId the component id
+   * @param iface the Java interface of the component
+   * @param binding the {@code binding} map of the component file
    * @param instanceId the instance id, for {@code {instanceId}}
    * @param state gives the effective config of the instance at the time of a call, and raises
    *   {@link ProcessShimFailureException} when the instance is stopped
    */
-  ProcessProxy(String pluginId, Class<?> iface, Map<?, ?> binding, String instanceId,
-    Supplier<ProcessPluginShim.Effective> state) {
-    this(pluginId, iface, binding, instanceId, state, null, null);
+  ProcessProxy(String componentId, Class<?> iface, Map<?, ?> binding, String instanceId,
+    Supplier<ProcessShim.Effective> state) {
+    this(componentId, iface, binding, instanceId, state, null, null);
   }
 
-  private ProcessProxy(String pluginId, Class<?> iface, Map<?, ?> binding, String instanceId,
-    Supplier<ProcessPluginShim.Effective> state, String handle, Map<?, ?> release) {
+  private ProcessProxy(String componentId, Class<?> iface, Map<?, ?> binding, String instanceId,
+    Supplier<ProcessShim.Effective> state, String handle, Map<?, ?> release) {
     mHandle = handle;
     mRelease = release;
-    mPluginId = pluginId;
+    mComponentId = componentId;
     mInterface = iface;
     mChecksAny = AnyCallCheck.hasAny(iface);
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
@@ -101,13 +101,13 @@ final class ProcessProxy
 
   /**
    * Runs the {@code release} command of a child (EX-D11 point 3), once. A failure is logged, because the child is gone
-   * for the caller in any case. A plugin, which has no handle, and a binding with no {@code release} run nothing.
+   * for the caller in any case. A component, which has no handle, and a binding with no {@code release} run nothing.
    */
   private void release() {
     if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
     Path temp = null;
     try {
-      ProcessPluginShim.Effective state = mState.get();
+      ProcessShim.Effective state = mState.get();
       Map<String, Object> params = new HashMap<>();
       params.put("handle", mHandle);
       boolean ownCwd = mRelease.get("cwd") instanceof String;
@@ -122,15 +122,15 @@ final class ProcessProxy
       CommandRunner.Output out = CommandRunner.execute(state.program(), argv, env, cwd, stdin, timeout > 0 ? timeout
         : STOP_SECONDS, number(mRelease.get("maxOutputBytes")), null);
       if (out.timedOut() || out.limitPassed() || !okCodes(mRelease.get("exitCodes")).contains(out.exitCode())) LOG.log(
-        Level.WARNING, "The release of the handle of {0} failed with the exit code {1}: {2}", new Object[] {mPluginId,
+        Level.WARNING, "The release of the handle of {0} failed with the exit code {1}: {2}", new Object[] {mComponentId,
           out.exitCode(), out.stderrTail()});
     }
     catch (IOException | RuntimeException ex) {
-      LOG.log(Level.WARNING, "The handle of " + mPluginId + " was not released: " + ex);
+      LOG.log(Level.WARNING, "The handle of " + mComponentId + " was not released: " + ex);
     }
     catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
-      LOG.log(Level.WARNING, "The release of the handle of " + mPluginId + " was interrupted");
+      LOG.log(Level.WARNING, "The release of the handle of " + mComponentId + " was interrupted");
     }
     finally {
       if (temp != null) CommandRunner.deleteTree(temp);
@@ -142,7 +142,7 @@ final class ProcessProxy
     throws Throwable {
     if (method.getDeclaringClass() == Object.class) {
       return switch (method.getName()) {
-        case "toString" -> "ProcessPlugin[" + mPluginId + ", " + mInterface.getSimpleName() + "]";
+        case "toString" -> "ProcessComponent[" + mComponentId + ", " + mInterface.getSimpleName() + "]";
         case "hashCode" -> System.identityHashCode(proxy);
         case "equals" -> proxy == args[0];
         default -> throw new UnsupportedOperationException(method.getName());
@@ -154,13 +154,13 @@ final class ProcessProxy
     }
     String schemaName = BindingCheck.schemaName(method);
     if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
-      "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
+      "The binding of the component '" + mComponentId + "' has no method '" + schemaName + "'");
     // JH-D35 point 2: the tag of an any is checked before the envelope is written, as a direct call is
     if (mChecksAny) AnyCallCheck.arguments(method, args);
     Map<String, Object> params = parameters(method, args);
     // EX-D11: {handle} is the handle of the child in its commands
     if (mHandle != null) params.put("handle", mHandle);
-    ProcessPluginShim.Effective state = mState.get();
+    ProcessShim.Effective state = mState.get();
     Path temp = null;
     try {
       boolean ownCwd = binding.get("cwd") instanceof String;
@@ -244,7 +244,7 @@ final class ProcessProxy
 
   /**
    * Makes the declared error of an exit code, a pattern or an {@code error-if-nonempty} (JX-D7): the generated class
-   * {@code <package of the interface><name>Exception}, made by the constructor whose last parameters
+   * {@code <package of the contract><name>Exception}, made by the constructor whose last parameters
    * are a message and a cause (JX-D10): the fields from JSON on stderr (null or zero otherwise), stderr or the text at
    * the {@code message} path as the message, and a {@link ProcessShimFailureException} with the exit code and stderr as
    * its cause.
@@ -328,7 +328,7 @@ final class ProcessProxy
     Map<String, Object> values = new HashMap<>();
     Parameter[] parameters = method.getParameters();
     for (int i = 0; i < parameters.length; i++) {
-      if (!parameters[i].isNamePresent()) throw new TengriInvalidCallException("The interface "
+      if (!parameters[i].isNamePresent()) throw new TengriInvalidCallException("The contract "
         + method.getDeclaringClass().getName() + " was not compiled with -parameters, so the parameter " + i
         + " of the method '" + method.getName() + "' has no name");
       Object value = args == null ? null : args[i];
@@ -458,7 +458,7 @@ final class ProcessProxy
    * The working directory: the {@code cwd} of the method, else the {@code workDir} of the instance, else the fresh
    * temporary directory of the call. The host's working directory is never used (EX-D2 point 3).
    */
-  private static Path cwd(Map<?, ?> binding, ProcessPluginShim.Effective state, Path temp, Scope scope) {
+  private static Path cwd(Map<?, ?> binding, ProcessShim.Effective state, Path temp, Scope scope) {
     Path cwd;
     if (binding.get("cwd") instanceof String text) {
       String value = scope.substitute(text);
@@ -495,7 +495,7 @@ final class ProcessProxy
   }
 
   /** The minimal environment (EX-D2 point 2) and the entries of {@code env}; an entry of an absent parameter is left out. */
-  private static Map<String, String> env(Map<?, ?> binding, ProcessPluginShim.Effective state, Scope scope) {
+  private static Map<String, String> env(Map<?, ?> binding, ProcessShim.Effective state, Scope scope) {
     Map<String, String> env = new LinkedHashMap<>(CommandRunner.minimalEnvironment(state.inheritPath()));
     if (binding.get("env") instanceof Map<?, ?> map) {
       for (Map.Entry<?, ?> e : map.entrySet()) {
@@ -507,7 +507,7 @@ final class ProcessProxy
     return env;
   }
 
-  private static void stop(ProcessPluginShim.Effective state, List<String> args, Map<String, String> env, Path cwd) {
+  private static void stop(ProcessShim.Effective state, List<String> args, Map<String, String> env, Path cwd) {
     try {
       CommandRunner.run(state.program(), args, env, cwd, STOP_SECONDS);
     }
@@ -627,8 +627,8 @@ final class ProcessProxy
   }
 
   /**
-   * Reads the handle of a method whose result is a plugin (EX-D11 points 1 and 2) and makes the child that its commands
-   * run for. The proxy of the interface that wraps the plugin object (JH-D31) makes it an instance (EO-D25).
+   * Reads the handle of a method whose result is a component (EX-D11 points 1 and 2) and makes the child that its commands
+   * run for. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D25).
    */
   private Object handle(Method method, Map<?, ?> resultBinding, CommandRunner.Output out) {
     String name = BindingCheck.schemaName(method);
@@ -670,11 +670,11 @@ final class ProcessProxy
       if (optional) return Optional.empty();
       throw new ProcessShimFailureException("The output of '" + name + "' gives no handle", null, out.stderrTail());
     }
-    ProcessProxy child = new ProcessProxy(mPluginId + "/" + name, mInterface, Map.of("methods", nested == null ? Map.of()
+    ProcessProxy child = new ProcessProxy(mComponentId + "/" + name, mInterface, Map.of("methods", nested == null ? Map.of()
       : nested), mInstanceId, mState, handle, (Map<?, ?>) release);
-    Class<?>[] interfaces = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
+    Class<?>[] contracts = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
       : new Class<?>[] {mInterface, AutoCloseable.class};
-    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), interfaces, child);
+    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), contracts, child);
     return optional ? Optional.of(object) : object;
   }
 

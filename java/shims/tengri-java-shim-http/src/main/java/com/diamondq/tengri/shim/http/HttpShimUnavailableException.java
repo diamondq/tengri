@@ -3,8 +3,8 @@ package com.diamondq.tengri.shim.http;
 import com.diamondq.tengri.TengriException;
 
 /**
- * The error HttpShimUnavailable (JP-D3 point 3, JP-D10 point 2): the server of a plugin cannot be reached, or the
- * request timed out. It is an error of the shim, not of the interface, and it is unchecked.
+ * The error HttpShimUnavailable (JP-D3 point 3, JP-D10 point 2): the server of a component cannot be reached, or the
+ * request timed out. It is an error of the shim, not of the contract, and it is unchecked.
  */
 public class HttpShimUnavailableException extends TengriException {
 

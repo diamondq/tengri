@@ -1,5 +1,5 @@
-pluginId: py-transcriber
-interfaceId: Transcriber
+componentId: py-transcriber
+contractId: Transcriber
 binding:
   program: {name: python, config: python}
   health:

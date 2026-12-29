@@ -51,8 +51,8 @@ final class BindingCheck {
   /**
    * Checks the {@code methods} of a binding.
    *
-   * @param binding the {@code binding} map of the plugin file
-   * @param iface the Java interface of the plugin, or null when it is not known
+   * @param binding the {@code binding} map of the component file
+   * @param iface the Java interface of the component, or null when it is not known
    * @throws IllegalArgumentException with the reason, when the binding is not right
    */
   static void check(Map<?, ?> binding, Class<?> iface) {
@@ -226,7 +226,7 @@ final class BindingCheck {
   /**
    * The name of a method in the schema: its {@code @ContractMethod}, or its Java name (JX-D9 point 4, JH-D30).
    *
-   * @param method a method of a plugin interface
+   * @param method a method of a contract
    * @return the name that the binding uses
    */
   static String schemaName(Method method) {
@@ -575,8 +575,8 @@ final class BindingCheck {
         if (!(e.getValue() instanceof Map<?, ?> method)) throw new IllegalArgumentException(where
           + " has a nested method '" + name + "' that is not a map");
         if (iface != null && hasHandleParameter(iface, name)) throw new IllegalArgumentException("the method '" + name
-          + "' of a nested binding has a parameter named 'handle' in the interface (EX-D14)");
-        // the child is of the same interface, so its methods have the parameters of its parent, and the handle
+          + "' of a nested binding has a parameter named 'handle' in the contract (EX-D14)");
+        // the child is of the same contract, so its methods have the parameters of its parent, and the handle
         Map<String, Class<?>> parameters = iface == null ? null : parametersOf(iface, name);
         checkMethod(name, method, parameters == null ? null : handleParameters(parameters), iface);
       }

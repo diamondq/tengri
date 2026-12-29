@@ -5,5 +5,5 @@ package com.diamondq.tengri.configuration;
  */
 public enum RequesterKind {
   shim,
-  plugin
+  component
 }

@@ -6,49 +6,49 @@
 
 ## Items
 
-### JX-I1 The Service interface in tengri-interfaces
+### JX-I1 The Service contract in tengri-schemas
 
-Summary: JX-I1 Status: done Blocked By: Desc: The `Service` interface, with its one method `endpoints()` that returns a map of text to text, as a YAML schema in `tengri-interfaces`.
+Summary: JX-I1 Status: done Blocked By: Desc: The `Service` contract, with its one method `endpoints()` that returns a map of text to text, as a YAML schema in `tengri-schemas`.
 
 - *Covers:* `EX-D4`
 - *Deliverables:*
-  - Code: `Service.yaml` in `tengri-schemas/src/main/resources/schemas`, with the interface `Service` and the method `endpoints` that returns a map of text to text, and no other method
+  - Code: `Service.yaml` in `tengri-schemas/src/main/resources/schemas`, with the contract `Service` and the method `endpoints` that returns a map of text to text, and no other method
   - Unit tests: the schema generator reads it from the class path and generates a Java interface that compiles (`ex_d4_*`)
 - *Done when:*
-  - the schema generator generates the `Service` interface from the file of `tengri-interfaces`
+  - the schema generator generates the `Service` contract from the file of `tengri-schemas`
 - *Implementation Item Dependencies:* `JH-I21`
 - *Builds On:* `JH-D15`
-- *Evidence:* `Service.yaml` in `tengri-schemas/src/main/resources/schemas` (interface `Service`, method `endpoints` with no parameters that returns `{text: text}`, no types, errors or capabilities); `FirstVersionProofTest` (`ex_d4_*`, 2 tests: the schema has the one method, and the generated Java compiles) and `InterfacesModuleTest` passed with `./mvnw.cmd -q install`
-- *Manual:* none: the interface is written up by `EX-I1`
+- *Evidence:* `Service.yaml` in `tengri-schemas/src/main/resources/schemas` (contract `Service`, method `endpoints` with no parameters that returns `{text: text}`, no types, errors or capabilities); `FirstVersionProofTest` (`ex_d4_*`, 2 tests: the schema has the one method, and the generated Java compiles) and `SchemasModuleTest` passed with `./mvnw.cmd -q install`
+- *Manual:* none: the contract is written up by `EX-I1`
 
-### JX-I2 The module, the plugin files, the folders and discovery
+### JX-I2 The module, the component files, the folders and discovery
 
-Summary: JX-I2 Status: done Blocked By: Desc: The new module `tengri-java-shim-process` with `ProcessPluginShim`, configured with the list of folders, that discovers and describes the plugins of the `<pluginId>.yaml` files.
+Summary: JX-I2 Status: done Blocked By: Desc: The new module `tengri-java-shim-process` with `ProcessShim`, configured with the list of folders, that discovers and describes the components of the `<componentId>.yaml` files.
 
 - *Covers:* `EX-D1`, `JX-D1`, `JX-D5`
 - *Deliverables:*
-  - Code: the module `java/shims/tengri-java-shim-process` (added to the reactor and the bom, with the profile markers `type-java-21` and `junit5`), `ProcessPluginShim` with a public constructor without parameters, the `folders` entry, the reading of the descriptor, the `methods` or `service` key of the binding, `discover` with its seed, and `describe`
+  - Code: the module `java/shims/tengri-java-shim-process` (added to the reactor and the bom, with the profile markers `type-java-21` and `junit5`), `ProcessShim` with a public constructor without parameters, the `folders` entry, the reading of the descriptor, the `methods` or `service` key of the binding, `discover` with its seed, and `describe`
   - Unit tests: the `folders` entry and `ConfigInvalid`, several files in several folders, a malformed file, a file with neither `methods` nor `service`, two files with one id, and a scan with a seed, a stale seed, and a changed, a removed and an added file (`jx_d1_*`, `jx_d5_*`, `ex_d1_*`)
 - *Done when:*
-  - a host given a folder of plugin files finds their plugins through `discover`, with their capability values
+  - a host given a folder of component files finds their components through `discover`, with their capability values
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I21`
 - *Builds On:* `P-C9`, `JP-I1`
-- *Evidence:* `ProcessPluginShim` (a `JavaPluginShim`, public constructor without parameters) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`, with the module in the reactor and the bom; `ProcessPluginShimTest` (`jx_d1_*`, `jx_d5_*`, `ex_d1_*`, 26 tests) passed with `./mvnw.cmd -q install`; the `folders` text is one folder on each line, a file is a plugin when its `binding` holds a `methods` map or a `service` map and not both (a file with both is skipped with a logged warning, `JX-D5`), `describe` returns no config entries and `start`, `stop`, `restart` and `reconfigure` throw `UnsupportedOperationException` until `JX-I3`
-- *Manual:* none: the plugin file is written up by `EX-I1`
+- *Evidence:* `ProcessShim` (a `JavaShim`, public constructor without parameters) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`, with the module in the reactor and the bom; `ProcessShimTest` (`jx_d1_*`, `jx_d5_*`, `ex_d1_*`, 26 tests) passed with `./mvnw.cmd -q install`; the `folders` text is one folder on each line, a file is a component when its `binding` holds a `methods` map or a `service` map and not both (a file with both is skipped with a logged warning, `JX-D5`), `describe` returns no config entries and `start`, `stop`, `restart` and `reconfigure` throw `UnsupportedOperationException` until `JX-I3`
+- *Manual:* none: the component file is written up by `EX-I1`
 
 ### JX-I3 The instances, the config entries and the program
 
-Summary: JX-I3 Status: done Blocked By: Desc: The instances of `ProcessPluginShim`: the config entries of a plugin, the resolution of the program, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
+Summary: JX-I3 Status: done Blocked By: Desc: The instances of `ProcessShim`: the config entries of a component, the resolution of the program, `start` with its health check, and `stop`, `restart`, `reconfigure` and `running`.
 
 - *Covers:* `EX-D2`, `EX-D3`, `JX-D2`
 - *Deliverables:*
   - Code: `describe` returning the entries of `JX-D2` and their defaults and secrets, the resolution of the program in the order of `EX-D3` (absolute path, `programSearchPath`, `PATH` with `inheritPath`, `PATHEXT` on Windows, a `.cmd` or `.bat` refused), `start` with the `health` command, and the table of instances with the capability values of an instance (`EO-D17`)
-  - Unit tests: each step of the resolution and its order, a program not found, a `.cmd` refused (on Windows), the entries and their secrets, `start` that succeeds and fails by the health command, two instances of one plugin, `restart` and a failed `reconfigure` (`ex_d3_*`, `jx_d2_*`)
+  - Unit tests: each step of the resolution and its order, a program not found, a `.cmd` refused (on Windows), the entries and their secrets, `start` that succeeds and fails by the health command, two instances of one component, `restart` and a failed `reconfigure` (`ex_d3_*`, `jx_d2_*`)
 - *Done when:*
-  - a host starts an instance of a plugin with the JDK `java` as its program, and a wrong program path fails the start with `ConfigInvalid`
+  - a host starts an instance of a component with the JDK `java` as its program, and a wrong program path fails the start with `ConfigInvalid`
 - *Implementation Item Dependencies:* `JX-I2`
 - *Builds On:* `EX-D7`
-- *Evidence:* `ProgramResolver`, `CommandRunner` and the instance table of `ProcessPluginShim` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProgramResolverTest` (`ex_d3_*`, 12 tests) and `ProcessPluginShimInstanceTest` (`jx_d2_*`, `ex_d3_*`, `ex_d2_*`, 29 tests, with the JDK `java` as the program) passed with `./mvnw.cmd -q install`; `describe` returns the program entry (named by `program.config`), `workDir`, `programSearchPath`, `inheritPath` and each `{config.name}` of the binding, secret when used only in `env`, with the `defaults` of the file; `start` resolves the program, runs `binding.health` (`args`, `ok` of `[0]` by default, `timeoutSeconds` of 10) with a minimal environment in the `workDir` or a fresh temporary directory, and a failed health command is `PluginFailed`; a `.cmd` or `.bat` is refused on Windows only; `resolve` of a known instance throws `UnsupportedOperationException` until `JX-I4`
+- *Evidence:* `ProgramResolver`, `CommandRunner` and the instance table of `ProcessShim` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProgramResolverTest` (`ex_d3_*`, 12 tests) and `ProcessShimInstanceTest` (`jx_d2_*`, `ex_d3_*`, `ex_d2_*`, 29 tests, with the JDK `java` as the program) passed with `./mvnw.cmd -q install`; `describe` returns the program entry (named by `program.config`), `workDir`, `programSearchPath`, `inheritPath` and each `{config.name}` of the binding, secret when used only in `env`, with the `defaults` of the file; `start` resolves the program, runs `binding.health` (`args`, `ok` of `[0]` by default, `timeoutSeconds` of 10) with a minimal environment in the `workDir` or a fresh temporary directory, and a failed health command is `ComponentFailed`; a `.cmd` or `.bat` is refused on Windows only; `resolve` of a known instance throws `UnsupportedOperationException` until `JX-I4`
 - *Manual:* none: the config entries are written up by `EX-I1`
 
 ### JX-I4 The calls of a method: arguments, environment, stdin and result
@@ -60,9 +60,9 @@ Summary: JX-I4 Status: done Blocked By: Desc: The call of a method: the `args` w
   - Code: the reading of the `methods` of a binding, the placeholders and the `when` and `unless` groups, the load-time error for an optional placeholder outside a group, `env`, the working directory (`workDir`, the binding's `cwd`, or a temporary directory deleted afterwards), `stdin` in its own thread, the result encodings including `file` kept inside `{tempDir}` or `cwd`, `timeoutSeconds` and `maxOutputBytes` with the kill of the process tree and `timeoutStop`, the proxy of `resolve` and the `adapter` class
   - Unit tests against a test helper program run by the JDK `java`: each argument form and group, a parameter holding spaces, quotes and `--` that stays one argument, the minimal environment and `env`, each `cwd` source and the deleted temporary directory, each stdin and result encoding, a `file` result and a path that leaves `{tempDir}`, a timeout that kills a child process too, and the output limit (`ex_d2_*`, `ex_d5_*`, `ex_d6_*`, `jx_d3_*`, `jx_d6_*`)
 - *Done when:*
-  - a host calls a method of a test interface through the shim, and the helper program receives the arguments, environment and stdin that the binding describes and the host gets the result
+  - a host calls a method of a test contract through the shim, and the helper program receives the arguments, environment and stdin that the binding describes and the host gets the result
 - *Implementation Item Dependencies:* `JX-I3`
-- *Evidence:* `ProcessProxy` (the call of a method), `BindingCheck` (the checks of the `methods` when the file is loaded), `ProcessShimFailureException`, `CommandRunner.execute`, and `Json` and `Values` (as in the HTTP shim) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`, with `resolve` of `ProcessPluginShim` giving the `Proxy` of the `javaInterface` of the file or its `adapter` class (the keys of `JP-D7`); `ProcessPluginShimCallTest` (`ex_d2_*`, `ex_d5_*`, `ex_d6_*`, `jx_d3_*`, `jx_d6_*`, 45 tests, with the JDK `java` running `ToolHelper`) passed with `./mvnw.cmd -q install`; the load-time check knows an optional parameter from a boxed Java type (`Long`, `Double`, `Boolean`) and from a `when` or `unless` that names it, so an optional text used outside a group is found at the call as `TengriInvalidCallException`; a method with `cwdFromParameter: true` (`JX-D6`) may take its `cwd` from a parameter, checked like any placeholder at load time (a boolean only; an optional parameter outside a group is a load-time error), and a relative, missing or absent `cwd` value is a shim failure or `TengriInvalidCallException` as for any `cwd`; without the key a `cwd` that names a parameter skips the file with a warning; the binding `cwd` wins over the `workDir` entry; `maxOutputBytes` counts stdout and stderr together; a non-`ok` exit code is a `ProcessShimFailureException` with the exit code and the tail of stderr, and the mapping of `exitCodes.errors` and `stderr` is `JX-I5`; on Windows an argument that is empty or holds a quote, a space or a tab is quoted by the rules of the C runtime
+- *Evidence:* `ProcessProxy` (the call of a method), `BindingCheck` (the checks of the `methods` when the file is loaded), `ProcessShimFailureException`, `CommandRunner.execute`, and `Json` and `Values` (as in the HTTP shim) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`, with `resolve` of `ProcessShim` giving the `Proxy` of the `javaInterface` of the file or its `adapter` class (the keys of `JP-D7`); `ProcessShimCallTest` (`ex_d2_*`, `ex_d5_*`, `ex_d6_*`, `jx_d3_*`, `jx_d6_*`, 45 tests, with the JDK `java` running `ToolHelper`) passed with `./mvnw.cmd -q install`; the load-time check knows an optional parameter from a boxed Java type (`Long`, `Double`, `Boolean`) and from a `when` or `unless` that names it, so an optional text used outside a group is found at the call as `TengriInvalidCallException`; a method with `cwdFromParameter: true` (`JX-D6`) may take its `cwd` from a parameter, checked like any placeholder at load time (a boolean only; an optional parameter outside a group is a load-time error), and a relative, missing or absent `cwd` value is a shim failure or `TengriInvalidCallException` as for any `cwd`; without the key a `cwd` that names a parameter skips the file with a warning; the binding `cwd` wins over the `workDir` entry; `maxOutputBytes` counts stdout and stderr together; a non-`ok` exit code is a `ProcessShimFailureException` with the exit code and the tail of stderr, and the mapping of `exitCodes.errors` and `stderr` is `JX-I5`; on Windows an argument that is empty or holds a quote, a space or a tab is quoted by the rules of the C runtime
 - *Manual:* none: the binding is written up by `EX-I1`
 
 ### JX-I5 The failures: exit codes and stderr
@@ -76,7 +76,7 @@ Summary: JX-I5 Status: done Blocked By: Desc: The exit codes and the stderr of a
 - *Done when:*
   - a helper program that exits with a mapped code, or prints a mapped message, gives the host the declared error, and any other failure is a `ProcessShimFailure`
 - *Implementation Item Dependencies:* `JX-I4`
-- *Evidence:* `ProcessProxy` (the order of `EX-D7` point 3 and `declared`, the declared error of `JX-D7`), `BindingCheck` (`exitCodes.errors`, `stderr` and `portablePattern`, the regex subset of `EX-D9`), `CommandRunner.Output` (the whole stderr for the policies) and `ProcessShimFailureException` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimErrorTest` (`ex_d7_*`, `ex_d9_*`, `jx_d7_*`, 21 tests, with the JDK `java` running `ToolHelper`) passed with `./mvnw.cmd -q install`; a pattern is a search in the whole stderr and wins over `exitCodes.errors` after a failure, `error-if-nonempty` is checked only after a success, and under `ignore` a warning on a success is only logged at FINE; a file with a bad `stderr` or `exitCodes.errors` is skipped with a warning when it is loaded; the `health` timeout of 10 seconds was made in `JX-I3`
+- *Evidence:* `ProcessProxy` (the order of `EX-D7` point 3 and `declared`, the declared error of `JX-D7`), `BindingCheck` (`exitCodes.errors`, `stderr` and `portablePattern`, the regex subset of `EX-D9`), `CommandRunner.Output` (the whole stderr for the policies) and `ProcessShimFailureException` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessShimErrorTest` (`ex_d7_*`, `ex_d9_*`, `jx_d7_*`, 21 tests, with the JDK `java` running `ToolHelper`) passed with `./mvnw.cmd -q install`; a pattern is a search in the whole stderr and wins over `exitCodes.errors` after a failure, `error-if-nonempty` is checked only after a success, and under `ignore` a warning on a success is only logged at FINE; a file with a bad `stderr` or `exitCodes.errors` is skipped with a warning when it is loaded; the `health` timeout of 10 seconds was made in `JX-I3`
 - *Manual:* none: the failures are written up by `EX-I1`
 
 ### JX-I6 The services
@@ -88,10 +88,10 @@ Summary: JX-I6 Status: done Blocked By: Desc: The `service` binding in the Java 
   - Code: `launch` with `{port}`, `{port.<name>}` and `{instanceId}`, the four `ready` checks, `stop` with the grace period and the end of the process tree, `exports` returned by `endpoints()`, the counted shared process and `shared: false`, the ring buffer of 200 lines, `restartPolicy` and the shutdown hook
   - Unit tests with a small HTTP server run as a child process by the JDK `java`: each `ready` check, a `ready` that times out and a process that exits first (with the tail of its output), `endpoints()`, a stop that ends the process tree, two users of one process and the last release, `shared: false`, a process that dies while the instance runs, `on-failure` and the shutdown hook (`ex_d4_*`, `ex_d8_*`, `jx_d4_*`)
 - *Done when:*
-  - a service plugin starts a child web server, `endpoints()` gives its `baseUrl`, and `stop` ends it and every process under it
+  - a service component starts a child web server, `endpoints()` gives its `baseUrl`, and `stop` ends it and every process under it
 - *Implementation Item Dependencies:* `JX-I1`, `JX-I5`
 - *Builds On:* `P-C10`
-- *Evidence:* `ServiceProcess` (launch, the four `ready` checks, `stop`, the ring buffer of 200 lines, the restart by `restartPolicy`, the end of the process tree by `ProcessHandle.descendants()`), `ServiceProxy` (`endpoints()` returns the `exports` with their placeholders filled), `BindingCheck.checkService` (the checks of `launch`, `ready`, `stop`, `exports`, `ports` and `restartPolicy` when the file is loaded) and, in `ProcessPluginShim`, the `shared` config entry, the table of processes counted by their users, `restart` and `reconfigure` of `JX-D8` point 1 and the shutdown hook, in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimServiceTest` (`ex_d4_*`, `ex_d8_*`, `jx_d4_*`, `jx_d8_*`, 39 tests, with a small HTTP server that the JDK `java` runs as `ToolHelper` mode `serve`) passed with `./mvnw.cmd -q install`; the layout is that of `EX-R1` example 3: `ready` holds one of `health` (`{args, ok}`), `tcp` (`{port}`), `http` (`{url, ok}`, plain `http://` only) and `stdout` (`{pattern}`) with `timeoutSeconds` and `intervalMillis`, and `stop` is `{args, graceSeconds}`; a `service` with no `ready` is started without a wait; the key of a shared process is the plugin id and its effective config (`shared` apart); `{instanceId}` of a shared process is that of the first instance; with `on-failure` a process that exited with a non-zero code is launched again (new ports) at the next `endpoints()` call, and one that exited with zero or has `never` fails the call with the tail of its output
+- *Evidence:* `ServiceProcess` (launch, the four `ready` checks, `stop`, the ring buffer of 200 lines, the restart by `restartPolicy`, the end of the process tree by `ProcessHandle.descendants()`), `ServiceProxy` (`endpoints()` returns the `exports` with their placeholders filled), `BindingCheck.checkService` (the checks of `launch`, `ready`, `stop`, `exports`, `ports` and `restartPolicy` when the file is loaded) and, in `ProcessShim`, the `shared` config entry, the table of processes counted by their users, `restart` and `reconfigure` of `JX-D8` point 1 and the shutdown hook, in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessShimServiceTest` (`ex_d4_*`, `ex_d8_*`, `jx_d4_*`, `jx_d8_*`, 39 tests, with a small HTTP server that the JDK `java` runs as `ToolHelper` mode `serve`) passed with `./mvnw.cmd -q install`; the layout is that of `EX-R1` example 3: `ready` holds one of `health` (`{args, ok}`), `tcp` (`{port}`), `http` (`{url, ok}`, plain `http://` only) and `stdout` (`{pattern}`) with `timeoutSeconds` and `intervalMillis`, and `stop` is `{args, graceSeconds}`; a `service` with no `ready` is started without a wait; the key of a shared process is the component id and its effective config (`shared` apart); `{instanceId}` of a shared process is that of the first instance; with `on-failure` a process that exited with a non-zero code is launched again (new ports) at the next `endpoints()` call, and one that exited with zero or has `never` fails the call with the tail of its output
 - *Manual:* none: the service binding is written up by `EX-I1`
 
 ### JX-I7 Optional, enum keys, any and overloads in the process shim
@@ -100,13 +100,13 @@ Summary: JX-I7 Status: done Blocked By: Desc: `Values` and `ProcessProxy` of the
 
 - *Covers:* `JX-D9`
 - *Deliverables:*
-  - Code: in the `Values` of the process shim (its own copy, beside `Json`), an empty `Optional` written as absent and an absent value read as an empty `Optional` where the declared type is `Optional<T>`, an enum map key by name with `TengriInvalidCallException` for an unknown name, and the `any` envelope through `TengriAny`; in `ProcessProxy`, `ServiceProxy` and `BindingCheck`, the binding found by the schema name of `@TengriMethod` and by the Java name when there is none
-  - Unit tests: a host in each mode against a plugin in the other, each form above, an unknown enum key, an `any` of each class, and two overloads with their own commands (`jx_d9_*`)
+  - Code: in the `Values` of the process shim (its own copy, beside `Json`), an empty `Optional` written as absent and an absent value read as an empty `Optional` where the declared type is `Optional<T>`, an enum map key by name with `TengriInvalidCallException` for an unknown name, and the `any` envelope through `TengriAny`; in `ProcessProxy`, `ServiceProxy` and `BindingCheck`, the binding found by the schema name of `@ContractMethod` and by the Java name when there is none
+  - Unit tests: a host in each mode against a component in the other, each form above, an unknown enum key, an `any` of each class, and two overloads with their own commands (`jx_d9_*`)
   - Manual: none: the binding page is updated by `EX-I2`
 - *Done when:*
   - a call between a host generated with `optional` and a program generated without it gives the same results as two in one mode
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I38`, `JH-I40`
-- *Evidence:* `Values` (its own copy: `toJson` and `fromJson` by the declared type, the any envelope through `TengriAny`, the records and enums of the interface taken from its package and its nested classes), `ProcessProxy` (the binding found by `@TengriMethod` through `BindingCheck.schemaName`, an `Optional<T>` parameter given as its value or absent, an `Optional<T>` result), `ServiceProxy` and `BindingCheck` (the parameters of an overload by its schema name, an `Optional` parameter counted as optional) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimValuesTest` (`jx_d9_*`, 13 tests, with `OptionalApi` and `NullableApi` as the two modes against the `cat` and `args` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; bytes and a file reference in an `any` are refused with `TengriInvalidCallException`, because JSON carries neither
+- *Evidence:* `Values` (its own copy: `toJson` and `fromJson` by the declared type, the any envelope through `TengriAny`, the records and enums of the contract taken from its package and its nested classes), `ProcessProxy` (the binding found by `@ContractMethod` through `BindingCheck.schemaName`, an `Optional<T>` parameter given as its value or absent, an `Optional<T>` result), `ServiceProxy` and `BindingCheck` (the parameters of an overload by its schema name, an `Optional` parameter counted as optional) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessShimValuesTest` (`jx_d9_*`, 13 tests, with `OptionalApi` and `NullableApi` as the two modes against the `cat` and `args` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; bytes and a file reference in an `any` are refused with `TengriInvalidCallException`, because JSON carries neither
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ### JX-I8 Errors with a message, a cause and a family in the process shim
@@ -121,7 +121,7 @@ Summary: JX-I8 Status: done Blocked By: Desc: `ProcessProxy` makes a declared er
 - *Done when:*
   - a program that writes `{"detail": "The clip is silent"}` to stderr with an exit code mapped with `message: detail` raises the error whose `getMessage()` is that sentence
 - *Implementation Item Dependencies:* `JH-I36`
-- *Evidence:* `ProcessProxy` (`declared`, which picks the public constructor whose last two parameters are a `String` and a `Throwable`, reads the fields from JSON on stderr, and passes the message and the `ProcessShimFailureException` cause; `textAt` for the dotted message path; the `errors` entry and the pattern read as a bare name or `{error, message}`) and `BindingCheck` (`declaredEntry`, `messagePath`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; the `ex_d10_*` and `jx_d10_*` tests of `ProcessPluginShimErrorTest` (with the test errors `BadInputException`, `DetailedException`, `SubDetailedException` and `OldStyleException`) passed with `./mvnw.cmd -q install`; with no `message` path the message is now stderr, so the earlier test that expected the declared message changed; `error-if-nonempty` keeps a plain `error` name and takes no `message` (`EX-D10` names only `errors` and patterns)
+- *Evidence:* `ProcessProxy` (`declared`, which picks the public constructor whose last two parameters are a `String` and a `Throwable`, reads the fields from JSON on stderr, and passes the message and the `ProcessShimFailureException` cause; `textAt` for the dotted message path; the `errors` entry and the pattern read as a bare name or `{error, message}`) and `BindingCheck` (`declaredEntry`, `messagePath`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; the `ex_d10_*` and `jx_d10_*` tests of `ProcessShimErrorTest` (with the test errors `BadInputException`, `DetailedException`, `SubDetailedException` and `OldStyleException`) passed with `./mvnw.cmd -q install`; with no `message` path the message is now stderr, so the earlier test that expected the declared message changed; `error-if-nonempty` keeps a plain `error` name and takes no `message` (`EX-D10` names only `errors` and patterns)
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ### JX-I9 The process shim asks an instance for its capabilities
@@ -134,12 +134,12 @@ Summary: JX-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reco
   - Unit tests: an answer that replaces the values, an unmapped method, an absent answer, `reconfigure` giving a new answer, and `find` seeing the answer (`eo_d23_*`, `jx_d11_*`)
   - Manual: none: the binding page is updated by `EX-I2`
 - *Done when:*
-  - a process plugin of an interface with `instanceCapabilities` that answers shows its own values in `running()`
+  - a process component of a contract with `instanceCapabilities` that answers shows its own values in `running()`
 - *Implementation Item Dependencies:* `JH-I41`, `JH-I43`, `JX-I7`
-- *Evidence:* `askCapabilities` of `ProcessPluginShim` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/` (called in `start` before the instance is kept, and after `restart` and `reconfigure`; it sets the values to the described ones, then an answer replaces them); `ProcessPluginShimCapabilitiesTest` with `CapApi` and the `capture` mode of `ToolHelper` (`eo_d23_*`, `jx_d11_*`, 6 tests) passed with `./mvnw.cmd -q install`; `find` is the host's filter over `running()`, which is tested in `ProviderRecheckTest`, so the shim tests check `running()`; a `capabilities` run that fails makes `start` fail with `PluginFailed`, ends the process of a service it acquired and keeps no instance; a service plugin has no `methods` binding, so it gives no answer
+- *Evidence:* `askCapabilities` of `ProcessShim` in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/` (called in `start` before the instance is kept, and after `restart` and `reconfigure`; it sets the values to the described ones, then an answer replaces them); `ProcessShimCapabilitiesTest` with `CapApi` and the `capture` mode of `ToolHelper` (`eo_d23_*`, `jx_d11_*`, 6 tests) passed with `./mvnw.cmd -q install`; `find` is the host's filter over `running()`, which is tested in `ProviderRecheckTest`, so the shim tests check `running()`; a `capabilities` run that fails makes `start` fail with `ComponentFailed`, ends the process of a service it acquired and keeps no instance; a service component has no `methods` binding, so it gives no answer
 - *Manual:* none: the binding page is updated by `EX-I2`
 
-### JX-I10 A returned plugin as a handle in the process shim
+### JX-I10 A returned instance as a handle in the process shim
 
 Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
 
@@ -151,7 +151,7 @@ Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle f
 - *Done when:*
   - a `withModel` served by a program returns an engine whose commands carry the model's handle and that is released on stop
 - *Implementation Item Dependencies:* `JH-I44`, `JX-I7`, `JX-I9`
-- *Evidence:* `ProcessProxy` (the result `handle`: the trimmed stdout, or the text at a dotted `path` into the JSON on stdout; the nested `methods` and the `release` command are keys of the `result`, beside `encoding`; `{handle}` is a parameter of every command of the child, in `args`, `env`, `stdin` and `cwd`; the child is a proxy of the same interface that is also `AutoCloseable` and runs `release` once on close, with a time limit of ten seconds when the command gives none, a failed release only logged), `BindingCheck` (the encoding `handle`, the nested `methods` checked against the parameters of the same method of the interface plus `handle`, nested to any depth, and the `release` checked with `handle` as its only parameter; `methods` or `release` on another encoding is an error) and `ProcessPluginShim` (a `PluginChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the plugin object wrapped for an interface marked `@TengriReturnsPlugin`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` run fails is released and not kept; the shim is now `TengriAware` and `AutoCloseable`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimHandleTest` with `HandleApi` (`ex_d11_*`, `eo_d25_*`, `jx_d11_*`, 17 tests, against the `args`, `capture`, `cat`, `env` and `json` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; a method of an interface that is not marked `@TengriReturnsPlugin`, or that does not return the interface itself or an `Optional` of it, fails with `TengriException` on a `handle` result; an empty handle is an empty `Optional` or a `ProcessShimFailureException`
+- *Evidence:* `ProcessProxy` (the result `handle`: the trimmed stdout, or the text at a dotted `path` into the JSON on stdout; the nested `methods` and the `release` command are keys of the `result`, beside `encoding`; `{handle}` is a parameter of every command of the child, in `args`, `env`, `stdin` and `cwd`; the child is a proxy of the same contract that is also `AutoCloseable` and runs `release` once on close, with a time limit of ten seconds when the command gives none, a failed release only logged), `BindingCheck` (the encoding `handle`, the nested `methods` checked against the parameters of the same method of the contract plus `handle`, nested to any depth, and the `release` checked with `handle` as its only parameter; `methods` or `release` on another encoding is an error) and `ProcessShim` (an `InstanceChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the instance wrapped for a contract marked `@ReturnsInstance`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` run fails is released and not kept; the shim is now `TengriAware` and `AutoCloseable`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessShimHandleTest` with `HandleApi` (`ex_d11_*`, `eo_d25_*`, `jx_d11_*`, 17 tests, against the `args`, `capture`, `cat`, `env` and `json` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; a method of a contract that is not marked `@ReturnsInstance`, or that does not return the contract itself or an `Optional` of it, fails with `TengriException` on a `handle` result; an empty handle is an empty `Optional` or a `ProcessShimFailureException`
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ### JX-I11 A message path for error-if-nonempty in the process shim
@@ -166,7 +166,7 @@ Summary: JX-I11 Status: done Blocked By: Desc: A `stderr` of policy `error-if-no
 - *Done when:*
   - a program that exits 0 and writes JSON to stderr raises the declared error with the text at the `message` path
 - *Implementation Item Dependencies:* `JX-I8`
-- *Evidence:* `BindingCheck` (`checkStderr`: the `message` of an `error-if-nonempty` checked as a dotted path, refused with another policy) and `ProcessProxy` (the path passed to `declared` for an `error-if-nonempty`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimErrorTest` (`ex_d13_*`, 4 tests) passed with `./mvnw.cmd -q install`
+- *Evidence:* `BindingCheck` (`checkStderr`: the `message` of an `error-if-nonempty` checked as a dotted path, refused with another policy) and `ProcessProxy` (the path passed to `declared` for an `error-if-nonempty`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessShimErrorTest` (`ex_d13_*`, 4 tests) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I12 A restart or reconfigure of the process shim stops the children
@@ -175,28 +175,28 @@ Summary: JX-I12 Status: done Blocked By: Desc: A successful `restart` or `reconf
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
-  - Code: in `ProcessPluginShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` command) once the new binding state is made and its capabilities are asked, before it serves a call; a failure keeps the old state, its config and its children
+  - Code: in `ProcessShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` command) once the new binding state is made and its capabilities are asked, before it serves a call; a failure keeps the old state, its config and its children
   - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
-  - Manual: `manual/process-binding.md`, the section "A method that returns a plugin"
+  - Manual: `manual/process-binding.md`, the section "A method that returns an instance"
 - *Done when:*
   - a restart of a process parent runs the `release` of the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JX-I10`
-- *Evidence:* `restart` and `reconfigure` of `ProcessPluginShim` call `stopChildren` (`PluginChildren.stopChildrenOf`) after `askCapabilities` has succeeded, so a failure before it keeps the children; `ProcessPluginShimHandleTest` (`eo_d28_*`: restart stops and releases the children deepest first, reconfigure stops them, a failed reconfigure and a restart whose capabilities call fails leave them running, and the parent makes a new child afterwards) and the section "A method that returns a plugin" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `restart` and `reconfigure` of `ProcessShim` call `stopChildren` (`InstanceChildren.stopChildrenOf`) after `askCapabilities` has succeeded, so a failure before it keeps the children; `ProcessShimHandleTest` (`eo_d28_*`: restart stops and releases the children deepest first, reconfigure stops them, a failed reconfigure and a restart whose capabilities call fails leave them running, and the parent makes a new child afterwards) and the section "A method that returns an instance" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I13 A failed capabilities call rolls back a restart or a reconfigure of the process shim
 
-Summary: JX-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the process shim keeps the old config, state and capability values and raises `PluginFailed`.
+Summary: JX-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the process shim keeps the old config, state and capability values and raises `ComponentFailed`.
 
 - *Covers:* `EO-D30`
 - *Deliverables:*
-  - Code: in `ProcessPluginShim`, `restart` and `reconfigure` ask for the capabilities before the new config and, for a service, the new process replace the old ones, or put the old ones back when the call fails and stop what the call started; `start` keeps failing with `PluginFailed` and releasing the instance
-  - Unit tests: a failing `capabilities` at `start`, at `restart` and at `reconfigure` raises `PluginFailed`; after a failed `restart` or `reconfigure` the instance still has its old config and capability values and still answers calls, also for a service binding; an answer that does not fit the typed record is the same failure (`eo_d30_*`)
+  - Code: in `ProcessShim`, `restart` and `reconfigure` ask for the capabilities before the new config and, for a service, the new process replace the old ones, or put the old ones back when the call fails and stop what the call started; `start` keeps failing with `ComponentFailed` and releasing the instance
+  - Unit tests: a failing `capabilities` at `start`, at `restart` and at `reconfigure` raises `ComponentFailed`; after a failed `restart` or `reconfigure` the instance still has its old config and capability values and still answers calls, also for a service binding; an answer that does not fit the typed record is the same failure (`eo_d30_*`)
   - Manual: `manual/process-binding.md`, where it describes `capabilities`
 - *Done when:*
   - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
 - *Implementation Item Dependencies:* `JX-I9`
-- *Evidence:* `restart` and `reconfigure` of `ProcessPluginShim` call `replaceState`, which keeps the old config, process and capability values and puts them back (`rollback`) when `askCapabilities` fails, before the children stop; `ProcessPluginShimCapabilitiesTest` (`eo_d30_*`: a failing restart and reconfigure keep the old values and config and the instance still answers, a record-mismatch answer fails a reconfigure and a start) and `ProcessPluginShimHandleTest` (a failed restart keeps the old capability values and the children); the paragraph on `capabilities` in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `restart` and `reconfigure` of `ProcessShim` call `replaceState`, which keeps the old config, process and capability values and puts them back (`rollback`) when `askCapabilities` fails, before the children stop; `ProcessShimCapabilitiesTest` (`eo_d30_*`: a failing restart and reconfigure keep the old values and config and the instance still answers, a record-mismatch answer fails a reconfigure and a start) and `ProcessShimHandleTest` (a failed restart keeps the old capability values and the children); the paragraph on `capabilities` in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I14 A record rule that a value read from a binding breaks is the invalid-call error
@@ -222,16 +222,16 @@ Summary: JX-I15 Status: done Blocked By: Desc: The process shim skips a binding 
 - *Deliverables:*
   - Code: in `BindingCheck`, a nested method whose interface method has a parameter named `handle` makes the file be skipped with a logged warning, at any depth
   - Unit tests: a nested method with a `handle` parameter is skipped, also in a grandchild, and a binding with none is loaded (`ex_d14_*`)
-  - Manual: `manual/process-binding.md`, the section "A method that returns a plugin", says that a parameter named `handle` is refused
+  - Manual: `manual/process-binding.md`, the section "A method that returns an instance", says that a parameter named `handle` is refused
 - *Done when:*
   - a binding with a `handle` parameter in a nested method is not loaded
 - *Implementation Item Dependencies:* `JX-I10`
-- *Evidence:* `BindingCheck.checkHandle` in `java/shims/tengri-java-shim-process` refuses a nested method whose interface method has a parameter named `handle`, at any depth; `ProcessPluginShimHandleParameterTest` (`ex_d14_*`: a nested method, a grandchild, and a method of the plugin itself that is not refused) and the section "A method that returns a plugin" in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `BindingCheck.checkHandle` in `java/shims/tengri-java-shim-process` refuses a nested method whose interface method has a parameter named `handle`, at any depth; `ProcessShimHandleParameterTest` (`ex_d14_*`: a nested method, a grandchild, and a method of the component itself that is not refused) and the section "A method that returns an instance" in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I16 The process shim checks the tag of an any in a call
 
-Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote component behaves as an embedded one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -239,9 +239,9 @@ Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag o
   - Unit tests: a bad `any` argument and a bad `any` result raise the invalid-call error, also inside a list, a map, a record and an optional, and a call with no `any` is unchanged (`jh_d35_*`)
   - Manual: `manual/process-binding.md`
 - *Done when:*
-  - a process plugin called with an `Object` that is not an allowed type raises the invalid-call error
+  - a process component called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
-- *Evidence:* `ProcessProxy.invoke` in `java/shims/tengri-java-shim-process` (for an interface that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the parameters are written and `AnyCallCheck.resultRead` after the result is read, so that a null where an any is not nullable is refused too; the tag and the value of an envelope were already checked by `Values`); `ProcessPluginShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `ProcessProxy.invoke` in `java/shims/tengri-java-shim-process` (for a contract that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the parameters are written and `AnyCallCheck.resultRead` after the result is read, so that a null where an any is not nullable is refused too; the tag and the value of an envelope were already checked by `Values`); `ProcessShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage

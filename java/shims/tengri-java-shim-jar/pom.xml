@@ -12,7 +12,7 @@
   <groupId>com.diamondq.tengri.java.shims</groupId>
   <artifactId>tengri-java-shim-jar</artifactId>
   <name>DiamondQ: Tengri: Tengri JAR Shim</name>
-  <description>The shim that loads plugin JARs from a folder, using their MANIFEST.MF (JT-D1)</description>
+  <description>The shim that loads component JARs from a folder, using their MANIFEST.MF (JT-D1)</description>
   <dependencies>
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>

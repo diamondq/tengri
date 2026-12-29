@@ -1,5 +1,5 @@
-pluginId: docker-kokoro-service
-interfaceId: Service
+componentId: docker-kokoro-service
+contractId: Service
 binding:
   program: {name: docker, config: docker}
   service:

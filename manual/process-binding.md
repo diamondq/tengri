@@ -1,23 +1,23 @@
 <!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
-# Writing a plugin as a local program (the process binding)
+# Writing a component as a local program (the process binding)
 
-A plugin can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
-page. The plugin is one YAML file, `<pluginId>.yaml`, in a folder that the process shim (`tengri-java-shim-process`)
-reads. The file holds the descriptor of the plugin and the binding, which says what command each method of the interface
+A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
+page. The component is one YAML file, `<componentId>.yaml`, in a folder that the process shim (`tengri-java-shim-process`)
+reads. The file holds the descriptor of the component and the binding, which says what command each method of the contract
 runs and how the output of the program becomes the result or an error. A `service` binding describes one program that
 keeps running for the life of the instance. The file is declarative: it is data, not a script, and the shim only runs the
 process. It has no wrappers (no `docker` or `firejail` of its own): a `docker run` is just the command list.
 
 The shim is configured with one entry, `folders`: one folder on each line. It reads the `*.yaml` files of each folder, not
-those of its sub-folders. When two files have one plugin id, the first by the order of `folders` and then by file name
-wins. A file that breaks a rule of this page is not a plugin: the shim skips it with a logged warning.
+those of its sub-folders. When two files have one component id, the first by the order of `folders` and then by file name
+wins. A file that breaks a rule of this page is not a component: the shim skips it with a logged warning.
 
-## The plugin file
+## The component file
 
 | Key | Meaning |
 |---|---|
-| `pluginId` | required: the plugin id (letters, digits, `.`, `_` and `-`) |
-| `interfaceId` | required: the id of the YAML interface that the plugin implements |
+| `componentId` | required: the component id (letters, digits, `.`, `_` and `-`) |
+| `contractId` | required: the id of the YAML contract that the component implements |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
 | `binding` | required: a map with `program`, optional `health`, and either `methods` or `service` |
@@ -25,14 +25,14 @@ wins. A file that breaks a rule of this page is not a plugin: the shim skips it 
 | `adapter` | optional, for the Java shim only: the fully qualified name of an adapter class |
 
 A `binding` that has both `methods` and `service`, or neither, is skipped. The Java interface is compiled with
-`-parameters`, because the placeholders and groups name the parameters of a method by their Java names. A method plugin that
-names neither `javaInterface` nor `adapter` has no Java object. A service plugin must name `javaInterface`: the `Service`
-class that the host generated from `tengri-interfaces`.
+`-parameters`, because the placeholders and groups name the parameters of a method by their Java names. A method component that
+names neither `javaInterface` nor `adapter` has no Java object. A service component must name `javaInterface`: the `Service`
+class that the host generated from `tengri-schemas`.
 
-When the interface has `instanceCapabilities` and the binding maps a method `capabilities`, the shim runs it with the
+When the contract has `instanceCapabilities` and the binding maps a method `capabilities`, the shim runs it with the
 described values of the file after `start`, `restart` and `reconfigure`, and its answer replaces the described values
 (a null answer leaves them). A `capabilities` call that fails (the program fails, or its answer does not fit the typed
-record of the interface) fails the call with `PluginFailed` (EO-D30). A failed `start` releases the instance it made. A
+record of the contract) fails the call with `ComponentFailed` (EO-D30). A failed `start` releases the instance it made. A
 failed `restart` or `reconfigure` keeps the old config, the old capability values and, for a service, a process of the
 old config, so the instance still answers calls; it stops no child.
 
@@ -55,7 +55,7 @@ On Windows the search tries the extensions of `PATHEXT`, but a `.cmd` or `.bat` 
 through `cmd.exe`. A program that is not found, or is refused, is a config error of the program entry when the instance
 starts. A command is always a list of arguments that are launched directly, never a shell string.
 
-## The config entries of a plugin
+## The config entries of a component
 
 `describe` lists these entries:
 
@@ -65,7 +65,7 @@ starts. A command is always a list of arguments that are launched directly, neve
 | `workDir` | optional text: the working directory of the program, which must be a folder |
 | `programSearchPath` | optional: the folders searched for a bare program name |
 | `inheritPath` | optional flag, `false`: whether the `PATH` of the host is searched |
-| `shared` | a service plugin only, optional flag, `true`: see below |
+| `shared` | a service component only, optional flag, `true`: see below |
 | each `{config.name}` that the binding uses | required text; secret when it is used only in the value of an `env` entry |
 
 The `defaults` of the file give the default of any entry. A name in `defaults` that is no entry is ignored with a logged
@@ -146,7 +146,7 @@ and a record in a list.
 
 ### An any in a call
 
-An `any` of the schema is an `Object` in Java (`JH-D32`). When a method of the plugin interface has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (`JH-D35` point 2), so that a local program is refused what an embedded plugin is refused. It checks the arguments before it runs the program, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the interface (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and runs nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked.
+An `any` of the schema is an `Object` in Java (`JH-D32`). When a method of the contract has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (`JH-D35` point 2), so that a local program is refused what an embedded component is refused. It checks the arguments before it runs the program, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the contract (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and runs nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked.
 
 A `file` path may use placeholders. It must resolve inside `{tempDir}` or the working directory, and a `..` or a link that
 leaves them is a failure of the shim. The shim reads the file before it deletes `{tempDir}`. A missing file is a failure of
@@ -198,7 +198,7 @@ stderr:
     - {match: "silent", error: Detailed, message: text}
 ```
 
-A declared error reaches the caller as the class `<package of the interface><name>Exception` of the Java interface. The
+A declared error reaches the caller as the class `<package of the contract><name>Exception` of the Java interface. The
 shim makes it with the public constructor that the schema generator writes: its fields, then a message and a cause. A
 class that has no such constructor, that does not exist, or that the method does not declare, is a
 `ProcessShimFailureException` (with the exit code) that says the error cannot be made.
@@ -215,14 +215,14 @@ class that has no such constructor, that does not exist, or that the method does
 The error must be one that the method declares, and a member of the family of a listed error counts: an entry may name
 an error that extends an error that the method lists (`{error: SubDetailed, message: text}` for a method that declares
 `Detailed`, when `SubDetailedException` extends `DetailedException`), and a runtime exception is always allowed. The
-tests of the shim (`ProcessPluginShimErrorTest`, `ex_d10_*` and `jx_d10_*`) read these entries with a stderr of
+tests of the shim (`ProcessShimErrorTest`, `ex_d10_*` and `jx_d10_*`) read these entries with a stderr of
 `{"detail": "d1", "code": 5, "text": "The clip is silent", "info": {"reason": "too quiet", "n": 3}}`: with
 `{error: Detailed, message: text}` the message is `The clip is silent` and the field `detail` is `d1`; with
 `message: info.n` or `message: nothing.here` the message is the declared one, and `detail` is still `d1`.
 
-## A method that returns a plugin
+## A method that returns an instance
 
-A method of an interface marked `@TengriReturnsPlugin` may return a plugin of the same interface, such as a `withModel`
+A method of a contract marked `@ReturnsInstance` may return an instance of the same contract, such as a `withModel`
 that gives a program-side object. The program names the thing with a handle in its output, and the binding says where. The
 `result` has `encoding: handle` and, beside it, the nested `methods` of the child and an optional `release`:
 
@@ -247,17 +247,17 @@ withModel:
   returns `Optional` gets an empty one when the handle is empty or the value at the path is null. The return type must be the
   interface itself (or an `Optional` of it).
 - `methods`, in the `result` and not in the method, are the methods of the child, keyed by the schema names of the methods
-  (the `@TengriMethod` name, as for the parent). The child does not reuse the methods of its parent: a method that the
+  (the `@ContractMethod` name, as for the parent). The child does not reuse the methods of its parent: a method that the
   child can call is written there, and a method it does not write fails with a `TengriException`. A child with no `methods`
-  has no callable method. A method that returns a plugin may do it again (the child of a child).
+  has no callable method. A method that returns an instance may do it again (the child of a child).
 - `{handle}` is a placeholder in the `args`, the `env` and the `stdin` of the methods of the child and of its `release`
   (a `stdin` of `{encoding: text, param: handle}` sends it), and stands for the handle text. Like any placeholder it fills
-  one argument and never splits it. The methods of the child have the parameters of the method of the interface and the
+  one argument and never splits it. The methods of the child have the parameters of the method of the contract and the
   `{config.name}` of the instance that made it, with the same resolved program, so every other rule of this page holds
   there: the groups, `exitCodes`, `stderr`, the limits and the results.
-- A parameter named `handle` is refused: a method of the nested `methods`, at any depth, whose method in the interface has
+- A parameter named `handle` is refused: a method of the nested `methods`, at any depth, whose method in the contract has
   a parameter named `handle` makes the file be skipped with a logged warning, so that `{handle}` never shadows a value
-  (EX-D14). A method of the plugin itself may have such a parameter.
+  (EX-D14). A method of the component itself may have such a parameter.
 - `release` is optional, and is shaped like a method, with `args`, `env`, `cwd`, `stdin`, `timeoutSeconds` and `exitCodes`.
   It frees the handle when the child stops. It runs once, when the child is closed, when its parent is stopped (the children
   stop first) or when the shim is closed. A `release` with no `timeoutSeconds` is ended after 10 seconds. Its output is not
@@ -272,21 +272,21 @@ withModel:
   `release` (EO-D28), once the new state is made and has answered its capabilities and before the parent serves a call. A
   call on a stopped child raises `IllegalStateException`, and the caller makes a new child by calling the method again on
   the parent. One that fails leaves the old config and the children running.
-- A `service` binding maps no methods, so it has no handle and returns no plugin. The shim that uses the service serves
-  a plugin that the service gives.
+- A `service` binding maps no methods, so it has no handle and returns no component. The shim that uses the service serves
+  a component that the service gives.
 
 ### Example: a program with a `withModel`
 
-An interface whose methods return a plugin of the interface itself (marked `@TengriReturnsPlugin`, with `name`,
+A contract whose methods return an instance of the contract itself (marked `@ReturnsInstance`, with `name`,
 `capabilities`, `withModel` and `maybeModel`), and the helper program of the tests, which prints its arguments (`args`),
 prints stdin (`cat`) and writes stdin to a file (`capture`). This is the binding that the tests of the shim read (`HEAD`
-and `HANDLES` in `ProcessPluginShimHandleTest`, with the interface `HandleApi` of its tests, to which the tests add the
-`pluginId`, `interfaceId` and `javaInterface` lines; here `Tool` stands for the helper class
+and `HANDLES` in `ProcessShimHandleTest`, with the contract `HandleApi` of its tests, to which the tests add the
+`componentId`, `contractId` and `javaInterface` lines; here `Tool` stands for the helper class
 `com.diamondq.tengri.shim.process.ToolHelper`, and the `config.*` entries name the files that the tests read back):
 
 ```yaml
-pluginId: models
-interfaceId: HandleApi
+componentId: models
+contractId: HandleApi
 javaInterface: com.diamondq.tengri.shim.process.HandleApi
 capabilities: {streaming: false, limit: 1}
 binding:
@@ -336,7 +336,7 @@ stdin) to the file of `config.rel`. The child's own `withModel("x")` makes a gra
 no nested `methods` and no `release`: it prints nothing here, so it returns an empty `Optional`, and a child that it made
 would have no callable method and free nothing.
 
-A program with a handle in JSON (`ProcessPluginShimHandleTest`, `JSON`) takes it from a `path`. The helper `json` prints
+A program with a handle in JSON (`ProcessShimHandleTest`, `JSON`) takes it from a `path`. The helper `json` prints
 `{"name":"x","count":3,"a":{"b":5},"extra":true}`, so the handle is `5` and `name()` of the child runs with `name-5`:
 
 ```yaml
@@ -358,8 +358,8 @@ This file runs the JDK `java` launcher on a small helper class of the tests. It 
 pattern. The tests of the module load it.
 
 ```yaml
-pluginId: tool-example
-interfaceId: Tool
+componentId: tool-example
+contractId: Tool
 javaInterface: com.diamondq.tengri.shim.process.ToolApi
 binding:
   program: {name: java, config: java}
@@ -424,8 +424,8 @@ value. Exit code 2 is the declared error `UnsupportedLanguage`. The tests load t
 not run Python.
 
 ```yaml
-pluginId: py-transcriber
-interfaceId: Transcriber
+componentId: py-transcriber
+contractId: Transcriber
 binding:
   program: {name: python, config: python}
   health:
@@ -458,8 +458,8 @@ the id of the call. A stderr that matches `unknown voice` is the declared error 
 `InvalidText`. The tests load this file and check its config entries; they do not run Docker.
 
 ```yaml
-pluginId: docker-tts
-interfaceId: TextToSpeech
+componentId: docker-tts
+contractId: TextToSpeech
 binding:
   program: {name: docker, config: docker}
   health: {args: [version, --format, "{{.Server.Version}}"], ok: [0]}
@@ -496,7 +496,7 @@ binding:
 
 A binding with `service` in place of `methods` describes one program that runs for the life of the instance. It uses the
 program resolution of a method and the rules of its `args`, `env` and `cwd`, but a service has no parameters. A service
-plugin implements the `Service` interface of `tengri-interfaces`, which has one method, `endpoints()`, that returns a map of
+component implements the `Service` contract of `tengri-schemas`, which has one method, `endpoints()`, that returns a map of
 text to text.
 
 | Key | Meaning |
@@ -537,7 +537,7 @@ With `restartPolicy: never`, a process that exits while the instance runs fails 
 of its output. With `on-failure`, a process that exited with a code other than 0 is launched again by that call (with new
 ports); one that exited with 0 fails the call.
 
-The config entry `shared` (`true` by default) says whether other instances may use the process. Instances of one plugin
+The config entry `shared` (`true` by default) says whether other instances may use the process. Instances of one component
 whose config is equal (`shared` apart) and whose `shared` is `true` use one process, which the shim starts for the first and
 ends when the last of them is stopped. An instance with `shared: false` has its own process. `{instanceId}` in a shared
 process is the id of the first instance.
@@ -549,8 +549,8 @@ for `/health`; `stop` runs `docker stop` with the instance id; `exports` gives t
 `endpoints()`. The tests load this file and check its config entries; they do not run Docker.
 
 ```yaml
-pluginId: docker-kokoro-service
-interfaceId: Service
+componentId: docker-kokoro-service
+contractId: Service
 binding:
   program: {name: docker, config: docker}
   service:
@@ -581,8 +581,8 @@ The same shape with a small web server that the tests start, so the tests run it
 it. It names its port with `ports`.
 
 ```yaml
-pluginId: web-example
-interfaceId: Service
+componentId: web-example
+contractId: Service
 javaInterface: com.diamondq.tengri.shim.process.ServiceApi
 binding:
   program: {name: java, config: java}

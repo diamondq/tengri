@@ -1,6 +1,6 @@
 package com.diamondq.tengri.shim.http;
 
-import com.diamondq.tengri.shim.PluginConfig;
+import com.diamondq.tengri.shim.ComponentConfig;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -12,19 +12,19 @@ import java.util.Map;
 public class DirectAdapter
   implements CallApi {
 
-  private final PluginConfig mConfig;
+  private final ComponentConfig mConfig;
 
   /**
    * @param config the effective config of the instance
    */
-  public DirectAdapter(PluginConfig config) {
+  public DirectAdapter(ComponentConfig config) {
     mConfig = config;
   }
 
   /**
    * @return the config that the adapter was made with
    */
-  public PluginConfig config() {
+  public ComponentConfig config() {
     return mConfig;
   }
 

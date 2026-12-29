@@ -244,12 +244,12 @@ class FirstVersionProofTest {
   private static Path manualPage() {
     Path dir = Path.of("").toAbsolutePath();
     while (dir != null) {
-      Path page = dir.resolve("manual").resolve("interface-schema-mappings.md");
+      Path page = dir.resolve("manual").resolve("contract-schema-mappings.md");
       if (Files.exists(page))
         return page;
       dir = dir.getParent();
     }
-    throw new AssertionError("manual/interface-schema-mappings.md not found");
+    throw new AssertionError("manual/contract-schema-mappings.md not found");
   }
 
   private static List<String> compile(List<GeneratedFile> files, Path classes) {

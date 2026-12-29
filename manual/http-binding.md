@@ -1,31 +1,31 @@
 <!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35 -->
-# Writing a plugin as a server (the HTTP binding)
+# Writing a component as a server (the HTTP binding)
 
-A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
-`<pluginId>.yaml`, in a folder that the HTTP shim reads. The file holds the descriptor of the plugin and the binding,
-which says what request each method of the interface makes and how the response becomes the result or an error. The
+A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
+`<componentId>.yaml`, in a folder that the HTTP shim reads. The file holds the descriptor of the component and the binding,
+which says what request each method of the contract makes and how the response becomes the result or an error. The
 file is declarative: it is data, not a script. A server that it cannot describe is served by an adapter class (below).
 
-## The plugin file
+## The component file
 
 | Key | Meaning |
 |---|---|
-| `pluginId` | required: the plugin id (letters, digits, `.`, `_` and `-`) |
-| `interfaceId` | required: the id of the YAML interface that the plugin implements |
+| `componentId` | required: the component id (letters, digits, `.`, `_` and `-`) |
+| `contractId` | required: the id of the YAML contract that the component implements |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
 | `requires` | optional: the services that the server needs, see "A server that a service starts" |
-| `binding` | required, and a map (it may be empty): the binding of the interface |
+| `binding` | required, and a map (it may be empty): the binding of the contract |
 | `javaInterface` | optional, for the Java shim only: the fully qualified name of the Java interface |
 | `adapter` | optional, for the Java shim only: the fully qualified name of an adapter class |
 
-A file with no `binding` key, or with a `binding` that is not a map, is not a plugin: the shim skips it with a logged
-warning. A file does not hold the base URL or a credential; those are config entries of the plugin.
+A file with no `binding` key, or with a `binding` that is not a map, is not a component: the shim skips it with a logged
+warning. A file does not hold the base URL or a credential; those are config entries of the component.
 
-The Java shim needs the Java interface to make an object. With `javaInterface`, it loads that interface (which must carry
-`@TengriInterface` with the `interfaceId` of the file) and makes a proxy that makes the calls. With `adapter` (and no
-`javaInterface`), it makes the adapter class, which has a public constructor with one `PluginConfig` parameter and
-implements the interface. A file with neither names no Java object, and the host gets an error when it asks for one. The
+The Java shim needs the Java interface to make an object. With `javaInterface`, it loads that contract (which must carry
+`@Contract` with the `contractId` of the file) and makes a proxy that makes the calls. With `adapter` (and no
+`javaInterface`), it makes the adapter class, which has a public constructor with one `ComponentConfig` parameter and
+implements the contract. A file with neither names no Java object, and the host gets an error when it asks for one. The
 Java interface must be compiled with `-parameters`, because a parameter is named by its Java name.
 
 ## Config entries
@@ -40,13 +40,13 @@ or that holds no certificate (such as a PKCS12 store of `keytool` read with no p
 
 ## A server that a service starts
 
-A server that a local program runs (a plugin of the process shim with a `service` binding) is named in `requires`. The
+A server that a local program runs (a component of the process shim with a `service` binding) is named in `requires`. The
 Java shim needs the `Service` class that the host generated, so each entry names it:
 
 ```yaml
 requires:
-  - plugin: kokoro-process          # the plugin id of the service
-    javaInterface: com.example.gen.Service   # the host's generated Service interface
+  - component: kokoro-process          # the component id of the service
+    javaInterface: com.example.gen.Service   # the host's generated Service contract
     shared: false                   # optional, true by default
 ```
 
@@ -56,19 +56,19 @@ and the service is still started. With no `baseUrl` from either, the start fails
 the service is stopped. `shared: false` gives the instance its own process of the service; otherwise instances whose
 service has the same config use one process, which ends with the last of them. The service stops when the instance
 stops or the shim is closed, and `restart` starts it again if it no longer runs. The shim needs the Tengri object
-(`TengriAware`), which the host gives it; a file with a `javaInterface` that is not found, or not a `Service` interface,
+(`TengriAware`), which the host gives it; a file with a `javaInterface` that is not found, or not a `Service` contract,
 is skipped as malformed.
 
 ## The methods
 
-Under `binding`, `methods` maps the name of each method of the interface to a `request` and a `response`. `health` is an
+Under `binding`, `methods` maps the name of each method of the contract to a `request` and a `response`. `health` is an
 optional `request` and `ok` that the shim makes when an instance starts or restarts, with no parameters; without it the
 shim only connects to the base URL. A status of 401 or 403 on the `health` request that `ok` does not name is an
-`AuthenticationFailed` with the plugin id; any other status that is not in `ok` is a `PluginFailed`.
+`AuthenticationFailed` with the component id; any other status that is not in `ok` is a `ComponentFailed`.
 
 ### An any in a call
 
-An `any` of the schema is an `Object` in Java (JH-D32). When a method of the plugin interface has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (JH-D35 point 2), so that a remote plugin refuses what an embedded one refuses. It checks the arguments before it writes the request, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the interface (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and sends nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked. The test `HttpPluginShimAnyCheckTest` runs these cases.
+An `any` of the schema is an `Object` in Java (JH-D32). When a method of the contract has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (JH-D35 point 2), so that a remote component refuses what an embedded one refuses. It checks the arguments before it writes the request, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the contract (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and sends nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked. The test `HttpShimAnyCheckTest` runs these cases.
 
 ### Placeholders
 
@@ -122,7 +122,7 @@ A `result` has an `encoding`:
 - `text`: the body as a `String`.
 - `bytes`: the body as `byte[]`.
 - `none`: no result (a `void` method).
-- `handle`: the result is a plugin, see "A method that returns a plugin" below.
+- `handle`: the result is a component, see "A method that returns an instance" below.
 
 ### The errors of a method
 
@@ -134,7 +134,7 @@ errors:
   422: {error: ClipSilent, message: detail}     # an object: the name and the path of the message
 ```
 
-An `errors` status makes the declared error `<Name>Exception` of the interface's package, with the fields of a JSON body
+An `errors` status makes the declared error `<Name>Exception` of the contract's package, with the fields of a JSON body
 (read by name, as a record is) and an `HttpFailureException` as its cause that holds the status and the body. The
 object form needs `error`; an object without it is a malformed binding, which the call refuses with a `TengriException`.
 
@@ -152,23 +152,23 @@ error that extends an error that the method lists (an `errors: {410: Gone}` for 
 that has no public constructor ending in a message and a cause (the one that the schema generator writes), cannot be made,
 and the call gets an `HttpFailureException` with the status and the body.
 
-A status in neither `ok` nor `errors` is an error of the shim, not of the interface: a 401 or 403 is
+A status in neither `ok` nor `errors` is an error of the shim, not of the contract: a 401 or 403 is
 `AuthenticationFailedException`, any other is `HttpFailureException` (with `status()` and `body()`). A connection that
 fails or times out is `HttpShimUnavailableException`.
 
 ### The capabilities of an instance
 
-When the interface has `instanceCapabilities`, the shim calls the `capabilities` method of the binding with the
+When the contract has `instanceCapabilities`, the shim calls the `capabilities` method of the binding with the
 described values after `start`, `restart` and `reconfigure`, and the answer replaces the capability values of the
 instance. A binding that does not map `capabilities`, or an answer that is empty, leaves the described values. When the
-call fails (an error status, a failed request, or an answer that does not fit the typed record of the interface), the
-call fails with `PluginFailedException` (EO-D30): `start` releases the instance it made and returns none, and `restart`
+call fails (an error status, a failed request, or an answer that does not fit the typed record of the contract), the
+call fails with `ComponentFailedException` (EO-D30): `start` releases the instance it made and returns none, and `restart`
 and `reconfigure` leave the instance with its old config, transport, capability values and children, so it still
 answers calls. The new transport and the services that the failed call started are closed.
 
-### A method that returns a plugin
+### A method that returns an instance
 
-A method of an interface marked `@TengriReturnsPlugin` may return a plugin of the same interface, such as a `withModel`
+A method of a contract marked `@ReturnsInstance` may return an instance of the same contract, such as a `withModel`
 that gives a server-side object. The server names the thing with a handle in its answer, and the binding says where:
 
 ```yaml
@@ -185,12 +185,12 @@ withModel:
 - `result` has `encoding: handle` and `path`, the dotted path into the JSON body of the answer that gives the handle. The
   handle is a text, or a number or a boolean that is taken as its text. A body that is not JSON, or has no value at the
   path, is an `HttpFailureException`; a method that returns `Optional` gets an empty one when the value at the path is
-  null. The return type must be the interface itself (or an `Optional` of it).
+  null. The return type must be the contract itself (or an `Optional` of it).
 - `response.binding` is the binding of the child. Its `methods` are keyed by the schema names of the methods (the
-  `@TengriMethod` name, as for the parent), and the child does not reuse the methods of its parent: a method that the
-  child can call is written there. A method that returns a plugin may do it again (the child of a child).
+  `@ContractMethod` name, as for the parent), and the child does not reuse the methods of its parent: a method that the
+  child can call is written there. A method that returns an instance may do it again (the child of a child).
 - `{handle}` is a placeholder in the path, a query, a header or a body of the methods of the child and of its `release`,
-  and stands for the handle text. A method of the nested binding whose method in the interface has a parameter named
+  and stands for the handle text. A method of the nested binding whose method in the contract has a parameter named
   `handle` is refused (the file is skipped with a logged warning), so that no value is shadowed (EH-D9). It is percent-encoded in a path or a query, as any placeholder is. The child sends its
   requests to the base URL and with the config of the instance that made it, so `{config.name}` works there.
 - `release` is optional and is a request that frees the handle when the child stops. The form of the page is the same as
@@ -214,12 +214,12 @@ withModel:
 
 ## Example
 
-A text-to-speech interface and a Kokoro-like server. This is the file that the tests of the shim read
+A text-to-speech contract and a Kokoro-like server. This is the file that the tests of the shim read
 (`src/test/resources/kokoro-tts.yaml` of `tengri-java-shim-http`):
 
 ```yaml
-pluginId: kokoro-tts
-interfaceId: TextToSpeech
+componentId: kokoro-tts
+contractId: TextToSpeech
 capabilities: {streaming: false}
 javaInterface: com.diamondq.tengri.shim.http.TextToSpeech
 binding:
@@ -245,15 +245,15 @@ The instance needs the config entries `baseUrl` and `token`. A call `synthesize(
 
 ## Example: a server with a `withModel`
 
-An interface whose methods return a plugin of the interface itself (marked `@TengriReturnsPlugin`, with `name`,
+A contract whose methods return an instance of the contract itself (marked `@ReturnsInstance`, with `name`,
 `capabilities`, `withModel` and `maybeModel`), and a server that makes a model on `POST /models` and frees it on
-`DELETE /models/{id}`. This is the binding that the tests of the shim read (`HANDLES` in `HttpPluginShimHandleTest` of
-`tengri-java-shim-http`, with the interface `HandleApi` of its tests, to which the tests add the `pluginId`,
-`interfaceId` and `javaInterface` lines):
+`DELETE /models/{id}`. This is the binding that the tests of the shim read (`HANDLES` in `HttpShimHandleTest` of
+`tengri-java-shim-http`, with the contract `HandleApi` of its tests, to which the tests add the `componentId`,
+`contractId` and `javaInterface` lines):
 
 ```yaml
-pluginId: models
-interfaceId: HandleApi
+componentId: models
+contractId: HandleApi
 javaInterface: com.example.HandleApi
 capabilities: {streaming: false, limit: 1}
 binding:
@@ -296,7 +296,7 @@ result is a child whose `name()` sends `GET /models/7/name`, and whose stop send
 `withModel` makes a grandchild with `release` at `/inner/{handle}`. `maybeModel` has no `release`, so its children free
 nothing, and it returns an empty `Optional` when `data.id` is null.
 
-A server with an error that has a message, from the tests of the shim (`CLIP_BINDING` in `HttpPluginShimCallTest`):
+A server with an error that has a message, from the tests of the shim (`CLIP_BINDING` in `HttpShimCallTest`):
 
 ```yaml
 clip:

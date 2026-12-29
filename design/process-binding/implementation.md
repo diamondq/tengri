@@ -8,11 +8,11 @@
 
 ### EX-I1 The manual page for the process binding
 
-Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an author of a local-executable plugin how to write the plugin file, with the binding of a method and of a service, and worked examples.
+Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an author of a local-executable component how to write the component file, with the binding of a method and of a service, and worked examples.
 
 - *Covers:* none (the manual page only; the decisions are covered by the items of `JX`)
 - *Deliverables:*
-  - Manual: `manual/process-binding.md`, with the plugin file, the program and its resolution, the placeholders and groups, `env`, `cwd`, `stdin`, the result forms, the failures, the service binding and the examples of `EX-R1` (a script, a `docker run` and a docker web server); it says that a number in `args` must be quoted, because an argument is text or a group
+  - Manual: `manual/process-binding.md`, with the component file, the program and its resolution, the placeholders and groups, `env`, `cwd`, `stdin`, the result forms, the failures, the service binding and the examples of `EX-R1` (a script, a `docker run` and a docker web server); it says that a number in `args` must be quoted, because an argument is text or a group
   - Example bindings: a method binding and a service binding as test resources of `java/shims/tengri-java-shim-process`, which the tests read
 - *Done when:*
   - the examples of the page are the example bindings that the tests of `JX-I4` and `JX-I6` read
@@ -20,7 +20,7 @@ Summary: EX-I1 Status: done Blocked By: Desc: The manual page that tells an auth
 - *Evidence:* `manual/process-binding.md` and the example bindings `py-transcriber.yaml`, `docker-tts.yaml`, `docker-kokoro-service.yaml`, `tool-example.yaml` and `web-example.yaml` in `java/shims/tengri-java-shim-process/src/test/resources/examples/`; `ProcessBindingExamplesTest` (`ex_i1_*`, 11 tests) loads all five with the shim, runs the method example (groups, a quoted number, `env`, `cwdFromParameter`, the `text`, `json` path and `file` results, an exit code and a stderr pattern mapped to declared errors) and the service example (the child web server, two instances sharing one process, `shared: false`), checks the config entries of the script, `docker run` and docker service examples, and checks that the page shows each of the five files word for word; the three examples of `EX-R1` need Python and Docker, so the tests load them and do not run them; the full suite passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
-### EX-I2 The manual page for the process binding: errors with a message and a returned plugin
+### EX-I2 The manual page for the process binding: errors with a message and a returned instance
 
 Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process binding gets the object form of an exit-code error with its `message` path, the family of a listed error, and the `handle` result with its nested methods and `release`.
 
@@ -29,7 +29,7 @@ Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process bin
   - Manual: `manual/process-binding.md` gets the entry `{error, message}` of an exit code and of a stderr pattern, the rule for a path that does not lead to text, the errors that a method declares through the family of a listed error, the `handle` result, the nested `methods` with `{handle}` and `release`, and an example of a program with a `withModel`
 - *Done when:*
   - the examples of the page are the bindings that the tests of `JX-I8` and `JX-I10` read
-- *Evidence:* `manual/process-binding.md` (the section "The errors of a method", the section "A method that returns a plugin" and its example "a program with a `withModel`"); the `withModel` example is the `HEAD` and `HANDLES` binding of `ProcessPluginShimHandleTest` (`JX-I10`, `ex_d11_*`) and the error entries and the stderr of the error section are the ones of `ProcessPluginShimErrorTest` (`JX-I8`, `ex_d10_*`, `jx_d10_*`), in `java/shims/tengri-java-shim-process`; the page puts the nested `methods` and `release` under `result` beside `encoding` and `path`, as implemented, and notes that `error-if-nonempty` takes no `message`
+- *Evidence:* `manual/process-binding.md` (the section "The errors of a method", the section "A method that returns an instance" and its example "a program with a `withModel`"); the `withModel` example is the `HEAD` and `HANDLES` binding of `ProcessShimHandleTest` (`JX-I10`, `ex_d11_*`) and the error entries and the stderr of the error section are the ones of `ProcessShimErrorTest` (`JX-I8`, `ex_d10_*`, `jx_d10_*`), in `java/shims/tengri-java-shim-process`; the page puts the nested `methods` and `release` under `result` beside `encoding` and `path`, as implemented, and notes that `error-if-nonempty` takes no `message`
 - *Implementation Item Dependencies:* `JX-I8`, `JX-I10`
 - *Manual:* `manual/process-binding.md`
 

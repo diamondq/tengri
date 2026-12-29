@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The tag check of the {@code any} parameters and results of a call (JH-D35 point 2). A shim runs it on the arguments
- * before it passes them to a plugin, and on the result before it gives it to the caller, so that a plugin behaves the
+ * before it passes them to a component, and on the result before it gives it to the caller, so that a component behaves the
  * same wherever it runs (EO-D3): the embedded and JAR shims on a direct call, and the HTTP and process shims also when
  * they write and read the envelope.
  *
@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * {@link Object}). It walks a value by its declared type: an {@link Object} is an {@code any} and is checked with
  * {@link TengriAny#tag}, an {@link Optional}, a {@link List}, a {@link Map} and a record are walked into, and any other
  * type holds no {@code any}. A null is allowed only where the declared type is marked {@code @Nullable} or is an
- * optional. A record or an enum is one that the interface declares when it is in the package of the method's interface,
+ * optional. A record or an enum is one that the contract declares when it is in the package of the method's contract,
  * which is where the generator writes them.
  * </p>
  */
@@ -37,7 +37,7 @@ public final class AnyCallCheck {
   /**
    * Checks the {@code any} parts of the arguments of a call.
    *
-   * @param method the method of the plugin interface, which gives the declared types
+   * @param method the method of the contract, which gives the declared types
    * @param arguments the arguments, or null for a method with none
    * @throws TengriInvalidCallException if an {@code any} holds a value that is not an allowed type
    */
@@ -53,7 +53,7 @@ public final class AnyCallCheck {
   /**
    * Checks the {@code any} parts of the result of a call.
    *
-   * @param method the method of the plugin interface, which gives the declared type
+   * @param method the method of the contract, which gives the declared type
    * @param result the result
    * @throws TengriInvalidCallException if an {@code any} holds a value that is not an allowed type
    */
@@ -69,7 +69,7 @@ public final class AnyCallCheck {
    * an enum is allowed there, which the direct-call check of {@link #result} refuses), so only the absence of an
    * {@code any} that is not nullable is left to check here.
    *
-   * @param method the method of the plugin interface, which gives the declared type
+   * @param method the method of the contract, which gives the declared type
    * @param result the result as the shim read it
    * @throws TengriInvalidCallException if an {@code any} that is not nullable is null
    */
@@ -80,17 +80,17 @@ public final class AnyCallCheck {
   }
 
   /**
-   * Tells whether a plugin interface has a method with an {@code any} in a parameter or in the result (JH-D35 point 2),
-   * also inside a list, a map, an optional or a record. A shim proxies an interface that has one, so that the call is
-   * checked, and gives the real object to an interface that has none.
+   * Tells whether a contract has a method with an {@code any} in a parameter or in the result (JH-D35 point 2),
+   * also inside a list, a map, an optional or a record. A shim proxies a contract that has one, so that the call is
+   * checked, and gives the real object to a contract that has none.
    *
-   * @param pluginInterface a plugin interface
+   * @param componentContract a contract
    * @return whether a method of it has an {@code any} in its declared types
    */
-  public static boolean hasAny(Class<?> pluginInterface) {
-    if (pluginInterface == null || !pluginInterface.isInterface())
+  public static boolean hasAny(Class<?> componentContract) {
+    if (componentContract == null || !componentContract.isInterface())
       return false;
-    for (Method method : pluginInterface.getMethods()) {
+    for (Method method : componentContract.getMethods()) {
       if (java.lang.reflect.Modifier.isStatic(method.getModifiers()))
         continue;
       for (AnnotatedType parameter : method.getAnnotatedParameterTypes())
@@ -127,8 +127,8 @@ public final class AnyCallCheck {
   }
 
   /**
-   * @param type a generated class of an interface
-   * @return the records and enums that the interface declares, which are those in the package of the class
+   * @param type a generated class of a contract
+   * @return the records and enums that the contract declares, which are those in the package of the class
    */
   static Set<Class<?>> declaredIn(Class<?> type) {
     return new SamePackage(type);
@@ -204,7 +204,7 @@ public final class AnyCallCheck {
     return null;
   }
 
-  /** The records and enums of one package, or nested in the interface: the classes that the generator wrote for it. */
+  /** The records and enums of one package, or nested in the contract: the classes that the generator wrote for it. */
   private static final class SamePackage
     extends AbstractSet<Class<?>> {
 

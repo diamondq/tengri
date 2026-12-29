@@ -4,8 +4,8 @@ import com.diamondq.tengri.Contract;
 import java.util.Map;
 
 /**
- * The plugin interface of the tests of JP-D15, as the schema generator writes it with {@code --optional=null}
- * (JH-D26, the default): the same interface as {@link OptionalApi}, with a null for an absent value.
+ * The contract of the tests of JP-D15, as the schema generator writes it with {@code --optional=null}
+ * (JH-D26, the default): the same contract as {@link OptionalApi}, with a null for an absent value.
  */
 @Contract("ModeApi")
 public interface NullableApi {

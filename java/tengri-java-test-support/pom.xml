@@ -12,7 +12,7 @@
   <groupId>com.diamondq.tengri.java</groupId>
   <artifactId>tengri-java-test-support</artifactId>
   <name>DiamondQ: Tengri: Test Support</name>
-  <description>Fake plugins and conformance tests for plugin authors</description>
+  <description>Fake components and conformance tests for component authors</description>
   <dependencies>
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>

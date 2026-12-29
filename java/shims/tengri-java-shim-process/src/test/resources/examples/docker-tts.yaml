@@ -1,5 +1,5 @@
-pluginId: docker-tts
-interfaceId: TextToSpeech
+componentId: docker-tts
+contractId: TextToSpeech
 binding:
   program: {name: docker, config: docker}
   health: {args: [version, --format, "{{.Server.Version}}"], ok: [0]}
