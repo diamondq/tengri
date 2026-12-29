@@ -6,11 +6,11 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | 13 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 147 | 1 | · | · | · | 86 | · | 10 | 1 | · | 89% |
+| **P: All of tengri** |  | 1 | 2 | 13 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | · | · | 86 | · | 10 | 1 | · | 89% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 8 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 72 | 1 | · | · | · | 4 | · | · | · | · | 100% |
+| **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 73 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 25 | 1 | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 14 | · | · | · | · | 2 | · | · | · | · | 100% |
@@ -27,7 +27,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 done, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
-| [P-C16 The answers to the questions raised by the run of P-C13](changes/2026/P-C16-answers-to-the-p-c13-observation-questions.md) | accepted | project | 33 done, `JX-I14`, `JX-I15`, `JX-I13`, `JT-I7`, `JT-I6`, `JX-I16`, `EO-D31`, `JX-I11`, `JT-I5`, `JX-I12` | Settle the questions that the run of `P-C13` raised, one at a time with the user, and carry each answer into a decision and the implementation items that it needs. |
+| [P-C16 The answers to the questions raised by the run of P-C13](changes/2026/P-C16-answers-to-the-p-c13-observation-questions.md) | accepted | project | 34 done, `JX-I14`, `JX-I15`, `JX-I13`, `JT-I7`, `JT-I6`, `JX-I16`, `JX-I11`, `JT-I5`, `JX-I12` | Settle the questions that the run of `P-C13` raised, one at a time with the user, and carry each answer into a decision and the implementation items that it needs. |
 
 ## Blocked items
 
@@ -39,11 +39,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-<details><summary>Proposed decisions: Overview (<code>EO-</code>): 1</summary>
-
-- `EO-D31` (`design/overview/design.md:235`) The release of a child goes to the transport that issued its handle.
-
-</details>
+Nothing is waiting on a person.
 
 ## Decide next: what blocks the most implementation items
 
