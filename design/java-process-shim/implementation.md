@@ -246,7 +246,7 @@ Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag o
 
 ### JX-I17 The process shim reads the report entry of a binding
 
-Summary: JX-I17 Status: blocked Blocked By: JH-I61 Desc: The process shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
+Summary: JX-I17 Status: todo Blocked By: Desc: The process shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
 
 - *Covers:* `EO-D33`, `EX-D15`
 - *Deliverables:*

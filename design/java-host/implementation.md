@@ -916,16 +916,26 @@ Summary: JH-I60 Status: done Blocked By: Desc: The schema reader refuses `instan
 
 ### JH-I61 The core API has the interface that reports capabilities
 
-Summary: JH-I61 Status: todo Blocked By: Desc: The core API gets `TengriCapabilityReporter<C>`, and the helper that asks an instance uses it in place of the search for a method.
+Summary: JH-I61 Status: done Blocked By: Desc: The core API gets `TengriCapabilityReporter<C>`, and the helper that asks an instance uses it in place of the search for a method.
 
-- *Covers:* `EO-D33`, `JH-D43`
+- *Covers:* `EO-D33`, `JH-D43`, `JH-D44`
 - *Deliverables:*
   - Code: the interface `TengriCapabilityReporter<C>` with `C reported(C described) throws Exception` beside `TengriReconfigurable`; `ComponentCapabilities.ask` checks `instanceof TengriCapabilityReporter`, finds the record class from the contract (the class named `<Contract>Capabilities`, as `typedRecord` already does as a fallback), builds `C` with `fromValues`, calls `reported` and converts the answer with `toValues`, and no longer searches for a method `capabilities`; `ComponentCapabilities.check` drops its search for that method too; a null answer leaves the described values and a failure is `ComponentFailed`
   - Unit tests: an object with the interface that answers, one that answers null, one that throws, one with no interface, one with both interfaces, and a rule broken by the answer (`eo_d33_*`, `jh_d43_*`, `eo_d30_*`); the existing tests of `ComponentCapabilities` change from the method to the interface
   - Manual: none: the pages of the shims are changed by `JE-I9` and `JT-I9`
 - *Done when:*
-  - `./mvnw.cmd -q install` passes for the whole reactor
   - nothing in the API or the implementation looks for a method named `capabilities`
+  - the tests of the API and of `tengri-java-impl` pass (`JH-D44` point 1); the tests of the jar, embedded and HTTP shims that still use a method `capabilities` fail until `JT-I9`, `JE-I9`, `JP-I17` and `JX-I17` change them (`JH-D44` point 2), and the Evidence lists each of them
+- *Evidence:* the API and `tengri-java-impl` have no search for a method `capabilities`; `ComponentCapabilitiesTest` (`eo_d33_*`, `jh_d43_*`, `eo_d30_*`) passes. Baseline before the item: `./mvnw.cmd -q install` passed for the whole reactor, with the jar shim at 66 tests, the embedded shim at 71, the HTTP shim at 191 and the process shim at 259 (2 skipped before the item), none failing. After the item, `./mvnw.cmd -q install -fae -Dmaven.test.failure.ignore=true` fails 38 tests and no other test, in no other module and with no compile error, and the process shim has none failing. Each failing test uses a fixture (`CapApi`, `HandleApi` or `RuleApi`) whose contract still defines the method `capabilities` that the helper no longer asks, and is expected (`JH-D44` point 2); the item that changes it is named:
+  - `tengri-java-shim-embedded`, `EmbeddedShimCapabilitiesTest`, fixed by `JE-I9`: `eo_d23_a_restart_with_no_answer_goes_back_to_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `je_d4_a_failing_capabilities_call_fails_start_and_keeps_no_instance`, `je_d4_find_sees_the_answer_of_the_instance`
+  - `tengri-java-shim-embedded`, `EmbeddedShimChildrenTest`, fixed by `JE-I9`: `eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`, `eo_d28_a_failed_capabilities_call_on_restart_leaves_the_children_running`
+  - `tengri-java-shim-embedded`, `EmbeddedShimRulesTest`, fixed by `JE-I9`: `es_d25_an_answer_that_breaks_a_rule_fails_a_restart_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_restart_and_reconfigure_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_start`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out_and_the_filter_is_false_on_it`, `es_d26_the_filter_is_false_on_an_instance_without_the_optional_value`
+  - `tengri-java-shim-http`, `HttpShimCapabilitiesTest`, fixed by `JP-I17`: `eo_d23_an_absent_answer_leaves_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `eo_d30_a_failing_reconfigure_keeps_the_old_config_and_transport`, `eo_d30_a_failing_restart_keeps_the_old_values_and_the_instance_answers`, `eo_d30_a_misfit_answer_at_restart_keeps_the_old_values`, `eo_d30_an_answer_that_does_not_fit_the_record_fails_start`, `jp_d17_a_failing_capabilities_call_fails_start_and_keeps_no_instance`
+  - `tengri-java-shim-http`, `HttpShimHandleTest`, fixed by `JP-I17`: `eo_d30_a_reconfigure_whose_capabilities_call_fails_leaves_the_children_running`, `jp_d17_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent`, `jp_d17_a_child_with_no_answer_keeps_the_values_of_its_parent`, `jp_d17_a_failing_capabilities_call_of_a_child_releases_the_handle_and_makes_no_child`
+  - `tengri-java-shim-http`, `HttpShimRulesTest`, fixed by `JP-I17`: `es_d25_an_answer_that_breaks_a_rule_fails_restart_and_reconfigure_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_start`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out`
+  - `tengri-java-shim-jar`, `JarShimCapabilitiesTest`, fixed by `JT-I9`: `eo_d23_a_reconfigure_with_no_answer_goes_back_to_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `jt_d8_a_failing_capabilities_call_fails_start_and_keeps_no_instance`, `jt_d8_a_failing_reconfigure_keeps_the_old_object_config_and_values`, `jt_d8_find_sees_the_answer_of_the_instance`
+  - `tengri-java-shim-jar`, `JarShimChildrenTest`, fixed by `JT-I9`: `eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`
+  - `tengri-java-shim-jar`, `JarShimRulesTest`, fixed by `JT-I9`: `es_d25_an_answer_that_breaks_a_rule_fails_reconfigure_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_restart`, `es_d25_an_answer_that_breaks_a_rule_fails_start`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out`
 - *Implementation Item Dependencies:* `JH-I60`
 - *Manual:* none: the pages of the shims are changed by `JE-I9` and `JT-I9`
 
@@ -1003,6 +1013,7 @@ Summary: JH-I61 Status: todo Blocked By: Desc: The core API gets `TengriCapabili
 | `JH-D35` | `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16` | `jh_d35_*` |
 | `ES-D28` | `JH-I41`, `JH-I60` | `es_d28_*` |
 | `JH-D43` | `JH-I41`, `JH-I60`, `JH-I61` | `jh_d43_*` |
+| `JH-D44` | `JH-I61` | `jh_d43_*` |
 | `ES-D24` | `JH-I42` | `es_d24_*` |
 | `EO-D23` | `JH-I43`, `JE-I3`, `JT-I3`, `JP-I9`, `JX-I9` | `eo_d23_*` |
 | `EO-D24` | `JH-I43` | `eo_d24_*` |

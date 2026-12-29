@@ -243,7 +243,7 @@ Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of t
 
 ### JP-I17 The HTTP shim reads the report entry of a binding
 
-Summary: JP-I17 Status: blocked Blocked By: JH-I61 Desc: The HTTP shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
+Summary: JP-I17 Status: todo Blocked By: Desc: The HTTP shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
 
 - *Covers:* `EO-D33`, `EH-D10`
 - *Deliverables:*

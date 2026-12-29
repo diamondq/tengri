@@ -296,6 +296,18 @@
   4. The embedded and JAR shims ask through the helper where `JE-D4` and `JT-D8` point 3 say. The HTTP and process
      shims ask through the `report` entry of the binding (`EH-D10`, `EX-D15`).
 
+- **JH-D44** *(approved)* **`JH-I61` changes the helper, and each shim item its own tests.**
+  `JH-I61` makes the helper of `JH-D36` ask only through `TengriCapabilityReporter` (`JH-D43` point 3), so a shim whose
+  tests still use a method `capabilities` of the contract gets no answer and fails them (the jar, embedded and HTTP
+  shims; the process shim has its own search). Proposed:
+  1. `JH-I61` changes the helper and its own tests only. Its "Done when" is that the API and the implementation have
+     no search for a method `capabilities`, and that the tests of the API and of `tengri-java-impl` pass.
+  2. The tests of the jar and the embedded shims move to the interface in `JT-I9` and `JE-I9`, those of the HTTP
+     shim to the `report` entry in `JP-I17`, and those of the process shim in `JX-I17`. The full reactor passes again
+     when the last of them is done, and each of them runs it as its own "Done when".
+  3. Until then the shim modules that are not yet changed fail their capability tests. No code keeps the old search
+     to avoid that.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D28)* **Restart of a parent component and its children.**

@@ -128,7 +128,7 @@ Summary: JT-I8 Status: done Blocked By: Desc: `JarShim` hands out one stable pro
 
 ### JT-I9 The JAR shim asks through TengriCapabilityReporter
 
-Summary: JT-I9 Status: blocked Blocked By: JH-I61 Desc: The Tengri JAR shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
+Summary: JT-I9 Status: todo Blocked By: Desc: The Tengri JAR shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
 
 - *Covers:* `EO-D33`, `JH-D43`
 - *Deliverables:*

@@ -129,7 +129,7 @@ Summary: JE-I8 Status: done Blocked By: Desc: `EmbeddedShim` hands out one stabl
 
 ### JE-I9 The embedded shim asks through TengriCapabilityReporter
 
-Summary: JE-I9 Status: blocked Blocked By: JH-I61 Desc: The embedded shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
+Summary: JE-I9 Status: todo Blocked By: Desc: The embedded shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
 
 - *Covers:* `EO-D33`, `JH-D43`
 - *Deliverables:*

@@ -6,12 +6,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 
 /**
- * Asks an instance for the capabilities of its instance (JH-D36, EO-D23 point 4, JE-D4 point 3). The shims that run
- * an instance in the JVM use this one helper, in place of a routine of their own.
+ * Asks an instance for the capabilities of its instance (JH-D36, EO-D33 point 1, JH-D43, JE-D4 point 3). The shims that
+ * run an instance in the JVM use this one helper, in place of a routine of their own.
  */
 public final class ComponentCapabilities {
 
@@ -19,51 +20,57 @@ public final class ComponentCapabilities {
   }
 
   /**
-   * Asks the instance for its own capability values when its class has a method {@code capabilities} with the typed
-   * record of the capabilities (JH-D29) as its only parameter. The call carries the passed values, and the answer
-   * replaces the whole set. With no answer (null or an empty Optional), or with no such method, the passed values stand.
-   * For the start of a child (EO-D25 point 3), the passed values are those of its parent.
+   * Asks the instance for its own capability values when it implements {@link TengriCapabilityReporter} (JH-D43). The
+   * record class is found from the contract that the instance implements (the class named {@code <Contract>Capabilities},
+   * JH-D29); it is built from the passed values with {@code fromValues}, given to {@code reported}, and the answer is
+   * converted with {@code toValues}. The answer replaces the whole set. With no answer (null), or when the instance does
+   * not implement the interface, the passed values stand. For the start of a child (EO-D25 point 3), the passed values
+   * are those of its parent.
    *
    * @param componentId the component id, for an error (the class name for a child)
    * @param object the real instance
    * @param passed the values to pass: the described values, or the values of the parent of a child
    * @return the values of the instance, in a new map
-   * @throws ComponentFailedException when the passed values do not fit the typed record, or the call fails
+   * @throws ComponentFailedException when the passed values do not fit the typed record, or the call fails (EO-D30)
    */
+  @SuppressWarnings({"unchecked", "rawtypes"})
   public static Map<String, CapabilityValue> ask(String componentId, Object object, Map<String, CapabilityValue> passed)
     throws ComponentFailedException {
     Map<String, CapabilityValue> described = new LinkedHashMap<>(passed);
-    Method method = null;
-    for (Method m : object.getClass().getMethods())
-      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
-        .getParameterTypes()[0])) method = m;
-    if (method == null) return described;
+    if (!(object instanceof TengriCapabilityReporter reporter)) return described;
+    Class<?> record = recordOf(object.getClass());
+    if (record == null) throw new ComponentFailedException(componentId,
+      "The capabilities of the instance cannot be asked: its contract has no typed record of capabilities");
     try {
-      method.setAccessible(true);
       Object typed;
       try {
-        typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-          described));
+        typed = record.getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(described));
       }
       catch (InvocationTargetException ex) {
         // ES-D25 point 3: the values break a rule of the contract, or do not fit the typed record
         throw new ComponentFailedException(componentId, "The capability values do not fit the contract: " + ex.getCause()
           .getMessage());
       }
-      Object answer = method.invoke(object, typed);
-      if (answer instanceof Optional<?> o) answer = o.orElse(null);
+      Object answer = reporter.reported(typed);
       if (answer == null) return described;
-      Object values = answer.getClass().getMethod("toValues").invoke(answer);
+      if (!record.isInstance(answer)) throw new ComponentFailedException(componentId,
+        "The capabilities of the instance are not of the type " + record.getName() + ": " + answer.getClass().getName());
+      Object values = record.getMethod("toValues").invoke(answer);
       Map<String, CapabilityValue> result = new LinkedHashMap<>();
       for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
         result.put((String) e.getKey(), (CapabilityValue) e.getValue());
       return result;
     }
     catch (InvocationTargetException ex) {
-      throw new ComponentFailedException(componentId, "The capabilities of the instance failed: " + ex.getCause());
+      // toValues failed: the answer breaks a rule of the contract
+      throw new ComponentFailedException(componentId, "The capabilities of the instance do not fit the contract: " + ex
+        .getCause());
     }
-    catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new ComponentFailedException(componentId, "The capabilities of the instance cannot be asked: " + ex);
+    catch (ComponentFailedException ex) {
+      throw ex;
+    }
+    catch (Exception ex) {
+      throw new ComponentFailedException(componentId, "The capabilities of the instance failed: " + ex);
     }
   }
 
@@ -94,15 +101,30 @@ public final class ComponentCapabilities {
     }
   }
 
+  /** Finds the typed record of the capabilities from the contracts that a class implements, or null. */
+  private static Class<?> recordOf(Class<?> type) {
+    Set<Class<?>> interfaces = new LinkedHashSet<>();
+    for (Class<?> c = type; c != null; c = c.getSuperclass())
+      collect(c, interfaces);
+    for (Class<?> iface : interfaces) {
+      Class<?> record = typedRecord(iface);
+      if (record != null) return record;
+    }
+    return null;
+  }
+
+  private static void collect(Class<?> type, Set<Class<?>> into) {
+    for (Class<?> iface : type.getInterfaces()) {
+      if (iface == TengriCapabilityReporter.class || iface.getName().startsWith("java.")) continue;
+      if (into.add(iface)) collect(iface, into);
+    }
+  }
+
   /**
-   * Finds the typed record of the capabilities of a contract: the parameter of its {@code capabilities} method, the
-   * class of the interface name with the suffix {@code Capabilities} (the file that the schema generator writes), or a
-   * class declared inside the contract.
+   * Finds the typed record of the capabilities of a contract: the class of the interface name with the suffix
+   * {@code Capabilities} (the file that the schema generator writes), or a class declared inside the contract.
    */
   private static Class<?> typedRecord(Class<?> iface) {
-    for (Method m : iface.getMethods())
-      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && hasValues(m.getParameterTypes()[0]))
-        return m.getParameterTypes()[0];
     try {
       Class<?> named = Class.forName(iface.getName() + "Capabilities", false, iface.getClassLoader());
       if (hasValues(named)) return named;
