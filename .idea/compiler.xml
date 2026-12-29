@@ -9,18 +9,24 @@
         <module name="tengri-java-shim-process" />
         <module name="tengri-java-shim-embedded" />
         <module name="tengri-java-shim-http" />
+        <module name="tengri-java-impl" />
+        <module name="tengri-java-api" />
         <module name="tengri-java-shim-jar" />
-        <module name="tengri-java-core" />
         <module name="tengri-java-schema-generator" />
         <module name="tengri-java-test-support" />
         <module name="tengri-interfaces" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="tengri-java-core" target="21" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="tengri-interfaces" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-api" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-core" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-java-impl" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-schema-generator" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-shim-embedded" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-shim-http" options="-parameters -Xlint:unchecked" />
