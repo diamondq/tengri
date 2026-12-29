@@ -6,8 +6,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 3 | 1 | 16 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | 3 | · | 100 | · | 1 | 2 | · | 97% |
-| &nbsp;&nbsp;Project-scoped |  | 2 | · | 11 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **P: All of tengri** |  | 4 | 1 | 16 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | 3 | · | 100 | · | 1 | 2 | · | 97% |
+| &nbsp;&nbsp;Project-scoped |  | 3 | · | 11 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 75 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
@@ -29,6 +29,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C18 Test support, config forms, a list of available plugins and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | open | project |  | Give the Java test support a fake plugin and conformance tests, give config entries a decimal kind and an encoding for a list, list the available plugins and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
 | [P-C19 Split the Java core into tengri-java-api and tengri-java-impl](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | accepted | JH | 1 done, `JH-I52`, `JH-I53`, `JH-I54` | Split `tengri-java-core` into `tengri-java-api` (the interfaces, the annotations, the errors, the shim types, `RecordRules` and `CapabilityFilter`) and `tengri-java-impl` (the `Tengri` implementation and its tests), make `Tengri` an interface found by a `ServiceLoader`, and make every shim and the test support depend on the API only. |
 | [P-C20 Move the instance operations of Tengri to TengriProvider](changes/2026/P-C20-move-stop-and-reconfigure-to-the-provider.md) | open | JH |  | Move `stop` and `reconfigure` from `Tengri` to `TengriProvider&lt;T&gt;`, where they take a `TengriInstance&lt;T&gt;`, and leave `Tengri` with the operations of the host as a whole. |
+| [P-C21 Share types between interface schemas with an import](changes/2026/P-C21-share-types-between-interface-schemas.md) | open | project |  | Let an interface schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language. |
 
 ## Blocked items
 

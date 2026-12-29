@@ -6,13 +6,14 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (3)
+### open (4)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C18](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | Test support, config forms, a list of available plugins and a host restart | project | 2026-12-28 |  |  |
 | [P-C20](changes/2026/P-C20-move-stop-and-reconfigure-to-the-provider.md) | Move the instance operations of Tengri to TengriProvider | JH | 2026-12-28 |  |  |
+| [P-C21](changes/2026/P-C21-share-types-between-interface-schemas.md) | Share types between interface schemas with an import | project | 2026-12-28 |  |  |
 
 ### accepted (1)
 
