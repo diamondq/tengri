@@ -216,7 +216,7 @@ Summary: JX-I14 Status: done Blocked By: Desc: `Values.fromJson` of the process 
 
 ### JX-I15 No parameter named handle in the process shim
 
-Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding whose nested method has a parameter named `handle`.
+Summary: JX-I15 Status: done Blocked By: Desc: The process shim skips a binding whose nested method has a parameter named `handle`.
 
 - *Covers:* `EX-D14`
 - *Deliverables:*
@@ -226,6 +226,7 @@ Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding 
 - *Done when:*
   - a binding with a `handle` parameter in a nested method is not loaded
 - *Implementation Item Dependencies:* `JX-I10`
+- *Evidence:* `BindingCheck.checkHandle` in `java/shims/tengri-java-shim-process` refuses a nested method whose interface method has a parameter named `handle`, at any depth; `ProcessPluginShimHandleParameterTest` (`ex_d14_*`: a nested method, a grandchild, and a method of the plugin itself that is not refused) and the section "A method that returns a plugin" in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I16 The process shim checks the tag of an any in a call

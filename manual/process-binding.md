@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
 # Writing a plugin as a local program (the process binding)
 
 A plugin can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -251,6 +251,9 @@ withModel:
   one argument and never splits it. The methods of the child have the parameters of the method of the interface and the
   `{config.name}` of the instance that made it, with the same resolved program, so every other rule of this page holds
   there: the groups, `exitCodes`, `stderr`, the limits and the results.
+- A parameter named `handle` is refused: a method of the nested `methods`, at any depth, whose method in the interface has
+  a parameter named `handle` makes the file be skipped with a logged warning, so that `{handle}` never shadows a value
+  (EX-D14). A method of the plugin itself may have such a parameter.
 - `release` is optional, and is shaped like a method, with `args`, `env`, `cwd`, `stdin`, `timeoutSeconds` and `exitCodes`.
   It frees the handle when the child stops. It runs once, when the child is closed, when its parent is stopped (the children
   stop first) or when the shim is closed. A `release` with no `timeoutSeconds` is ended after 10 seconds. Its output is not
