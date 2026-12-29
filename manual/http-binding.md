@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -66,6 +66,10 @@ optional `request` and `ok` that the shim makes when an instance starts or resta
 shim only connects to the base URL. A status of 401 or 403 on the `health` request that `ok` does not name is an
 `AuthenticationFailed` with the plugin id; any other status that is not in `ok` is a `PluginFailed`.
 
+### An any in a call
+
+An `any` of the schema is an `Object` in Java (JH-D32). When a method of the plugin interface has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (JH-D35 point 2), so that a remote plugin refuses what an embedded one refuses. It checks the arguments before it writes the request, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the interface (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and sends nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked. The test `HttpPluginShimAnyCheckTest` runs these cases.
+
 ### Placeholders
 
 A placeholder is `{name}` in a text value. It is the text of the parameter `name`, or `{config.name}` for a config entry.
@@ -112,6 +116,9 @@ A `result` has an `encoding`:
   or the zero of a primitive), `long`, `double`, `boolean`, `String`, an enum by name, `List<T>` and `Map<String, T>`.
   `path` is a dotted path into the body, and `headers` is a map from a field of the record to the name of a response
   header, whose text is that field.
+  A body that does not fit the return type is an `HttpFailureException`. A body that fits, but breaks a rule of a record
+  (the `rules:` of the schema, ES-D15), is a `TengriInvalidCallException` whose message names the rule, for the result,
+  for a record nested in it and for a record in a list.
 - `text`: the body as a `String`.
 - `bytes`: the body as `byte[]`.
 - `none`: no result (a `void` method).
@@ -149,6 +156,16 @@ A status in neither `ok` nor `errors` is an error of the shim, not of the interf
 `AuthenticationFailedException`, any other is `HttpFailureException` (with `status()` and `body()`). A connection that
 fails or times out is `HttpShimUnavailableException`.
 
+### The capabilities of an instance
+
+When the interface has `instanceCapabilities`, the shim calls the `capabilities` method of the binding with the
+described values after `start`, `restart` and `reconfigure`, and the answer replaces the capability values of the
+instance. A binding that does not map `capabilities`, or an answer that is empty, leaves the described values. When the
+call fails (an error status, a failed request, or an answer that does not fit the typed record of the interface), the
+call fails with `PluginFailedException` (EO-D30): `start` releases the instance it made and returns none, and `restart`
+and `reconfigure` leave the instance with its old config, transport, capability values and children, so it still
+answers calls. The new transport and the services that the failed call started are closed.
+
 ### A method that returns a plugin
 
 A method of an interface marked `@TengriReturnsPlugin` may return a plugin of the same interface, such as a `withModel`
@@ -173,15 +190,23 @@ withModel:
   `@TengriMethod` name, as for the parent), and the child does not reuse the methods of its parent: a method that the
   child can call is written there. A method that returns a plugin may do it again (the child of a child).
 - `{handle}` is a placeholder in the path, a query, a header or a body of the methods of the child and of its `release`,
-  and stands for the handle text. It is percent-encoded in a path or a query, as any placeholder is. The child sends its
+  and stands for the handle text. A method of the nested binding whose method in the interface has a parameter named
+  `handle` is refused (the file is skipped with a logged warning), so that no value is shadowed (EH-D9). It is percent-encoded in a path or a query, as any placeholder is. The child sends its
   requests to the base URL and with the config of the instance that made it, so `{config.name}` works there.
 - `release` is optional and is a request that frees the handle when the child stops. The form of the page is the same as
   `health`: `{request: {...}, ok: ...}`. `ok` is a status or a list of statuses; without it any 2xx status counts as
-  released. The shim also accepts a bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`),
-  which has no `ok`. The request is sent once, when the child is closed, when its parent is stopped (the children stop
+  released. A bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`) is not allowed:
+  a file with one is skipped with a logged warning (EH-D9). The request is sent once, when the child is closed, when its parent is stopped (the children stop
   first) or when the shim is closed; and a status that is not released, or a failure to send it, is logged and is no
   error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of a
   `release` is secret, as in any request.
+- A successful `restart` or `reconfigure` of a parent stops its children, deepest first and each with its `release`
+  request, once the new transport is made and the instance has answered `capabilities`, and before it serves a call
+  (EO-D28). The `release` of a child goes to the transport that issued its handle, which is the old one when a
+  `reconfigure` changes the `baseUrl`. A call on a stopped child raises `IllegalStateException`, and the caller makes a
+  new child by calling the method again. A `restart` or `reconfigure` that fails, including one whose `capabilities`
+  call fails (EO-D30), leaves the old transport, its config, its capability values and its children as they were. A
+  child is not restarted or reconfigured itself: both raise `NotRestartable`.
 - A server that gives the same handle twice makes two children, and each sends its own `release`; the server keeps the
   thing until both are released.
 - When the call to `capabilities` of a new child fails, the child is closed, which releases its handle, and the call that

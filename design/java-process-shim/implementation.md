@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -156,7 +156,7 @@ Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle f
 
 ### JX-I11 A message path for error-if-nonempty in the process shim
 
-Summary: JX-I11 Status: todo Blocked By: Desc: A `stderr` of policy `error-if-nonempty` may have a `message` path, which the binding check accepts and the proxy uses for the message of the error.
+Summary: JX-I11 Status: done Blocked By: Desc: A `stderr` of policy `error-if-nonempty` may have a `message` path, which the binding check accepts and the proxy uses for the message of the error.
 
 - *Covers:* `EX-D13`
 - *Deliverables:*
@@ -166,11 +166,12 @@ Summary: JX-I11 Status: todo Blocked By: Desc: A `stderr` of policy `error-if-no
 - *Done when:*
   - a program that exits 0 and writes JSON to stderr raises the declared error with the text at the `message` path
 - *Implementation Item Dependencies:* `JX-I8`
+- *Evidence:* `BindingCheck` (`checkStderr`: the `message` of an `error-if-nonempty` checked as a dotted path, refused with another policy) and `ProcessProxy` (the path passed to `declared` for an `error-if-nonempty`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimErrorTest` (`ex_d13_*`, 4 tests) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I12 A restart or reconfigure of the process shim stops the children
 
-Summary: JX-I12 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` commands, and a failed one leaves them running.
+Summary: JX-I12 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` commands, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -180,11 +181,12 @@ Summary: JX-I12 Status: todo Blocked By: Desc: A successful `restart` or `reconf
 - *Done when:*
   - a restart of a process parent runs the `release` of the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JX-I10`
+- *Evidence:* `restart` and `reconfigure` of `ProcessPluginShim` call `stopChildren` (`PluginChildren.stopChildrenOf`) after `askCapabilities` has succeeded, so a failure before it keeps the children; `ProcessPluginShimHandleTest` (`eo_d28_*`: restart stops and releases the children deepest first, reconfigure stops them, a failed reconfigure and a restart whose capabilities call fails leave them running, and the parent makes a new child afterwards) and the section "A method that returns a plugin" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I13 A failed capabilities call rolls back a restart or a reconfigure of the process shim
 
-Summary: JX-I13 Status: todo Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the process shim keeps the old config, state and capability values and raises `PluginFailed`.
+Summary: JX-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the process shim keeps the old config, state and capability values and raises `PluginFailed`.
 
 - *Covers:* `EO-D30`
 - *Deliverables:*
@@ -194,11 +196,12 @@ Summary: JX-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 - *Done when:*
   - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
 - *Implementation Item Dependencies:* `JX-I9`
+- *Evidence:* `restart` and `reconfigure` of `ProcessPluginShim` call `replaceState`, which keeps the old config, process and capability values and puts them back (`rollback`) when `askCapabilities` fails, before the children stop; `ProcessPluginShimCapabilitiesTest` (`eo_d30_*`: a failing restart and reconfigure keep the old values and config and the instance still answers, a record-mismatch answer fails a reconfigure and a start) and `ProcessPluginShimHandleTest` (a failed restart keeps the old capability values and the children); the paragraph on `capabilities` in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I14 A record rule that a value read from a binding breaks is the invalid-call error
 
-Summary: JX-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the process shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
+Summary: JX-I14 Status: done Blocked By: Desc: `Values.fromJson` of the process shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
 
 - *Covers:* `ES-D15`
 - *Deliverables:*
@@ -208,11 +211,12 @@ Summary: JX-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the process 
 - *Done when:*
   - an output that breaks a record rule gives the caller `TengriInvalidCallException`
 - *Implementation Item Dependencies:* `JH-I32`
+- *Evidence:* `Values.fromJson` in `java/shims/tengri-java-shim-process` rethrows the `TengriInvalidCallException` of a record constructor, and keeps the `IllegalArgumentException` for any other failure; `ValuesRecordRuleTest` (`es_d15_*`: a result, a nested record, a record in a list, a record made well, a value that does not fit, another failure) and the text on a `json` result in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I15 No parameter named handle in the process shim
 
-Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding whose nested method has a parameter named `handle`.
+Summary: JX-I15 Status: done Blocked By: Desc: The process shim skips a binding whose nested method has a parameter named `handle`.
 
 - *Covers:* `EX-D14`
 - *Deliverables:*
@@ -222,6 +226,22 @@ Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding 
 - *Done when:*
   - a binding with a `handle` parameter in a nested method is not loaded
 - *Implementation Item Dependencies:* `JX-I10`
+- *Evidence:* `BindingCheck.checkHandle` in `java/shims/tengri-java-shim-process` refuses a nested method whose interface method has a parameter named `handle`, at any depth; `ProcessPluginShimHandleParameterTest` (`ex_d14_*`: a nested method, a grandchild, and a method of the plugin itself that is not refused) and the section "A method that returns a plugin" in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
+- *Manual:* `manual/process-binding.md`
+
+### JX-I16 The process shim checks the tag of an any in a call
+
+Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+
+- *Covers:* `JH-D35`
+- *Deliverables:*
+  - Code: in the process shim, the arguments of a call are checked before they are written, and the result after it is read, with `AnyCallCheck` of the core API (`JH-I46`); a bad value raises `TengriInvalidCallException`
+  - Unit tests: a bad `any` argument and a bad `any` result raise the invalid-call error, also inside a list, a map, a record and an optional, and a call with no `any` is unchanged (`jh_d35_*`)
+  - Manual: `manual/process-binding.md`
+- *Done when:*
+  - a process plugin called with an `Object` that is not an allowed type raises the invalid-call error
+- *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `ProcessProxy.invoke` in `java/shims/tengri-java-shim-process` (for an interface that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the parameters are written and `AnyCallCheck.resultRead` after the result is read, so that a null where an any is not nullable is refused too; the tag and the value of an envelope were already checked by `Values`); `ProcessPluginShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage
@@ -252,4 +272,6 @@ Summary: JX-I15 Status: todo Blocked By: Desc: The process shim skips a binding 
 | `EX-D13` | `JX-I11` | `ex_d13_*` |
 | `EO-D28` | `JX-I12` | `eo_d28_*` |
 | `EO-D30` | `JX-I13` | `eo_d30_*` |
+| `ES-D15` | `JX-I14` | `es_d15_*` |
 | `EX-D14` | `JX-I15` | `ex_d14_*` |
+| `JH-D35` | `JX-I16` | `jh_d35_*` |

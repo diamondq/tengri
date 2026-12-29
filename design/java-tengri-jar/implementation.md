@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -68,7 +68,7 @@ Summary: JT-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 
 ### JT-I5 A restart or reconfigure of the Tengri JAR shim stops the children
 
-Summary: JT-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
+Summary: JT-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -78,11 +78,12 @@ Summary: JT-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfi
 - *Done when:*
   - a restart of a JAR parent stops the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JT-I4`
+- *Evidence:* `replace` of `JarPluginShim` (used by `restart` and `reconfigure`) calls `PluginChildren.stopChildrenOf` once the new object is made and has answered its capabilities, before the new object is set, so a failure keeps the old object, its config and its children; `JarPluginShimChildrenTest` (`eo_d28_*`: restart stops the children deepest first, reconfigure stops them, a failed reconfigure leaves them running, and the parent makes a new child afterwards) and the section "A plugin that returns plugins" of `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
 ### JT-I6 The Tengri JAR shim checks the tag of an any in a call
 
-Summary: JT-I6 Status: blocked Blocked By: JH-I46 Desc: A call on a JAR plugin checks the tag of its `any` parameters and result, so that a JAR plugin behaves as a remote one.
+Summary: JT-I6 Status: done Blocked By: Desc: A call on a JAR plugin checks the tag of its `any` parameters and result, so that a JAR plugin behaves as a remote one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -92,11 +93,12 @@ Summary: JT-I6 Status: blocked Blocked By: JH-I46 Desc: A call on a JAR plugin c
 - *Done when:*
   - a JAR plugin called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `JarPluginShim.wrap` in `java/shims/tengri-java-shim-jar` passes `checkAny` to `PluginChildren.wrap`, so that the host gets the proxy of the core API (which runs `AnyCallCheck` on the arguments and the result) for an interface with an `any`, marked or not, and the real object for one with none; `JarPluginShimAnyTest` (`jh_d35_*`, with `AnyApi`) and the section "A plugin with an any" of `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
 ### JT-I7 The Tengri JAR shim uses the capabilities helper
 
-Summary: JT-I7 Status: blocked Blocked By: JH-I48 Desc: `JarPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JT-I7 Status: done Blocked By: Desc: `JarPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -106,6 +108,7 @@ Summary: JT-I7 Status: blocked Blocked By: JH-I48 Desc: `JarPluginShim` asks cap
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
 - *Implementation Item Dependencies:* `JH-I48`
+- *Evidence:* `JarPluginShim` in `java/shims/tengri-java-shim-jar` calls `PluginCapabilities.ask` of the core API for the described values and for a child; `askCapabilities` and `hasValues` are removed; the tests of `JT-I3` and `JT-I4` pass unchanged with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
 ## Coverage

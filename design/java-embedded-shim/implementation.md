@@ -69,7 +69,7 @@ Summary: JE-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 
 ### JE-I5 A restart or reconfigure of the embedded shim stops the children
 
-Summary: JE-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
+Summary: JE-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -79,11 +79,12 @@ Summary: JE-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfi
 - *Done when:*
   - a restart of an embedded parent stops the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JE-I4`
+- *Evidence:* `EmbeddedPluginShim.replace` in `java/shims/tengri-java-shim-embedded` (once the new object is made and has answered `capabilities`, it calls `PluginChildren.stopChildrenOf` for the instance, deepest first, before it swaps the object; a failed factory, config or `capabilities` call throws before that, so the old object, config and children stay); `EmbeddedPluginShimChildrenTest` (`eo_d28_*`) and the section "A plugin that returns plugins" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ### JE-I6 The embedded shim checks the tag of an any in a call
 
-Summary: JE-I6 Status: blocked Blocked By: JH-I46 Desc: A call on an embedded plugin checks the tag of its `any` parameters and result, so that an embedded plugin behaves as a remote one.
+Summary: JE-I6 Status: done Blocked By: Desc: A call on an embedded plugin checks the tag of its `any` parameters and result, so that an embedded plugin behaves as a remote one.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -93,11 +94,12 @@ Summary: JE-I6 Status: blocked Blocked By: JH-I46 Desc: A call on an embedded pl
 - *Done when:*
   - an embedded plugin called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `AnyCallCheck.hasAny` and the any check in `TengriProxy` in `java/tengri-java-core` (the proxy runs `AnyCallCheck.arguments` and `AnyCallCheck.result` on a method of an interface that has an `any`, marked or not), `PluginChildren.wrap` (gives the proxy to a marked interface or one with an `any`, and the real object otherwise), which `EmbeddedPluginShim.present` calls; `EmbeddedPluginShimAnyTest` (`jh_d35_*`) and the section "A plugin with an any" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ### JE-I7 The embedded shim uses the capabilities helper
 
-Summary: JE-I7 Status: blocked Blocked By: JH-I48 Desc: `EmbeddedPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JE-I7 Status: done Blocked By: Desc: `EmbeddedPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -107,6 +109,7 @@ Summary: JE-I7 Status: blocked Blocked By: JH-I48 Desc: `EmbeddedPluginShim` ask
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
 - *Implementation Item Dependencies:* `JH-I48`
+- *Evidence:* `EmbeddedPluginShim` in `java/shims/tengri-java-shim-embedded` calls `PluginCapabilities.ask` of the core API at its three places (start, restart or reconfigure, and the child of a parent), and its own `askCapabilities` and `hasValues` are removed; the tests of `JE-I3` and `JE-I4` pass unchanged, with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
 ## Coverage

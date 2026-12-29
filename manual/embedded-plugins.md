@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, JH-I44 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21 -->
 # Embedded plugins
 
 An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -149,7 +149,7 @@ the plugin itself, or an instance that it got from the provider, makes no child.
 
 The embedded shim does this for an embedded plugin (JE-D4). It finds the marked plugin interface from the interface id
 of the plugin and the interfaces of the object that the factory made, and gives the host the proxy of the core API
-around that object. A plugin whose interface is not marked gets the real object, as before. Then:
+around that object. A plugin whose interface is not marked and has no `any` gets the real object, as before. Then:
 
 - A method that returns a new object makes a child instance. Its plugin id is `<pluginId>/<method>` (for example
   `translator/withModel`), its interface is that of its parent, its `parentInstanceId` is the instance that made it, and
@@ -162,6 +162,11 @@ around that object. A plugin whose interface is not marked gets the real object,
   `ownsObject`, and a call on the stopped child raises `IllegalStateException`. The stop of a parent, the removal of its
   plugin and the close of the host stop its children first.
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `get` skip it.
+- A successful `restart` or `reconfigure` of a parent stops its children, deepest first, once the new object is made and
+  has answered `capabilities`, and before it serves a call (EO-D28). A call on a stopped child raises
+  `IllegalStateException`, and the caller makes a new child by calling the method again. A `restart` or `reconfigure`
+  that fails (a factory error, a bad config, a failed `capabilities` call) leaves the old object, its config and its
+  children as they were.
 
 ```java
 HandleApi translator = provider.get("(pluginId=translator)", StartPolicy.IF_NONE).orElseThrow().plugin();
@@ -173,11 +178,23 @@ tengri.stop(childInstance);                               // closes the object o
 
 The test `EmbeddedPluginShimChildrenTest` in `tengri-java-shim-embedded` runs these cases.
 
+## A plugin with an any
+
+An `any` of the schema is an `Object` in Java (JH-D32). The embedded shim checks its tag on each call, so that an
+embedded plugin refuses what a remote one refuses (JH-D35 point 2). When a method of the plugin interface has an `any` in
+a parameter or in the result (also inside a list, a map, an optional or a record), the host gets the proxy of the core
+API around the object, also when the interface is not marked `@TengriReturnsPlugin`. The proxy checks the arguments before
+the call and the result after it with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a
+`Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a generated record or enum (and a null where
+the type is not `@Nullable`) raises a `TengriInvalidCallException` that names the argument or the result. An interface
+with no `any` and no mark gets the real object.
+
+The test `EmbeddedPluginShimAnyTest` in `tengri-java-shim-embedded` runs these cases.
+
 ## Notes for a host and its tests
 
-- `provider.find` and `provider.get` reject a null or blank filter; there is no call that matches everything. A filter
-  that matches every plugin is a negation of a capability that none has, such as `(!(zz=true))`. The capability filter is
-  described in `capability-filter.md`.
+- `provider.find` and `provider.get` take a null or blank filter to mean every instance (`EO-D21`); the rule is in
+  `capability-filter.md`, section "A null or blank filter".
 - `Tengri.builder()` always makes the Tengri JAR shim too (`jar-plugins.md`), so `tengri-java-shim-jar` must be on the
   class path, and `jarShimConfig` needs a `folder` that exists, even when the host has no JAR plugin; the JAR shim's
   configuration fails otherwise. In a test, use a temporary folder.

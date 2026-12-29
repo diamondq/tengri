@@ -932,13 +932,9 @@ public final class ProcessPluginShim
     }
     // EO-D20: the stored config may no longer be valid (the program was removed), which is ConfigInvalid
     Effective effective = effective(found.def, new PluginConfig(stored));
-    if (isService(found.def)) moveService(found, effective);
-    else {
-      check(found.def, found.id, effective);
-      swap(found, effective);
-    }
-    // EO-D23 point 1: the instance answers again after a restart
-    askCapabilities(found);
+    // EO-D23 point 1: the instance answers again after a restart (EO-D30 point 2: or keeps its old state)
+    replaceState(found, effective);
+    stopChildren(found);
   }
 
   @Override
@@ -947,13 +943,76 @@ public final class ProcessPluginShim
     mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Effective effective = effective(found.def, config);
+    // EO-D23 point 1: the instance answers again after a reconfigure (EO-D30 point 2: or keeps its old state)
+    replaceState(found, effective);
+    stopChildren(found);
+  }
+
+  /**
+   * Gives the instance the new config (and, for a service, the new process), asks it for its capabilities, and puts the
+   * old config, process and capability values back when that call fails (EO-D30 point 2).
+   */
+  private void replaceState(Instance found, Effective effective)
+    throws PluginInstanceNotFoundException, PluginFailedException, ConfigInvalidException {
+    Effective oldEffective;
+    Map<String, CapabilityValue> oldCapabilities;
+    ServiceProcess oldProcess;
+    synchronized (mLock) {
+      oldEffective = found.effective;
+      oldCapabilities = new LinkedHashMap<>(found.capabilities);
+      oldProcess = found.process;
+    }
     if (isService(found.def)) moveService(found, effective);
     else {
       check(found.def, found.id, effective);
       swap(found, effective);
     }
-    // EO-D23 point 1: the instance answers again after a reconfigure
-    askCapabilities(found);
+    try {
+      askCapabilities(found);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      rollback(found, oldEffective, oldCapabilities, oldProcess, ex);
+      throw ex;
+    }
+  }
+
+  /** EO-D30 point 2: the old config and capability values come back, and a service gets a process of the old config. */
+  private void rollback(Instance found, Effective oldEffective, Map<String, CapabilityValue> oldCapabilities,
+    ServiceProcess oldProcess, Exception cause) {
+    synchronized (mProcLock) {
+      ServiceProcess current;
+      synchronized (mLock) {
+        current = found.process;
+      }
+      if (current != oldProcess) {
+        // the new process is released first; the old one cannot be revived, so the old config gets a process again
+        if (current != null) releaseLocked(current);
+        ServiceProcess again = null;
+        try {
+          again = acquireLocked(found.def, oldEffective, found.id);
+        }
+        catch (PluginFailedException | RuntimeException ex) {
+          cause.addSuppressed(ex);
+        }
+        synchronized (mLock) {
+          found.process = again;
+        }
+      }
+    }
+    synchronized (mLock) {
+      found.effective = oldEffective;
+      found.capabilities.clear();
+      found.capabilities.putAll(oldCapabilities);
+    }
+  }
+
+  /**
+   * EO-D28: the restart or reconfigure succeeded (the new state is made and has answered its capabilities), so the
+   * children of the instance stop, the deepest first, each running its {@code release}, before the instance serves a
+   * call. A failure never reaches here, so it leaves the children running.
+   */
+  private void stopChildren(Instance found) {
+    mChildren.stopChildrenOf(found.id);
   }
 
   // ---- the service processes (EX-D4, EX-D8, JX-D4, JX-D8) ----

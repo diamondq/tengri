@@ -1,5 +1,6 @@
 package com.diamondq.tengri.shim.process;
 
+import com.diamondq.tengri.AnyCallCheck;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
 import java.io.IOException;
@@ -48,6 +49,9 @@ final class ProcessProxy
 
   private final Class<?> mInterface;
 
+  /** Whether a method of the interface has an any, so that a call is checked (JH-D35 point 2). */
+  private final boolean mChecksAny;
+
   private final Map<?, ?> mMethods;
 
   private final String mInstanceId;
@@ -81,6 +85,7 @@ final class ProcessProxy
     mRelease = release;
     mPluginId = pluginId;
     mInterface = iface;
+    mChecksAny = AnyCallCheck.hasAny(iface);
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
     mInstanceId = instanceId;
     mState = state;
@@ -150,6 +155,8 @@ final class ProcessProxy
     String schemaName = BindingCheck.schemaName(method);
     if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
       "The binding of the plugin '" + mPluginId + "' has no method '" + schemaName + "'");
+    // JH-D35 point 2: the tag of an any is checked before the envelope is written, as a direct call is
+    if (mChecksAny) AnyCallCheck.arguments(method, args);
     Map<String, Object> params = parameters(method, args);
     // EX-D11: {handle} is the handle of the child in its commands
     if (mHandle != null) params.put("handle", mHandle);
@@ -220,11 +227,15 @@ final class ProcessProxy
           .exitCode(), out.exitCode(), out.stderrTail());
       }
       if (!out.stderr().isEmpty()) {
-        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), null, out);
+        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), stderr
+          .get("message") instanceof String m ? m : null, out);
         if (policy.equals("ignore")) LOG.log(Level.FINE, "The program of ''{0}'' ended well and wrote to stderr: {1}",
           new Object[] {method.getName(), out.stderrTail()});
       }
-      return result(method, binding.get("result"), out, scope, cwd, temp);
+      Object answer = result(method, binding.get("result"), out, scope, cwd, temp);
+      // JH-D35 point 2: the envelope was checked against its tags as it was read; a missing any is left to check here
+      if (mChecksAny) AnyCallCheck.resultRead(method, answer);
+      return answer;
     }
     finally {
       if (temp != null) CommandRunner.deleteTree(temp);

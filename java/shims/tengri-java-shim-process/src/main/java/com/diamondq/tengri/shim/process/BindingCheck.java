@@ -360,9 +360,12 @@ final class BindingCheck {
       if (!map.containsKey("error")) throw new IllegalArgumentException(where + " has the stderr policy "
         + "error-if-nonempty without an error (EX-D9 point 1)");
       declaredError(where, map.get("error"));
+      messagePath(where, map.get("message"));
     }
     else if (map.containsKey("error")) throw new IllegalArgumentException(where + " has a stderr error, which only the "
       + "policy error-if-nonempty allows (EX-D9 point 1)");
+    else if (map.containsKey("message")) throw new IllegalArgumentException(where + " has a stderr message, which only "
+      + "the policy error-if-nonempty allows (EX-D13)");
     if (p.equals("patterns")) {
       if (!(map.get("patterns") instanceof List<?> list)) throw new IllegalArgumentException(where + " has the stderr "
         + "policy patterns without a patterns list");
@@ -540,6 +543,16 @@ final class BindingCheck {
       + what + " of an unknown parameter '" + s + "'");
   }
 
+  /** Whether a method of that schema name has a parameter named {@code handle} (EX-D14), which would shadow the handle. */
+  private static boolean hasHandleParameter(Class<?> iface, String schemaName) {
+    for (Method m : iface.getMethods()) {
+      if (!schemaName(m).equals(schemaName)) continue;
+      for (Parameter p : m.getParameters())
+        if (p.isNamePresent() && p.getName().equals("handle")) return true;
+    }
+    return false;
+  }
+
   /** The parameters of a command of a child: the handle (EX-D11 point 2). */
   private static Map<String, Class<?>> handleParameters(Map<String, Class<?>> parameters) {
     Map<String, Class<?>> result = new LinkedHashMap<>();
@@ -561,6 +574,8 @@ final class BindingCheck {
         String name = String.valueOf(e.getKey());
         if (!(e.getValue() instanceof Map<?, ?> method)) throw new IllegalArgumentException(where
           + " has a nested method '" + name + "' that is not a map");
+        if (iface != null && hasHandleParameter(iface, name)) throw new IllegalArgumentException("the method '" + name
+          + "' of a nested binding has a parameter named 'handle' in the interface (EX-D14)");
         // the child is of the same interface, so its methods have the parameters of its parent, and the handle
         Map<String, Class<?>> parameters = iface == null ? null : parametersOf(iface, name);
         checkMethod(name, method, parameters == null ? null : handleParameters(parameters), iface);

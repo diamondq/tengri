@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, JH-I44 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
@@ -137,6 +137,10 @@ whose interface is not marked gets the real object, as before. Then:
   `IllegalStateException`. The stop of a parent (also the last instance of its JAR, which then closes the class loader)
   and the close of the host stop the children first.
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `get` skip it.
+- A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first (EO-D28), once the
+  new object is made and has answered its capabilities and before it serves a call. A call on a stopped child raises
+  `IllegalStateException`, and the caller makes a new child by calling the method again on the parent. One that fails
+  leaves the old object, its config and its children running.
 
 ```java
 HandleApi translator = provider.get("(pluginId=translator)", StartPolicy.IF_NONE).orElseThrow().plugin();
@@ -147,3 +151,16 @@ tengri.stop(childInstance);                               // closes the object o
 ```
 
 The test `JarPluginShimChildrenTest` in `tengri-java-shim-jar` runs these cases.
+
+## A plugin with an any
+
+An `any` of the schema is an `Object` in Java (JH-D32). The Tengri JAR shim checks its tag on each call, so that a JAR
+plugin refuses what a remote one refuses (JH-D35 point 2). When a method of the plugin interface has an `any` in a
+parameter or in the result (also inside a list, a map, an optional or a record), the host gets the proxy of the core API
+around the object, also when the interface is not marked `@TengriReturnsPlugin`. The proxy checks the arguments before the
+call and the result after it with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a
+`Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a generated record or enum (and a null where
+the type is not `@Nullable`) raises a `TengriInvalidCallException` that names the argument or the result. An interface
+with no `any` and no mark gets the real object.
+
+The test `JarPluginShimAnyTest` in `tengri-java-shim-jar` runs these cases.

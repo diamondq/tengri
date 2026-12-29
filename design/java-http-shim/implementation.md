@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -153,7 +153,7 @@ Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from
 
 ### JP-I11 A restart or reconfigure of the HTTP shim stops the children
 
-Summary: JP-I11 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` requests, and a failed one leaves them running.
+Summary: JP-I11 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` requests, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -163,11 +163,12 @@ Summary: JP-I11 Status: todo Blocked By: Desc: A successful `restart` or `reconf
 - *Done when:*
   - a restart of an HTTP parent releases the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JP-I10`
+- *Evidence:* `HttpPluginShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` (once the new transport is made and the instance has answered `capabilities`, each calls `PluginChildren.stopChildrenOf` for the instance, deepest first, which sends the `release` of each child; a failure of the config, the check of the transport or the services throws before that, so the old config, transport and children stay); `HttpPluginShimHandleTest` (`eo_d28_*`: restart, reconfigure, a failed reconfigure, and a new child afterwards) and the section "A method that returns a plugin" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I12 The HTTP shim uses the capabilities helper
 
-Summary: JP-I12 Status: blocked Blocked By: JH-I48 Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JP-I12 Status: done Blocked By: Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -177,11 +178,12 @@ Summary: JP-I12 Status: blocked Blocked By: JH-I48 Desc: `HttpPluginShim` asks c
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
 - *Implementation Item Dependencies:* `JH-I48`
+- *Evidence:* `HttpPluginShim` in `java/shims/tengri-java-shim-http` calls `PluginCapabilities.ask` of the core API at its two places (an instance, and the child of a parent), after a check that a binding maps `capabilities`, and its own `ask` and `hasValues` are removed; the tests of `JP-I9` and `JP-I10` pass unchanged, with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
 ### JP-I13 A failed capabilities call rolls back a restart or a reconfigure of the HTTP shim
 
-Summary: JP-I13 Status: todo Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the HTTP shim keeps the old config, transport and capability values and raises `PluginFailed`.
+Summary: JP-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the HTTP shim keeps the old config, transport and capability values and raises `PluginFailed`.
 
 - *Covers:* `EO-D30`
 - *Deliverables:*
@@ -191,11 +193,12 @@ Summary: JP-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 - *Done when:*
   - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
 - *Implementation Item Dependencies:* `JP-I9`
+- *Evidence:* `HttpPluginShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` call `switchTo`: it swaps in the new config, services and transport, asks `capabilities`, and when that fails puts the old config, services, transport and capability values back, closes the new transport and the new services, and raises `PluginFailed`; on success the children stop (their `release` goes to the transport that issued the handle, which `HttpProxy` keeps) and then the old transport closes; `HttpPluginShimCapabilitiesTest` and `HttpPluginShimHandleTest` (`eo_d30_*`, `eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle`) and the section "The capabilities of an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I14 A record rule that a value read from a binding breaks is the invalid-call error
 
-Summary: JP-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the HTTP shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
+Summary: JP-I14 Status: done Blocked By: Desc: `Values.fromJson` of the HTTP shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
 
 - *Covers:* `ES-D15`
 - *Deliverables:*
@@ -205,11 +208,12 @@ Summary: JP-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the HTTP shi
 - *Done when:*
   - a response that breaks a record rule gives the caller `TengriInvalidCallException`
 - *Implementation Item Dependencies:* `JH-I32`
+- *Evidence:* `Values.fromJson` in `java/shims/tengri-java-shim-http` rethrows the `TengriInvalidCallException` of a record constructor, and keeps the `IllegalArgumentException` for any other failure; `ValuesRecordRuleTest` (`es_d15_*`: a result, a nested record, a record in a list, a record made well, a value that does not fit, another failure) and the text on the errors of a `json` result in `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I15 One form of release, and no parameter named handle in the HTTP shim
 
-Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` only as `{request, ok}` and skips a binding whose nested method has a parameter named `handle`.
+Summary: JP-I15 Status: done Blocked By: Desc: The HTTP shim accepts `release` only as `{request, ok}` and skips a binding whose nested method has a parameter named `handle`.
 
 - *Covers:* `EH-D9`
 - *Deliverables:*
@@ -218,7 +222,23 @@ Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` o
   - Manual: `manual/http-binding.md` drops the bare form of `release` and says that a parameter named `handle` is refused
 - *Done when:*
   - a binding with a bare `release`, and one with a `handle` parameter in a nested method, are not loaded
+- *Evidence:* `BindingCheck` (new, the check of the nested bindings at load) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`, called by `read` of `HttpPluginShim`; the bare form of `release` is removed from `HttpPluginShim.collect` and `HttpProxy.release`; `HttpPluginShimReleaseFormTest` (`eh_d9_*`, 6 tests, with `HandleParamApi`) and the changed `SECRET` binding of `HttpPluginShimHandleTest` passed with `./mvnw.cmd -q install`; the `handle` parameter is checked only when the `javaInterface` of the file can be loaded
 - *Implementation Item Dependencies:* `JP-I10`
+- *Manual:* `manual/http-binding.md`
+
+### JP-I16 The HTTP shim checks the tag of an any in a call
+
+Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of the `any` parameters and result of a call, when it writes and reads the envelope, so that a remote plugin behaves as an embedded one.
+
+- *Covers:* `JH-D35`
+- *Deliverables:*
+  - Code: in the HTTP shim, the arguments of a call are checked before they are written, and the result after it is read, with `AnyCallCheck` of the core API (`JH-I46`); a bad value raises `TengriInvalidCallException`
+  - Unit tests: a bad `any` argument and a bad `any` result raise the invalid-call error, also inside a list, a map, a record and an optional, and a call with no `any` is unchanged (`jh_d35_*`)
+  - Manual: `manual/http-binding.md`
+- *Done when:*
+  - an HTTP plugin called with an `Object` that is not an allowed type raises the invalid-call error
+- *Implementation Item Dependencies:* `JH-I46`
+- *Evidence:* `HttpProxy.invoke` in `java/shims/tengri-java-shim-http` (for an interface that `AnyCallCheck.hasAny` finds an any in, it runs `AnyCallCheck.arguments` before the envelope is written and the new `AnyCallCheck.resultRead` after the answer is read); `AnyCallCheck.resultRead` in `java/tengri-java-core` (the envelope check of a result: the value was already checked against its tag as it was read, where a map keyed by an enum is allowed, which the direct-call check refuses, so only a null where the any is not nullable is left); the records and enums nested in the interface are declared for `AnyCallCheck` as for the shim; `HttpPluginShimAnyCheckTest` (`jh_d35_*`, with `AnyCheckApi`) and the section "An any in a call" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage
@@ -250,5 +270,7 @@ Summary: JP-I15 Status: todo Blocked By: Desc: The HTTP shim accepts `release` o
 | `JP-D17` | `JP-I9`, `JP-I10` | `jp_d17_*` |
 | `EO-D28` | `JP-I11` | `eo_d28_*` |
 | `JH-D36` | `JP-I12` | `jh_d36_*` |
+| `JH-D35` | `JP-I16` | `jh_d35_*` |
 | `EO-D30` | `JP-I13` | `eo_d30_*` |
 | `EH-D9` | `JP-I15` | `eh_d9_*` |
+| `ES-D15` | `JP-I14` | `es_d15_*` |

@@ -9,8 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
+import com.diamondq.tengri.shim.PluginFailedException;
 import com.diamondq.tengri.shim.PluginInstance;
 import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
@@ -93,7 +95,7 @@ class HttpPluginShimHandleTest {
           response:
             result: {encoding: handle, path: data.id}
             binding:
-              release: {verb: DELETE, path: "/models/{handle}", headers: {Authorization: "Bearer {config.token}"}}
+              release: {request: {verb: DELETE, path: "/models/{handle}", headers: {Authorization: "Bearer {config.token}"}}}
               methods:
                 name:
                   request: {verb: GET, path: "/models/{handle}/name", query: {region: "{config.region}"}}
@@ -121,6 +123,8 @@ class HttpPluginShimHandleTest {
 
   private volatile int mChildCapsStatus = 200;
 
+  private volatile int mParentCapsStatus = 200;
+
   @BeforeEach
   void setUp() throws Exception {
     mShim.configShim(new PluginShimConfig(Map.of(HttpPluginShim.ENTRY_FOLDERS, mTemp.toString())));
@@ -143,7 +147,10 @@ class HttpPluginShimHandleTest {
         reply = "name-" + parts[parts.length - 2];
       }
       else if (verb.equals("DELETE")) status = 204;
-      else if (path.equals("/caps")) reply = mParentCaps;
+      else if (path.equals("/caps")) {
+        reply = mParentCaps;
+        status = mParentCapsStatus;
+      }
       else if (path.endsWith("/caps")) {
         reply = mChildCaps;
         status = mChildCapsStatus;
@@ -318,9 +325,98 @@ class HttpPluginShimHandleTest {
     PluginInstance instance = children().get(0);
     assertThrows(NotRestartableException.class, () -> mShim.restart(instance));
     assertThrows(NotRestartableException.class, () -> mShim.reconfigure(instance, config()));
-    // the parent can still be restarted, and keeps its child
-    mShim.restart(started);
+    // the failed calls leave the child as it was
     assertEquals(1, children().size());
+    assertEquals(0, count("DELETE /models/h1"));
+  }
+
+  @Test
+  void eo_d28_a_restart_stops_and_releases_the_children_and_the_parent_makes_a_new_one() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi parent = object(started);
+    HandleApi child = parent.withModel("a");
+    HandleApi inner = child.withModel("b");
+    mShim.restart(started);
+    assertEquals(1, count("DELETE /models/h1"));
+    assertEquals(1, count("DELETE /inner/i2"));
+    // the deepest first
+    assertTrue(mSeen.indexOf("DELETE /inner/i2") < mSeen.indexOf("DELETE /models/h1"));
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertThrows(IllegalStateException.class, inner::name);
+    assertEquals(1, mShim.running().size());
+    // the parent serves calls and makes a new child
+    assertEquals("parent", object(started).name());
+    HandleApi again = object(started).withModel("c");
+    assertEquals(1, children().size());
+    assertEquals("name-" + mCounterHandle(), again.name());
+  }
+
+  @Test
+  void eo_d28_a_reconfigure_stops_and_releases_the_children() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    mShim.reconfigure(started, config());
+    assertEquals(1, count("DELETE /models/h1"));
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertEquals("name-h2", object(started).withModel("b").name());
+  }
+
+  @Test
+  void eo_d28_a_failed_reconfigure_leaves_the_children_running() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    PluginConfig bad = new PluginConfig(Map.of(HttpPluginShim.ENTRY_BASE_URL, "ftp://nowhere"));
+    assertThrows(ConfigInvalidException.class, () -> mShim.reconfigure(started, bad));
+    assertEquals(1, children().size());
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals("name-h1", child.name());
+  }
+
+  @Test
+  void eo_d30_a_reconfigure_whose_capabilities_call_fails_leaves_the_children_running() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    mParentCapsStatus = 500;
+    assertThrows(PluginFailedException.class, () -> mShim.reconfigure(started, config()));
+    assertThrows(PluginFailedException.class, () -> mShim.restart(started));
+    assertEquals(1, children().size());
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals("name-h1", child.name());
+    assertEquals("parent", object(started).name());
+  }
+
+  @Test
+  void eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle() throws Exception {
+    PluginInstance started = start("handles");
+    object(started).withModel("a");
+    HttpServer other = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    List<String> otherSeen = new CopyOnWriteArrayList<>();
+    other.createContext("/", ex -> {
+      ex.getRequestBody().readAllBytes();
+      otherSeen.add(ex.getRequestMethod() + " " + ex.getRequestURI().getPath());
+      boolean caps = ex.getRequestURI().getPath().equals("/caps");
+      byte[] out = caps ? "null".getBytes(StandardCharsets.UTF_8) : new byte[0];
+      ex.sendResponseHeaders(200, out.length == 0 ? -1 : out.length);
+      if (out.length > 0) ex.getResponseBody().write(out);
+      ex.close();
+    });
+    other.start();
+    try {
+      mShim.reconfigure(started, new PluginConfig(Map.of(HttpPluginShim.ENTRY_BASE_URL, "http://" + other.getAddress()
+        .getHostString() + ":" + other.getAddress().getPort())));
+      assertEquals(1, count("DELETE /models/h1"));
+      assertTrue(otherSeen.stream().noneMatch(r -> r.startsWith("DELETE")));
+      assertTrue(children().isEmpty());
+    }
+    finally {
+      other.stop(0);
+    }
+  }
+
+  private String mCounterHandle() {
+    return "h" + mCounter.get();
   }
 
   @Test
@@ -359,7 +455,7 @@ class HttpPluginShimHandleTest {
     for (ConfigEntryDescription e : mShim.describe(new PluginRef("secret", "HandleApi")).entries())
       entries.put(e.name(), e);
     assertTrue(entries.get("token").required());
-    // a release with no key request is a request, so a header that names a config entry is secret
+    // the request of a release is a request, so a header that names a config entry is secret
     assertTrue(entries.get("token").secret());
     assertFalse(entries.get("region").secret());
     // and the release sends it

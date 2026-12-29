@@ -419,7 +419,7 @@ Summary: JH-I26 Status: done Blocked By: Desc: The `EmbeddedPlugin` record, the 
 
 ### JH-I27 A blank criteria matches every instance
 
-Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java provider accept a null or blank criteria and match every instance, instead of raising `TengriInvalidCallException`.
+Summary: JH-I27 Status: done Blocked By: Desc: `find` and `get` of the Java provider accept a null or blank criteria and match every instance, instead of raising `TengriInvalidCallException`.
 
 - *Covers:* `EO-D21`
 - *Deliverables:*
@@ -430,6 +430,7 @@ Summary: JH-I27 Status: todo Blocked By: Desc: `find` and `get` of the Java prov
   - `find(null)` returns every running instance of the interface, and `get(null, StartPolicy.IF_NONE)` returns the first running instance or starts the first plugin
 - *Implementation Item Dependencies:* `JH-I19`
 - *Builds On:* `ES-D11`
+- *Evidence:* `ShimProvider.parse` in `Tengri.java` returns `CapabilityFilter.matchAll()` (new, package-private) for a null or blank criteria; the Javadoc of `TengriProvider` is changed; `BlankCriteriaTest` (`eo_d21_*`, 6 tests) and the changed `jh_d7_invalid_call_raises_an_unchecked_error_at_once` in `TengriHostApiTest`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/capability-filter.md`, `manual/embedded-plugins.md`
 
 ### JH-I29 The lockstep version and the schema artifact
@@ -688,7 +689,7 @@ Summary: JH-I45 Status: done Blocked By: Desc: `Tengri` implements `AutoCloseabl
 
 ### JH-I46 The tag check of an any in errors, calls and nested records
 
-Summary: JH-I46 Status: todo Blocked By: Desc: A generated error checks its `any` fields, the core API gives the shims the tag check of the `any` parameters and results of a call, and a nested record shows its `any` fields as pairs in the rules of the outer record.
+Summary: JH-I46 Status: done Blocked By: Desc: A generated error checks its `any` fields, the core API gives the shims the tag check of the `any` parameters and results of a call, and a nested record shows its `any` fields as pairs in the rules of the outer record.
 
 - *Covers:* `JH-D35`
 - *Deliverables:*
@@ -698,11 +699,12 @@ Summary: JH-I46 Status: todo Blocked By: Desc: A generated error checks its `any
 - *Done when:*
   - an error and a call with a value that is not an allowed type raise the invalid-call error
 - *Implementation Item Dependencies:* `JH-I40`
+- *Evidence:* `AnyCallCheck` (`arguments` and `result`, from the declared types of the Java method) and the pair of a nested record's `any` in `RecordRules.toCel`, in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; the `TengriAny.checkValue` call in the constructor of a generated error in `Errors` of the generator; `AnyCallCheckTest` (`jh_d35_*`, 4 tests) and `AnyTagCheckTest` (`jh_d35_*`, 3 tests: an error and an error that extends one, the nested record in the rules) passed with `./mvnw.cmd -q install`. The section "The any type" of `manual/interface-schema-mappings.md` describes them.
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I47 The provider describes one candidate at a time
 
-Summary: JH-I47 Status: todo Blocked By: Desc: `get` of the provider takes the plugins of each shim once and describes them one at a time, stopping at the first started match.
+Summary: JH-I47 Status: done Blocked By: Desc: `get` of the provider takes the plugins of each shim once and describes them one at a time, stopping at the first started match.
 
 - *Covers:* `EO-D29`
 - *Deliverables:*
@@ -712,11 +714,12 @@ Summary: JH-I47 Status: todo Blocked By: Desc: `get` of the provider takes the p
 - *Done when:*
   - `get` with `ALWAYS` over two plugins whose first matches calls `describe` once
 - *Implementation Item Dependencies:* `JH-I43`
+- *Evidence:* `candidates` (the plugins of the interface, not described) and `start` (describes one candidate when it is reached) of the provider in `java/tengri-java-core/src/main/java/com/diamondq/tengri/Tengri.java`; `ProviderDescribeOneTest` (`eo_d29_*`, 6 tests) passed with `./mvnw.cmd -q install`, and the tests of `JH-I43` stay.
 - *Manual:* none: a host API
 
 ### JH-I48 The capabilities helper of the core API
 
-Summary: JH-I48 Status: todo Blocked By: Desc: One helper in the core API asks a plugin object for the capabilities of its instance, in place of the copies in the shims.
+Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a plugin object for the capabilities of its instance, in place of the copies in the shims.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -725,6 +728,7 @@ Summary: JH-I48 Status: todo Blocked By: Desc: One helper in the core API asks a
   - Manual: none: a host API
 - *Done when:*
   - the helper gives the same answers as the routine of the embedded shim for the tests of `JE-I3`
+- *Evidence:* `PluginCapabilities.ask` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/PluginCapabilities.java`, the routine of `EmbeddedPluginShim` moved with no change of behaviour (the shims still hold their own copies until `JE-I7`, `JT-I7` and `JP-I12`); `PluginCapabilitiesTest` (`jh_d36_*`: no method gives the passed values, an answer gives its values, an `Optional` answer, an empty `Optional` and a null answer give the passed values, a throwing method and a record that does not fit are `PluginFailed`) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I43`
 - *Manual:* none: a host API
 
@@ -799,7 +803,7 @@ Summary: JH-I48 Status: todo Blocked By: Desc: One helper in the core API asks a
 | `JH-D33` | `JH-I38`, `JH-I39` | `jh_d33_*` |
 | `ES-D23` | `JH-I40` | `es_d23_*` |
 | `JH-D32` | `JH-I40` | `jh_d32_*` |
-| `JH-D35` | `JH-I46`, `JE-I6`, `JT-I6` | `jh_d35_*` |
+| `JH-D35` | `JH-I46`, `JE-I6`, `JT-I6`, `JP-I16`, `JX-I16` | `jh_d35_*` |
 | `ES-D18` | `JH-I41` | `es_d18_*` |
 | `JH-D29` | `JH-I41` | `jh_d29_*` |
 | `ES-D24` | `JH-I42` | `es_d24_*` |

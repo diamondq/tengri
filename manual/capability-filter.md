@@ -1,4 +1,4 @@
-<!-- covers: JH-I14, JH-I39, ES-D11, ES-D21, JH-D33 -->
+<!-- covers: JH-I14, JH-I39, JH-I27, ES-D11, ES-D21, JH-D33, EO-D21 -->
 # The capability filter
 
 The criteria that a host gives to `TengriProvider.find` (ES-D11) is a filter string in the style of an OSGi service
@@ -63,8 +63,19 @@ text, so `>=` and `<=` use the order of `String.compareTo`.
 
 A malformed filter raises `CapabilityFilterException` (an unchecked `TengriInvalidCallException`), which tells the
 zero-based position of the fault in `getPosition()` and in its message: a missing `(` or `)`, a missing name or operator,
-an empty `&`, `|` or `!`, an unescaped `(` in a value, or text after the end of the filter. A null filter is also an
-invalid call.
+an empty `&`, `|` or `!`, an unescaped `(` in a value, or text after the end of the filter. `CapabilityFilter.parse(null)`
+is also an invalid call; the provider does not parse a null or blank criteria (next section).
+
+## A null or blank filter
+
+`find` and `get` of a `TengriProvider` take a null or blank criteria to mean every plugin and every instance of the
+interface, in the order of the shims (`EO-D21`). No filter is parsed.
+
+- `find(null)` and `find("  ")` list every running instance, and start none.
+- `get` with such a criteria follows the start policy: `NEVER` gives the first running instance, or none; `IF_NONE` gives
+  the first running instance, or else starts the first plugin; `ALWAYS` starts the first plugin even when instances run.
+- Take care with `ALWAYS` (and `IF_NONE` with nothing running): it starts the first plugin of the interface, whichever it
+  is, so name a filter when the choice matters.
 
 ## Examples
 

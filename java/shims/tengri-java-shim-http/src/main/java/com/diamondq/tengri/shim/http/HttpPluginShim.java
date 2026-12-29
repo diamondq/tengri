@@ -1,6 +1,7 @@
 package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.PluginCapabilities;
 import com.diamondq.tengri.PluginChildren;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
@@ -256,9 +257,21 @@ public final class HttpPluginShim
     if (!ID.matcher(interfaceId).matches())
       throw new IllegalArgumentException("the interface id '" + interfaceId + "' is malformed");
     if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
+    String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
+    BindingCheck.check(binding, javaInterface == null ? null : knownInterface(javaInterface, interfaceId));
     return new PluginDef(id, interfaceId, capabilities(map.get(KEY_CAPABILITIES)), defaults(map.get(KEY_DEFAULTS)),
-      binding, optionalText(map, KEY_JAVA_INTERFACE), optionalText(map, KEY_ADAPTER), requires(map.get(KEY_REQUIRES)),
-      info);
+      binding, javaInterface, optionalText(map, KEY_ADAPTER), requires(map.get(KEY_REQUIRES)), info);
+  }
+
+  /** The Java interface of a file for the checks of the load (EH-D9), or null when it cannot be used here. */
+  private static Class<?> knownInterface(String name, String interfaceId) {
+    try {
+      Class<?> c = Class.forName(name, false, HttpPluginShim.class.getClassLoader());
+      return c.isInterface() && hasInterfaceId(c, interfaceId) ? c : null;
+    }
+    catch (ClassNotFoundException | LinkageError ex) {
+      return null;
+    }
   }
 
   /**
@@ -514,10 +527,7 @@ public final class HttpPluginShim
       for (Map.Entry<?, ?> e : map.entrySet()) {
         if (inHeaders) collect(e.getValue(), false, true, named);
         else {
-          // a release is a request, with or without the key request (EH-D8 point 3)
-          boolean request = "request".equals(e.getKey()) || ("release".equals(e.getKey()) && e
-            .getValue() instanceof Map<?, ?> release && !release.containsKey("request"));
-          collect(e.getValue(), request, inRequest && "headers".equals(e.getKey()), named);
+          collect(e.getValue(), "request".equals(e.getKey()),inRequest && "headers".equals(e.getKey()), named);
         }
       }
     }
@@ -751,51 +761,12 @@ public final class HttpPluginShim
       LOG.log(Level.FINE, "Plugin " + def.id + " has no Java object to ask for its capabilities", ex);
       return;
     }
-    Map<String, CapabilityValue> result = ask(object, def.id, def.capabilities);
-    if (result == null) return;
+    // a binding that does not map capabilities gives no answer: the described values stand
+    if (!bindingMapsCapabilities(object)) return;
+    Map<String, CapabilityValue> result = PluginCapabilities.ask(def.id, object, def.capabilities);
     synchronized (mLock) {
       instance.capabilities.clear();
       instance.capabilities.putAll(result);
-    }
-  }
-
-  /**
-   * Calls {@code capabilities(described)} on a plugin object whose interface has {@code instanceCapabilities}.
-   *
-   * @param object the real plugin object, not the proxy of its interface
-   * @param pluginId the plugin id, for an error
-   * @param described the values that are given as the described ones
-   * @return the answer, or null when there is none: the interface has no such method, the binding does not map it, or
-   *   the answer is empty
-   * @throws PluginFailedException when the described values do not fit the typed record, or the call fails
-   */
-  private static Map<String, CapabilityValue> ask(Object object, String pluginId, Map<String, CapabilityValue> described)
-    throws PluginFailedException {
-    java.lang.reflect.Method method = null;
-    for (java.lang.reflect.Method m : object.getClass().getMethods())
-      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
-        .getParameterTypes()[0])) method = m;
-    if (method == null) return null;
-    if (Proxy.isProxyClass(object.getClass()) && Proxy.getInvocationHandler(object) instanceof HttpProxy handler
-      && !handler.maps("capabilities")) return null;
-    Object answer;
-    try {
-      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-        described));
-      answer = method.invoke(object, typed);
-      if (answer instanceof Optional<?> o) answer = o.orElse(null);
-      if (answer == null) return null;
-      Object values = answer.getClass().getMethod("toValues").invoke(answer);
-      Map<String, CapabilityValue> result = new LinkedHashMap<>();
-      for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
-        result.put((String) e.getKey(), (CapabilityValue) e.getValue());
-      return result;
-    }
-    catch (InvocationTargetException ex) {
-      throw new PluginFailedException(pluginId, "The capabilities of the instance failed: " + ex.getCause());
-    }
-    catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
     }
   }
 
@@ -808,8 +779,8 @@ public final class HttpPluginShim
     String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof HttpProxy
       ? child.toString() : child.getClass().getName();
     try {
-      Map<String, CapabilityValue> answer = ask(child, id, parentValues);
-      return answer == null ? parentValues : answer;
+      if (!bindingMapsCapabilities(child)) return parentValues;
+      return PluginCapabilities.ask(id, child, parentValues);
     }
     catch (PluginFailedException | RuntimeException ex) {
       if (child instanceof AutoCloseable closeable) {
@@ -825,15 +796,10 @@ public final class HttpPluginShim
     }
   }
 
-  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
-  private static boolean hasValues(Class<?> type) {
-    try {
-      java.lang.reflect.Method m = type.getMethod("fromValues", Map.class);
-      return java.lang.reflect.Modifier.isStatic(m.getModifiers()) && type.getMethod("toValues") != null;
-    }
-    catch (NoSuchMethodException ex) {
-      return false;
-    }
+  /** False for a proxy of an HTTP binding that does not map {@code capabilities}; true otherwise. */
+  private static boolean bindingMapsCapabilities(Object object) {
+    return !(Proxy.isProxyClass(object.getClass()) && Proxy.getInvocationHandler(object) instanceof HttpProxy handler
+      && !handler.maps("capabilities"));
   }
 
   // ---- required services (JP-D13, JP-D14) ----
@@ -1013,6 +979,7 @@ public final class HttpPluginShim
     }
     // JP-D13 point 4: a service that no longer runs is started again
     List<Hold> holds = acquire(found.def, live);
+    HttpTransport made;
     try {
       if (derived) {
         // the service may have a new base URL
@@ -1022,14 +989,57 @@ public final class HttpPluginShim
         config.put(ENTRY_BASE_URL, base);
       }
       // EO-D20: the stored config may no longer open (the trust store file changed), which is ConfigInvalid
-      swap(found, config, open(found.def, config), holds, derived);
+      made = open(found.def, config);
     }
-    catch (PluginFailedException | ConfigInvalidException | PluginInstanceNotFoundException | RuntimeException ex) {
+    catch (PluginFailedException | ConfigInvalidException | RuntimeException ex) {
       releaseFresh(holds, live);
       throw ex;
     }
-    // EO-D23 point 1: the instance answers again after a restart
-    askCapabilities(found);
+    switchTo(found, config, made, holds, derived, live);
+  }
+
+  /**
+   * Gives an instance the new config, services and transport, asks it for its capabilities (EO-D23 point 1) and, when
+   * that fails, puts the old ones back and closes the new transport and the new services (EO-D30 point 2). On success
+   * the children stop first, while the old transport that issued their handles is still open (EO-D28), and then the old
+   * transport closes.
+   */
+  private void switchTo(Instance found, Map<String, String> config, HttpTransport made, List<Hold> holds,
+    boolean derived, List<Hold> live)
+    throws PluginInstanceNotFoundException, PluginFailedException {
+    Previous previous;
+    try {
+      previous = swap(found, config, made, holds, derived);
+    }
+    catch (PluginInstanceNotFoundException ex) {
+      releaseFresh(holds, live);
+      throw ex;
+    }
+    try {
+      askCapabilities(found);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      // EO-D30 point 2: the instance keeps its old config, transport, services and capability values
+      synchronized (mLock) {
+        found.config = previous.config;
+        found.holds = previous.holds;
+        found.derived = previous.derived;
+        found.transport = previous.transport;
+        found.capabilities.clear();
+        found.capabilities.putAll(previous.capabilities);
+      }
+      made.close();
+      releaseFresh(holds, live);
+      throw ex;
+    }
+    // EO-D28: the new object answered, so the children stop (deepest first, with their release to the transport that
+    // issued the handle)
+    try {
+      mChildren.stopChildrenOf(found.id);
+    }
+    finally {
+      if (previous.transport != null) previous.transport.close();
+    }
   }
 
   @Override
@@ -1042,17 +1052,18 @@ public final class HttpPluginShim
       live = found.holds;
     }
     List<Hold> holds = acquire(found.def, live);
+    boolean derived = !found.def.requires.isEmpty() && !hasBase(found.def, config);
+    Map<String, String> effective;
+    HttpTransport made;
     try {
-      boolean derived = !found.def.requires.isEmpty() && !hasBase(found.def, config);
-      Map<String, String> effective = effective(found.def, withBase(found.def, config, derived, holds));
-      swap(found, effective, open(found.def, effective), holds, derived);
+      effective = effective(found.def, withBase(found.def, config, derived, holds));
+      made = open(found.def, effective);
     }
-    catch (PluginFailedException | ConfigInvalidException | PluginInstanceNotFoundException | RuntimeException ex) {
+    catch (PluginFailedException | ConfigInvalidException | RuntimeException ex) {
       releaseFresh(holds, live);
       throw ex;
     }
-    // EO-D23 point 1: the instance answers again after a reconfigure
-    askCapabilities(found);
+    switchTo(found, effective, made, holds, derived, live);
   }
 
   /** Stops the services that {@code acquire} started, and not those that the instance already held. */
@@ -1061,23 +1072,28 @@ public final class HttpPluginShim
       if (!live.contains(h)) h.stop();
   }
 
-  /** Gives an instance the config, the services and the transport that passed the check, and closes the old transport. */
-  private void swap(Instance found, Map<String, String> config, HttpTransport transport, List<Hold> holds,
+  /** What an instance had before a swap, to put back when the capabilities call fails (EO-D30). */
+  private record Previous(Map<String, String> config, List<Hold> holds, boolean derived, HttpTransport transport,
+    Map<String, CapabilityValue> capabilities) {
+  }
+
+  /** Gives an instance the config, the services and the transport that passed the check; the old transport stays open. */
+  private Previous swap(Instance found, Map<String, String> config, HttpTransport transport, List<Hold> holds,
     boolean derived)
     throws PluginInstanceNotFoundException {
-    HttpTransport old;
     synchronized (mLock) {
       if (!mInstances.containsKey(found.id)) {
         transport.close();
         throw new PluginInstanceNotFoundException(found.id);
       }
+      Previous previous = new Previous(found.config, found.holds, found.derived, found.transport,
+        new LinkedHashMap<>(found.capabilities));
       found.config = config;
       found.holds = holds;
       found.derived = derived;
-      old = found.transport;
       found.transport = transport;
+      return previous;
     }
-    if (old != null) old.close();
   }
 
   @Override

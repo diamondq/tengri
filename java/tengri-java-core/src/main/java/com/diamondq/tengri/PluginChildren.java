@@ -91,7 +91,25 @@ public final class PluginChildren {
    * @return the proxy, or the target
    */
   public <T> T wrap(Class<T> pluginInterface, T target, Supplier<PluginInstance> current) {
-    if (!TengriProxy.isMarked(pluginInterface)) {
+    return wrap(pluginInterface, target, current, false);
+  }
+
+  /**
+   * Puts the proxy around the plugin object of an instance that the shim started, and checks the tag of an {@code any}
+   * in each call when asked (JH-D35 point 2). A shim that serves a direct call (the embedded and JAR shims) asks for the
+   * check: an interface that is marked with {@link TengriReturnsPlugin}, or has an {@code any} in a parameter or result,
+   * gets the proxy, and any other interface gets the real object.
+   *
+   * @param <T> the plugin interface
+   * @param pluginInterface the plugin interface
+   * @param target the real plugin object
+   * @param current gives the instance as it is now; it gives null once the instance has stopped
+   * @param checkAny whether a call checks the tag of its {@code any} arguments and result
+   * @return the proxy, or the target
+   */
+  public <T> T wrap(Class<T> pluginInterface, T target, Supplier<PluginInstance> current, boolean checkAny) {
+    if (!TengriProxy.isMarked(pluginInterface) && !(checkAny && AnyCallCheck.hasAny(pluginInterface))) {
+      // no marked method and no any to check: nothing to hand over or to check (JH-D31, JH-D35)
       return target;
     }
     BooleanSupplier alive = () -> current.get() != null;
@@ -101,14 +119,14 @@ public final class PluginChildren {
         // it returned itself: that is an instance the host knows, and it stays as it is (EO-D26 point 1)
         return proxy[0];
       }
-      return returnedPlugin(pluginInterface, current, method, returned);
+      return returnedPlugin(pluginInterface, current, method, returned, checkAny);
     };
-    proxy[0] = TengriProxy.wrap(pluginInterface, target, alive, handler);
+    proxy[0] = TengriProxy.wrap(pluginInterface, target, alive, handler, checkAny);
     return pluginInterface.cast(proxy[0]);
   }
 
   private <T> Object returnedPlugin(Class<T> pluginInterface, Supplier<PluginInstance> parentSupplier, String method,
-    Object returned) {
+    Object returned, boolean checkAny) {
     Tengri tengri = host.get();
     if (tengri != null) {
       Optional<TengriInstance<Object>> known = tengri.knownInstance(returned);
@@ -141,7 +159,7 @@ public final class PluginChildren {
         Child current = children.get(id);
         return current == null ? null : current.instance();
       }
-    });
+    }, checkAny);
     synchronized (this) {
       children.put(id, new Child(child, returned, object));
     }

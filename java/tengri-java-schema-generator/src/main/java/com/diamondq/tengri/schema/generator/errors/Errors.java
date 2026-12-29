@@ -232,6 +232,17 @@ public final class Errors {
     source.append("  private static final long serialVersionUID = 1L;\n\n");
     source.append("  /** The declared message of the error, for translation and for tools (JH-D28 point 4). */\n");
     source.append("  public static final String MESSAGE = ").append(literal(error.message())).append(";\n");
+    List<FieldDecl> anyFields = new ArrayList<>();
+    for (FieldDecl field : error.fields())
+      if (JavaGenerator.hasAny(field.type(), field.position()))
+        anyFields.add(field);
+    if (!anyFields.isEmpty()) {
+      List<String> classes = new ArrayList<>();
+      for (TypeDecl declared : schema.types())
+        classes.add(declared.name() + ".class");
+      source.append("\n  private static final java.util.Set<java.lang.Class<?>> TENGRI_TYPES = java.util.Set.of(")
+        .append(String.join(", ", classes)).append(");\n");
+    }
     List<String> parameters = new ArrayList<>();
     List<String> arguments = new ArrayList<>();
     for (FieldDecl field : all) {
@@ -293,6 +304,10 @@ public final class Errors {
     }
     for (FieldDecl field : error.fields())
       source.append("    this.").append(field.name()).append(" = ").append(field.name()).append(";\n");
+    // JH-D35 point 1: the tag of an any is checked as a record does, with no rules; a base checks its own fields.
+    for (FieldDecl field : anyFields)
+      source.append("    com.diamondq.tengri.TengriAny.checkValue(").append(field.name()).append(", ")
+        .append(literal(field.type().strip())).append(", TENGRI_TYPES);\n");
     source.append("  }\n");
     for (FieldDecl field : error.fields()) {
       String type = JavaGenerator.javaType(field.type(), field.position(), style);

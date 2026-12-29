@@ -1,0 +1,72 @@
+package com.diamondq.tengri;
+
+import com.diamondq.tengri.shim.CapabilityValue;
+import com.diamondq.tengri.shim.PluginFailedException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Asks a plugin object for the capabilities of its instance (JH-D36, EO-D23 point 4, JE-D4 point 3). The shims that run
+ * a plugin object in the JVM use this one helper, in place of a routine of their own.
+ */
+public final class PluginCapabilities {
+
+  private PluginCapabilities() {
+  }
+
+  /**
+   * Asks the plugin object for its own capability values when its class has a method {@code capabilities} with the typed
+   * record of the capabilities (JH-D29) as its only parameter. The call carries the passed values, and the answer
+   * replaces the whole set. With no answer (null or an empty Optional), or with no such method, the passed values stand.
+   * For the start of a child (EO-D25 point 3), the passed values are those of its parent.
+   *
+   * @param pluginId the plugin id, for an error (the class name for a child)
+   * @param object the real plugin object
+   * @param passed the values to pass: the described values, or the values of the parent of a child
+   * @return the values of the instance, in a new map
+   * @throws PluginFailedException when the passed values do not fit the typed record, or the call fails
+   */
+  public static Map<String, CapabilityValue> ask(String pluginId, Object object, Map<String, CapabilityValue> passed)
+    throws PluginFailedException {
+    Map<String, CapabilityValue> described = new LinkedHashMap<>(passed);
+    Method method = null;
+    for (Method m : object.getClass().getMethods())
+      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
+        .getParameterTypes()[0])) method = m;
+    if (method == null) return described;
+    try {
+      method.setAccessible(true);
+      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
+        described));
+      Object answer = method.invoke(object, typed);
+      if (answer instanceof Optional<?> o) answer = o.orElse(null);
+      if (answer == null) return described;
+      Object values = answer.getClass().getMethod("toValues").invoke(answer);
+      Map<String, CapabilityValue> result = new LinkedHashMap<>();
+      for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
+        result.put((String) e.getKey(), (CapabilityValue) e.getValue());
+      return result;
+    }
+    catch (InvocationTargetException ex) {
+      throw new PluginFailedException(pluginId, "The capabilities of the instance failed: " + ex.getCause());
+    }
+    catch (ReflectiveOperationException | RuntimeException ex) {
+      throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
+    }
+  }
+
+  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
+  private static boolean hasValues(Class<?> type) {
+    try {
+      Method m = type.getMethod("fromValues", Map.class);
+      return Modifier.isStatic(m.getModifiers()) && type.getMethod("toValues") != null;
+    }
+    catch (NoSuchMethodException ex) {
+      return false;
+    }
+  }
+}

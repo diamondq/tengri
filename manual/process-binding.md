@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
 # Writing a plugin as a local program (the process binding)
 
 A plugin can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -28,6 +28,13 @@ A `binding` that has both `methods` and `service`, or neither, is skipped. The J
 `-parameters`, because the placeholders and groups name the parameters of a method by their Java names. A method plugin that
 names neither `javaInterface` nor `adapter` has no Java object. A service plugin must name `javaInterface`: the `Service`
 class that the host generated from `tengri-interfaces`.
+
+When the interface has `instanceCapabilities` and the binding maps a method `capabilities`, the shim runs it with the
+described values of the file after `start`, `restart` and `reconfigure`, and its answer replaces the described values
+(a null answer leaves them). A `capabilities` call that fails (the program fails, or its answer does not fit the typed
+record of the interface) fails the call with `PluginFailed` (EO-D30). A failed `start` releases the instance it made. A
+failed `restart` or `reconfigure` keeps the old config, the old capability values and, for a service, a process of the
+old config, so the instance still answers calls; it stops no child.
 
 ## The program and its resolution
 
@@ -132,6 +139,15 @@ The shim writes stdin in a thread of its own and closes the stream. A bytes or t
 | `none` | no result; the method returns nothing or null |
 | `file` | the file `path` that the program wrote, read `as` `bytes`, `text` or `json` |
 
+A `json` result is made into the return type of the method. Output that does not fit the type is a
+`ProcessShimFailureException`. A record of the result that has a `rules:` list (`ES-D15`) and that the output breaks is
+the `TengriInvalidCallException` of the call, and its message names the rule; this holds for the result, a nested record
+and a record in a list.
+
+### An any in a call
+
+An `any` of the schema is an `Object` in Java (`JH-D32`). When a method of the plugin interface has an `any` in a parameter or in the result (also inside a list, a map, an optional or a record), the shim checks its tag on each call (`JH-D35` point 2), so that a local program is refused what an embedded plugin is refused. It checks the arguments before it runs the program, with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a record or enum of the interface (and a null where the type is not `@Nullable`) raises a `TengriInvalidCallException` and runs nothing. It checks the result as it reads the envelope `{type, value}`: a value that does not fit its tag, a tag that is not allowed, or a missing `any` that is not nullable raises the same error. A call with no `any` is not checked.
+
 A `file` path may use placeholders. It must resolve inside `{tempDir}` or the working directory, and a `..` or a link that
 leaves them is a failure of the shim. The shim reads the file before it deletes `{tempDir}`. A missing file is a failure of
 the shim that names the path and holds the tail of stderr.
@@ -150,7 +166,7 @@ declares. `stderr` has a `policy`:
 
 - `ignore` (the default): stderr is not an error;
 - `error-if-nonempty`: a stderr that is not empty after a success raises the error named in `error`, which is required for
-  this policy and not allowed with another;
+  this policy and not allowed with another, and may have a `message` path (only with this policy), as below;
 - `patterns`: a list of `{match: <regex>, error: <declared error>}`. A `match` is a search in stderr, and the first match
   wins.
 
@@ -165,7 +181,9 @@ of stderr: a non-zero exit, a launch failure, a timeout, a passed limit and a mi
 
 An entry of `exitCodes.errors` is the name of an error, or an object `{error: Name, message: path}`. A pattern of `stderr`
 may have the same `message` key (`{match: <regex>, error: Name, message: path}`). The `stderr` entry of the policy
-`error-if-nonempty` takes only `error`, with no `message`. An entry with a key other than `error` and `message`, with no
+`error-if-nonempty` takes `error` and may have the same `message` (the text at that path of the JSON on stderr is the
+message; with no `message`, or when the path does not lead to text, the message is stderr or the declared one, as below);
+no other policy allows `message`. An entry with a key other than `error` and `message`, with no
 `error`, or with a `message` that is not a dotted path of plain names (`text`, `info.reason`), makes the file be skipped.
 
 ```yaml
@@ -237,6 +255,9 @@ withModel:
   one argument and never splits it. The methods of the child have the parameters of the method of the interface and the
   `{config.name}` of the instance that made it, with the same resolved program, so every other rule of this page holds
   there: the groups, `exitCodes`, `stderr`, the limits and the results.
+- A parameter named `handle` is refused: a method of the nested `methods`, at any depth, whose method in the interface has
+  a parameter named `handle` makes the file be skipped with a logged warning, so that `{handle}` never shadows a value
+  (EX-D14). A method of the plugin itself may have such a parameter.
 - `release` is optional, and is shaped like a method, with `args`, `env`, `cwd`, `stdin`, `timeoutSeconds` and `exitCodes`.
   It frees the handle when the child stops. It runs once, when the child is closed, when its parent is stopped (the children
   stop first) or when the shim is closed. A `release` with no `timeoutSeconds` is ended after 10 seconds. Its output is not
@@ -247,6 +268,10 @@ withModel:
 - A new child is asked for its own capabilities, as an instance is. When that fails, the child is closed, which runs its
   `release`, and the call that returned it fails.
 - A child cannot be restarted or reconfigured on its own; it is made again by calling the method.
+- A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first, each running its
+  `release` (EO-D28), once the new state is made and has answered its capabilities and before the parent serves a call. A
+  call on a stopped child raises `IllegalStateException`, and the caller makes a new child by calling the method again on
+  the parent. One that fails leaves the old config and the children running.
 - A `service` binding maps no methods, so it has no handle and returns no plugin. The shim that uses the service serves
   a plugin that the service gives.
 

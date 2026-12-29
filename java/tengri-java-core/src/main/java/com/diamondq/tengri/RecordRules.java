@@ -13,7 +13,9 @@ import dev.cel.common.values.NullValue;
 import dev.cel.parser.CelMacro;
 import dev.cel.parser.CelStandardMacro;
 import dev.cel.runtime.CelRuntime.Program;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Type;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -226,7 +228,8 @@ public final class RecordRules {
           Object field = component.getAccessor().invoke(value);
           boolean absent = field == null || (field instanceof Optional<?> o && o.isEmpty());
           if (!absent)
-            fields.put(component.getName(), toCel(field));
+            fields.put(component.getName(),
+              componentToCel(component.getGenericType(), field, AnyCallCheck.declaredIn(value.getClass())));
         }
       }
       catch (ReflectiveOperationException e) {
@@ -235,5 +238,41 @@ public final class RecordRules {
       return fields;
     }
     throw new IllegalArgumentException("A value of " + value.getClass().getName() + " is not a value of a rule");
+  }
+
+  /**
+   * The CEL value of a component of a nested record (JH-D35 point 3): a component of the type {@link Object} is an
+   * {@code any}, so it is the pair {@code {type, value}} as in the rules of the record itself (JH-D25 point 4), also
+   * inside an optional, a list and a map.
+   */
+  private static Object componentToCel(Type type, @Nullable Object value, Set<Class<?>> declared) {
+    if (value == null)
+      return NullValue.NULL_VALUE;
+    if (type == Object.class) {
+      Map<String, Object> pair = new LinkedHashMap<>();
+      pair.put("type", TengriAny.tag(value, declared));
+      pair.put("value", value);
+      return toCel(pair);
+    }
+    if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> raw) {
+      Type[] arguments = parameterized.getActualTypeArguments();
+      if (raw == Optional.class && arguments.length == 1) {
+        if (value instanceof Optional<?> optional)
+          return optional.isPresent() ? componentToCel(arguments[0], optional.get(), declared) : NullValue.NULL_VALUE;
+      }
+      else if (raw == List.class && arguments.length == 1 && value instanceof List<?> list) {
+        List<Object> result = new ArrayList<>(list.size());
+        for (Object element : list)
+          result.add(componentToCel(arguments[0], element, declared));
+        return result;
+      }
+      else if (raw == Map.class && arguments.length == 2 && value instanceof Map<?, ?> map) {
+        Map<Object, Object> result = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : map.entrySet())
+          result.put(toCel(entry.getKey()), componentToCel(arguments[1], entry.getValue(), declared));
+        return result;
+      }
+    }
+    return toCel(value);
   }
 }

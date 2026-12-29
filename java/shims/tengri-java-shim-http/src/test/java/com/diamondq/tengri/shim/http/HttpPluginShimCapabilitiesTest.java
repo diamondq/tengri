@@ -79,7 +79,8 @@ class HttpPluginShimCapabilitiesTest {
       String uri = ex.getRequestURI().toString();
       boolean caps = uri.equals("/caps");
       if (caps) mSeen.add(body);
-      byte[] out = caps ? mReply.getBytes(StandardCharsets.UTF_8) : new byte[0];
+      byte[] out = caps ? mReply.getBytes(StandardCharsets.UTF_8) : uri.equals("/ping") ? "pong".getBytes(
+        StandardCharsets.UTF_8) : new byte[0];
       ex.sendResponseHeaders(caps ? mStatus : 200, out.length == 0 ? -1 : out.length);
       if (out.length > 0) ex.getResponseBody().write(out);
       ex.close();
@@ -170,5 +171,65 @@ class HttpPluginShimCapabilitiesTest {
     mStatus = 500;
     assertThrows(PluginFailedException.class, () -> start("mapped"));
     assertTrue(mShim.running().isEmpty());
+  }
+
+  @Test
+  void eo_d30_an_answer_that_does_not_fit_the_record_fails_start() throws Exception {
+    mReply = "{\"streaming\":\"yes\",\"limit\":\"many\"}";
+    assertThrows(PluginFailedException.class, () -> start("mapped"));
+    assertTrue(mShim.running().isEmpty());
+  }
+
+  @Test
+  void eo_d30_a_failing_restart_keeps_the_old_values_and_the_instance_answers() throws Exception {
+    mReply = "{\"streaming\":true,\"limit\":5}";
+    PluginInstance started = start("mapped");
+    mStatus = 500;
+    assertThrows(PluginFailedException.class, () -> mShim.restart(started));
+    assertEquals(values(true, 5), mShim.running().get(0).capabilities());
+    mStatus = 200;
+    assertEquals("pong", ((CapApi) mShim.resolve(started)).ping());
+    mReply = "{\"streaming\":false,\"limit\":7}";
+    mShim.restart(started);
+    assertEquals(values(false, 7), mShim.running().get(0).capabilities());
+  }
+
+  @Test
+  void eo_d30_a_misfit_answer_at_restart_keeps_the_old_values() throws Exception {
+    mReply = "{\"streaming\":true,\"limit\":5}";
+    PluginInstance started = start("mapped");
+    mReply = "{\"streaming\":\"yes\",\"limit\":\"many\"}";
+    assertThrows(PluginFailedException.class, () -> mShim.restart(started));
+    assertEquals(values(true, 5), mShim.running().get(0).capabilities());
+    assertEquals("pong", ((CapApi) mShim.resolve(started)).ping());
+  }
+
+  @Test
+  void eo_d30_a_failing_reconfigure_keeps_the_old_config_and_transport() throws Exception {
+    mReply = "{\"streaming\":true,\"limit\":5}";
+    PluginInstance started = start("mapped");
+    HttpServer other = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    List<String> otherSeen = new CopyOnWriteArrayList<>();
+    other.createContext("/", ex -> {
+      ex.getRequestBody().readAllBytes();
+      otherSeen.add(ex.getRequestURI().toString());
+      ex.sendResponseHeaders(ex.getRequestURI().toString().equals("/caps") ? 500 : 200, -1);
+      ex.close();
+    });
+    other.start();
+    try {
+      PluginConfig toOther = new PluginConfig(Map.of(HttpPluginShim.ENTRY_BASE_URL, "http://" + other.getAddress()
+        .getHostString() + ":" + other.getAddress().getPort()));
+      assertThrows(PluginFailedException.class, () -> mShim.reconfigure(started, toOther));
+      assertEquals(values(true, 5), mShim.running().get(0).capabilities());
+      int before = mSeen.size();
+      assertEquals("pong", ((CapApi) mShim.resolve(started)).ping());
+      assertEquals(before, mSeen.size());
+      // the call went to the old server, which still answers, and not to the one that failed
+      assertTrue(otherSeen.stream().noneMatch(u -> u.equals("/ping")));
+    }
+    finally {
+      other.stop(0);
+    }
   }
 }

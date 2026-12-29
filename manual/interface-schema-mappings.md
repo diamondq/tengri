@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -151,11 +151,18 @@ by an enum, `{Grade: [any]}`), but not as a capability type and not as a map key
   tag such as `[text]` or `{Grade: int}` is accepted too.
 - **The record.** A generated record with an `any` component (also inside a list, a map or an optional) has a compact
   constructor that checks it, so a wrong class is refused wherever the record is made, also by a binding that reads it.
+- **The error (JH-D35).** A generated error class checks its own `any` fields in its constructor in the same way (a
+  base checks the fields it declares), with no rules, so a wrong class raises `TengriInvalidCallException` there too.
+- **The call (JH-D35).** `com.diamondq.tengri.AnyCallCheck.arguments(method, args)` and `result(method, result)` check
+  the `any` parameters and result of a call from the declared types of the Java method (an `Object` is an `any`; a
+  list, a map, an optional and a record are walked into). A shim runs them so that a plugin refuses a wrong class
+  wherever it runs. A record or enum is one that the interface declares when it is in the package of the interface.
 - **The wire (ES-D23 point 3).** The envelope is `{"type": "int", "value": 5}` in every binding, and a list or a map of
   `any` has an envelope for each element. See the rules table for OpenAPI and Protobuf. A writer that has only a list or
   map writes the tag `[any]` or `{text: any}`.
 - **In a rule.** An `any` is the pair `{type, value}`, so `v.type == 'int' && v.value > 3` is a rule on a field `v: any`
-  (the next section).
+  (the next section). In the rules of an outer record, the `any` fields of a nested record are pairs too, so
+  `inner.v.type == 'int'` works for a field `inner` of a record that has `v: any`.
 
 ## A method that returns a plugin
 
