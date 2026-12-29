@@ -168,7 +168,7 @@ Summary: JP-I11 Status: done Blocked By: Desc: A successful `restart` or `reconf
 
 ### JP-I12 The HTTP shim uses the capabilities helper
 
-Summary: JP-I12 Status: todo Blocked By: Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JP-I12 Status: done Blocked By: Desc: `HttpPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -178,6 +178,7 @@ Summary: JP-I12 Status: todo Blocked By: Desc: `HttpPluginShim` asks capabilitie
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
 - *Implementation Item Dependencies:* `JH-I48`
+- *Evidence:* `HttpPluginShim` in `java/shims/tengri-java-shim-http` calls `PluginCapabilities.ask` of the core API at its two places (an instance, and the child of a parent), after a check that a binding maps `capabilities`, and its own `ask` and `hasValues` are removed; the tests of `JP-I9` and `JP-I10` pass unchanged, with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
 ### JP-I13 A failed capabilities call rolls back a restart or a reconfigure of the HTTP shim

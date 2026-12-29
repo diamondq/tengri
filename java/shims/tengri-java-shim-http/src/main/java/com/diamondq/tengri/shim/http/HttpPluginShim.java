@@ -1,6 +1,7 @@
 package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.JavaPluginShim;
+import com.diamondq.tengri.PluginCapabilities;
 import com.diamondq.tengri.PluginChildren;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
@@ -751,51 +752,12 @@ public final class HttpPluginShim
       LOG.log(Level.FINE, "Plugin " + def.id + " has no Java object to ask for its capabilities", ex);
       return;
     }
-    Map<String, CapabilityValue> result = ask(object, def.id, def.capabilities);
-    if (result == null) return;
+    // a binding that does not map capabilities gives no answer: the described values stand
+    if (!bindingMapsCapabilities(object)) return;
+    Map<String, CapabilityValue> result = PluginCapabilities.ask(def.id, object, def.capabilities);
     synchronized (mLock) {
       instance.capabilities.clear();
       instance.capabilities.putAll(result);
-    }
-  }
-
-  /**
-   * Calls {@code capabilities(described)} on a plugin object whose interface has {@code instanceCapabilities}.
-   *
-   * @param object the real plugin object, not the proxy of its interface
-   * @param pluginId the plugin id, for an error
-   * @param described the values that are given as the described ones
-   * @return the answer, or null when there is none: the interface has no such method, the binding does not map it, or
-   *   the answer is empty
-   * @throws PluginFailedException when the described values do not fit the typed record, or the call fails
-   */
-  private static Map<String, CapabilityValue> ask(Object object, String pluginId, Map<String, CapabilityValue> described)
-    throws PluginFailedException {
-    java.lang.reflect.Method method = null;
-    for (java.lang.reflect.Method m : object.getClass().getMethods())
-      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
-        .getParameterTypes()[0])) method = m;
-    if (method == null) return null;
-    if (Proxy.isProxyClass(object.getClass()) && Proxy.getInvocationHandler(object) instanceof HttpProxy handler
-      && !handler.maps("capabilities")) return null;
-    Object answer;
-    try {
-      Object typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-        described));
-      answer = method.invoke(object, typed);
-      if (answer instanceof Optional<?> o) answer = o.orElse(null);
-      if (answer == null) return null;
-      Object values = answer.getClass().getMethod("toValues").invoke(answer);
-      Map<String, CapabilityValue> result = new LinkedHashMap<>();
-      for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
-        result.put((String) e.getKey(), (CapabilityValue) e.getValue());
-      return result;
-    }
-    catch (InvocationTargetException ex) {
-      throw new PluginFailedException(pluginId, "The capabilities of the instance failed: " + ex.getCause());
-    }
-    catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new PluginFailedException(pluginId, "The capabilities of the instance cannot be asked: " + ex);
     }
   }
 
@@ -808,8 +770,8 @@ public final class HttpPluginShim
     String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof HttpProxy
       ? child.toString() : child.getClass().getName();
     try {
-      Map<String, CapabilityValue> answer = ask(child, id, parentValues);
-      return answer == null ? parentValues : answer;
+      if (!bindingMapsCapabilities(child)) return parentValues;
+      return PluginCapabilities.ask(id, child, parentValues);
     }
     catch (PluginFailedException | RuntimeException ex) {
       if (child instanceof AutoCloseable closeable) {
@@ -825,15 +787,10 @@ public final class HttpPluginShim
     }
   }
 
-  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
-  private static boolean hasValues(Class<?> type) {
-    try {
-      java.lang.reflect.Method m = type.getMethod("fromValues", Map.class);
-      return java.lang.reflect.Modifier.isStatic(m.getModifiers()) && type.getMethod("toValues") != null;
-    }
-    catch (NoSuchMethodException ex) {
-      return false;
-    }
+  /** False for a proxy of an HTTP binding that does not map {@code capabilities}; true otherwise. */
+  private static boolean bindingMapsCapabilities(Object object) {
+    return !(Proxy.isProxyClass(object.getClass()) && Proxy.getInvocationHandler(object) instanceof HttpProxy handler
+      && !handler.maps("capabilities"));
   }
 
   // ---- required services (JP-D13, JP-D14) ----
