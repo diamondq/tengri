@@ -15,11 +15,27 @@ Source: the run of medialy's `medialy-AP-I76` (the voice designer on Tengri), wh
 3. **A list of the available plugins.** `TengriProvider.find` lists running instances only, so a host cannot give a message that lists the names it could start. Look for a way to list the plugins that the descriptors name, with their capabilities, whether or not they run.
 4. **A host restart.** The shim interface has `restart` and the `Tengri` object has `reconfigure` and `stop`, but no restart. A host that finds a plugin not answering needs to restart it and try again. Look for a restart on the `Tengri` object that calls the shim, with the rules of `EO-D25` and the `NotRestartable` error for a child.
 
+## Settled in discussion
+
+These are the outcomes of the discussion with the user (2026-12-28). They are not yet decisions: when the change is accepted, each becomes one or more decisions and implementation items.
+
+### Config forms (why 2)
+
+- **A decimal kind.** `ConfigEntryKind` gets a new kind `decimal`. `number` stays a whole number, because plugins read it with `Long.parseLong`. The value of a `decimal` is a plain decimal point, no locale and no exponent, checked with `BigDecimal`, so `NaN` and `Infinity` are errors. The kind is added to both copies of the enum (`shim` and `configuration`) until `P-C21` makes it one type (question 1 of `P-C21`).
+- **A list is one item on each line.** This is what the process and HTTP shims already do for their `folders` entry (`value.split("\\R")`), and it is now the rule for every `texts` entry.
+- **A newline in an item is escaped with a backslash.** `\n` is a newline, `\r` a carriage return and `\\` a backslash. A backslash before any other character is an error, so that a later escape can be added without changing the meaning of a value that exists. The line terminator of the list is a `\n`, and a reader accepts `\r\n` and `\r` as well.
+- **Empty list and empty item.** Each item ends with a newline when it is written, so the empty list is the empty text and a list of one empty item is `"\n"`. A reader accepts a last item with no newline, so a list written by hand (`a\nb`) reads as two items, and a single trailing newline is not an extra empty item.
+- **A helper in the API.** One class of the core API, `ConfigTexts` in `com.diamondq.tengri`, has `String encode(List<String>)` and `List<String> decode(String)`, so the rule is written once and a host or a plugin does not split strings itself. `PluginConfig` is a generated record and cannot hold the methods. `decode` raises an error for a bad escape, and the host uses it to check a `texts` value (as it uses `BigDecimal` for a `decimal`). The helper goes into the API module that `P-C19` makes.
+- **The host checks the kind.** `checkConfig` now checks only that a required entry has a value. It also checks that a `flag`, `number`, `decimal` or `texts` value reads as its kind, for every shim, and the check in the embedded and JAR shims for `number` moves to the host.
+- **The `folders` entry of the process and HTTP shims uses the same rule.** Both shims read `folders` with `ConfigTexts.decode`, and not with their own split on newlines. A Windows path then needs its backslashes doubled (`C:\\data`). This is a change of behaviour for a config that holds a single-backslash path, so the manuals (`manual/process-binding.md`, `manual/http-binding.md`), the tests and the examples that write a Windows `folders` value change with it, and a single backslash before a character that is not an escape is an error that names the entry, so a path written the old way fails at once and is not read wrongly.
+- **A path may use a forward slash on every system.** `C:/data` is accepted on Windows as well as `C:\\data`, and `/opt/plugins` on Windows reads as it does on Unix. Java's `Path` already accepts a forward slash on Windows, so the shims only have to keep that and not reject or rewrite it. The manuals recommend the forward slash, because it needs no escape. A test on each of the two shims reads `C:/data` and the doubled backslash form and gets the same folder.
+- **To check when it is done.** Whether any other `texts` entry (in the JAR manifest, in a shim of the embedded kind, or in a test plugin) is read with its own split, so that every `texts` entry follows the rule.
+
 ## Not in this change
 
 - An error for a config entry that a plugin did not describe. Medialy works within the present behaviour.
 
 ## Questions to settle when accepted
 
-1. Is the decimal kind a new `ConfigEntryKind`, and how is a list encoded in the string map?
+1. *(settled in discussion, see above; waits for `P-C19`)* Is the decimal kind a new `ConfigEntryKind`, and how is a list encoded in the string map?
 2. Is the list of available plugins on `TengriProvider` or on `Tengri`, and does it start nothing?
