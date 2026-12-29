@@ -424,7 +424,7 @@ class EmbeddedShimTest {
     assertSame(object, TengriProxy.unwrap(got.get().instance()));
     assertEquals("hello", got.get().instance().greet());
     assertEquals(1, finder.find(ALL).size());
-    tengri.stop(got.get().ref());
+    finder.stop(got.get());
     assertEquals(1, object.closed);
     assertTrue(finder.find(ALL).isEmpty());
   }
@@ -465,9 +465,9 @@ class EmbeddedShimTest {
     })).build();
     ComponentFinder<Greeter> finder = tengri.finder(Greeter.class);
     InstanceEntry<Greeter> started = finder.acquire(ALL, StartPolicy.ALWAYS, config("name", "one")).orElseThrow();
-    assertThrows(TengriException.class, () -> tengri.reconfigure(started.ref(), config("name", "bad")));
+    assertThrows(TengriException.class, () -> finder.reconfigure(started, config("name", "bad")));
     assertEquals("one", finder.find(ALL).get(0).instance().greet());
-    tengri.reconfigure(started.ref(), config("name", "two"));
+    finder.reconfigure(started, config("name", "two"));
     assertEquals("two", finder.find(ALL).get(0).instance().greet());
   }
 }

@@ -247,6 +247,6 @@ class JarShimCapabilitiesTest {
     assertEquals(0, finder.find("(limit<=1)").size());
     List<InstanceEntry<CapApi>> found = new ArrayList<>(finder.find("(streaming=true)"));
     assertEquals(values(true, 7), found.get(0).ref().capabilities());
-    finder.stop(started.ref());
+    finder.stop(started);
   }
 }

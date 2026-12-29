@@ -827,7 +827,7 @@ Summary: JH-I54 Status: done Blocked By: Desc: `CoreApiDependencyTest` checks th
 
 ### JH-I55 The typed finder stops and reconfigures
 
-Summary: JH-I55 Status: todo Blocked By: Desc: `stop` and `reconfigure` move from `Tengri` to `ComponentFinder<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
+Summary: JH-I55 Status: done Blocked By: Desc: `stop` and `reconfigure` move from `Tengri` to `ComponentFinder<T>`, which also gets `instanceOf`, and `requireMethod` is deleted.
 
 - *Covers:* `JH-D40`
 - *Deliverables:*
@@ -836,6 +836,7 @@ Summary: JH-I55 Status: todo Blocked By: Desc: `stop` and `reconfigure` move fro
   - Manual: `manual/embedded-components.md` and `manual/jar-components.md` use `finder.stop` and `finder.instanceOf`
 - *Done when:*
   - `./mvnw.cmd -q install` passes and `Tengri` has no `stop`, `reconfigure` or `requireMethod`
+- *Evidence:* `ComponentFinder<T>` has `stop(InstanceEntry<T>)`, `reconfigure(InstanceEntry<T>, ComponentConfig)` and `instanceOf(Object)` (it replaces `stop(InstanceRef)`), implemented by the finder of `TengriImpl` with a contract check that raises `TengriInvalidCallException` for a null or another contract; `Tengri` has no `stop`, `reconfigure` or `requireMethod` (`TengriImpl` keeps them as private helpers); `HttpShim` and the tests of the shims and of the implementation call the finder; `TengriHostApiTest` and `ComponentReturnHostTest` (`jh_d40_*`: typed stop and reconfigure, another contract and null, `instanceOf`, a child found and stopped); the manual pages use `finder.stop` and `finder.instanceOf`; passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I53`
 - *Manual:* `manual/embedded-components.md`, `manual/jar-components.md`
 

@@ -199,8 +199,7 @@ public final class TengriImpl
    * @throws TengriException when the config lacks a required entry (the cause is a {@link ConfigInvalidException} that
    *         names it, and the shim is not called), when the instance is not found, or when the shim fails
    */
-  @Override
-  public void reconfigure(InstanceRef instance, ComponentConfig config) {
+  private void reconfigureInstance(InstanceRef instance, ComponentConfig config) {
     requireInstance(instance);
     if (config == null) {
       throw new TengriInvalidCallException("The config is null");
@@ -241,8 +240,7 @@ public final class TengriImpl
    * @throws TengriInvalidCallException when the instance is null
    * @throws TengriException when the shim fails to stop it
    */
-  @Override
-  public void stop(InstanceRef instance) {
+  private void stopInstance(InstanceRef instance) {
     requireInstance(instance);
     Located located = locate(instance);
     if (located == null) {
@@ -843,8 +841,42 @@ public final class TengriImpl
     }
 
     @Override
-    public void stop(InstanceRef instance) {
-      TengriImpl.this.stop(instance);
+    public void stop(InstanceEntry<T> instance) {
+      requireOwn(instance);
+      stopInstance(instance.ref());
+    }
+
+    @Override
+    public void reconfigure(InstanceEntry<T> instance, ComponentConfig config) {
+      requireOwn(instance);
+      if (config == null) {
+        throw new TengriInvalidCallException("The config is null");
+      }
+      reconfigureInstance(instance.ref(), config);
+    }
+
+    @Override
+    public Optional<InstanceEntry<T>> instanceOf(Object component) {
+      Optional<InstanceEntry<Object>> known = knownInstance(component);
+      if (known.isEmpty()) {
+        return Optional.empty();
+      }
+      InstanceEntry<Object> entry = known.get();
+      if (!contractId.equals(entry.ref().component().contractId()) || !componentContract.isInstance(entry.instance())) {
+        return Optional.empty();
+      }
+      return Optional.of(new InstanceEntry<>(entry.ref(), componentContract.cast(entry.instance())));
+    }
+
+    /** JH-D40 point 3: a null entry, or an instance of another contract, is an invalid call. */
+    private void requireOwn(InstanceEntry<T> instance) {
+      if (instance == null || instance.ref() == null) {
+        throw new TengriInvalidCallException("The instance is null");
+      }
+      if (instance.ref().component() == null || !contractId.equals(instance.ref().component().contractId())) {
+        throw new TengriInvalidCallException("The instance " + instance.ref().instanceId() + " is not an instance of the contract "
+          + contractId);
+      }
     }
 
     private CapabilityFilter parse(String filter) {

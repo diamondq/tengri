@@ -55,11 +55,37 @@ public interface ComponentFinder<T> {
   Optional<InstanceEntry<T>> acquire(String filter, StartPolicy policy, ComponentConfig config);
 
   /**
-   * Stops an instance (EO-D18 point 4). An instance that is gone raises no error.
+   * Stops an instance through the shim that made it, the children of the instance first (EO-D18 point 4, JH-D40
+   * point 1, JH-D19 point 3, EO-D25 point 4). An instance that is gone, or whose shim is not known, raises no error
+   * (EO-D14 point 4). Only the {@link InstanceRef} of the entry is used.
    *
-   * @param instance the instance, which is named by its instance id alone
-   * @throws TengriInvalidCallException when the instance is null
+   * @param instance the instance of this contract
+   * @throws TengriInvalidCallException when the instance is null, or is an instance of another contract (JH-D40 point 3)
    * @throws TengriException when the shim fails to stop it
    */
-  void stop(InstanceRef instance);
+  void stop(InstanceEntry<T> instance);
+
+  /**
+   * Changes the config of a running instance (JH-D40 point 1, JH-D19 point 4). The host checks the config against the
+   * entries that {@code describe} gives for the component (JH-D18) and then calls the shim that made the instance. Only
+   * the {@link InstanceRef} of the entry is used, and the instance that the host holds stays the same (JH-D40 point 2).
+   *
+   * @param instance the instance of this contract
+   * @param config the new config
+   * @throws TengriInvalidCallException when an argument is null, or the instance is an instance of another contract
+   *         (JH-D40 point 3)
+   * @throws TengriException when the config lacks a required entry (the cause is a
+   *         {@link com.diamondq.tengri.shim.ConfigInvalidException} that names it, and the shim is not called), when
+   *         the instance is not found, or when the shim fails
+   */
+  void reconfigure(InstanceEntry<T> instance, ComponentConfig config);
+
+  /**
+   * Gives the instance of an instance of this contract that the host knows, a child included (JH-D40 point 4,
+   * JH-D31 point 2). It is {@link Tengri#instanceOf(Object)} limited to this contract.
+   *
+   * @param component an instance, or null
+   * @return its instance, or empty when the host does not know it or it is of another contract
+   */
+  Optional<InstanceEntry<T>> instanceOf(Object component);
 }

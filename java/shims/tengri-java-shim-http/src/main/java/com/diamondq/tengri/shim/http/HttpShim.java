@@ -815,7 +815,7 @@ public final class HttpShim
     /** Stops the service instance. The process shim ends the process with its last user (EX-D4 point 3). */
     void stop() {
       try {
-        finder.stop(service.ref());
+        finder.stop(service);
       }
       catch (RuntimeException ex) {
         LOG.log(Level.WARNING, "The required service " + require.component + " was not stopped", ex);

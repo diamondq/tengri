@@ -85,7 +85,7 @@ class EmbeddedComponentManualExampleTest {
 
     // stopping closes the owned object
     int before = FriendlyGreeter.closes;
-    tengri.stop(got.get().ref());
+    finder.stop(got.get());
     assertEquals(before + 1, FriendlyGreeter.closes);
 
     // removing stops the running instances of the component first

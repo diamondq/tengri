@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -119,9 +119,9 @@ The capabilities are matched with the capability filter (`capability-filter.md`)
 
 A contract whose schema has a method that returns an instance of the contract itself, `instance(Name)` (ES-D20), is
 generated with the annotation `@ReturnsInstance` (`contract-schema-mappings.md` has the schema form). What the core
-API gives a shim for this (JH-I44) is `TengriProxy`, `InstanceChildren` and `Tengri.instanceOf`: a component that such a
+API gives a shim for this (JH-I44) is `TengriProxy`, `InstanceChildren` and `finder.instanceOf`: a component that such a
 method returns is a child instance, which the host does not list in `find` and `acquire`, which the caller stops with
-`Tengri.stop` (after `Tengri.instanceOf` has given its instance), and which ends with its parent. A method that returns
+`finder.stop` (after `finder.instanceOf` has given its instance), and which ends with its parent. A method that returns
 the component itself, or an instance that it got from the finder, makes no child.
 
 The Tengri JAR shim does this for a component of a JAR (JT-D8). It finds the marked contract from the `InterfaceId`
@@ -139,7 +139,7 @@ proxy" below). Then:
 - A method that returns the instance itself, or an object that the host already knows (an instance from the finder,
   `Tengri.instanceOf`), returns that instance as it is: no child, no `parentInstanceId`, still listed by `find`, and the
   stop of the producer does not stop it.
-- `Tengri.stop` of a child closes its object when it is an `AutoCloseable`, and a call on the stopped child raises
+- `finder.stop` of a child closes its object when it is an `AutoCloseable`, and a call on the stopped child raises
   `IllegalStateException`. The stop of a parent (also the last instance of its JAR, which then closes the class loader)
   and the close of the host stop the children first.
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `acquire` skip it.
@@ -153,9 +153,9 @@ proxy" below). Then:
 ```java
 HandleApi translator = finder.get("(componentId=translator)", StartPolicy.IF_NONE).orElseThrow().component();
 HandleApi french = translator.withModel("fr");           // a new object: a child instance
-InstanceRef childInstance = tengri.instanceOf(french).orElseThrow();   // its parentInstanceId is the translator's
+InstanceEntry<HandleApi> childInstance = finder.instanceOf(french).orElseThrow();   // its ref().parentInstanceId() is the translator's
 finder.find("(componentId=translator)").size();            // 1: the child is not listed
-tengri.stop(childInstance);                               // closes the object of french if it is AutoCloseable
+finder.stop(childInstance);                               // closes the object of french if it is AutoCloseable
 ```
 
 The test `JarShimChildrenTest` in `tengri-java-shim-jar` runs these cases.

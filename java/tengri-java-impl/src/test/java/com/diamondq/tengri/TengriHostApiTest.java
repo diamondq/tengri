@@ -232,17 +232,49 @@ class TengriHostApiTest {
     assertThrows(TengriInvalidCallException.class, () -> finder.acquire(null, null));
     assertThrows(TengriInvalidCallException.class, () -> finder.acquire("(x=1)", null));
     assertThrows(TengriInvalidCallException.class, () -> finder.stop(null));
-    assertThrows(TengriInvalidCallException.class, () -> tengri.reconfigure(null, config()));
+    assertThrows(TengriInvalidCallException.class, () -> finder.reconfigure(null, config()));
   }
 
   @Test
-  void jh_d7_unknown_method_raises_an_unchecked_error_at_once() {
-    Tengri.requireMethod(Greeter.class, "greet");
-    TengriUnknownMethodException e =
-      assertThrows(TengriUnknownMethodException.class, () -> Tengri.requireMethod(Greeter.class, "nope"));
-    assertEquals("nope", e.getMethodName());
-    assertTrue(e instanceof RuntimeException);
-    assertThrows(TengriInvalidCallException.class, () -> Tengri.requireMethod(Greeter.class, null));
+  void jh_d40_the_typed_stop_and_reconfigure_reach_the_shim() {
+    FakeShim shim = new FakeShim("a");
+    InstanceRef made = shim.running("p", "Greeter", Map.of("x", flag(true)), "hi");
+    ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
+    InstanceEntry<Greeter> found = finder.find("(x=true)").get(0);
+    finder.reconfigure(found, config());
+    assertEquals("reconfigure " + made.instanceId(), shim.calls.get(shim.calls.size() - 1));
+    assertEquals(found.instance(), finder.find("(x=true)").get(0).instance(), "the instance stays the same");
+    finder.stop(found);
+    assertTrue(shim.calls.contains("stop " + made.instanceId()));
+    assertTrue(finder.find("(x=true)").isEmpty());
+  }
+
+  @Test
+  void jh_d40_an_instance_of_another_contract_or_a_null_raises_an_invalid_call() {
+    FakeShim shim = new FakeShim("a");
+    shim.running("p", "Greeter", Map.of("x", flag(true)), "hi");
+    Tengri tengri = host(shim);
+    ComponentFinder<Greeter> finder = tengri.finder(Greeter.class);
+    InstanceEntry<Greeter> found = finder.find("(x=true)").get(0);
+    InstanceRef otherRef = new InstanceRef(found.ref().instanceId(), new ComponentRef("p", "Other"), Map.of(), null);
+    InstanceEntry<Greeter> other = new InstanceEntry<>(otherRef, null);
+    assertThrows(TengriInvalidCallException.class, () -> finder.stop(null));
+    assertThrows(TengriInvalidCallException.class, () -> finder.stop(other));
+    assertThrows(TengriInvalidCallException.class, () -> finder.reconfigure(null, config()));
+    assertThrows(TengriInvalidCallException.class, () -> finder.reconfigure(other, config()));
+    assertThrows(TengriInvalidCallException.class, () -> finder.reconfigure(found, null));
+    assertEquals(1, finder.find("(x=true)").size(), "nothing was stopped");
+  }
+
+  @Test
+  void jh_d40_instance_of_gives_a_known_instance_of_the_contract_only() {
+    FakeShim shim = new FakeShim("a");
+    shim.running("p", "Greeter", Map.of("x", flag(true)), "hi");
+    ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
+    InstanceEntry<Greeter> found = finder.find("(x=true)").get(0);
+    assertEquals(found.ref(), finder.instanceOf(found.instance()).orElseThrow().ref());
+    assertTrue(finder.instanceOf(null).isEmpty());
+    assertTrue(finder.instanceOf("not an instance").isEmpty());
   }
 
   @Test
@@ -366,12 +398,12 @@ class TengriHostApiTest {
     InstanceRef made = shim.running("p", "Greeter", Map.of("x", flag(true)), "hi");
     shim.componentEntries.add(required("name", null));
     Tengri tengri = host(shim);
-    InstanceRef hosted = tengri.finder(Greeter.class).find("(x=true)").get(0).ref();
-    TengriException e = assertThrows(TengriException.class, () -> tengri.reconfigure(hosted, config()));
+    InstanceEntry<Greeter> hosted = tengri.finder(Greeter.class).find("(x=true)").get(0);
+    TengriException e = assertThrows(TengriException.class, () -> tengri.finder(Greeter.class).reconfigure(hosted, config()));
     assertEquals("name", ((ConfigInvalidException) e.getCause()).entry());
     assertTrue(shim.calls.stream().noneMatch(c -> c.startsWith("reconfigure")));
     ComponentConfig good = config("name", "n");
-    tengri.reconfigure(hosted, good);
+    tengri.finder(Greeter.class).reconfigure(hosted, good);
     assertEquals("reconfigure " + made.instanceId(), shim.calls.get(shim.calls.size() - 1));
     assertSame(good, shim.lastReconfigure);
   }
@@ -392,11 +424,11 @@ class TengriHostApiTest {
     assertNotEquals(found.get(0).ref().instanceId(), found.get(1).ref().instanceId());
     assertEquals("from two", found.get(1).instance().greet());
 
-    tengri.reconfigure(found.get(1).ref(), config());
+    finder.reconfigure(found.get(1), config());
     assertEquals(List.of("reconfigure i1"), two.calls.stream().filter(c -> c.startsWith("reconfigure")).toList());
     assertTrue(one.calls.stream().noneMatch(c -> c.startsWith("reconfigure")));
 
-    finder.stop(found.get(1).ref());
+    finder.stop(found.get(1));
     assertTrue(two.calls.contains("stop i1"), "the shim sees its own id without the name");
     assertTrue(one.calls.stream().noneMatch(c -> c.startsWith("stop")));
     assertEquals(1, finder.find("(x=true)").size());
@@ -407,11 +439,11 @@ class TengriHostApiTest {
     FakeShim shim = new FakeShim("a");
     Tengri tengri = host(shim);
     ComponentRef ref = new ComponentRef("p", "Greeter");
-    tengri.stop(new InstanceRef("fake:nope", ref, Map.of(), null));
-    tengri.stop(new InstanceRef("nocolon", ref, Map.of(), null));
-    tengri.stop(new InstanceRef("other:1", ref, Map.of(), null));
+    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("fake:nope", ref, Map.of(), null), null));
+    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("nocolon", ref, Map.of(), null), null));
+    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("other:1", ref, Map.of(), null), null));
     assertThrows(TengriException.class,
-      () -> tengri.reconfigure(new InstanceRef("other:1", ref, Map.of(), null), config()));
+      () -> tengri.finder(Greeter.class).reconfigure(new InstanceEntry<>(new InstanceRef("other:1", ref, Map.of(), null), null), config()));
   }
 
   @Test
@@ -575,9 +607,9 @@ class TengriHostApiTest {
     shim.component("p", "Greeter", Map.of("x", flag(true)));
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     InstanceEntry<Greeter> started = finder.acquire("(x=true)", StartPolicy.ALWAYS).orElseThrow();
-    finder.stop(started.ref());
+    finder.stop(started);
     assertTrue(shim.instances.isEmpty());
-    finder.stop(started.ref());
+    finder.stop(started);
     assertTrue(finder.find("(x=true)").isEmpty());
   }
 
