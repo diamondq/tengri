@@ -32,7 +32,7 @@
   A capability is a name with a single value, which is a boolean, an integer, text or a list of text. The interface
   fixes the type of each capability name.
 
-- **ES-D6** *(approved; settles P-C3 question 6)* **Descriptor file.**
+- **ES-D6** *(approved; settles P-C3 question 6; modified by ES-D27)* **Descriptor file.**
   The descriptor of a plugin is a file of its own, kept next to the plugin. It names the plugin id, the interface id and
   the capabilities, so that it can be read for a plugin that is not started. Each shim says how it finds the file.
 
@@ -141,7 +141,7 @@
   4. A language without overloads uses the schema name and treats `as:` as a hint. The bindings stay keyed by the
      schema name.
 
-- **ES-D20** *(approved; modifies ES-D2)* **A method may return a plugin.**
+- **ES-D20** *(approved; modifies ES-D2; modified by ES-D27)* **A method may return a plugin.**
   A method result may be a plugin of an interface, written `plugin(Name)` (`P-C13` request 6):
   1. It is allowed only as the result of a method, plain or optional (`plugin(Name)?`). A parameter, a field, a list or a
      map cannot hold a plugin.
@@ -218,5 +218,15 @@
      the interface does not declare, so `!(pronunciationType=ipa)` is true for it.
   4. The filter has the presence test `(name=*)`, true when the capability has a value. A name that the interface
      does not declare is false. Any other use of `*` in a value is not a wildcard, and `\*` is a literal `*`.
+
+- **ES-D27** *(approved; modifies ES-D6, ES-D20)* **The schema language says contract, component and instance.**
+  The words that the schema language itself uses follow `EO-D32` (`P-C27`). This modifies `ES-D6` and `ES-D20`:
+  1. A schema file starts with `contract: <Name>`, where it started with `interface: <Name>`.
+  2. A descriptor file (`ES-D6`) has `component: <id>` and `contract: <id>`, where it had `plugin:` and `interface:`.
+  3. The result type of a method that returns an instance of its own contract is written `instance(Name)`, where it
+     was `plugin(Name)` (`ES-D20`); the schema type names, field names, parameter names and enum values that said
+     `plugin` say `component` (`componentId`, `contractId`, `RequesterKind` `shim` and `component`).
+  4. The old keys and the old type are not read: there is no alias, because nothing is released (`EO-D22`). The
+     structure of a schema, `instanceCapabilities` and every other key stay as they are.
 
 ## Questions

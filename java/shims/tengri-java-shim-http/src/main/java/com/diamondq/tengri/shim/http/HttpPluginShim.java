@@ -8,7 +8,7 @@ import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInstance;
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProvider;
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import com.diamondq.tengri.shim.CapabilityValue;
@@ -286,7 +286,7 @@ public final class HttpPluginShim
    * @param value the YAML value, or null
    * @return the entries, empty for null
    * @throws IllegalArgumentException when it is malformed, or the class is not found, is not an interface or is not
-   *   annotated {@code @TengriInterface("Service")}
+   *   annotated {@code @Contract("Service")}
    */
   static List<Require> requires(Object value) {
     List<Require> result = new ArrayList<>();
@@ -314,7 +314,7 @@ public final class HttpPluginShim
           + "' cannot be loaded");
       }
       if (!c.isInterface() || !hasInterfaceId(c, "Service")) throw new IllegalArgumentException("the class '" + name
-        + "' is not an interface annotated @TengriInterface(\"Service\")");
+        + "' is not an interface annotated @Contract(\"Service\")");
       result.add(new Require(plugin, c, shared));
     }
     return result;
@@ -1127,7 +1127,7 @@ public final class HttpPluginShim
 
   /**
    * Makes the plugin object of an instance when it has none, and wraps it for an interface that is marked
-   * {@code @TengriReturnsPlugin}, so that a plugin that a method returns becomes a child instance (EO-D25, JH-D31).
+   * {@code @ReturnsInstance}, so that a plugin that a method returns becomes a child instance (EO-D25, JH-D31).
    * Call it with the lock.
    */
   private void ensureObject(Instance instance) {
@@ -1171,12 +1171,12 @@ public final class HttpPluginShim
     if (!c.isInterface()) throw new TengriException("The class '" + name + "' of the plugin '" + def.id
       + "' is not an interface");
     if (!hasInterfaceId(c, def.interfaceId)) throw new TengriException("The interface '" + name + "' of the plugin '"
-      + def.id + "' is not annotated @TengriInterface(\"" + def.interfaceId + "\")");
+      + def.id + "' is not annotated @Contract(\"" + def.interfaceId + "\")");
     return c;
   }
 
   private static boolean hasInterfaceId(Class<?> c, String interfaceId) {
-    TengriInterface annotation = c.getAnnotation(TengriInterface.class);
+    Contract annotation = c.getAnnotation(Contract.class);
     return annotation != null && annotation.value().equals(interfaceId);
   }
 
@@ -1196,7 +1196,7 @@ public final class HttpPluginShim
     if (iface != null && !iface.isAssignableFrom(c)) throw new TengriException("The adapter '" + def.adapter
       + "' of the plugin '" + def.id + "' does not implement " + iface.getName());
     if (iface == null && !implementsInterfaceId(c, def.interfaceId)) throw new TengriException("The adapter '"
-      + def.adapter + "' of the plugin '" + def.id + "' does not implement an interface annotated @TengriInterface(\""
+      + def.adapter + "' of the plugin '" + def.id + "' does not implement an interface annotated @Contract(\""
       + def.interfaceId + "\")");
     try {
       return c.getConstructor(PluginConfig.class).newInstance(new PluginConfig(new LinkedHashMap<>(instance.config)));

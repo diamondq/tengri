@@ -16,12 +16,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The capabilities of an interface (ES-D5, ES-D21). A capability is a name with a single value, which is a boolean, an
- * integer, text, a list of text, an enum of the schema or a list of one, and the interface fixes the type of each
+ * The capabilities of a contract (ES-D5, ES-D21). A capability is a name with a single value, which is a boolean, an
+ * integer, text, a list of text, an enum of the schema or a list of one, and the contract fixes the type of each
  * name. The value of an enum is the name of its value, and the typed form has the generated enum, or an unmodifiable
  * <code>List</code> of it. A capability name is lower camel
  * case like a field (ES-D3), so that it is a legal component of the generated typed form. The typed form is a Java
- * record named after the interface with the suffix <code>Capabilities</code>, with one component per capability; a
+ * record named after the contract with the suffix <code>Capabilities</code>, with one component per capability; a
  * filter compares its components, or the records themselves, which are equal when every value is equal.
  */
 public final class Capabilities {
@@ -50,7 +50,7 @@ public final class Capabilities {
       for (var type : schema.types())
         if (type.name().equals(formName))
           throw new SchemaException(type.position(), "The type name '" + formName
-            + "' is the name of the typed form of the capabilities of the interface (ES-D5)");
+            + "' is the name of the typed form of the capabilities of the contract (ES-D5)");
     for (CapabilityDecl capability : schema.capabilities()) {
       Names.check(Names.Kind.MEMBER, "capability", capability.name(), capability.position());
       if (FORBIDDEN.contains(capability.name()))
@@ -116,7 +116,7 @@ public final class Capabilities {
    *
    * @param schema a schema whose capabilities were checked
    * @param javaPackage the Java package of the generated types
-   * @return the source file, or null if the interface declares no capability
+   * @return the source file, or null if the contract declares no capability
    */
   public static GeneratedFile generate(Schema schema, String javaPackage) {
     return generate(schema, javaPackage, OptionalStyle.NULL);
@@ -128,7 +128,7 @@ public final class Capabilities {
    * @param schema a schema whose capabilities were checked
    * @param javaPackage the Java package of the generated types
    * @param style how an optional capability is written (JH-D26, ES-D26 point 2)
-   * @return the source file, or null if the interface declares no capability
+   * @return the source file, or null if the contract declares no capability
    */
   public static GeneratedFile generate(Schema schema, String javaPackage, OptionalStyle style) {
     if (schema.capabilities().isEmpty())
@@ -148,7 +148,7 @@ public final class Capabilities {
     }
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
-    source.append("/**\n * The capabilities of the interface ").append(schema.name()).append(" (ES-D5).\n");
+    source.append("/**\n * The capabilities of the contract ").append(schema.name()).append(" (ES-D5).\n");
     if (!schema.capabilityRules().isEmpty())
       source.append(" * The rules of <code>capabilityRules</code> hold for every record (ES-D25): a value set that breaks one is\n"
         + " * refused with a <code>TengriInvalidCallException</code> that names the rule.\n");
@@ -247,8 +247,8 @@ public final class Capabilities {
       .append("> tengri$map = new java.util.LinkedHashMap<>();\n");
     puts.forEach(s::append);
     s.append("    return java.util.Collections.unmodifiableMap(tengri$map);\n  }\n");
-    s.append("\n  /**\n   * The reverse of {@link #toValues()}. A name that is in the map and not in the interface is ignored, such as ")
-      .append("<code>pluginId</code>.\n   *\n   * @param values the values of the wire\n   * @return the typed form\n")
+    s.append("\n  /**\n   * The reverse of {@link #toValues()}. A name that is in the map and not in the contract is ignored, such as ")
+      .append("<code>componentId</code>.\n   *\n   * @param values the values of the wire\n   * @return the typed form\n")
       .append("   * @throws ").append(INVALID).append(" if a capability is missing or its value has the wrong type, or ")
       .append("a name is not a value of the enum\n   */\n  public static ").append(name)
       .append(" fromValues(java.util.Map<").append(STRING).append(", ").append(VALUE).append("> values) {\n")

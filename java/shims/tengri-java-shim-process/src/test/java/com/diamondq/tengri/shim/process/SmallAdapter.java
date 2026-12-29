@@ -1,12 +1,12 @@
 package com.diamondq.tengri.shim.process;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.shim.PluginConfig;
 
 /**
  * An adapter class for the tests (JX-D3 point 2): a public constructor with the {@link PluginConfig} of the instance.
  */
-@TengriInterface("Tool")
+@Contract("Tool")
 public class SmallAdapter {
 
   private final PluginConfig mConfig;

@@ -65,18 +65,18 @@ public record EmbeddedPlugin(String pluginId, String interfaceId, Map<String, Ca
   }
 
   /**
-   * Makes an embedded plugin whose interface id is the one of the {@link TengriInterface} annotation of the plugin
+   * Makes an embedded plugin whose interface id is the one of the {@link Contract} annotation of the plugin
    * interface (JE-D1 point 1).
    *
    * @param pluginId the id of the plugin
-   * @param pluginInterface the plugin interface, which carries {@link TengriInterface}
+   * @param pluginInterface the plugin interface, which carries {@link Contract}
    * @param capabilities the capability values, or null for none
    * @param entries the config entries, or null for none
    * @param autoStart whether the shim starts an instance by itself
    * @param ownsObject whether the shim closes an {@link AutoCloseable} object when its instance stops
    * @param factory makes the plugin object from the config
    * @return the plugin
-   * @throws TengriInvalidCallException when the interface is null or has no {@link TengriInterface}, or an argument
+   * @throws TengriInvalidCallException when the interface is null or has no {@link Contract}, or an argument
    *         that is required is missing
    */
   public static EmbeddedPlugin of(String pluginId, Class<?> pluginInterface, Map<String, CapabilityValue> capabilities,
@@ -84,9 +84,9 @@ public record EmbeddedPlugin(String pluginId, String interfaceId, Map<String, Ca
     if (pluginInterface == null) {
       throw new TengriInvalidCallException("The plugin interface of the embedded plugin " + pluginId + " is null");
     }
-    TengriInterface annotation = pluginInterface.getAnnotation(TengriInterface.class);
+    Contract annotation = pluginInterface.getAnnotation(Contract.class);
     if (annotation == null) {
-      throw new TengriInvalidCallException(pluginInterface.getName() + " has no @TengriInterface annotation");
+      throw new TengriInvalidCallException(pluginInterface.getName() + " has no @Contract annotation");
     }
     return new EmbeddedPlugin(pluginId, annotation.value(), capabilities, entries, autoStart, ownsObject, factory,
       pluginInterface);

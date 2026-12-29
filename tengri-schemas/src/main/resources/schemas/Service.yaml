@@ -1,0 +1,8 @@
+# The Service contract (EX-D4 point 2): what a component with a service binding implements. A service is one process that
+# runs for the life of its instance. The contract has one method and nothing else. It is written in the contract
+# schema (ES-D10).
+contract: Service
+methods:
+  # The endpoints of the service, by name: each value says where the service can be reached (EX-D4 point 2).
+  endpoints:
+    returns: "{text: text}"

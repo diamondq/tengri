@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 class CapabilitiesTest {
 
   private static final String ALL = """
-    interface: Store
+    contract: Store
     capabilities:
       secure: bool
       maxItems: int
@@ -67,9 +67,9 @@ class CapabilitiesTest {
 
   @Test
   void es_d5_schema_without_capabilities_generates_no_typed_form() {
-    assertEquals(List.of("com/acme/package-info.java"), JavaGenerator.generate(SchemaReader.read("interface: Store\n"),
+    assertEquals(List.of("com/acme/package-info.java"), JavaGenerator.generate(SchemaReader.read("contract: Store\n"),
       "com.acme").stream().map(GeneratedFile::path).toList());
-    assertNull(Capabilities.generate(SchemaReader.read("interface: Store\n"), "com.acme"));
+    assertNull(Capabilities.generate(SchemaReader.read("contract: Store\n"), "com.acme"));
   }
 
   @Test
@@ -101,7 +101,7 @@ class CapabilitiesTest {
   void es_d5_capability_of_another_type_is_refused() {
     for (String type : List.of("float", "bytes", "file", "\"[int]\"", "\"text??\"", "\"[text]?\"", "\"{text: text}\"", "\"[[text]]\"", "Color",
       "\"int | text\"", "\"Box<int>\"", "boolean", "string")) {
-      SchemaException e = refused("interface: Store\ncapabilities:\n  maxItems: " + type + "\n");
+      SchemaException e = refused("contract: Store\ncapabilities:\n  maxItems: " + type + "\n");
       assertTrue(e.getMessage().contains("ES-D5"), type + ": " + e.getMessage());
       assertEquals(3, e.position().line(), type);
     }
@@ -109,14 +109,14 @@ class CapabilitiesTest {
 
   @Test
   void es_d5_capability_names_are_checked() {
-    assertTrue(refused("interface: Store\ncapabilities:\n  Max_Items: int\n").getMessage().contains("capability"));
-    assertTrue(refused("interface: Store\ncapabilities:\n  class: int\n").getMessage().contains("capability"));
-    assertTrue(refused("interface: Store\ncapabilities:\n  hashCode: int\n").getMessage().contains("Object"));
+    assertTrue(refused("contract: Store\ncapabilities:\n  Max_Items: int\n").getMessage().contains("capability"));
+    assertTrue(refused("contract: Store\ncapabilities:\n  class: int\n").getMessage().contains("capability"));
+    assertTrue(refused("contract: Store\ncapabilities:\n  hashCode: int\n").getMessage().contains("Object"));
   }
 
   @Test
   void es_d5_typed_form_name_may_not_be_declared_as_a_type() {
-    assertTrue(refused("interface: Store\ntypes:\n  StoreCapabilities: {enum: [a]}\ncapabilities:\n  x: int\n")
+    assertTrue(refused("contract: Store\ntypes:\n  StoreCapabilities: {enum: [a]}\ncapabilities:\n  x: int\n")
       .getMessage().contains("typed form"));
   }
 }

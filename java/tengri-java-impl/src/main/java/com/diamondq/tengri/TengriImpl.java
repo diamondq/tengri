@@ -170,9 +170,9 @@ public final class TengriImpl
    * Gets the provider of a plugin interface (JH-D6, JH-D14, JH-D20).
    *
    * @param <T> the plugin interface
-   * @param pluginInterface the plugin interface, which carries {@link TengriInterface}
+   * @param pluginInterface the plugin interface, which carries {@link Contract}
    * @return the provider
-   * @throws TengriInvalidCallException when the argument is null, not an interface or has no {@link TengriInterface}
+   * @throws TengriInvalidCallException when the argument is null, not an interface or has no {@link Contract}
    */
   @Override
   public <T> TengriProvider<T> provider(Class<T> pluginInterface) {
@@ -182,9 +182,9 @@ public final class TengriImpl
     if (!pluginInterface.isInterface()) {
       throw new TengriInvalidCallException(pluginInterface.getName() + " is not an interface");
     }
-    TengriInterface annotation = pluginInterface.getAnnotation(TengriInterface.class);
+    Contract annotation = pluginInterface.getAnnotation(Contract.class);
     if (annotation == null) {
-      throw new TengriInvalidCallException(pluginInterface.getName() + " has no @TengriInterface annotation");
+      throw new TengriInvalidCallException(pluginInterface.getName() + " has no @Contract annotation");
     }
     return new ShimProvider<>(pluginInterface, annotation.value());
   }

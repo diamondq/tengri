@@ -1,8 +1,8 @@
 package com.diamondq.tengri.shim.embedded;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriInvalidCallException;
-import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.ContractMethod;
 import com.diamondq.tengri.shim.CapabilityValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -12,7 +12,7 @@ import java.util.Map;
  * {@code label} (ES-D26), as the schema generator writes it: the record checks the rule in its constructor, leaves an
  * absent value out of {@code toValues()} and reads it as absent in {@code fromValues(...)}.
  */
-@TengriInterface("RuleApi")
+@Contract("RuleApi")
 public interface RuleApi {
 
   /**
@@ -58,7 +58,7 @@ public interface RuleApi {
    * @param described the described values
    * @return the values of this instance, or null when the described values stand
    */
-  @TengriMethod("capabilities")
+  @ContractMethod("capabilities")
   default RuleApiCapabilities capabilities(RuleApiCapabilities described) {
     return null;
   }

@@ -24,7 +24,7 @@ import java.util.Set;
 import javax.lang.model.SourceVersion;
 
 /**
- * The generator of Java source from a schema (P-C3). It generates the enums and records that the interface declares
+ * The generator of Java source from a schema (P-C3). It generates the enums and records that the contract declares
  * (ES-D2) with the Java types of JH-D12: <code>bool</code> is <code>boolean</code>, <code>int</code> is
  * <code>long</code>, <code>float</code> is <code>double</code>, <code>text</code> is <code>String</code>,
  * <code>bytes</code> is <code>byte[]</code>, <code>file</code> is <code>java.nio.file.Path</code> (ES-D8, JH-D13),
@@ -104,7 +104,7 @@ public final class JavaGenerator {
     // JH-D27 point 3: the package is marked @NullMarked, unless the policy is never.
     if (options.packageInfo() == GeneratorOptions.PackageInfo.AUTO)
       files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + PACKAGE_INFO,
-        "/**\n * The generated types of the interface (JH-D27): the package is null-marked, so only a value marked "
+        "/**\n * The generated types of the contract (JH-D27): the package is null-marked, so only a value marked "
           + "with <code>@Nullable</code> can be null.\n */\n@org.jspecify.annotations.NullMarked\npackage " + javaPackage
           + ";\n"));
     return files;
@@ -215,8 +215,8 @@ public final class JavaGenerator {
       case TypeExpr.Optional o -> style == OptionalStyle.OPTIONAL
         ? "java.util.Optional<" + javaType(o.inner(), true, style) + ">" : nullable(javaType(o.inner(), true, style));
       case TypeExpr.Reference r -> r.name();
-      // ES-D20, JH-D31 point 1: a returned plugin is the interface itself.
-      case TypeExpr.Plugin p -> p.name();
+      // ES-D20, JH-D31 point 1: a returned instance is the contract itself.
+      case TypeExpr.Instance p -> p.name();
     };
   }
 
@@ -266,7 +266,7 @@ public final class JavaGenerator {
       return "";
     StringBuilder source = new StringBuilder("\n");
     if (!anyFields.isEmpty()) {
-      // ES-D23 point 4, JH-D32 point 3: the classes that the interface declares are the only records and enums an any may hold.
+      // ES-D23 point 4, JH-D32 point 3: the classes that the contract declares are the only records and enums an any may hold.
       List<String> classes = new ArrayList<>();
       for (TypeDecl declared : schema.types())
         classes.add(declared.name() + ".class");
@@ -319,7 +319,7 @@ public final class JavaGenerator {
       case TypeExpr.MapOf m -> hasAny(m.value());
       case TypeExpr.Optional o -> hasAny(o.inner());
       case TypeExpr.Reference r -> false;
-      case TypeExpr.Plugin p -> false;
+      case TypeExpr.Instance p -> false;
     };
   }
 

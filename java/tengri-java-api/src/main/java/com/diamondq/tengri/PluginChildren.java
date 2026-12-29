@@ -80,7 +80,7 @@ public final class PluginChildren {
 
   /**
    * Puts the stable proxy around the plugin object of an instance that the shim started (JH-D41 point 1, JH-D31 point
-   * 3). Every plugin interface gets one, marked with {@link TengriReturnsPlugin} or not. The shim gets the handle that
+   * 3). Every plugin interface gets one, marked with {@link ReturnsInstance} or not. The shim gets the handle that
    * swaps the object behind it with {@link TengriProxy#handle}.
    *
    * @param <T> the plugin interface

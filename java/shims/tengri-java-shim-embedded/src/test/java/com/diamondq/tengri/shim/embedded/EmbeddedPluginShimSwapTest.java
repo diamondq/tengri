@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.EmbeddedPlugin;
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.TengriReconfigurable;
 import com.diamondq.tengri.shim.PluginConfig;
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  */
 class EmbeddedPluginShimSwapTest {
 
-  @TengriInterface("Greeter")
+  @Contract("Greeter")
   public interface Greeter {
 
     String greet();

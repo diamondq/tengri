@@ -38,7 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 class CapabilityRulesTest {
 
   private static final String YAML = """
-    interface: Voice
+    contract: Voice
     types:
       Kind: {enum: [ipa, sampa]}
     capabilities:
@@ -130,7 +130,7 @@ class CapabilityRulesTest {
   @Test
   void es_d25_the_key_without_capabilities_is_refused() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("interface: A\ncapabilityRules:\n  - r: \"true\"\n"));
+      () -> SchemaReader.read("contract: A\ncapabilityRules:\n  - r: \"true\"\n"));
     assertTrue(e.getMessage().contains("ES-D25"), e.getMessage());
     assertEquals(3, e.position().line());
   }
@@ -138,9 +138,9 @@ class CapabilityRulesTest {
   @Test
   void es_d25_a_rule_name_used_twice_and_a_key_that_is_not_a_list_are_refused() {
     assertThrows(SchemaException.class, () -> SchemaReader.read(
-      "interface: A\ncapabilities:\n  a: bool\ncapabilityRules:\n  - r: \"a\"\n  - r: \"!a\"\n"));
+      "contract: A\ncapabilities:\n  a: bool\ncapabilityRules:\n  - r: \"a\"\n  - r: \"!a\"\n"));
     assertThrows(SchemaException.class,
-      () -> SchemaReader.read("interface: A\ncapabilities:\n  a: bool\ncapabilityRules: \"a\"\n"));
+      () -> SchemaReader.read("contract: A\ncapabilities:\n  a: bool\ncapabilityRules: \"a\"\n"));
   }
 
   @Test
@@ -265,15 +265,15 @@ class CapabilityRulesTest {
   @Test
   void es_d26_an_optional_list_is_refused() {
     for (String type : List.of("\"[text]?\"", "\"[Kind]?\"")) {
-      SchemaException e = refused("interface: A\ntypes:\n  Kind: {enum: [a]}\ncapabilities:\n  tags: " + type + "\n");
+      SchemaException e = refused("contract: A\ntypes:\n  Kind: {enum: [a]}\ncapabilities:\n  tags: " + type + "\n");
       assertTrue(e.getMessage().contains("ES-D26"), e.getMessage());
     }
-    refused("interface: A\ncapabilities:\n  a: \"text??\"\n");
+    refused("contract: A\ncapabilities:\n  a: \"text??\"\n");
   }
 
   @Test
   void es_d26_an_optional_enum_must_be_an_enum_of_the_schema() {
-    refused("interface: A\ncapabilities:\n  a: \"Nope?\"\n");
+    refused("contract: A\ncapabilities:\n  a: \"Nope?\"\n");
   }
 
   @Test

@@ -1,20 +1,20 @@
 <!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42 -->
-# How the first interfaces map to OpenAPI and to Protobuf
+# How the first contracts map to OpenAPI and to Protobuf
 
-The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
-schema, in `tengri-interfaces/src/main/resources/schemas/` (the module `tengri-interfaces`, JH-D15), and the generator
-makes compiling Java from it, reading it from the class path (`FirstVersionProofTest`, `es_d10_*`). The `TengriProvider`
+The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
+schema, in `tengri-schemas/src/main/resources/schemas/` (the module `tengri-schemas`, JH-D15), and the generator
+makes compiling Java from it, reading it from the class path (`FirstVersionProofTest`, `es_d10_*`). The `ComponentFinder`
 is not here: it is a host API that each language implements in its own way, with the Java interface as the reference
-(EO-D16). This page shows on paper that the plugin shim interface also maps to OpenAPI (for a shim that talks
-HTTP) and to Protobuf (for a shim that talks to a distributed plugin). The mappings are derived from the schema and do
+(EO-D16). This page shows on paper that the shim contract also maps to OpenAPI (for a shim that talks
+HTTP) and to Protobuf (for a shim that talks to a distributed component). The mappings are derived from the schema and do
 not define it, and no generator for them exists yet. The wire form of a shim is that shim's own choice (EO-D12).
 
 ## Java
 
 The generator makes one Java interface for the schema, with a method for each declared method. It writes the annotation
-`@TengriInterface` of the core API (`com.diamondq.tengri`) on that interface, and the annotation holds the interface id
-(ES-D6) of the schema, such as `@TengriInterface("PluginShim")`. The id does not depend on the Java name or package of
-the interface. The annotation is kept at run time, and the host matches the interface id of a plugin to it (JH-D20).
+`@Contract` of the core API (`com.diamondq.tengri`) on that contract, and the annotation holds the contract id
+(ES-D6) of the schema, such as `@Contract("Shim")`. The id does not depend on the Java name or package of
+the contract. The annotation is kept at run time, and the host matches the contract id of a component to it (JH-D20).
 
 ### The Java type of an optional value
 
@@ -29,7 +29,7 @@ The generator writes an optional value `T?` in one of two ways, chosen by the op
 The Javadoc of every optional component, field and parameter says "may be null" (`null` mode, and a parameter in both
 modes) or "empty when absent" (`optional` mode).
 
-### Overloads: `as:` and `@TengriMethod`
+### Overloads: `as:` and `@ContractMethod`
 
 A method may have `as: name`, the name that a language with overloads gives the call (ES-D19). A method with no `as:`
 presents its own name. The `as:` follows the naming rule (ES-D3), a method name that is also the `as:` of another method
@@ -38,7 +38,7 @@ schema name stays the identity of the method in a binding, an OpenAPI operation,
 error, so the mappings below ignore `as:`.
 
 The generated Java method is named by its `as:`, so two methods may share a Java name (JH-D30, JH-I37), and every
-generated method carries `@TengriMethod("<schema name>")` of the core API, kept at run time. A proxy of a remote shim
+generated method carries `@ContractMethod("<schema name>")` of the core API, kept at run time. A proxy of a remote shim
 reads the name from it, and a method with no annotation uses its Java name. The generator refuses two overloads whose
 Java signatures are the same after erasure, such as `[A]` and `[B]` (both `java.util.List`).
 
@@ -48,8 +48,8 @@ methods:
   renderRequest: {as: render, params: [{name: request, type: Request}], returns: bytes}
 ```
 
-This gives `@TengriMethod("renderWithVoice") byte[] render(String text, String voice)` and
-`@TengriMethod("renderRequest") byte[] render(Request request)`.
+This gives `@ContractMethod("renderWithVoice") byte[] render(String text, String voice)` and
+`@ContractMethod("renderRequest") byte[] render(Request request)`.
 
 ### Errors with a family, a message and a cause
 
@@ -91,12 +91,12 @@ constructor whose last parameter is a `Throwable`; no field can be one.
 
 ## Rules
 
-These rules are the rules of the mapping, and a later interface follows them too.
+These rules are the rules of the mapping, and a later contract follows them too.
 
 | Schema | OpenAPI 3.1 | Protobuf (proto3) |
 |---|---|---|
-| interface | one tag, and a path for each method | one `service` |
-| method | `POST /<Interface>/<method>`, with `operationId` `<method>` | one `rpc <Method>(<Method>Request) returns (<Method>Response)` |
+| contract | one tag, and a path for each method | one `service` |
+| method | `POST /<Contract>/<method>`, with `operationId` `<method>` | one `rpc <Method>(<Method>Request) returns (<Method>Response)` |
 | parameters, in order | the properties of the JSON request body, in the declared order, those not optional listed in `required` | the fields of `<Method>Request`, numbered 1, 2, ... in the declared order |
 | result | the `200` response body, a JSON object with one property `result`; a method with no result answers `204` | the one field `result` (number 1) of `<Method>Response`; a method with no result has an empty `<Method>Response` |
 | `bool`, `int`, `float`, `text` | `boolean`, `integer` (`int64`), `number` (`double`), `string` | `bool`, `int64`, `double`, `string` |
@@ -108,7 +108,7 @@ These rules are the rules of the mapping, and a later interface follows them too
 | `{text: T}` | `object` with `additionalProperties` of `T` | `map<string, T>` (a map of a list or of a map is wrapped in a message) |
 | `{Name: T}`, `Name` an enum (ES-D22) | `object` with `additionalProperties` of `T` and `propertyNames` of the schema of `Name` (`type: string` with the `enum` list); a 3.0 document has no `propertyNames`, so the description says that the keys are the values of `Name` | `map<string, T>`, the key is the name of the value; the receiver checks the key, as proto3 has no enum key of this kind |
 | `any` (ES-D23) | the schema `Any`, an object with the required properties `type` (`string`, the type in the schema notation) and `value` (any JSON value, encoded as that type is); `any?` is not in `required`; a list or a map of `any` is an `array` or an object of `Any` | the message `Any` with `string type = 1` and the field `value = 2`, the JSON text of the value encoded as that type is (`google.protobuf.Value` where the file imports it); a list or a map of `any` is `repeated Any` or `map<string, Any>` |
-| `plugin(Name)` and `plugin(Name)?`, as the result of a method only (ES-D20) | an opaque `handle`, a `string`; the property `result` is not in `required` for `plugin(Name)?`, as for any `T?` | an opaque `handle`, a `string`; `optional string` for `plugin(Name)?` |
+| `instance(Name)` and `instance(Name)?`, as the result of a method only (ES-D20) | an opaque `handle`, a `string`; the property `result` is not in `required` for `instance(Name)?`, as for any `T?` | an opaque `handle`, a `string`; `optional string` for `instance(Name)?` |
 | `T?` | the property is not in `required`, and is `null` or absent when absent | `optional T`, so that absence is told from the default |
 | error | a response with status 409 for a declared error, and the schema `Error` with `name`, `message` and the fields of the error; `x-tengri-checked` holds the checked flag of ES-D4 | a `message` named for the error, sent in the `details` of a `google.rpc.Status` with the code `FAILED_PRECONDITION`; the checked flag is an option on the message |
 | the built-in error for an invalid call or an unknown method (ES-D4) | status 400 for an invalid call and 404 for an unknown method, with the schema `Error` named `InvalidCall` | the code `INVALID_ARGUMENT` for an invalid call and `UNIMPLEMENTED` for an unknown method |
@@ -123,7 +123,7 @@ text.
 - A capability may have the type of an enum, `grade: Grade`, or of a list of one, `grades: "[Grade]"` (ES-D21). The
   descriptor (ES-D6) holds the name, or a list of names, as text, and a name that the enum does not have is refused when
   the descriptor is checked. On the wire it is the `text` (or `texts`) of a `CapabilityValue` (ES-D13, ES-D24). The
-  generated typed form of the capabilities (a record named for the interface with the suffix `Capabilities`) has the
+  generated typed form of the capabilities (a record named for the contract with the suffix `Capabilities`) has the
   generated enum for an enum capability and an unmodifiable `java.util.List<Grade>` for a list. There is no set type: a
   list of an enum is a list, and a language turns it into a set. The mappings to OpenAPI and Protobuf are those of the
   rules table: the descriptor is not part of the API, and a list of an enum is an `array` of the enum schema (OpenAPI)
@@ -146,7 +146,7 @@ by an enum, `{Grade: [any]}`), but not as a capability type and not as a map key
   optional style). `com.diamondq.tengri.TengriAny` gives the tag of a Java value: `Long` is `int`, `Double` is `float`,
   `Boolean` is `bool`, `String` is `text`, `byte[]` is `bytes`, `Path` is `file`, a `List` is `[any]`, a `Map` (with
   `String` keys) is `{text: any}`, and a generated record or enum is its name. Any other class (`Integer`, `Float`, a
-  `Set`, a record that the interface does not declare, `null`, an `Optional`) is refused with
+  `Set`, a record that the contract does not declare, `null`, an `Optional`) is refused with
   `TengriInvalidCallException`. `TengriAny.check(tag, value, declaredClasses)` checks a tag against a value, and a typed
   tag such as `[text]` or `{Grade: int}` is accepted too.
 - **The record.** A generated record with an `any` component (also inside a list, a map or an optional) has a compact
@@ -155,8 +155,8 @@ by an enum, `{Grade: [any]}`), but not as a capability type and not as a map key
   base checks the fields it declares), with no rules, so a wrong class raises `TengriInvalidCallException` there too.
 - **The call (JH-D35).** `com.diamondq.tengri.AnyCallCheck.arguments(method, args)` and `result(method, result)` check
   the `any` parameters and result of a call from the declared types of the Java method (an `Object` is an `any`; a
-  list, a map, an optional and a record are walked into). A shim runs them so that a plugin refuses a wrong class
-  wherever it runs. A record or enum is one that the interface declares when it is in the package of the interface.
+  list, a map, an optional and a record are walked into). A shim runs them so that a component refuses a wrong class
+  wherever it runs. A record or enum is one that the contract declares when it is in the package of the contract.
 - **The wire (ES-D23 point 3).** The envelope is `{"type": "int", "value": 5}` in every binding, and a list or a map of
   `any` has an envelope for each element. See the rules table for OpenAPI and Protobuf. A writer that has only a list or
   map writes the tag `[any]` or `{text: any}`.
@@ -164,38 +164,38 @@ by an enum, `{Grade: [any]}`), but not as a capability type and not as a map key
   (the next section). In the rules of an outer record, the `any` fields of a nested record are pairs too, so
   `inner.v.type == 'int'` works for a field `inner` of a record that has `v: any`.
 
-## A method that returns a plugin
+## A method that returns an instance
 
-The result of a method may be a plugin of the interface itself, written `plugin(Name)` or `plugin(Name)?` (ES-D20,
+The result of a method may be a component of the contract itself, written `instance(Name)` or `instance(Name)?` (ES-D20,
 JH-I44), as in medialy, where `withModel` returns a speech engine bound to one model:
 
 ```yaml
-interface: Speech
+contract: Speech
 methods:
   withModel:
     params:
       - {name: model, type: text}
-    returns: "plugin(Speech)"
+    returns: "instance(Speech)"
 ```
 
 - **Where it may be written.** Only as the result of a method, plain or optional. A parameter, a field, a capability, a
-  list or a map cannot hold a plugin, and `Name` must be the interface that the schema itself declares. Anything else is
+  list or a map cannot hold a component, and `Name` must be the contract that the schema itself declares. Anything else is
   refused when the schema is read.
 - **OpenAPI and Protobuf (ES-D20 point 3).** The result is an opaque `handle` of type text. How a remote shim carries it
   is the business of that binding.
-- **Java (JH-D31).** The generated method returns the interface itself (`Speech withModel(String model)`), and
-  `java.util.Optional<Speech>` with the optional style and `plugin(Name)?` (a `@Nullable Speech` with the null style).
-  The generated interface carries `@com.diamondq.tengri.TengriReturnsPlugin`, which marks it for the proxy of the core
+- **Java (JH-D31).** The generated method returns the contract itself (`Speech withModel(String model)`), and
+  `java.util.Optional<Speech>` with the optional style and `instance(Name)?` (a `@Nullable Speech` with the null style).
+  The generated interface carries `@com.diamondq.tengri.ReturnsInstance`, which marks it for the proxy of the core
   API.
-- **What the host does (EO-D25, EO-D26, JH-D31).** The in-JVM shims put `TengriProxy` around the plugin object of a
-  marked interface (`PluginChildren.wrap` does it). Every plugin interface gets the proxy, marked or not (JH-D41): an unmarked interface no
-longer gets the real object, and its proxy only holds the swappable target. A plugin
-  that a marked method returns becomes a child instance: it has its own instance id, the plugin id
-  `<parentPluginId>/<method>` with the schema name of the method, the interface of its parent, the capability values that
-  its parent has, and `parentInstanceId`. It is private: `running()` of the shim lists it, but `find` and `get` of the
-  provider skip it. `Tengri.instanceOf(Object)` gives the instance of a plugin object that the host knows, which is how
-  a caller finds the instance of a child to stop. A plugin that returns itself, or an instance that it got from the
-  provider, makes no child: the caller gets that instance, which is still owned by whoever started it. The caller owns a
+- **What the host does (EO-D25, EO-D26, JH-D31).** The in-JVM shims put `TengriProxy` around the instance of a
+  marked contract (`InstanceChildren.wrap` does it). Every contract gets the proxy, marked or not (JH-D41): an unmarked contract no
+longer gets the real object, and its proxy only holds the swappable target. A component
+  that a marked method returns becomes a child instance: it has its own instance id, the component id
+  `<parentComponentId>/<method>` with the schema name of the method, the contract of its parent, the capability values that
+  its parent has, and `parentInstanceId`. It is private: `running()` of the shim lists it, but `find` and `acquire` of the
+  finder skip it. `Tengri.instanceOf(Object)` gives the instance of an instance that the host knows, which is how
+  a caller finds the instance of a child to stop. A component that returns itself, or an instance that it got from the
+  finder, makes no child: the caller gets that instance, which is still owned by whoever started it. The caller owns a
   child, and it ends with its parent: `Tengri.stop` stops the children of an instance first, and a shim stops them when
   it closes. A call on an object whose instance has stopped raises `IllegalStateException`, and `restart` and
   `reconfigure` of a child raise `NotRestartable` (the host wraps it in a `TengriException`).
@@ -204,7 +204,7 @@ longer gets the real object, and its proxy only holds the swappable target. A pl
   that fails to stop does not prevent the others from stopping: the failures are collected and raised at the end as one
   `TengriException` (the first is its cause, the others are suppressed). A second `close()` does nothing. A call on an
   object whose instance has stopped raises `IllegalStateException`, the Java error for an instance that is gone.
-  `Tengri.knownInstance(Object)` is public, next to `instanceOf`: it gives the instance and the plugin object that the
+  `Tengri.knownInstance(Object)` is public, next to `instanceOf`: it gives the instance and the instance that the
   host hands out for it, which the shims in other modules use to give a caller a known instance (EO-D26).
 
 ## Rules on a record
@@ -248,8 +248,8 @@ types:
 
 ## The capabilities of an instance
 
-An interface that declares `capabilities:` may say that an instance has values of its own (ES-D18, JH-D29, JH-I41), with
-the key `instanceCapabilities: true` beside `capabilities:`. The flag is refused on an interface with no capabilities.
+A contract that declares `capabilities:` may say that an instance has values of its own (ES-D18, JH-D29, JH-I41), with
+the key `instanceCapabilities: true` beside `capabilities:`. The flag is refused on a contract with no capabilities.
 
 ```yaml
 capabilities:
@@ -258,22 +258,22 @@ capabilities:
 instanceCapabilities: true
 ```
 
-- **The method.** The interface then has the method `capabilities(described)`. The parameter is the typed record of the
+- **The method.** The contract then has the method `capabilities(described)`. The parameter is the typed record of the
   described values and the result is the typed record of the instance's own values, or absent, which means that the
   described values stand. It is not written in `methods:`, and the name `capabilities` is reserved: no method may have
   it or use it as its `as:` (with the flag or without), and it has no overload.
-- **In Java.** The method is a `default` method of the generated interface with `@TengriMethod("capabilities")`. It
-  returns null (an empty `java.util.Optional` with `--optional=optional`), so a plugin that has only static values
+- **In Java.** The method is a `default` method of the generated interface with `@ContractMethod("capabilities")`. It
+  returns null (an empty `java.util.Optional` with `--optional=optional`), so a component that has only static values
   implements nothing, and one that has values of its own overrides it.
-- **The typed record.** `<Interface>Capabilities` has `toValues()`, the `{text: CapabilityValue}` of the wire (ES-D13): a
+- **The typed record.** `<Contract>Capabilities` has `toValues()`, the `{text: CapabilityValue}` of the wire (ES-D13): a
   `bool` is `flag`, an `int` is `number`, `text` is `text`, `[text]` is `texts`, an enum is the `text` of its name and a
   list of an enum is `texts` of the names. The static `fromValues(map)` is the reverse. It raises
   `TengriInvalidCallException` for a capability that is missing, a value of the wrong type (or with more than one field
-  set) and a name that the enum does not have (the name is case sensitive); a name in the map that the interface does
-  not declare, such as `pluginId`, is ignored. `TYPES` is a constant `Map<String, String>` from the name of a capability
-  to its type as the schema writes it (`bool`, `int`, `text`, `[text]`, an enum name or `[Enum]`), which the provider
+  set) and a name that the enum does not have (the name is case sensitive); a name in the map that the contract does
+  not declare, such as `componentId`, is ignored. `TYPES` is a constant `Map<String, String>` from the name of a capability
+  to its type as the schema writes it (`bool`, `int`, `text`, `[text]`, an enum name or `[Enum]`), which the finder
   gives the filter (JH-D33).
-- **OpenAPI and Protobuf.** The method is an ordinary method of the interface, `capabilities` with the described
+- **OpenAPI and Protobuf.** The method is an ordinary method of the contract, `capabilities` with the described
   values as the body and the answer as the result, and a binding that leaves it unmapped means "no answer". These
   mappings are on paper, as the others of this page.
 
@@ -282,7 +282,7 @@ that adds streaming later adds a stream marker to the method, which maps to `str
 
 ## Rules and optional values of the capabilities
 
-The capabilities of an interface may have rules and optional values (ES-D25, ES-D26, JH-I49).
+The capabilities of a contract may have rules and optional values (ES-D25, ES-D26, JH-I49).
 
 ```yaml
 capabilities:
@@ -297,14 +297,14 @@ capabilityRules:
 
 - **The key.** `capabilityRules:` is beside `capabilities:` and is a list of rules in the form of the rules of a record
   (ES-D15): a name and a CEL expression over the names of the capabilities, written bare, true for valid values. It is
-  refused when the interface declares no capabilities. The reader checks each expression against the capability types
+  refused when the contract declares no capabilities. The reader checks each expression against the capability types
   (a `bool`, an `int`, text, an enum as its name, and a list of text or of an enum names as a list of text). An unknown
   name or a result that is not boolean is refused, with the position of the expression.
 - **The optional type.** A capability type with `?` is optional: `bool?`, `int?`, `text?` or an enum with `?`. A list is
   not optional (an absent list is an empty one), so `[text]?` and `[Enum]?` are refused. An absent value is a name left
   out of the descriptor (ES-D6) and out of the values of an instance. An empty text is a value. A rule tests an optional
   capability with `has(name)`.
-- **In Java.** In `<Interface>Capabilities` an optional component is the boxed type, marked `@Nullable`
+- **In Java.** In `<Contract>Capabilities` an optional component is the boxed type, marked `@Nullable`
   (`java.util.Optional<...>` with `--optional=optional`): `Boolean`, `Long`, `String` or the enum. `toValues()` leaves an
   absent value out, `fromValues` reads a name that is not in the map as absent, and a value that is not optional and not
   in the map is still `TengriInvalidCallException`. `TYPES` keeps the `?`, such as `"text?"`.
@@ -315,12 +315,12 @@ capabilityRules:
   rules may be listed, for a reader of the document, as the extension named in the rules table, and the receiver
   enforces them whether the document lists them or not. These mappings are on paper, as the others of this page.
 
-## PluginShim
+## Shim
 
-Schema: `PluginShim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ConfigEntryKind`, `PluginRef`, `PluginInstance`,
-`PluginConfig`, `PluginShimConfig`, `ConfigEntryDescription`, `PluginShimConfigDescription`, `CapabilityValue`,
-`PluginDescription` and `DiscoverResult`. Its errors are `PluginNotFound`, `PluginInstanceNotFound`, `NotRestartable`,
-`PluginFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
+Schema: `Shim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ConfigEntryKind`, `ComponentRef`, `InstanceRef`,
+`ComponentConfig`, `ShimConfig`, `ConfigEntryDescription`, `ShimConfigDescription`, `CapabilityValue`,
+`ComponentDescription` and `DiscoverResult`. Its errors are `ComponentNotFound`, `InstanceNotFound`, `NotRestartable`,
+`ComponentFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
 `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`.
 
 ### Types
@@ -331,29 +331,29 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 | Type | OpenAPI | Protobuf |
 |---|---|---|
 | `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; }` |
-| `PluginRef` (`pluginId`, `interfaceId`, both `text`) | object, both properties `string` and required | `message PluginRef { string pluginId = 1; string interfaceId = 2; }` |
-| `PluginInstance` (`instanceId` `text`, `plugin` `PluginRef`, `capabilities` `{text: CapabilityValue}`, EO-D17; `parentInstanceId` `text?`, EO-D25) | object, `instanceId` a `string`, `plugin` a `$ref` to `PluginRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its plugin; `parentInstanceId` a `string`, not required, set only for a child instance | `message PluginInstance { string instanceId = 1; PluginRef plugin = 2; map<string, CapabilityValue> capabilities = 3; optional string parentInstanceId = 4; }` |
-| `PluginConfig` (`settings`, `{text: text}`) | object, `settings` an object with `additionalProperties` of `string`, required | `message PluginConfig { map<string, string> settings = 1; }` |
-| `PluginShimConfig` (`settings`, `{text: text}`) | the same as `PluginConfig` | `message PluginShimConfig { map<string, string> settings = 1; }` |
+| `ComponentRef` (`componentId`, `contractId`, both `text`) | object, both properties `string` and required | `message ComponentRef { string componentId = 1; string contractId = 2; }` |
+| `InstanceRef` (`instanceId` `text`, `component` `ComponentRef`, `capabilities` `{text: CapabilityValue}`, EO-D17; `parentInstanceId` `text?`, EO-D25) | object, `instanceId` a `string`, `component` a `$ref` to `ComponentRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its component; `parentInstanceId` a `string`, not required, set only for a child instance | `message InstanceRef { string instanceId = 1; ComponentRef component = 2; map<string, CapabilityValue> capabilities = 3; optional string parentInstanceId = 4; }` |
+| `ComponentConfig` (`settings`, `{text: text}`) | object, `settings` an object with `additionalProperties` of `string`, required | `message ComponentConfig { map<string, string> settings = 1; }` |
+| `ShimConfig` (`settings`, `{text: text}`) | the same as `ComponentConfig` | `message ShimConfig { map<string, string> settings = 1; }` |
 | `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue`) | object, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, `defaultValue` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; }` |
-| `PluginShimConfigDescription` (`entries`, `[ConfigEntryDescription]`) | object, `entries` an `array` of `$ref` `ConfigEntryDescription`, required | `message PluginShimConfigDescription { repeated ConfigEntryDescription entries = 1; }` |
+| `ShimConfigDescription` (`entries`, `[ConfigEntryDescription]`) | object, `entries` an `array` of `$ref` `ConfigEntryDescription`, required | `message ShimConfigDescription { repeated ConfigEntryDescription entries = 1; }` |
 | `CapabilityValue` (`flag`, `number`, `text`, `texts`, all optional, exactly one set, ES-D13) | object with four properties (`boolean`, `integer`, `string`, `array` of `string`), none required, and `minProperties: 1`, `maxProperties: 1` to state that one is set | `message CapabilityValue { optional bool flag = 1; optional int64 number = 2; optional string text = 3; optional TextList texts = 4; }` with `message TextList { repeated string values = 1; }`, because an `optional` list is not possible in proto3; a `oneof` is not used so that the wire form stays the same as the schema |
-| `PluginDescription` (`plugin`, `entries`, `capabilities`) | object, `plugin` a `$ref` to `PluginRef`, `entries` an `array` of `$ref` `ConfigEntryDescription`, `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required | `message PluginDescription { PluginRef plugin = 1; repeated ConfigEntryDescription entries = 2; map<string, CapabilityValue> capabilities = 3; }` |
-| `DiscoverResult` (`seed`, `plugins`, `removed`, `full`) | object, `seed` a `string`, `plugins` and `removed` an `array` of `$ref` `PluginRef`, `full` a `boolean`, all required | `message DiscoverResult { string seed = 1; repeated PluginRef plugins = 2; repeated PluginRef removed = 3; bool full = 4; }` |
+| `ComponentDescription` (`component`, `entries`, `capabilities`) | object, `component` a `$ref` to `ComponentRef`, `entries` an `array` of `$ref` `ConfigEntryDescription`, `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required | `message ComponentDescription { ComponentRef component = 1; repeated ConfigEntryDescription entries = 2; map<string, CapabilityValue> capabilities = 3; }` |
+| `DiscoverResult` (`seed`, `components`, `removed`, `full`) | object, `seed` a `string`, `components` and `removed` an `array` of `$ref` `ComponentRef`, `full` a `boolean`, all required | `message DiscoverResult { string seed = 1; repeated ComponentRef components = 2; repeated ComponentRef removed = 3; bool full = 4; }` |
 
 ### Methods
 
 | Method | OpenAPI | Protobuf |
 |---|---|---|
-| `describeShim` | `POST /PluginShim/describeShim`, no body properties, response `200` with `{result}` a `$ref` to `PluginShimConfigDescription` | `rpc DescribeShim(DescribeShimRequest) returns (DescribeShimResponse)`, the request is empty, the response is `PluginShimConfigDescription result = 1;` |
-| `configShim` | `POST /PluginShim/configShim`, body `{config}` a `PluginShimConfig`, response `204` | `rpc ConfigShim(ConfigShimRequest) returns (ConfigShimResponse)`, the request is `PluginShimConfig config = 1;`, the response is empty |
-| `discover` | `POST /PluginShim/discover`, body `{seed}` a `string` that is not required, response `200` with `{result}` a `DiscoverResult` | `rpc Discover(DiscoverRequest) returns (DiscoverResponse)`, the request is `optional string seed = 1;`, the response is `DiscoverResult result = 1;` |
-| `describe` | `POST /PluginShim/describe`, body `{plugin}` a `PluginRef`, response `200` with `{result}` a `PluginDescription` | `rpc Describe(DescribeRequest) returns (DescribeResponse)`, the request is `PluginRef plugin = 1;`, the response is `PluginDescription result = 1;` |
-| `start` | `POST /PluginShim/start`, body `{plugin, config}` a `PluginRef` and a `PluginConfig`, both required, response `200` with `{result}` a `PluginInstance` | `rpc Start(StartRequest) returns (StartResponse)`, the request is `PluginRef plugin = 1; PluginConfig config = 2;`, the response is `PluginInstance result = 1;` |
-| `stop` | `POST /PluginShim/stop`, body `{instance}` a `PluginInstance`, response `204`, also for an instance that is gone | `rpc Stop(StopRequest) returns (StopResponse)`, the request is `PluginInstance instance = 1;`, the response is empty |
-| `restart` | `POST /PluginShim/restart`, body `{instance}`, response `204`, or `NotRestartable` for a child instance | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `PluginInstance instance = 1;`, the response is empty |
-| `reconfigure` | `POST /PluginShim/reconfigure`, body `{instance, config}`, response `204` | `rpc Reconfigure(ReconfigureRequest) returns (ReconfigureResponse)`, the request is `PluginInstance instance = 1; PluginConfig config = 2;`, the response is empty |
-| `running` | `POST /PluginShim/running`, no body properties, response `200` with `{result}` an `array` of `$ref` `PluginInstance` | `rpc Running(RunningRequest) returns (RunningResponse)`, the request is empty, the response is `repeated PluginInstance result = 1;` |
+| `describeShim` | `POST /Shim/describeShim`, no body properties, response `200` with `{result}` a `$ref` to `ShimConfigDescription` | `rpc DescribeShim(DescribeShimRequest) returns (DescribeShimResponse)`, the request is empty, the response is `ShimConfigDescription result = 1;` |
+| `configShim` | `POST /Shim/configShim`, body `{config}` a `ShimConfig`, response `204` | `rpc ConfigShim(ConfigShimRequest) returns (ConfigShimResponse)`, the request is `ShimConfig config = 1;`, the response is empty |
+| `discover` | `POST /Shim/discover`, body `{seed}` a `string` that is not required, response `200` with `{result}` a `DiscoverResult` | `rpc Discover(DiscoverRequest) returns (DiscoverResponse)`, the request is `optional string seed = 1;`, the response is `DiscoverResult result = 1;` |
+| `describe` | `POST /Shim/describe`, body `{component}` a `ComponentRef`, response `200` with `{result}` a `ComponentDescription` | `rpc Describe(DescribeRequest) returns (DescribeResponse)`, the request is `ComponentRef component = 1;`, the response is `ComponentDescription result = 1;` |
+| `start` | `POST /Shim/start`, body `{component, config}` a `ComponentRef` and a `ComponentConfig`, both required, response `200` with `{result}` an `InstanceRef` | `rpc Start(StartRequest) returns (StartResponse)`, the request is `ComponentRef component = 1; ComponentConfig config = 2;`, the response is `InstanceRef result = 1;` |
+| `stop` | `POST /Shim/stop`, body `{instance}` an `InstanceRef`, response `204`, also for an instance that is gone | `rpc Stop(StopRequest) returns (StopResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
+| `restart` | `POST /Shim/restart`, body `{instance}`, response `204`, or `NotRestartable` for a child instance | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
+| `reconfigure` | `POST /Shim/reconfigure`, body `{instance, config}`, response `204` | `rpc Reconfigure(ReconfigureRequest) returns (ReconfigureResponse)`, the request is `InstanceRef instance = 1; ComponentConfig config = 2;`, the response is empty |
+| `running` | `POST /Shim/running`, no body properties, response `200` with `{result}` an `array` of `$ref` `InstanceRef` | `rpc Running(RunningRequest) returns (RunningResponse)`, the request is empty, the response is `repeated InstanceRef result = 1;` |
 
 The calls that need the shim to be configured raise `ShimNotConfigured` until `configShim` has been called (EO-D15), and
 a transport carries that error like any other. `start` and `restart` answer only when the instance is usable, so the
@@ -363,34 +363,34 @@ HTTP request or the `rpc` stays open until then (EO-D14); asynchronous start is 
 
 | Error | Checked | Raised by | OpenAPI | Protobuf |
 |---|---|---|---|---|
-| `PluginNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `pluginId` | `message PluginNotFound { string pluginId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `PluginInstanceNotFound` | yes | `restart`, `reconfigure` (not `stop`) | status 409, `Error` with the field `instanceId` | `message PluginInstanceNotFound { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `ComponentNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `componentId` | `message ComponentNotFound { string componentId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `InstanceNotFound` | yes | `restart`, `reconfigure` (not `stop`) | status 409, `Error` with the field `instanceId` | `message InstanceNotFound { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `NotRestartable` | yes | `restart`, `reconfigure` of a child instance (EO-D25) | status 409, `Error` with the field `instanceId` | `message NotRestartable { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `PluginFailed` | yes | `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `pluginId` and `reason` | `message PluginFailed { string pluginId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `AuthenticationFailed` | no | every method but `describeShim` and `configShim` | status 401, `Error` with the field `pluginId` | `message AuthenticationFailed { string pluginId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
+| `ComponentFailed` | yes | `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `componentId` and `reason` | `message ComponentFailed { string componentId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `AuthenticationFailed` | no | every method but `describeShim` and `configShim` | status 401, `Error` with the field `componentId` | `message AuthenticationFailed { string componentId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
 | `ShimNotConfigured` | no | every method but `describeShim` and `configShim` | status 409, `Error` with no field | `message ShimNotConfigured {}` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `ConfigInvalid` | yes | `configShim`, `start`, `reconfigure` | status 409, `Error` with the fields `entry` (the name of the config entry) and `reason` | `message ConfigInvalid { string entry = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 
 ### Capabilities
 
-The interface has none (EO-D15). The capability values of a plugin are data, in the `capabilities` map of
-`PluginDescription` (ES-D13), and are mapped as that type above; the names and types of those capabilities are declared
-by the interface of the plugin and are written in its descriptor (ES-D6), not in this interface.
+The contract has none (EO-D15). The capability values of a component are data, in the `capabilities` map of
+`ComponentDescription` (ES-D13), and are mapped as that type above; the names and types of those capabilities are declared
+by the contract of the component and are written in its descriptor (ES-D6), not in this contract.
 
-## Configuration
+## ConfigSource
 
-Schema: `Configuration.yaml` (ES-D14, P-C8): a store that a host queries for the values of config entries (EO-D15). It is
-a plugin interface like any other and not a host API (EO-D16). Its types are `RequesterKind`, `Requester`,
+Schema: `ConfigSource.yaml` (ES-D14, P-C8): a store that a host queries for the values of config entries (EO-D15). It is
+a contract like any other and not a host API (EO-D16). Its types are `RequesterKind`, `Requester`,
 `ConfigEntryKind` and `ConfigEntryDescription`; `ConfigEntryKind` and `ConfigEntryDescription` have the shape of the
-types of the same name in `PluginShim` and are mapped as there. It has no errors: an entry that the store does not know
+types of the same name in `Shim` and are mapped as there. It has no errors: an entry that the store does not know
 is absent from the answer, which is not an error (ES-D14 point 3). Its one capability is `priority`, and its one method
-is `lookup`. The Java package of the interface is `com.diamondq.tengri.configuration`.
+is `lookup`. The Java package of the contract is `com.diamondq.tengri.configuration`.
 
 ### Types
 
 | Type | OpenAPI | Protobuf |
 |---|---|---|
-| `RequesterKind` | `type: string` with the `enum` `shim`, `plugin` | `enum RequesterKind { REQUESTER_KIND_UNSPECIFIED = 0; shim = 1; plugin = 2; }` |
+| `RequesterKind` | `type: string` with the `enum` `shim`, `component` | `enum RequesterKind { REQUESTER_KIND_UNSPECIFIED = 0; shim = 1; component = 2; }` |
 | `Requester` (`kind` `RequesterKind`, `id` `text`) | object, `kind` a `$ref` to `RequesterKind` and `id` a `string`, both required | `message Requester { RequesterKind kind = 1; string id = 2; }` |
 | `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; }` |
 | `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue` `text?`) | object, `name` and `description` a `string`, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, all required, and `defaultValue` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; }` |
@@ -401,13 +401,13 @@ is `lookup`. The Java package of the interface is `com.diamondq.tengri.configura
 |---|---|---|
 | `lookup` | `POST /Configuration/lookup`, body `{requester, entries}` a `$ref` to `Requester` and an `array` of `$ref` `ConfigEntryDescription`, both required, response `200` with `{result}` an object with `additionalProperties` of `string`, the values found by entry name | `rpc Lookup(LookupRequest) returns (LookupResponse)`, the request is `Requester requester = 1; repeated ConfigEntryDescription entries = 2;`, the response is `map<string, string> result = 1;` |
 
-A store makes its key from the requester (ES-D14 point 2): `<pluginId>.<entry>` when `kind` is `plugin`, and
+A store makes its key from the requester (ES-D14 point 2): `<componentId>.<entry>` when `kind` is `component`, and
 `shim.<shimId>.<entry>` when `kind` is `shim`. A secret entry is answered as any other.
 
 ### Errors
 
-The interface has none. A built-in error of an invalid call or an unknown method (ES-D4) is carried as for any
-interface.
+The contract has none. A built-in error of an invalid call or an unknown method (ES-D4) is carried as for any
+contract.
 
 ### Capabilities
 

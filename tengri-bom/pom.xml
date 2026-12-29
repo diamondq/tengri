@@ -14,7 +14,7 @@
     <dependencies>
       <dependency>
         <groupId>com.diamondq.tengri</groupId>
-        <artifactId>tengri-interfaces</artifactId>
+        <artifactId>tengri-schemas</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

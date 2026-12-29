@@ -23,8 +23,8 @@
     <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/tengri-bom/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/tengri-bom/src/main/resources" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/tengri-interfaces/src/main/java" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/tengri-interfaces/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/tengri-schemas/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/tengri-schemas/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/tengri-masterparent/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/tengri-masterparent/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/tengri-parent/src/main/java" charset="UTF-8" />

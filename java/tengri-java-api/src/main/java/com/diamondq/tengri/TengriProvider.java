@@ -8,7 +8,7 @@ import java.util.Optional;
 /**
  * The provider of one plugin interface (EO-D9, EO-D18, JH-D14, JH-D20). It is a host API and not a schema interface:
  * this Java interface is the reference that the providers of other languages follow (EO-D16). The plugin interface
- * carries {@link TengriInterface}, and the provider matches the interface id of a plugin to its value.
+ * carries {@link Contract}, and the provider matches the interface id of a plugin to its value.
  *
  * @param <T> the plugin interface
  */

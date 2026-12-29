@@ -202,7 +202,7 @@ Summary: JH-I12 Status: done Blocked By: Desc: The plugin shim interface and the
   - both interfaces are generated from the files of `tengri-interfaces`, and the written mappings to OpenAPI and Protobuf cover every method, type and error of both
 - *Implementation Item Dependencies:* `JH-I6`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I11`
 - *Builds On:* `P-C3`
-- *Evidence:* the module `tengri-interfaces` (`tengri-interfaces/pom.xml`, in the root `pom.xml` and in `tengri-bom`) with `src/main/resources/schemas/PluginShim.yaml` and `TengriProvider.yaml`; `InterfacesModuleTest` (`jh_d15_*`, 2 tests) and `FirstVersionProofTest` in `tengri-java-schema-generator` (`es_d10_*`, 4 tests, which generate both files from the class path and compile the Java, and check that the page covers every method, type, error and capability) passed with `./mvnw.cmd -q install`; the page `manual/interface-schema-mappings.md`; `FirstVersionProofTest` also has `es_d12_*` (1 test: no method is named `select` or `delegate`), and the schema names `find` and `handOver` follow the approved `ES-D12`
+- *Evidence:* the module `tengri-interfaces` (`tengri-schemas/pom.xml`, in the root `pom.xml` and in `tengri-bom`) with `src/main/resources/schemas/Shim.yaml` and `TengriProvider.yaml`; `InterfacesModuleTest` (`jh_d15_*`, 2 tests) and `FirstVersionProofTest` in `tengri-java-schema-generator` (`es_d10_*`, 4 tests, which generate both files from the class path and compile the Java, and check that the page covers every method, type, error and capability) passed with `./mvnw.cmd -q install`; the page `manual/interface-schema-mappings.md`; `FirstVersionProofTest` also has `es_d12_*` (1 test: no method is named `select` or `delegate`), and the schema names `find` and `handOver` follow the approved `ES-D12`
 
 ### JH-I13 The schema generator command line
 
@@ -258,7 +258,7 @@ Summary: JH-I16 Status: done Blocked By: Desc: The schema of the plugin shim int
 
 - *Covers:* `EO-D14`, `EO-D15`, `ES-D13`
 - *Deliverables:*
-  - Code: `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` rewritten with the methods `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`, no capabilities and no `handOver` or `isReady`; the types `PluginRef`, `PluginInstance`, `PluginConfig`, `PluginShimConfig`, `ConfigEntryDescription`, `PluginShimConfigDescription`, `PluginDescription`, `CapabilityValue` and `DiscoverResult`; the errors `PluginNotFound`, `PluginInstanceNotFound`, `PluginFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`
+  - Code: `tengri-schemas/src/main/resources/schemas/Shim.yaml` rewritten with the methods `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`, no capabilities and no `handOver` or `isReady`; the types `PluginRef`, `PluginInstance`, `PluginConfig`, `PluginShimConfig`, `ConfigEntryDescription`, `PluginShimConfigDescription`, `PluginDescription`, `CapabilityValue` and `DiscoverResult`; the errors `PluginNotFound`, `PluginInstanceNotFound`, `PluginFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`
   - Unit tests: the schema is read and generates compiling Java (`es_d10_*`, updated, with an interface of the test fixtures that has capabilities in place of the plugin shim for the proof of generated capabilities), and the shim schema has the methods, types and errors above and no capabilities (`eo_d14_*`, `eo_d15_*`, `es_d13_*`)
   - Manual: `manual/interface-schema-mappings.md`, the plugin shim part rewritten for the new methods, types and errors, to OpenAPI and to Protobuf
   - Comments: `PluginShim.yaml` has good comments on every piece (interface, types, fields, methods and errors), as it is the cornerstone interface of the project
@@ -266,7 +266,7 @@ Summary: JH-I16 Status: done Blocked By: Desc: The schema of the plugin shim int
   - the new schema is generated from `tengri-interfaces`, and the written mappings cover every method, type and error of it
 - *Implementation Item Dependencies:* `JH-I12`
 - *Builds On:* `P-C5`
-- *Evidence:* `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` rewritten with the nine methods, ten types and six errors, no capabilities, and comments on every piece; `FirstVersionProofTest` in `java/tengri-java-schema-generator` (`es_d10_*` updated to use the fixture `src/test/resources/fixtures/CapabilityProbe.yaml` for generated capabilities, `eo_d14_*`, `eo_d15_*`, `es_d13_*`) passed with `./mvnw.cmd -q install`; the PluginShim part of `manual/interface-schema-mappings.md` rewritten for OpenAPI and Protobuf and checked by `es_d10_the_mappings_cover_every_method_type_and_error_of_both`
+- *Evidence:* `tengri-schemas/src/main/resources/schemas/Shim.yaml` rewritten with the nine methods, ten types and six errors, no capabilities, and comments on every piece; `FirstVersionProofTest` in `java/tengri-java-schema-generator` (`es_d10_*` updated to use the fixture `src/test/resources/fixtures/CapabilityProbe.yaml` for generated capabilities, `eo_d14_*`, `eo_d15_*`, `es_d13_*`) passed with `./mvnw.cmd -q install`; the PluginShim part of `manual/interface-schema-mappings.md` rewritten for OpenAPI and Protobuf and checked by `es_d10_the_mappings_cover_every_method_type_and_error_of_both`
 
 ### JH-I17 The reworked Java plugin shim interface
 
@@ -326,7 +326,7 @@ Summary: JH-I21 Status: done Blocked By: Desc: `PluginInstance` of the plugin sh
   - two instances of one fake plugin report different capability values through `running`
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I17`, `JH-I18`
 - *Builds On:* `P-C6`
-- *Evidence:* `PluginInstance` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` has `capabilities` (`{text: CapabilityValue}`) with a comment, and the header and `PluginDescription` comments say that an instance has its own values; the package `com.diamondq.tengri.shim` in `java/tengri-java-api` generated again with the generator CLI (only `PluginInstance` changed); `FirstVersionProofTest` (`eo_d17_an_instance_has_its_own_capability_values`) and `PluginShimTest` (`eo_d17_*`: two instances of one fake plugin report different values through `running`, the plugin keeps the values of its descriptor, values kept across `restart`, current after `reconfigure`, caller-passed values ignored) passed with `./mvnw.cmd -q install`, and the fake shims of `PluginShimTest` and `JavaPluginShimTest` are updated; the `PluginInstance` row of `manual/interface-schema-mappings.md` gives the OpenAPI and Protobuf forms
+- *Evidence:* `PluginInstance` in `tengri-schemas/src/main/resources/schemas/Shim.yaml` has `capabilities` (`{text: CapabilityValue}`) with a comment, and the header and `PluginDescription` comments say that an instance has its own values; the package `com.diamondq.tengri.shim` in `java/tengri-java-api` generated again with the generator CLI (only `PluginInstance` changed); `FirstVersionProofTest` (`eo_d17_an_instance_has_its_own_capability_values`) and `PluginShimTest` (`eo_d17_*`: two instances of one fake plugin report different values through `running`, the plugin keeps the values of its descriptor, values kept across `restart`, current after `reconfigure`, caller-passed values ignored) passed with `./mvnw.cmd -q install`, and the fake shims of `PluginShimTest` and `JavaPluginShimTest` are updated; the `PluginInstance` row of `manual/interface-schema-mappings.md` gives the OpenAPI and Protobuf forms
 
 ### JH-I22 The interface id annotation
 
@@ -349,7 +349,7 @@ Summary: JH-I20 Status: done Blocked By: Desc: `TengriProvider.yaml` leaves `ten
 
 - *Covers:* `EO-D16`
 - *Deliverables:*
-  - Code: delete the schema file of the `TengriProvider` from the schemas folder of `tengri-interfaces`; the description in `tengri-interfaces/pom.xml` names only the plugin shim interface; `InterfacesModuleTest` and `FirstVersionProofTest` read and generate `PluginShim` alone; the Javadoc of `TengriProvider` names `EO-D16` as the reference for other languages
+  - Code: delete the schema file of the `TengriProvider` from the schemas folder of `tengri-interfaces`; the description in `tengri-schemas/pom.xml` names only the plugin shim interface; `InterfacesModuleTest` and `FirstVersionProofTest` read and generate `PluginShim` alone; the Javadoc of `TengriProvider` names `EO-D16` as the reference for other languages
   - Unit tests: the module holds the one schema file and no code (`jh_d15_*`), the plugin shim interface is read and generates compiling Java (`es_d10_*`), and no method is named `select` or `delegate` (`es_d12_*`)
   - Manual: `manual/interface-schema-mappings.md` loses the section on the `TengriProvider`, and `CLAUDE.md` says the module holds the plugin shim interface
 - *Done when:*
@@ -371,7 +371,7 @@ Summary: JH-I23 Status: done Blocked By: Desc: The schema of the Configuration i
   - the Configuration schema generates Java that compiles, and the build passes
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I22`
 - *Builds On:* `P-C8`
-- *Evidence:* `tengri-interfaces/src/main/resources/schemas/Configuration.yaml` (interface `Configuration`, the types `RequesterKind`, `Requester`, `ConfigEntryKind` and `ConfigEntryDescription` (the last two declared again, because a schema file is read alone), the capability `priority` as `int`, the method `lookup(requester, entries)` that returns `{text: text}`, no errors), with comments; the package `com.diamondq.tengri.configuration` in `java/tengri-java-api` generated with the generator CLI and committed; `FirstVersionProofTest` (`es_d14_*`: the schema has the one method and the capability, and generates compiling Java; `es_d12_*`: no method is named `select` or `delegate`; the mappings test now covers `Configuration`) and `InterfacesModuleTest` (`jh_d15_*`: the module holds the three schema files and no code) passed with `./mvnw.cmd -q install`; the `Configuration` part of `manual/interface-schema-mappings.md` for OpenAPI and Protobuf; `CLAUDE.md` names the interfaces that the module holds
+- *Evidence:* `tengri-schemas/src/main/resources/schemas/ConfigSource.yaml` (interface `Configuration`, the types `RequesterKind`, `Requester`, `ConfigEntryKind` and `ConfigEntryDescription` (the last two declared again, because a schema file is read alone), the capability `priority` as `int`, the method `lookup(requester, entries)` that returns `{text: text}`, no errors), with comments; the package `com.diamondq.tengri.configuration` in `java/tengri-java-api` generated with the generator CLI and committed; `FirstVersionProofTest` (`es_d14_*`: the schema has the one method and the capability, and generates compiling Java; `es_d12_*`: no method is named `select` or `delegate`; the mappings test now covers `Configuration`) and `InterfacesModuleTest` (`jh_d15_*`: the module holds the three schema files and no code) passed with `./mvnw.cmd -q install`; the `Configuration` part of `manual/interface-schema-mappings.md` for OpenAPI and Protobuf; `CLAUDE.md` names the interfaces that the module holds
 
 ### JH-I24 The host fills config from the stores
 
@@ -400,7 +400,7 @@ Summary: JH-I25 Status: done Blocked By: Desc: `restart` of the plugin shim inte
 - *Done when:*
   - `restart` declares `ConfigInvalid` and the HTTP shim raises it for a trust store that no longer opens
 - *Implementation Item Dependencies:* `JH-I17`
-- *Evidence:* `restart` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` declares `ConfigInvalid`; `PluginShim.java` generated again with the generator CLI (only `restart` changed); `HttpPluginShim.restart` raises it for a stored trust store that no longer opens (`eo_d20_*` in `HttpPluginShimTrustTest`); passed with `./mvnw.cmd -q install`
+- *Evidence:* `restart` in `tengri-schemas/src/main/resources/schemas/Shim.yaml` declares `ConfigInvalid`; `PluginShim.java` generated again with the generator CLI (only `restart` changed); `HttpPluginShim.restart` raises it for a stored trust store that no longer opens (`eo_d20_*` in `HttpPluginShimTrustTest`); passed with `./mvnw.cmd -q install`
 - *Manual:* none: the interface is generated and the HTTP shim page `manual/http-binding.md` does not describe the shim interface errors
 
 ### JH-I26 The embedded plugins in the host
@@ -449,7 +449,7 @@ Summary: JH-I29 Status: done Blocked By: Desc: One `${revision}` for every modul
   - `./mvnw -q install -Drevision=1.0.0` installs every module and the schema zip at `1.0.0`
 - *Implementation Item Dependencies:* `JH-I1`
 - *Manual:* none: no user documentation describes the build yet
-- *Evidence:* the root `pom.xml` (`revision` set to `1.0.0-SNAPSHOT`, `distributionManagement` with the server id `dq-release` for the release and the snapshot repository, and the enforcer `banDynamicVersions` rule allowed snapshots because the modules reference each other at a `-SNAPSHOT`); the root is now the parent of `tengri-masterparent` (its own parent is `master-parent`), because Maven reads `${revision}` only from the POMs above a module, so it is the one place that sets it; `profiles/type-pom` in the root so its POM is flattened; every other POM uses `${revision}`; `tengri-interfaces/pom.xml` and `src/assembly/schemas-zip.xml` attach `tengri-interfaces-<version>-schemas.zip`; `SchemaZipTest` (`eo_d22_*`, `jh_d23_*`, 3 tests); `./mvnw.cmd -q install` passed in full, and `./mvnw.cmd -q install -Drevision=1.0.0` installed every module and the zip at `1.0.0` into the local Maven repository
+- *Evidence:* the root `pom.xml` (`revision` set to `1.0.0-SNAPSHOT`, `distributionManagement` with the server id `dq-release` for the release and the snapshot repository, and the enforcer `banDynamicVersions` rule allowed snapshots because the modules reference each other at a `-SNAPSHOT`); the root is now the parent of `tengri-masterparent` (its own parent is `master-parent`), because Maven reads `${revision}` only from the POMs above a module, so it is the one place that sets it; `profiles/type-pom` in the root so its POM is flattened; every other POM uses `${revision}`; `tengri-schemas/pom.xml` and `src/assembly/schemas-zip.xml` attach `tengri-interfaces-<version>-schemas.zip`; `SchemaZipTest` (`eo_d22_*`, `jh_d23_*`, 3 tests); `./mvnw.cmd -q install` passed in full, and `./mvnw.cmd -q install -Drevision=1.0.0` installed every module and the zip at `1.0.0` into the local Maven repository
 
 ### JH-I30 The GitHub Actions release workflow
 
@@ -638,7 +638,7 @@ Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `PluginInst
   - Manual: none: the plugin shim interface is described in the design
 - *Done when:*
   - the build of `tengri-interfaces` passes with the three changes
-- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml`; `PluginShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/interface-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `PluginInstance` for the core API and the shims, which `JH-I44` does.
+- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-schemas/src/main/resources/schemas/Shim.yaml`; `PluginShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/interface-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `PluginInstance` for the core API and the shims, which `JH-I44` does.
 - *Known gaps:*
   - `NotRestartable` is a checked error, which `EO-D27` now says [accepted: the schema was built as `EO-D27` decides]
 - *Implementation Item Dependencies:* `JH-I32`
@@ -871,24 +871,25 @@ Summary: JH-I57 Status: done Blocked By: Desc: A script and a mapping file read 
 
 ### JH-I58 The schema, the generator and the generated Java
 
-Summary: JH-I58 Status: todo Blocked By: Desc: The schema YAML, the module `tengri-schemas` and the schema generator use the new names, and the generated Java is made again.
+Summary: JH-I58 Status: done Blocked By: Desc: The schema YAML, the module `tengri-schemas` and the schema generator use the new names and the schema language of `ES-D27`, and the three annotations of the core API are renamed so that the generated code compiles.
 
-- *Covers:* `EO-D32`
+- *Covers:* `EO-D32`, `ES-D27`
 - *Deliverables:*
-  - Code: `PluginShim.yaml` becomes `Shim.yaml` and `Configuration.yaml` becomes `ConfigSource.yaml`; the module `tengri-interfaces` becomes `tengri-schemas`; the generator writes `@Contract`, `@ContractMethod`, `ComponentRef`, `InstanceRef` and the other names of `P-C27`; the manifest header names of the Tengri JAR shim follow the table of `P-C27` (`Tengri-Components`, `Tengri-Component-<id>-…`, `-ContractId`)
-  - Unit tests: the generator tests read the renamed schemas from the class path
+  - Code: `PluginShim.yaml` becomes `Shim.yaml` and `Configuration.yaml` becomes `ConfigSource.yaml`, with the names inside them (`contract:`, `ComponentRef`, `InstanceRef`, `componentId`, `instance(Name)`); the module `tengri-interfaces` becomes `tengri-schemas` (the POMs, the BOM, the release workflow, the test package); the generator reads `contract:` and the descriptor keys `component:` and `contract:`, reads `instance(Name)`, and writes `@Contract`, `@ContractMethod` and `@ReturnsInstance`; the three annotation types are renamed in the core API and at every use, so that the generated code compiles; the schema generator renames its own types (`TypeExpr.Instance`) and its tests
+  - Unit tests: `SchemaLanguageTest` (`es_d27_*`): `contract:` and the refusal of `interface:`, the descriptor keys and the refusal of the old ones, `instance(Name)` and the refusal of `plugin(Name)`; the generator tests read the renamed schemas from the class path
 - *Done when:*
-  - `./mvnw.cmd -q install` passes for the schema module and the generator
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Evidence:* `./mvnw.cmd -q install` passed for the whole reactor (exit 0); `SchemaLanguageTest` in `java/tengri-java-schema-generator` (`es_d27_*`, 6 tests); `SchemasModuleTest` in `tengri-schemas` reads `Shim`, `ConfigSource` and `Service`; the generated sources in the core API (`PluginShim.java` and the others) are not made again here, because their users in the implementation and the shims change in `JH-I59`; the manual page `manual/interface-schema-mappings.md` has the new words in its text and keeps its file name until the replace of `JH-I57` renames it
 - *Implementation Item Dependencies:* `JH-I57`
 - *Manual:* none: the manual pages are renamed by `JH-I57`
 
 ### JH-I59 The API, the implementation, the shims and the tests
 
-Summary: JH-I59 Status: blocked Blocked By: JH-I58 Desc: The API, the implementation, the four shims and the tests use the new names, with `git mv` for each renamed file and no alias.
+Summary: JH-I59 Status: todo Blocked By: Desc: The API, the implementation, the four shims and the tests use the new names, with `git mv` for each renamed file and no alias.
 
 - *Covers:* `EO-D32`
 - *Deliverables:*
-  - Code: every type, method, annotation, package, file, comment and manifest header of `P-C27` in the API, the implementation, the embedded, Tengri JAR, HTTP and process shims and the test support, as `Component*`, `Instance*`, `Contract`, `Shim`, `ConfigSource` and `ComponentFinder`; `Tengri.provider` becomes `finder` and `get` becomes `acquire`; `criteria` becomes `filter`
+  - Code: every type, method, annotation, package, file, comment and manifest header of `P-C27` in the API, the implementation, the embedded, Tengri JAR, HTTP and process shims and the test support, as `Component*`, `Instance*`, `Contract`, `Shim`, `ConfigSource` and `ComponentFinder`; `Tengri.provider` becomes `finder` and `get` becomes `acquire`; `criteria` becomes `filter`; the generated sources of the core API are made again from the renamed schemas (`Shim`, `ConfigSource` and their records); the manifest header names of the Tengri JAR shim follow the table of `P-C27` (`Tengri-Components`, `Tengri-Component-<id>-…`, `-ContractId`); the test `FirstVersionProofTest` names the renamed manual page `manual/contract-schema-mappings.md`
   - Unit tests: the existing tests, renamed with their types, pass unchanged in what they check
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
@@ -903,6 +904,7 @@ Summary: JH-I59 Status: blocked Blocked By: JH-I58 Desc: The API, the implementa
 |---|---|---|
 | `EO-D21` | `JH-I27` | `eo_d21_*` |
 | `EO-D32` | `JH-I57`, `JH-I58`, `JH-I59` | none |
+| `ES-D27` | `JH-I58` | `es_d27_*` |
 | `JE-D1` | `JH-I26` | `je_d1_*` |
 | `JE-D2` | `JH-I26` | `je_d2_*` |
 | `JH-D22` | `JH-I26` | `jh_d22_*` |

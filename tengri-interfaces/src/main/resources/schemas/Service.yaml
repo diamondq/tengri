@@ -1,8 +1,0 @@
-# The Service interface (EX-D4 point 2): what a plugin with a service binding implements. A service is one process that
-# runs for the life of its instance. The interface has one method and nothing else. It is written in the interface
-# schema (ES-D10).
-interface: Service
-methods:
-  # The endpoints of the service, by name: each value says where the service can be reached (EX-D4 point 2).
-  endpoints:
-    returns: "{text: text}"

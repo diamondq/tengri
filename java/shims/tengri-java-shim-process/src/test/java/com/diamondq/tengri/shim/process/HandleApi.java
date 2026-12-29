@@ -1,9 +1,9 @@
 package com.diamondq.tengri.shim.process;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriInvalidCallException;
-import com.diamondq.tengri.TengriMethod;
-import com.diamondq.tengri.TengriReturnsPlugin;
+import com.diamondq.tengri.ContractMethod;
+import com.diamondq.tengri.ReturnsInstance;
 import com.diamondq.tengri.shim.CapabilityValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -14,8 +14,8 @@ import org.jspecify.annotations.Nullable;
  * An interface whose methods return a plugin of the interface itself (ES-D20, JH-D31), with {@code instanceCapabilities}
  * (ES-D18), as the schema generator writes it. It is the medialy-style {@code withModel}.
  */
-@TengriInterface("HandleApi")
-@TengriReturnsPlugin
+@Contract("HandleApi")
+@ReturnsInstance
 public interface HandleApi {
 
   /** The typed record of the capabilities. */
@@ -46,16 +46,16 @@ public interface HandleApi {
    * @param described the described values
    * @return the values of this instance, or null when the described values stand
    */
-  @TengriMethod("capabilities")
+  @ContractMethod("capabilities")
   default @Nullable HandleApiCapabilities capabilities(HandleApiCapabilities described) {
     return null;
   }
 
   String name();
 
-  @TengriMethod("withModel")
+  @ContractMethod("withModel")
   HandleApi withModel(String model);
 
-  @TengriMethod("maybeModel")
+  @ContractMethod("maybeModel")
   Optional<HandleApi> maybeModel(String model);
 }

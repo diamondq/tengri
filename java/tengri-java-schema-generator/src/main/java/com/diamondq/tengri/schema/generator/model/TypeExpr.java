@@ -6,7 +6,7 @@ package com.diamondq.tengri.schema.generator.model;
  */
 public sealed interface TypeExpr
   permits TypeExpr.Primitive, TypeExpr.ListOf, TypeExpr.MapOf, TypeExpr.Optional, TypeExpr.Reference,
-    TypeExpr.Plugin {
+    TypeExpr.Instance {
 
   /**
    * The primitives, text and bytes, by their schema spelling (JH-D12 point 1).
@@ -95,10 +95,11 @@ public sealed interface TypeExpr
   }
 
   /**
-   * A plugin of an interface, written <code>plugin(Name)</code> (ES-D20): allowed only as the result of a method.
+   * An instance of a contract, written <code>instance(Name)</code> (ES-D20, ES-D27): allowed only as the result of a
+   * method.
    *
-   * @param name the name of the interface that the schema declares
+   * @param name the name of the contract that the schema declares
    */
-  record Plugin(String name) implements TypeExpr {
+  record Instance(String name) implements TypeExpr {
   }
 }

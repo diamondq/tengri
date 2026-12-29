@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 class TengriHostApiTest {
 
   /** A fake plugin interface. */
-  @TengriInterface("Greeter")
+  @Contract("Greeter")
   interface Greeter {
     String greet();
   }

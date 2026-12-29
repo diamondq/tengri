@@ -1,6 +1,6 @@
 package com.diamondq.tengri.shim.process;
 
-import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.ContractMethod;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.HashSet;
@@ -224,13 +224,13 @@ final class BindingCheck {
   }
 
   /**
-   * The name of a method in the schema: its {@code @TengriMethod}, or its Java name (JX-D9 point 4, JH-D30).
+   * The name of a method in the schema: its {@code @ContractMethod}, or its Java name (JX-D9 point 4, JH-D30).
    *
    * @param method a method of a plugin interface
    * @return the name that the binding uses
    */
   static String schemaName(Method method) {
-    TengriMethod annotation = method.getAnnotation(TengriMethod.class);
+    ContractMethod annotation = method.getAnnotation(ContractMethod.class);
     return annotation == null ? method.getName() : annotation.value();
   }
 

@@ -1,6 +1,6 @@
 package com.diamondq.tengri.shim.http;
 
-import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.ContractMethod;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.Map;
@@ -49,7 +49,7 @@ final class BindingCheck {
 
   private static boolean hasHandleParameter(Class<?> iface, String schemaName) {
     for (Method m : iface.getMethods()) {
-      TengriMethod annotation = m.getAnnotation(TengriMethod.class);
+      ContractMethod annotation = m.getAnnotation(ContractMethod.class);
       if (!(annotation == null ? m.getName() : annotation.value()).equals(schemaName)) continue;
       for (Parameter p : m.getParameters())
         if (p.isNamePresent() && p.getName().equals("handle")) return true;

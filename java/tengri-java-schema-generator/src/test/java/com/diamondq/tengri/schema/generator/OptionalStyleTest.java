@@ -24,7 +24,7 @@ class OptionalStyleTest {
 
   /** A schema in the style of the speech engine of medialy, with an optional in every place. */
   private static final String SPEECH = """
-    interface: Speech
+    contract: Speech
     types:
       Voice:
         record:
@@ -52,9 +52,9 @@ class OptionalStyleTest {
       ping: {}
     """;
 
-  /** A schema in the style of the plugin registry of medialy, with a map of optionals. */
+  /** A schema in the style of the component registry of medialy, with a map of optionals. */
   private static final String REGISTRY = """
-    interface: Registry
+    contract: Registry
     types:
       Entry:
         record:
@@ -70,7 +70,7 @@ class OptionalStyleTest {
 
   /** A schema in the style of the repeatability settings of medialy, with no optional at all. */
   private static final String PLAIN = """
-    interface: Settings
+    contract: Settings
     types:
       Repeatability: {enum: [single, repeated]}
       Setting:

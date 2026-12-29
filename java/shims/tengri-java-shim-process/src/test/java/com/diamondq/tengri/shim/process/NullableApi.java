@@ -1,7 +1,7 @@
 package com.diamondq.tengri.shim.process;
 
-import com.diamondq.tengri.TengriInterface;
-import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.Contract;
+import com.diamondq.tengri.ContractMethod;
 import java.util.List;
 import java.util.Map;
 
@@ -9,7 +9,7 @@ import java.util.Map;
  * The plugin interface of the tests of JX-D9, as the schema generator writes it with {@code --optional=null} (JH-D26,
  * the default): the same interface as {@link OptionalApi}, with a null for an absent value.
  */
-@TengriInterface("ModeApi")
+@Contract("ModeApi")
 public interface NullableApi {
 
   /** An enum. */
@@ -49,9 +49,9 @@ public interface NullableApi {
 
   List<Object> echoAnyList(List<Object> values);
 
-  @TengriMethod("renderText")
+  @ContractMethod("renderText")
   String render(String text);
 
-  @TengriMethod("renderCount")
+  @ContractMethod("renderCount")
   String render(long count);
 }

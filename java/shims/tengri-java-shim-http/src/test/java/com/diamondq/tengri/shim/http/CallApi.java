@@ -1,6 +1,6 @@
 package com.diamondq.tengri.shim.http;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -9,7 +9,7 @@ import java.util.Map;
  * The plugin interface of the tests of the calls of the HTTP shim, in the shape that the schema generator gives
  * (JH-D12, JH-D13): it is compiled with {@code -parameters}.
  */
-@TengriInterface("CallApi")
+@Contract("CallApi")
 public interface CallApi {
 
   /** An enum. */

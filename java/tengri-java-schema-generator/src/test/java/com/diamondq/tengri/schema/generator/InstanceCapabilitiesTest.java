@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 class InstanceCapabilitiesTest {
 
   private static final String YAML = """
-    interface: Speech
+    contract: Speech
     types:
       Repeatability: {enum: [none, once, always]}
       Lang: {enum: [en, fr]}
@@ -88,11 +88,11 @@ class InstanceCapabilitiesTest {
   @Test
   void es_d18_flag_without_capabilities_or_not_a_boolean_is_refused() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("interface: A\ninstanceCapabilities: true\n"));
+      () -> SchemaReader.read("contract: A\ninstanceCapabilities: true\n"));
     assertTrue(e.getMessage().contains("ES-D18"), e.getMessage());
     assertEquals(2, e.position().line());
     assertThrows(SchemaException.class,
-      () -> SchemaReader.read("interface: A\ncapabilities:\n  a: bool\ninstanceCapabilities: yes please\n"));
+      () -> SchemaReader.read("contract: A\ncapabilities:\n  a: bool\ninstanceCapabilities: yes please\n"));
   }
 
   @Test
@@ -100,18 +100,18 @@ class InstanceCapabilitiesTest {
     for (String method : List.of("  capabilities: {}\n", "  other:\n    as: capabilities\n")) {
       int line = method.contains("as:") ? 7 : 6;
       SchemaException e = assertThrows(SchemaException.class, () -> SchemaReader
-        .read("interface: A\ncapabilities:\n  a: bool\ninstanceCapabilities: true\nmethods:\n" + method), method);
+        .read("contract: A\ncapabilities:\n  a: bool\ninstanceCapabilities: true\nmethods:\n" + method), method);
       assertTrue(e.getMessage().contains("ES-D18"), e.getMessage());
       assertEquals(line, e.position().line(), method);
     }
     // reserved with or without the flag
-    assertThrows(SchemaException.class, () -> SchemaReader.read("interface: A\nmethods:\n  capabilities: {}\n"));
+    assertThrows(SchemaException.class, () -> SchemaReader.read("contract: A\nmethods:\n  capabilities: {}\n"));
   }
 
   @Test
   void jh_d29_default_method_answers_null_and_carries_the_name() {
     String source = file(JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.speech"), "Speech.java");
-    assertTrue(source.contains("@com.diamondq.tengri.TengriMethod(\"capabilities\")\n  default "
+    assertTrue(source.contains("@com.diamondq.tengri.ContractMethod(\"capabilities\")\n  default "
       + "@org.jspecify.annotations.Nullable SpeechCapabilities capabilities(SpeechCapabilities described) {\n    return null;"),
       source);
   }
@@ -132,28 +132,28 @@ class InstanceCapabilitiesTest {
   }
 
   @Test
-  void jh_d29_interface_with_the_flag_and_no_method_is_generated() {
+  void jh_d29_contract_with_the_flag_and_no_method_is_generated() {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader
-      .read("interface: A\ncapabilities:\n  a: bool\ninstanceCapabilities: true\n"), "com.acme");
+      .read("contract: A\ncapabilities:\n  a: bool\ninstanceCapabilities: true\n"), "com.acme");
     assertTrue(file(files, "A.java").contains("default"));
   }
 
   @Test
-  void jh_d29_plugin_that_leaves_the_method_alone_answers_null_and_one_can_override(@TempDir Path out) throws Exception {
+  void jh_d29_component_that_leaves_the_method_alone_answers_null_and_one_can_override(@TempDir Path out) throws Exception {
     try (URLClassLoader loader = compile(JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.speech"), out)) {
       Class<?> speech = loader.loadClass("com.acme.speech.Speech");
       Class<?> caps = loader.loadClass("com.acme.speech.SpeechCapabilities");
       Object described = described(loader);
       // a proxy implements only speak, and the default method answers null
-      Object plugin = Proxy.newProxyInstance(loader, new Class<?>[] {speech}, (proxy, method, args) -> {
+      Object component = Proxy.newProxyInstance(loader, new Class<?>[] {speech}, (proxy, method, args) -> {
         if (method.isDefault())
           return java.lang.invoke.MethodHandles.privateLookupIn(speech, java.lang.invoke.MethodHandles.lookup())
             .unreflectSpecial(method, speech).bindTo(proxy).invokeWithArguments(args);
         return "spoken";
       });
-      assertNull(speech.getMethod("capabilities", caps).invoke(plugin, described));
+      assertNull(speech.getMethod("capabilities", caps).invoke(component, described));
       assertEquals("capabilities", speech.getMethod("capabilities", caps)
-        .getAnnotation(com.diamondq.tengri.TengriMethod.class).value());
+        .getAnnotation(com.diamondq.tengri.ContractMethod.class).value());
     }
   }
 
@@ -180,9 +180,9 @@ class InstanceCapabilitiesTest {
       assertEquals(new CapabilityValue(null, null, "x", null), values.get("name"));
       assertEquals(new CapabilityValue(null, null, null, List.of("a", "b")), values.get("tags"));
       assertEquals(described, caps.getMethod("fromValues", Map.class).invoke(null, values));
-      // a name that the interface does not declare, such as pluginId, is ignored
+      // a name that the contract does not declare, such as componentId, is ignored
       Map<String, CapabilityValue> more = new HashMap<>(values);
-      more.put("pluginId", new CapabilityValue(null, null, "p", null));
+      more.put("componentId", new CapabilityValue(null, null, "p", null));
       assertEquals(described, caps.getMethod("fromValues", Map.class).invoke(null, more));
     }
   }
@@ -250,6 +250,6 @@ class InstanceCapabilitiesTest {
       List.of(), List.of(), List.of(), List.of(), true, new com.diamondq.tengri.schema.generator.model.Position(1, 1));
     SchemaException e = assertThrows(SchemaException.class, () -> JavaGenerator.generate(built, "com.acme"));
     assertTrue(e.getMessage().contains("ES-D18"), e.getMessage());
-    assertTrue(refused("interface: A\nmethods:\n  m:\n    as: capabilities\n").getMessage().contains("ES-D18"));
+    assertTrue(refused("contract: A\nmethods:\n  m:\n    as: capabilities\n").getMessage().contains("ES-D18"));
   }
 }

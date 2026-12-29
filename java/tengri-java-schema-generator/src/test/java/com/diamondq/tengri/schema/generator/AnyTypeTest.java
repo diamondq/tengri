@@ -39,7 +39,7 @@ class AnyTypeTest {
 
   /** The FixedVoice of medialy: a map keyed by an enum of lists of any. */
   private static final String YAML = """
-    interface: Voices
+    contract: Voices
     types:
       AttributeKind: {enum: [EXACT_AGE, GENDER]}
       Gender: {enum: [FEMALE, MALE]}
@@ -108,13 +108,13 @@ class AnyTypeTest {
     assertThrows(SchemaException.class, () -> TypeParser.parse("{any: int}", POS));
     for (String type : List.of("any", "\"[any]\"", "\"any?\""))
       assertThrows(SchemaException.class, () -> JavaGenerator
-        .generate(SchemaReader.read("interface: V\ncapabilities:\n  kind: " + type + "\n"), "com.acme"), type);
+        .generate(SchemaReader.read("contract: V\ncapabilities:\n  kind: " + type + "\n"), "com.acme"), type);
   }
 
   @Test
   void es_d23_a_declared_type_cannot_be_named_any() {
     assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: V\ntypes:\n  any: {enum: [a]}\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: V\ntypes:\n  any: {enum: [a]}\n"), "com.acme"));
   }
 
   @Test
@@ -142,7 +142,7 @@ class AnyTypeTest {
     assertDoesNotThrow(() -> make(loader, "FixedVoice", Map.of(age, List.of(30L), gender, List.of(female))));
     TengriInvalidCallException e = refused(() -> make(loader, "FixedVoice", Map.of(age, List.of(30))));
     assertTrue(e.getMessage().contains("java.lang.Integer"), e.getMessage());
-    // a type that the interface does not declare is refused, here a record of the java API
+    // a type that the contract does not declare is refused, here a record of the java API
     refused(() -> make(loader, "FixedVoice", Map.of(age, List.of(Optional.of(1L)))));
     refused(() -> make(loader, "FixedVoice", Map.of(age, java.util.Arrays.asList((Object) null))));
   }
@@ -181,7 +181,7 @@ class AnyTypeTest {
 
   @Test
   void es_d23_a_rule_over_an_any_is_type_checked_as_a_pair() {
-    String head = "interface: V\ntypes:\n  R:\n    record:\n      v: any\n    rules:\n      - r: ";
+    String head = "contract: V\ntypes:\n  R:\n    record:\n      v: any\n    rules:\n      - r: ";
     assertDoesNotThrow(() -> JavaGenerator.generate(SchemaReader.read(head + "\"v.type == 'int' && v.value > 3\"\n"), "com.acme"));
     assertThrows(SchemaException.class, () -> JavaGenerator.generate(SchemaReader.read(head + "\"v == 'int'\"\n"), "com.acme"));
     assertThrows(SchemaException.class, () -> JavaGenerator.generate(SchemaReader.read(head + "\"w.type == 'int'\"\n"), "com.acme"));
@@ -190,7 +190,7 @@ class AnyTypeTest {
   @Test
   void es_d23_a_method_may_take_and_return_any() {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(
-      "interface: V\nmethods:\n  echo:\n    params: [{name: a, type: any}, {name: b, type: \"[any]?\"}]\n    returns: any\n"),
+      "contract: V\nmethods:\n  echo:\n    params: [{name: a, type: any}, {name: b, type: \"[any]?\"}]\n    returns: any\n"),
       "com.acme.v");
     String methods = files.stream().filter(f -> f.path().endsWith("/V.java")).findFirst().orElseThrow().content();
     assertTrue(methods.contains("java.lang.Object echo(java.lang.Object a,"), methods);

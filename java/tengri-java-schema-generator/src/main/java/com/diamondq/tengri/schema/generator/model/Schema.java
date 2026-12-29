@@ -3,14 +3,14 @@ package com.diamondq.tengri.schema.generator.model;
 import java.util.List;
 
 /**
- * An interface schema as read from YAML (ES-D1).
+ * A contract schema as read from YAML (ES-D1).
  *
  * @param name the interface name as written
  * @param types the declared enums and records
  * @param errors the declared errors
  * @param capabilities the declared capabilities
  * @param methods the methods
- * @param instanceCapabilities true if the interface has <code>instanceCapabilities: true</code>, so that an instance
+ * @param instanceCapabilities true if the contract has <code>instanceCapabilities: true</code>, so that an instance
  *          answers for its own capabilities (ES-D18)
  * @param capabilityRules the rules on the capabilities, read from <code>capabilityRules:</code> (ES-D25)
  * @param position where it was read

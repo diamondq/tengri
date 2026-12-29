@@ -1,13 +1,13 @@
 package com.diamondq.tengri.shim.http;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import java.util.Map;
 
 /**
  * The plugin interface of the tests of JP-D15, as the schema generator writes it with {@code --optional=null}
  * (JH-D26, the default): the same interface as {@link OptionalApi}, with a null for an absent value.
  */
-@TengriInterface("ModeApi")
+@Contract("ModeApi")
 public interface NullableApi {
 
   /** An enum. */

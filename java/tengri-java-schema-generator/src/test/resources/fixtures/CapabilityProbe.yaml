@@ -1,6 +1,6 @@
-# A test fixture for ES-D10: an interface that declares capabilities, so that the proof can check that capabilities are
-# generated. The plugin shim interface declares none (EO-D15 point 5), so it cannot serve for this.
-interface: CapabilityProbe
+# A test fixture for ES-D10: a contract that declares capabilities, so that the proof can check that capabilities are
+# generated. The shim contract declares none (EO-D15 point 5), so it cannot serve for this.
+contract: CapabilityProbe
 errors:
   ProbeFailed:
     checked: false
@@ -9,7 +9,7 @@ errors:
       reason: text
 capabilities:
   placement: text
-  scansPlugins: bool
+  scansComponents: bool
 methods:
   probe:
     params:

@@ -3,7 +3,7 @@ package com.diamondq.tengri.shim.http;
 import com.diamondq.tengri.AnyCallCheck;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
-import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.ContractMethod;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import java.lang.reflect.Constructor;
@@ -175,9 +175,9 @@ final class HttpProxy
     return answer;
   }
 
-  /** The name of a method in the schema: its {@code @TengriMethod}, or its Java name (JP-D15 point 4, JH-D30). */
+  /** The name of a method in the schema: its {@code @ContractMethod}, or its Java name (JP-D15 point 4, JH-D30). */
   private static String schemaName(Method method) {
-    TengriMethod annotation = method.getAnnotation(TengriMethod.class);
+    ContractMethod annotation = method.getAnnotation(ContractMethod.class);
     return annotation == null ? method.getName() : annotation.value();
   }
 
@@ -364,7 +364,7 @@ final class HttpProxy
     String body, HttpTransport issuer) {
     String name = schemaName(method);
     if (!TengriProxy.isMarked(mInterface)) throw new TengriException("The method '" + name + "' returns a handle, but "
-      + mInterface.getName() + " is not marked with @TengriReturnsPlugin");
+      + mInterface.getName() + " is not marked with @ReturnsInstance");
     boolean optional = method.getReturnType() == Optional.class;
     Type type = method.getGenericReturnType();
     if (optional && type instanceof ParameterizedType p) type = p.getActualTypeArguments()[0];

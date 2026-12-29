@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The command line of the schema generator (JH-D11). It takes the interface schema file, the root folder of the output
+ * The command line of the schema generator (JH-D11). It takes the contract schema file, the root folder of the output
  * and the Java package name, and writes the generated Java source under the root, in the folders of the package.
  * <p>
  * The exit code is 0 when the source is written, 1 when the schema is refused or the output cannot be written, and 2

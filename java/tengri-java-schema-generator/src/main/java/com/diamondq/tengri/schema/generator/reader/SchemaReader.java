@@ -38,14 +38,14 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
 /**
- * Reads an interface schema written in YAML into the model (ES-D1).
+ * Reads a contract schema written in YAML into the model (ES-D1).
  *
  * <p>
  * The shape is:
  * </p>
  *
  * <pre>
- * interface: Name
+ * contract: Name
  * types:
  *   Color: {enum: [red, green]}
  *   Point: {record: {x: int, y: int}}
@@ -138,12 +138,12 @@ public final class SchemaReader {
   }
 
   private static Schema readSchema(Node root) {
-    Map<String, Node> keys = mapping(root, "the schema", Set.of("interface", "types", "errors", "capabilities", "capabilityRules", "instanceCapabilities", "methods"));
-    Node nameNode = keys.get("interface");
+    Map<String, Node> keys = mapping(root, "the schema", Set.of("contract", "types", "errors", "capabilities", "capabilityRules", "instanceCapabilities", "methods"));
+    Node nameNode = keys.get("contract");
     if (nameNode == null) {
-      throw fault(root, "the schema has no 'interface' (the name of the interface)");
+      throw fault(root, "the schema has no 'contract' (the name of the contract)");
     }
-    String name = scalar(nameNode, "'interface'");
+    String name = scalar(nameNode, "'contract'");
     List<TypeDecl> types = new ArrayList<>();
     List<RawError> rawErrors = new ArrayList<>();
     List<CapabilityDecl> capabilities = new ArrayList<>();
@@ -176,7 +176,7 @@ public final class SchemaReader {
       instanceCapabilities = bool(flag, "'instanceCapabilities'");
       // ES-D18 point 1: the flag goes with capabilities.
       if (instanceCapabilities && capabilities.isEmpty()) {
-        throw fault(flag, "'instanceCapabilities' is true, but the interface declares no capabilities (ES-D18)");
+        throw fault(flag, "'instanceCapabilities' is true, but the contract declares no capabilities (ES-D18)");
       }
     }
     // ES-D25 points 1 and 2: the rules on the capabilities, which need capabilities.
@@ -184,7 +184,7 @@ public final class SchemaReader {
     if (keys.containsKey("capabilityRules")) {
       Node rules = keys.get("capabilityRules");
       if (capabilities.isEmpty()) {
-        throw fault(rules, "'capabilityRules' is given, but the interface declares no capabilities (ES-D25)");
+        throw fault(rules, "'capabilityRules' is given, but the contract declares no capabilities (ES-D25)");
       }
       capabilityRules = rules("'capabilityRules'", "a rule of 'capabilityRules'", "the name of a rule of 'capabilityRules'",
         "in 'capabilityRules', and a rule name is used once in the list (ES-D25)", rules);

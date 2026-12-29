@@ -29,7 +29,12 @@ GROUPS = {
     "design": ["design/**/*.md"],
     "manual": ["manual/**/*.md"],
     "readme": ["README.md", "CLAUDE.md"],
-    "schema": ["tengri-interfaces/src/main/resources/schemas/*.yaml"],
+    "schema": ["tengri-schemas/src/main/resources/schemas/*.yaml"],
+    # JH-I58: the schema module and the schema generator, with its tests and fixtures
+    "schemas-module": ["tengri-schemas/**/*.java", "tengri-schemas/**/*.yaml"],
+    "generator": ["java/tengri-java-schema-generator/**/*.java", "java/tengri-java-schema-generator/**/*.yaml",
+                  "java/tengri-java-schema-generator/**/*.yml", "java/tengri-java-schema-generator/**/*.txt",
+                  "java/tengri-java-schema-generator/**/*.md"],
 }
 DEFAULT_GROUPS = ["design", "manual", "readme"]
 WORD = r"[A-Za-z0-9_]"
@@ -206,7 +211,7 @@ def collect_files(root: Path, groups, skip_files, keep_files) -> list:
         for pattern in GROUPS[group]:
             for path in sorted(root.glob(pattern)):
                 rel = path.relative_to(root).as_posix()
-                if not path.is_file() or rel in skip_files or "/.venv/" in rel:
+                if not path.is_file() or rel in skip_files or "/.venv/" in rel or "/target/" in rel:
                     continue
                 if any(fnmatch.fnmatch(path.name, k) for k in keep_files):
                     continue
@@ -218,12 +223,13 @@ def collect_files(root: Path, groups, skip_files, keep_files) -> list:
 def renamed_path(path: Path, rules) -> Path:
     """The new name of a file whose name holds an old word (the hyphens of a file name stand for spaces)."""
     texts = [r for r in rules if r.status in ("agreed", "derived") and r.kind == "text"]
-    raw = apply(path.stem, find_matches(path.stem, texts, ("agreed", "derived")), [])
-    stem = raw.replace("-", " ")
+    name = apply(path.name, find_matches(path.name, texts, ("agreed", "derived")), [])
+    suffix = Path(name).suffix
+    stem = name[:len(name) - len(suffix)] if suffix else name
+    spaced = stem.replace("-", " ")
     words = [r for r in rules if r.status in ("agreed", "derived") and r.kind in ("word", "word1")]
-    new = apply(stem, find_matches(stem, words, ("agreed", "derived")), [])
-    new = new.replace(" ", "-")
-    return path.with_name(new + path.suffix) if new != path.stem else path
+    new = apply(spaced, find_matches(spaced, words, ("agreed", "derived")), []).replace(" ", "-")
+    return path.with_name(new + suffix) if new + suffix != path.name else path
 
 
 def main(argv=None) -> int:
@@ -231,9 +237,12 @@ def main(argv=None) -> int:
     parser.add_argument("--root", default=str(HERE.parent), help="the tree to change (default: this repository)")
     parser.add_argument("--mapping", default=str(HERE / "rename-mapping.toml"))
     parser.add_argument("--groups", default=",".join(DEFAULT_GROUPS),
-                        help="design, manual, readme, schema, or all (default: design,manual,readme)")
+                        help="design, manual, readme, schema, schemas-module, generator, or all (default: design,manual,readme)")
     parser.add_argument("--diff", help="write the unified diff of the whole change to this file")
     parser.add_argument("--write", action="store_true", help="apply the change (the dry run is the default)")
+    parser.add_argument("--only", action="append", default=[],
+                        help="only the files whose path holds this text (repeat for several)")
+    parser.add_argument("--no-rename", action="store_true", help="change the text of the files, and do not rename them")
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
@@ -241,6 +250,8 @@ def main(argv=None) -> int:
     groups = list(GROUPS) if args.groups == "all" else args.groups.split(",")
     keep_records = set(data.get("keep_records", []))
     files = collect_files(root, groups, set(data.get("skip_files", [])), data.get("keep_files", []))
+    if args.only:
+        files = [f for f in files if any(o in f.relative_to(root).as_posix() for o in args.only)]
 
     counts = Counter()
     per_rule_files = defaultdict(set)
@@ -302,7 +313,7 @@ def main(argv=None) -> int:
     if not long_titles:
         print("  none")
     renames = []
-    for path in files:
+    for path in ([] if args.no_rename else files):
         new_path = renamed_path(path, rules)
         if new_path != path:
             renames.append((path, new_path))

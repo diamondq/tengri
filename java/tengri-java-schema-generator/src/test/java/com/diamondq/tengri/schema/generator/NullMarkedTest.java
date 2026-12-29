@@ -35,7 +35,7 @@ class NullMarkedTest {
 
   /** A schema with an optional in every position, and a bytes and a reference among them. */
   private static final String SPEECH = """
-    interface: Speech
+    contract: Speech
     types:
       Mode: {enum: [fast, slow]}
       Voice:
@@ -70,7 +70,7 @@ class NullMarkedTest {
     """;
 
   private static final String REGISTRY = """
-    interface: Registry
+    contract: Registry
     types:
       Entry:
         record:
@@ -85,7 +85,7 @@ class NullMarkedTest {
     """;
 
   private static final String SETTINGS = """
-    interface: Settings
+    contract: Settings
     types:
       Repeatability: {enum: [single, repeated]}
       Setting:

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The errors of an interface (ES-D4). An error has a name, a message and optional fields, and says whether it is
+ * The errors of a contract (ES-D4). An error has a name, a message and optional fields, and says whether it is
  * checked or unchecked. A method lists the errors it may raise by name, and a name that no error declares is refused.
  * Tengri has one built-in error, {@value #BUILT_IN}, for an invalid call or an unknown method: it needs no declaration,
  * a method may list it, and in Java it is unchecked, a <code>RuntimeException</code> (JH-D7).
@@ -110,7 +110,7 @@ public final class Errors {
       String className = javaClassName(error);
       if (typeNames.contains(className) || className.equals(schema.name()))
         throw new SchemaException(error.position(), "The exception class '" + className + "' of the error '"
-          + error.name() + "' is also the name of a declared type or of the interface (ES-D4)");
+          + error.name() + "' is also the name of a declared type or of the contract (ES-D4)");
       Set<String> fieldNames = new HashSet<>();
       for (FieldDecl field : error.fields()) {
         if (FORBIDDEN_FIELDS.contains(field.name()))

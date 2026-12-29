@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ES-D10, EO-D16: the plugin shim interface is written in the schema, generated in Java, and the written mappings to
- * OpenAPI and Protobuf name every method, type and error of it. The TengriProvider is a host API and has no schema.
+ * ES-D10, EO-D16: the shim contract is written in the schema, generated in Java, and the written mappings to
+ * OpenAPI and Protobuf name every method, type and error of it. The ComponentFinder is a host API and has no schema.
  */
 class FirstVersionProofTest {
 
@@ -36,68 +36,68 @@ class FirstVersionProofTest {
 
   private static Schema read(String name) throws IOException {
     try (InputStream in = FirstVersionProofTest.class.getResourceAsStream("/schemas/" + name + ".yaml")) {
-      assertTrue(in != null, "missing schema " + name + " in tengri-interfaces (JH-D15)");
+      assertTrue(in != null, "missing schema " + name + " in tengri-schemas (JH-D15)");
       return SchemaReader.read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
     }
   }
 
   @Test
-  void es_d10_plugin_shim_is_read_and_generated() throws IOException {
-    Schema schema = read("PluginShim");
+  void es_d10_shim_is_read_and_generated() throws IOException {
+    Schema schema = read("Shim");
     assertEquals(List.of("describeShim", "configShim", "discover", "describe", "start", "stop", "restart",
       "reconfigure", "running"), schema.methods().stream().map(MethodDecl::name).toList());
-    assertTrue(schema.capabilities().isEmpty(), "the plugin shim interface has no capabilities (EO-D15)");
+    assertTrue(schema.capabilities().isEmpty(), "the shim contract has no capabilities (EO-D15)");
     List<String> paths = JavaGenerator.generate(schema, PACKAGE).stream().map(GeneratedFile::path).toList();
-    assertTrue(paths.contains("com/acme/proof/PluginShim.java"), paths.toString());
-    assertTrue(paths.contains("com/acme/proof/PluginRef.java"), paths.toString());
+    assertTrue(paths.contains("com/acme/proof/Shim.java"), paths.toString());
+    assertTrue(paths.contains("com/acme/proof/ComponentRef.java"), paths.toString());
     assertTrue(paths.contains("com/acme/proof/AuthenticationFailedException.java"), paths.toString());
     assertTrue(paths.stream().noneMatch(p -> p.endsWith("Capabilities.java")), paths.toString());
   }
 
   @Test
-  void eo_d14_the_shim_works_on_plugins_and_instances() throws IOException {
-    Schema schema = read("PluginShim");
+  void eo_d14_the_shim_works_on_components_and_instances() throws IOException {
+    Schema schema = read("Shim");
     List<String> methods = schema.methods().stream().map(MethodDecl::name).toList();
     assertTrue(!methods.contains("handOver") && !methods.contains("isReady"), methods.toString());
-    assertEquals(List.of("pluginId", "interfaceId"), fields(schema, "PluginRef"));
-    assertEquals(List.of("instanceId", "plugin", "capabilities", "parentInstanceId"), fields(schema, "PluginInstance"));
+    assertEquals(List.of("componentId", "contractId"), fields(schema, "ComponentRef"));
+    assertEquals(List.of("instanceId", "component", "capabilities", "parentInstanceId"), fields(schema, "InstanceRef"));
     MethodDecl start = method(schema, "start");
-    assertEquals(List.of("plugin", "config"), start.parameters().stream().map(p -> p.name()).toList());
+    assertEquals(List.of("component", "config"), start.parameters().stream().map(p -> p.name()).toList());
     assertTrue(start.parameters().stream().noneMatch(p -> p.optional()), "the config of start is required");
     for (String name : List.of("stop", "restart", "reconfigure"))
       assertEquals("instance", method(schema, name).parameters().get(0).name());
-    assertTrue(!method(schema, "stop").errors().contains("PluginInstanceNotFound"), "stop of a gone instance is no error");
-    assertTrue(method(schema, "restart").errors().contains("PluginInstanceNotFound"));
+    assertTrue(!method(schema, "stop").errors().contains("InstanceNotFound"), "stop of a gone instance is no error");
+    assertTrue(method(schema, "restart").errors().contains("InstanceNotFound"));
     assertTrue(method(schema, "running").parameters().isEmpty());
-    for (String error : List.of("PluginNotFound", "PluginInstanceNotFound", "PluginFailed", "AuthenticationFailed"))
+    for (String error : List.of("ComponentNotFound", "InstanceNotFound", "ComponentFailed", "AuthenticationFailed"))
       assertTrue(errorNames(schema).contains(error), error);
   }
 
   @Test
   void eo_d17_an_instance_has_its_own_capability_values() throws IOException {
-    Schema schema = read("PluginShim");
-    assertEquals(List.of("instanceId", "plugin", "capabilities", "parentInstanceId"), fields(schema, "PluginInstance"));
+    Schema schema = read("Shim");
+    assertEquals(List.of("instanceId", "component", "capabilities", "parentInstanceId"), fields(schema, "InstanceRef"));
     for (TypeDecl t : schema.types())
-      if (t.name().equals("PluginInstance"))
+      if (t.name().equals("InstanceRef"))
         assertEquals("{text: CapabilityValue}",
           ((com.diamondq.tengri.schema.generator.model.RecordDecl) t).fields().get(2).type());
   }
 
   @Test
   void eo_d15_the_shim_discovers_and_configures() throws IOException {
-    Schema schema = read("PluginShim");
-    assertEquals(List.of("seed", "plugins", "removed", "full"), fields(schema, "DiscoverResult"));
+    Schema schema = read("Shim");
+    assertEquals(List.of("seed", "components", "removed", "full"), fields(schema, "DiscoverResult"));
     assertEquals(List.of("name", "description", "kind", "required", "secret", "defaultValue"),
       fields(schema, "ConfigEntryDescription"));
-    assertEquals(List.of("settings"), fields(schema, "PluginConfig"));
-    assertEquals(List.of("settings"), fields(schema, "PluginShimConfig"));
-    assertEquals(List.of("entries"), fields(schema, "PluginShimConfigDescription"));
-    assertEquals(List.of("plugin", "entries", "capabilities"), fields(schema, "PluginDescription"));
+    assertEquals(List.of("settings"), fields(schema, "ComponentConfig"));
+    assertEquals(List.of("settings"), fields(schema, "ShimConfig"));
+    assertEquals(List.of("entries"), fields(schema, "ShimConfigDescription"));
+    assertEquals(List.of("component", "entries", "capabilities"), fields(schema, "ComponentDescription"));
     assertTrue(method(schema, "discover").parameters().get(0).optional(), "the seed is optional");
     assertTrue(method(schema, "configShim").errors().contains("ConfigInvalid"));
     assertTrue(method(schema, "describeShim").parameters().isEmpty());
     assertTrue(errorNames(schema).containsAll(List.of("ShimNotConfigured", "ConfigInvalid")));
-    assertTrue(schema.capabilities().isEmpty(), "the shim interface has no capabilities");
+    assertTrue(schema.capabilities().isEmpty(), "the shim contract has no capabilities");
     // Every method but the two of configuration needs the shim to be configured.
     for (MethodDecl m : schema.methods())
       if (!List.of("describeShim", "configShim").contains(m.name()))
@@ -109,14 +109,14 @@ class FirstVersionProofTest {
 
   @Test
   void es_d13_capability_values_travel_as_a_record() throws IOException {
-    Schema schema = read("PluginShim");
+    Schema schema = read("Shim");
     assertEquals(List.of("flag", "number", "text", "texts"), fields(schema, "CapabilityValue"));
     for (TypeDecl type : schema.types())
       if (type.name().equals("CapabilityValue"))
         for (var field : ((com.diamondq.tengri.schema.generator.model.RecordDecl) type).fields())
           assertTrue(field.type().endsWith("?"), "optional: " + field.name());
     assertTrue(((com.diamondq.tengri.schema.generator.model.RecordDecl) schema.types().stream()
-      .filter(t -> t.name().equals("PluginDescription")).findFirst().orElseThrow()).fields().stream()
+      .filter(t -> t.name().equals("ComponentDescription")).findFirst().orElseThrow()).fields().stream()
         .anyMatch(f -> f.name().equals("capabilities") && f.type().contains("CapabilityValue")));
   }
 
@@ -137,7 +137,7 @@ class FirstVersionProofTest {
   }
 
   @Test
-  void es_d10_an_interface_with_capabilities_generates_them() throws IOException {
+  void es_d10_an_contract_with_capabilities_generates_them() throws IOException {
     Schema schema;
     try (InputStream in = FirstVersionProofTest.class.getResourceAsStream("/fixtures/CapabilityProbe.yaml")) {
       assertTrue(in != null, "missing the fixture CapabilityProbe");
@@ -149,12 +149,12 @@ class FirstVersionProofTest {
 
   @Test
   void eo_d16_the_tengri_provider_is_not_a_schema() {
-    assertTrue(FirstVersionProofTest.class.getResource("/schemas/TengriProvider.yaml") == null,
-      "the TengriProvider is a host API and not a schema in tengri-interfaces (EO-D16)");
+    assertTrue(FirstVersionProofTest.class.getResource("/schemas/ComponentFinder.yaml") == null,
+      "the ComponentFinder is a host API and not a schema in tengri-schemas (EO-D16)");
   }
 
   @Test
-  void ex_d4_the_service_interface_has_one_method_endpoints() throws IOException {
+  void ex_d4_the_service_contract_has_one_method_endpoints() throws IOException {
     Schema schema = read("Service");
     assertEquals("Service", schema.name());
     assertEquals(List.of("endpoints"), schema.methods().stream().map(MethodDecl::name).toList());
@@ -175,20 +175,20 @@ class FirstVersionProofTest {
 
   @Test
   void es_d12_no_method_is_named_select_or_delegate() throws IOException {
-    List<String> methods = read("PluginShim").methods().stream().map(MethodDecl::name).toList();
+    List<String> methods = read("Shim").methods().stream().map(MethodDecl::name).toList();
     assertTrue(!methods.contains("select") && !methods.contains("delegate"), methods.toString());
   }
 
   @Test
   void es_d12_no_configuration_method_is_named_select_or_delegate() throws IOException {
-    List<String> methods = read("Configuration").methods().stream().map(MethodDecl::name).toList();
+    List<String> methods = read("ConfigSource").methods().stream().map(MethodDecl::name).toList();
     assertTrue(!methods.contains("select") && !methods.contains("delegate"), methods.toString());
   }
 
   @Test
   void es_d14_the_configuration_has_one_method_lookup_and_the_priority_capability() throws IOException {
-    Schema schema = read("Configuration");
-    assertEquals("Configuration", schema.name());
+    Schema schema = read("ConfigSource");
+    assertEquals("ConfigSource", schema.name());
     assertEquals(List.of("lookup"), schema.methods().stream().map(MethodDecl::name).toList());
     MethodDecl lookup = method(schema, "lookup");
     assertEquals(List.of("requester", "entries"), lookup.parameters().stream().map(p -> p.name()).toList());
@@ -201,27 +201,27 @@ class FirstVersionProofTest {
 
   @Test
   void es_d14_the_configuration_generates_compiling_java(@TempDir Path classes) throws IOException {
-    List<GeneratedFile> files = JavaGenerator.generate(read("Configuration"), PACKAGE);
+    List<GeneratedFile> files = JavaGenerator.generate(read("ConfigSource"), PACKAGE);
     List<String> paths = files.stream().map(GeneratedFile::path).toList();
-    assertTrue(paths.contains("com/acme/proof/Configuration.java"), paths.toString());
-    assertTrue(paths.contains("com/acme/proof/ConfigurationCapabilities.java"), paths.toString());
+    assertTrue(paths.contains("com/acme/proof/ConfigSource.java"), paths.toString());
+    assertTrue(paths.contains("com/acme/proof/ConfigSourceCapabilities.java"), paths.toString());
     List<String> errors = compile(files, classes);
     assertTrue(errors.isEmpty(), String.join("\n", errors));
-    assertTrue(Files.exists(classes.resolve("com/acme/proof/Configuration.class")));
+    assertTrue(Files.exists(classes.resolve("com/acme/proof/ConfigSource.class")));
   }
 
   @Test
-  void es_d10_the_plugin_shim_generates_compiling_java(@TempDir Path classes) throws IOException {
-    List<String> errors = compile(JavaGenerator.generate(read("PluginShim"), PACKAGE), classes);
+  void es_d10_the_shim_generates_compiling_java(@TempDir Path classes) throws IOException {
+    List<String> errors = compile(JavaGenerator.generate(read("Shim"), PACKAGE), classes);
     assertTrue(errors.isEmpty(), String.join("\n", errors));
-    assertTrue(Files.exists(classes.resolve("com/acme/proof/PluginShim.class")));
+    assertTrue(Files.exists(classes.resolve("com/acme/proof/Shim.class")));
   }
 
   @Test
   void es_d10_the_mappings_cover_every_method_type_and_error() throws IOException {
     String manual = Files.readString(manualPage(), StandardCharsets.UTF_8);
     String[] sections = manual.split("(?m)^## ");
-    for (String name : List.of("PluginShim", "Configuration")) {
+    for (String name : List.of("Shim", "ConfigSource")) {
       Schema schema = read(name);
       String section = null;
       for (String candidate : sections)

@@ -3,14 +3,14 @@ package com.diamondq.tengri.shim;
 /**
  * The interface PluginShim (ES-D7).
  */
-@com.diamondq.tengri.TengriInterface("PluginShim")
+@com.diamondq.tengri.Contract("PluginShim")
 public interface PluginShim {
 
   /**
    * The method describeShim.
    * @return the result
    */
-  @com.diamondq.tengri.TengriMethod("describeShim")
+  @com.diamondq.tengri.ContractMethod("describeShim")
   PluginShimConfigDescription describeShim();
 
   /**
@@ -18,7 +18,7 @@ public interface PluginShim {
    *
    * @param config required
    */
-  @com.diamondq.tengri.TengriMethod("configShim")
+  @com.diamondq.tengri.ContractMethod("configShim")
   void configShim(PluginShimConfig config) throws com.diamondq.tengri.shim.ConfigInvalidException;
 
   /**
@@ -27,7 +27,7 @@ public interface PluginShim {
    * @param seed optional, may be null
    * @return the result
    */
-  @com.diamondq.tengri.TengriMethod("discover")
+  @com.diamondq.tengri.ContractMethod("discover")
   DiscoverResult discover(java.lang.@org.jspecify.annotations.Nullable String seed) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.AuthenticationFailedException;
 
   /**
@@ -36,7 +36,7 @@ public interface PluginShim {
    * @param plugin required
    * @return the result
    */
-  @com.diamondq.tengri.TengriMethod("describe")
+  @com.diamondq.tengri.ContractMethod("describe")
   PluginDescription describe(PluginRef plugin) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.AuthenticationFailedException;
 
   /**
@@ -46,7 +46,7 @@ public interface PluginShim {
    * @param config required
    * @return the result
    */
-  @com.diamondq.tengri.TengriMethod("start")
+  @com.diamondq.tengri.ContractMethod("start")
   PluginInstance start(PluginRef plugin, PluginConfig config) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginNotFoundException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
 
   /**
@@ -54,7 +54,7 @@ public interface PluginShim {
    *
    * @param instance required
    */
-  @com.diamondq.tengri.TengriMethod("stop")
+  @com.diamondq.tengri.ContractMethod("stop")
   void stop(PluginInstance instance) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
 
   /**
@@ -62,7 +62,7 @@ public interface PluginShim {
    *
    * @param instance required
    */
-  @com.diamondq.tengri.TengriMethod("restart")
+  @com.diamondq.tengri.ContractMethod("restart")
   void restart(PluginInstance instance) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginInstanceNotFoundException, com.diamondq.tengri.shim.NotRestartableException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
 
   /**
@@ -71,13 +71,13 @@ public interface PluginShim {
    * @param instance required
    * @param config required
    */
-  @com.diamondq.tengri.TengriMethod("reconfigure")
+  @com.diamondq.tengri.ContractMethod("reconfigure")
   void reconfigure(PluginInstance instance, PluginConfig config) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.PluginInstanceNotFoundException, com.diamondq.tengri.shim.NotRestartableException, com.diamondq.tengri.shim.PluginFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
 
   /**
    * The method running.
    * @return the result
    */
-  @com.diamondq.tengri.TengriMethod("running")
+  @com.diamondq.tengri.ContractMethod("running")
   java.util.List<PluginInstance> running() throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.AuthenticationFailedException;
 }

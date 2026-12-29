@@ -9,9 +9,9 @@
     <version>${revision}</version>
     <relativePath>../tengri-parent</relativePath>
   </parent>
-  <artifactId>tengri-interfaces</artifactId>
-  <name>DiamondQ: Tengri: Interfaces</name>
-  <description>The interface schemas that tengri defines (JH-D15): the plugin shim interface</description>
+  <artifactId>tengri-schemas</artifactId>
+  <name>DiamondQ: Tengri: Schemas</name>
+  <description>The contract schemas that tengri defines (JH-D15): the shim contract</description>
   <build>
     <plugins>
       <!-- EO-D22 point 4: the schema YAML as the zip artifact, attached with the classifier "schemas". It is bound before

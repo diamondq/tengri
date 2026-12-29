@@ -32,7 +32,7 @@ class JavaGeneratorTest {
   private static final Position POS = new Position(3, 5);
 
   private static final String ALL_TYPES = """
-    interface: Store
+    contract: Store
     types:
       Color: {enum: [red, green]}
       Point:
@@ -112,19 +112,19 @@ class JavaGeneratorTest {
   @Test
   void jh_d12_unknown_reference_is_refused() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> JavaGenerator.generate(SchemaReader.read("interface: Store\ntypes:\n  P:\n    record:\n      c: Missing\n"),
+      () -> JavaGenerator.generate(SchemaReader.read("contract: Store\ntypes:\n  P:\n    record:\n      c: Missing\n"),
         "com.acme"));
     assertTrue(e.getMessage().contains("'Missing'"), e.getMessage());
     assertThrows(SchemaException.class, () -> JavaGenerator.generate(SchemaReader
-      .read("interface: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: \"[Gone]\"}\n"), "com.acme"));
+      .read("contract: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: \"[Gone]\"}\n"), "com.acme"));
     assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: Store\nmethods:\n  m:\n    returns: Gone\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: Store\nmethods:\n  m:\n    returns: Gone\n"), "com.acme"));
   }
 
   @Test
   void jh_d12_declared_type_may_not_be_named_like_a_primitive() {
     assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: Store\ntypes:\n  int: {enum: [a]}\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: Store\ntypes:\n  int: {enum: [a]}\n"), "com.acme"));
   }
 
   @Test
@@ -183,25 +183,25 @@ class JavaGeneratorTest {
   @Test
   void es_d2_enum_value_and_record_field_that_java_cannot_hold_are_refused() {
     assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: Store\ntypes:\n  C: {enum: [class]}\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: Store\ntypes:\n  C: {enum: [class]}\n"), "com.acme"));
     assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: Store\ntypes:\n  C: {enum: [a-b]}\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: Store\ntypes:\n  C: {enum: [a-b]}\n"), "com.acme"));
     assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: Store\ntypes:\n  R:\n    record:\n      hashCode: int\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: Store\ntypes:\n  R:\n    record:\n      hashCode: int\n"), "com.acme"));
   }
 
   @Test
   void es_d2_union_or_generic_in_a_schema_is_refused() {
     SchemaException union = assertThrows(SchemaException.class, () -> JavaGenerator.generate(
-      SchemaReader.read("interface: Store\ntypes:\n  R:\n    record:\n      v: \"int | text\"\n"), "com.acme"));
+      SchemaReader.read("contract: Store\ntypes:\n  R:\n    record:\n      v: \"int | text\"\n"), "com.acme"));
     assertTrue(union.getMessage().contains("union"), union.getMessage());
     SchemaException generic = assertThrows(SchemaException.class, () -> JavaGenerator.generate(
-      SchemaReader.read("interface: Store\ntypes:\n  R:\n    record:\n      v: \"Box<int>\"\n"), "com.acme"));
+      SchemaReader.read("contract: Store\ntypes:\n  R:\n    record:\n      v: \"Box<int>\"\n"), "com.acme"));
     assertTrue(generic.getMessage().contains("generic"), generic.getMessage());
   }
 
   private static final String FILE_SCHEMA = """
-    interface: Store
+    contract: Store
     types:
       Upload:
         record:
@@ -244,10 +244,10 @@ class JavaGeneratorTest {
   @Test
   void jh_d13_declared_type_may_not_be_named_file() {
     SchemaException e = assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: Store\ntypes:\n  file: {enum: [a]}\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: Store\ntypes:\n  file: {enum: [a]}\n"), "com.acme"));
     assertTrue(e.getMessage().contains("'file'"), e.getMessage());
     assertThrows(SchemaException.class, () -> JavaGenerator
-      .generate(SchemaReader.read("interface: Store\ntypes:\n  file:\n    record:\n      a: int\n"), "com.acme"));
+      .generate(SchemaReader.read("contract: Store\ntypes:\n  file:\n    record:\n      a: int\n"), "com.acme"));
   }
 
   @Test
@@ -271,7 +271,7 @@ class JavaGeneratorTest {
   @Test
   void es_d2_bad_package_is_refused() {
     assertThrows(IllegalArgumentException.class,
-      () -> JavaGenerator.generate(SchemaReader.read("interface: Store\n"), "com.class"));
+      () -> JavaGenerator.generate(SchemaReader.read("contract: Store\n"), "com.class"));
   }
 
   private static List<String> compile(List<GeneratedFile> files, Path classes) {

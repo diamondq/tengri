@@ -74,9 +74,9 @@ public interface Tengri
    * Gets the provider of a plugin interface (JH-D6, JH-D14, JH-D20).
    *
    * @param <T> the plugin interface
-   * @param pluginInterface the plugin interface, which carries {@link TengriInterface}
+   * @param pluginInterface the plugin interface, which carries {@link Contract}
    * @return the provider
-   * @throws TengriInvalidCallException when the argument is null, not an interface or has no {@link TengriInterface}
+   * @throws TengriInvalidCallException when the argument is null, not an interface or has no {@link Contract}
    */
   <T> TengriProvider<T> provider(Class<T> pluginInterface);
 

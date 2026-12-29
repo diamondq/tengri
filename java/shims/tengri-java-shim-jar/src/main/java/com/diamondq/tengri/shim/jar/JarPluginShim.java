@@ -6,7 +6,7 @@ import com.diamondq.tengri.PluginChildren;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.TengriReconfigurable;
 import com.diamondq.tengri.shim.NotRestartableException;
@@ -154,11 +154,11 @@ public final class JarPluginShim
     return mChildren.wrap(iface, iface.cast(target), () -> inst.stopped ? null : inst.toInstance(), true);
   }
 
-  /** Finds the interface of a class whose {@code @TengriInterface} has the interface id of the plugin. */
+  /** Finds the interface of a class whose {@code @Contract} has the interface id of the plugin. */
   private static Class<?> interfaceOf(String interfaceId, Class<?> type) {
     for (Class<?> c = type; c != null; c = c.getSuperclass()) {
       if (c.isInterface()) {
-        TengriInterface a = c.getAnnotation(TengriInterface.class);
+        Contract a = c.getAnnotation(Contract.class);
         if (a != null && a.value().equals(interfaceId)) return c;
       }
       for (Class<?> i : c.getInterfaces()) {

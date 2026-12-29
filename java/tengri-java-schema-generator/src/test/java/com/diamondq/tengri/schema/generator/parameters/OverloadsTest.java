@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.ContractMethod;
 import com.diamondq.tengri.schema.generator.GeneratedFile;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
@@ -27,12 +27,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * ES-D19 and JH-D30: a method may have an {@code as:}, the Java method is named by it, and each generated method
- * carries {@code @TengriMethod} with its schema name.
+ * carries {@code @ContractMethod} with its schema name.
  */
 class OverloadsTest {
 
   private static final String SPEECH = """
-    interface: Speech
+    contract: Speech
     types:
       Request: {record: {text: text}}
     methods:
@@ -75,7 +75,7 @@ class OverloadsTest {
     Method[] renders = Arrays.stream(speech.getMethods()).filter(m -> m.getName().equals("render"))
       .toArray(Method[]::new);
     assertEquals(2, renders.length);
-    List<String> schemaNames = Arrays.stream(renders).map(m -> m.getAnnotation(TengriMethod.class).value()).sorted()
+    List<String> schemaNames = Arrays.stream(renders).map(m -> m.getAnnotation(ContractMethod.class).value()).sorted()
       .toList();
     assertEquals(List.of("renderRequest", "renderWithVoice"), schemaNames);
   }
@@ -84,9 +84,9 @@ class OverloadsTest {
   void jh_d30_every_generated_method_has_the_annotation_with_its_schema_name(@TempDir Path out) throws Exception {
     Class<?> speech = compile(SPEECH, out);
     for (Method method : speech.getDeclaredMethods())
-      assertTrue(method.isAnnotationPresent(TengriMethod.class), method.toString());
+      assertTrue(method.isAnnotationPresent(ContractMethod.class), method.toString());
     Method plain = speech.getMethod("plain");
-    assertEquals("plain", plain.getAnnotation(TengriMethod.class).value());
+    assertEquals("plain", plain.getAnnotation(ContractMethod.class).value());
     assertEquals(3, speech.getDeclaredMethods().length);
   }
 
@@ -100,29 +100,29 @@ class OverloadsTest {
 
   @Test
   void es_d19_the_as_follows_the_naming_rule() {
-    SchemaException e = refused("interface: Speech\nmethods:\n  a:\n    as: Render\n");
+    SchemaException e = refused("contract: Speech\nmethods:\n  a:\n    as: Render\n");
     assertTrue(e.getMessage().contains("as") && e.getMessage().contains("case style"), e.getMessage());
-    e = refused("interface: Speech\nmethods:\n  a:\n    as: class\n");
+    e = refused("contract: Speech\nmethods:\n  a:\n    as: class\n");
     assertTrue(e.getMessage().contains("reserved word"), e.getMessage());
   }
 
   @Test
   void es_d19_a_method_name_that_is_the_as_of_another_method_is_refused() {
-    SchemaException e = refused("interface: Speech\nmethods:\n  render: {}\n  other:\n    as: render\n"
+    SchemaException e = refused("contract: Speech\nmethods:\n  render: {}\n  other:\n    as: render\n"
       + "    params: [{name: a, type: int}]\n");
     assertTrue(e.getMessage().contains("ES-D19") && e.getMessage().contains("render"), e.getMessage());
   }
 
   @Test
   void es_d19_methods_that_share_an_as_with_the_same_parameter_types_are_refused() {
-    SchemaException e = refused("interface: Speech\nmethods:\n  a:\n    as: render\n"
+    SchemaException e = refused("contract: Speech\nmethods:\n  a:\n    as: render\n"
       + "    params: [{name: x, type: text}]\n  b:\n    as: render\n    params: [{name: y, type: text}]\n");
     assertTrue(e.getMessage().contains("ES-D19") && e.getMessage().contains("do not differ"), e.getMessage());
   }
 
   @Test
   void jh_d30_overloads_with_the_same_erasure_are_refused() {
-    SchemaException e = refused("interface: Speech\ntypes:\n  A: {enum: [x]}\n  B: {enum: [y]}\nmethods:\n  a:\n"
+    SchemaException e = refused("contract: Speech\ntypes:\n  A: {enum: [x]}\n  B: {enum: [y]}\nmethods:\n  a:\n"
       + "    as: render\n    params: [{name: x, type: \"[A]\"}]\n  b:\n    as: render\n"
       + "    params: [{name: y, type: \"[B]\"}]\n");
     assertTrue(e.getMessage().contains("JH-D30") && e.getMessage().contains("erasure"), e.getMessage());
@@ -130,7 +130,7 @@ class OverloadsTest {
 
   @Test
   void jh_d30_a_java_name_that_is_a_method_of_object_is_refused_through_as() {
-    SchemaException e = refused("interface: Speech\nmethods:\n  a:\n    as: hashCode\n");
+    SchemaException e = refused("contract: Speech\nmethods:\n  a:\n    as: hashCode\n");
     assertTrue(e.getMessage().contains("hashCode"), e.getMessage());
   }
 }

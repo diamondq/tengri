@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 class MainTest {
 
   private static final String SCHEMA = """
-    interface: Store
+    contract: Store
     types:
       Color: {enum: [red, green]}
       Point:
@@ -95,7 +95,7 @@ class MainTest {
   @Test
   void jh_d11_refused_schema_gives_nonzero_exit_and_position(@TempDir Path dir) throws IOException {
     Path schema = dir.resolve("bad.yaml");
-    Files.writeString(schema, "interface: Store\ntypes:\n  Point:\n    record:\n      x: Missing\n");
+    Files.writeString(schema, "contract: Store\ntypes:\n  Point:\n    record:\n      x: Missing\n");
     int code = run(schema.toString(), dir.resolve("out").toString(), "com.acme");
     assertEquals(Main.EXIT_FAILED, code);
     assertTrue(err().contains("bad.yaml"), err());
@@ -107,7 +107,7 @@ class MainTest {
   @Test
   void jh_d11_schema_that_is_not_yaml_gives_nonzero_exit(@TempDir Path dir) throws IOException {
     Path schema = dir.resolve("bad.yaml");
-    Files.writeString(schema, "interface: [unclosed\n");
+    Files.writeString(schema, "contract: [unclosed\n");
     int code = run(schema.toString(), dir.resolve("out").toString(), "com.acme");
     assertEquals(Main.EXIT_FAILED, code);
     assertTrue(err().contains("line"), err());

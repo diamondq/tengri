@@ -14,46 +14,46 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The descriptor of a plugin (ES-D6): the plugin id, the interface id and the capabilities, kept in a file of its own
- * next to the plugin, so that it can be read for a plugin that is not started. A capability value is a
+ * The descriptor of a component (ES-D6): the component id, the contract id and the capabilities, kept in a file of its own
+ * next to the component, so that it can be read for a component that is not started. A capability value is a
  * {@link Boolean}, a {@link Long}, a {@link String} or a {@link List} of {@link String} (ES-D5).
  *
- * @param pluginId the id of the plugin
- * @param interfaceId the id of the interface, which is the name of the interface in its schema
+ * @param componentId the id of the component
+ * @param contractId the id of the contract, which is the name of the contract in its schema
  * @param capabilities the capability values by name, in file order
  * @param position where the descriptor was read, or line 1, column 1 for one that was built
  */
-public record Descriptor(String pluginId, String interfaceId, Map<String, Object> capabilities, Position position) {
+public record Descriptor(String componentId, String contractId, Map<String, Object> capabilities, Position position) {
 
   public Descriptor {
-    if (pluginId == null || pluginId.isBlank())
-      throw new SchemaException(position, "The descriptor has no plugin id (ES-D6)");
-    if (interfaceId == null || interfaceId.isBlank())
-      throw new SchemaException(position, "The descriptor has no interface id (ES-D6)");
+    if (componentId == null || componentId.isBlank())
+      throw new SchemaException(position, "The descriptor has no component id (ES-D6)");
+    if (contractId == null || contractId.isBlank())
+      throw new SchemaException(position, "The descriptor has no contract id (ES-D6)");
     capabilities = Collections.unmodifiableMap(new LinkedHashMap<>(capabilities));
   }
 
   /**
-   * @param pluginId the id of the plugin
-   * @param interfaceId the id of the interface
+   * @param componentId the id of the component
+   * @param contractId the id of the contract
    * @param capabilities the capability values by name
    */
-  public Descriptor(String pluginId, String interfaceId, Map<String, Object> capabilities) {
-    this(pluginId, interfaceId, capabilities, new Position(1, 1));
+  public Descriptor(String componentId, String contractId, Map<String, Object> capabilities) {
+    this(componentId, contractId, capabilities, new Position(1, 1));
   }
 
   /**
-   * Checks the descriptor against the interface that it names (ES-D6): the interface id is the name of the schema, each
-   * capability is declared by the interface and has a value of the declared type (ES-D5), and every declared capability
+   * Checks the descriptor against the contract that it names (ES-D6): the contract id is the name of the schema, each
+   * capability is declared by the contract and has a value of the declared type (ES-D5), and every declared capability
    * has a value.
    *
-   * @param schema the schema of the interface, whose capabilities were checked
+   * @param schema the schema of the contract, whose capabilities were checked
    * @throws SchemaException for the first fault
    */
   public void check(Schema schema) {
-    if (!interfaceId.equals(schema.name()))
-      throw new SchemaException(position, "The descriptor of the plugin '" + pluginId + "' is for the interface '"
-        + interfaceId + "', not for '" + schema.name() + "' (ES-D6)");
+    if (!contractId.equals(schema.name()))
+      throw new SchemaException(position, "The descriptor of the component '" + componentId + "' is for the contract '"
+        + contractId + "', not for '" + schema.name() + "' (ES-D6)");
     Set<String> declared = new java.util.HashSet<>();
     for (CapabilityDecl decl : schema.capabilities()) {
       declared.add(decl.name());
@@ -61,8 +61,8 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
       if (!capabilities.containsKey(decl.name()) && CapabilityType.isOptional(decl.type()))
         continue;
       if (!capabilities.containsKey(decl.name()))
-        throw new SchemaException(position, "The descriptor of the plugin '" + pluginId + "' has no value for the capability '"
-          + decl.name() + "' of the interface '" + schema.name() + "' (ES-D6)");
+        throw new SchemaException(position, "The descriptor of the component '" + componentId + "' has no value for the capability '"
+          + decl.name() + "' of the contract '" + schema.name() + "' (ES-D6)");
       CapabilityType type = Capabilities.typeOf(decl);
       Object value = capabilities.get(decl.name());
       if (type.isEnum()) {
@@ -75,13 +75,13 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
         continue;
       }
       if (!matches(type, value))
-        throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
+        throw new SchemaException(position, "The capability '" + decl.name() + "' of the component '" + componentId
           + "' must be a " + type.written() + " (ES-D5), not " + describe(value));
     }
     for (String name : capabilities.keySet())
       if (!declared.contains(name))
-        throw new SchemaException(position, "The capability '" + name + "' of the plugin '" + pluginId
-          + "' is not declared by the interface '" + schema.name() + "' (ES-D6)");
+        throw new SchemaException(position, "The capability '" + name + "' of the component '" + componentId
+          + "' is not declared by the contract '" + schema.name() + "' (ES-D6)");
     checkRules(schema);
   }
 
@@ -102,7 +102,7 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
       com.diamondq.tengri.RecordRules.of(schema.name() + Capabilities.SUFFIX, names, rules).check(values);
     }
     catch (com.diamondq.tengri.TengriInvalidCallException e) {
-      throw new SchemaException(position, "The descriptor of the plugin '" + pluginId + "' breaks a rule on the "
+      throw new SchemaException(position, "The descriptor of the component '" + componentId + "' breaks a rule on the "
         + "capabilities (ES-D25): " + e.getMessage());
     }
   }
@@ -112,19 +112,19 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
     List<?> names;
     if (type == CapabilityType.ENUM) {
       if (!(value instanceof String))
-        throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
+        throw new SchemaException(position, "The capability '" + decl.name() + "' of the component '" + componentId
           + "' must be the name of a value of the enum '" + enumDecl.name() + "' (ES-D21), not " + describe(value));
       names = List.of(value);
     } else {
       if (!(value instanceof List<?> list) || !list.stream().allMatch(String.class::isInstance))
-        throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
+        throw new SchemaException(position, "The capability '" + decl.name() + "' of the component '" + componentId
           + "' must be a list of names of values of the enum '" + enumDecl.name() + "' (ES-D21), not "
           + describe(value));
       names = list;
     }
     for (Object name : names)
       if (!enumDecl.values().contains(name))
-        throw new SchemaException(position, "The capability '" + decl.name() + "' of the plugin '" + pluginId
+        throw new SchemaException(position, "The capability '" + decl.name() + "' of the component '" + componentId
           + "' has the value '" + name + "', which is not a value of the enum '" + enumDecl.name() + "' ("
           + String.join(", ", enumDecl.values()) + ") (ES-D21)");
   }

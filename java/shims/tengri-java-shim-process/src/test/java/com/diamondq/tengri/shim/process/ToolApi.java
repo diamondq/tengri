@@ -1,13 +1,13 @@
 package com.diamondq.tengri.shim.process;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import java.nio.file.Path;
 
 /**
  * The plugin interface of the tests of the calls of the process shim, in the shape that the schema generator gives
  * (JH-D12, JH-D13): it is compiled with {@code -parameters}. A {@code Boolean} or a {@code Long} is an optional value.
  */
-@TengriInterface("Tool")
+@Contract("Tool")
 public interface ToolApi {
 
   /** A record. */

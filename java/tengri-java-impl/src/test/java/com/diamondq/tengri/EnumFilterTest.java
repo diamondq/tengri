@@ -78,7 +78,7 @@ class EnumFilterTest {
   }
 
   /** A fake plugin interface with an enum capability and its generated typed form. */
-  @TengriInterface("Moody")
+  @Contract("Moody")
   interface Moody extends TengriHostApiTest.Greeter {
   }
 

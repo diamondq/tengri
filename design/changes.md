@@ -24,7 +24,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
-| [P-C27](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | Rename plugin to component and settle the core vocabulary | project | 2026-12-29 |  | `EO-D32`, `JH-I57`, `JH-I58`, `JH-I59` |
+| [P-C27](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | Rename plugin to component and settle the core vocabulary | project | 2026-12-29 |  | `EO-D32`, `ES-D27`, `JH-I57`, `JH-I58`, `JH-I59` |
 
 ### done (18)
 

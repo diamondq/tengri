@@ -1,19 +1,19 @@
 package com.diamondq.tengri.shim.http;
 
-import com.diamondq.tengri.TengriInterface;
-import com.diamondq.tengri.TengriMethod;
-import com.diamondq.tengri.TengriReturnsPlugin;
+import com.diamondq.tengri.Contract;
+import com.diamondq.tengri.ContractMethod;
+import com.diamondq.tengri.ReturnsInstance;
 
 /** An interface with a method that has a parameter named {@code handle}, which a nested binding may not map (EH-D9). */
-@TengriInterface("HandleParamApi")
-@TengriReturnsPlugin
+@Contract("HandleParamApi")
+@ReturnsInstance
 public interface HandleParamApi {
 
   String name();
 
-  @TengriMethod("withModel")
+  @ContractMethod("withModel")
   HandleParamApi withModel(String model);
 
-  @TengriMethod("byHandle")
+  @ContractMethod("byHandle")
   String byHandle(String handle);
 }

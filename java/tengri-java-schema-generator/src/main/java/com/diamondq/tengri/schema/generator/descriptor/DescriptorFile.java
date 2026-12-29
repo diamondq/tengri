@@ -25,12 +25,12 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
 /**
- * Reads and writes the descriptor file of a plugin (ES-D6). The file is YAML, like the schema (ES-D1), and has the
+ * Reads and writes the descriptor file of a component (ES-D6). The file is YAML, like the schema (ES-D1), and has the
  * shape:
  *
  * <pre>
- * plugin: store-eu
- * interface: Store
+ * component: store-eu
+ * contract: Store
  * capabilities:
  *   secure: true
  *   maxItems: 100
@@ -40,7 +40,7 @@ import org.yaml.snakeyaml.nodes.Tag;
  *
  * <p>
  * The reader checks the shape and the form of each value; {@link Descriptor#check} checks the values against the
- * interface. How a shim finds the file, and what the file is called, is not decided here (ES-D6).
+ * contract. How a shim finds the file, and what the file is called, is not decided here (ES-D6).
  * </p>
  */
 public final class DescriptorFile {
@@ -91,23 +91,23 @@ public final class DescriptorFile {
     if (root == null)
       throw new SchemaException(new Position(1, 1), "the descriptor is empty (ES-D6)");
     if (!(root instanceof MappingNode mapping))
-      throw fault(root, "the descriptor must be a mapping with 'plugin', 'interface' and 'capabilities' (ES-D6)");
-    Node plugin = null;
+      throw fault(root, "the descriptor must be a mapping with 'component', 'contract' and 'capabilities' (ES-D6)");
+    Node component = null;
     Node iface = null;
     Node caps = null;
     for (NodeTuple tuple : mapping.getValue()) {
       String key = scalar(tuple.getKeyNode(), "a key of the descriptor", Tag.STR);
       switch (key) {
-        case "plugin" -> plugin = tuple.getValueNode();
-        case "interface" -> iface = tuple.getValueNode();
+        case "component" -> component = tuple.getValueNode();
+        case "contract" -> iface = tuple.getValueNode();
         case "capabilities" -> caps = tuple.getValueNode();
-        default -> throw fault(tuple.getKeyNode(), "unknown key '" + key + "' in the descriptor (allowed: plugin, interface, capabilities)");
+        default -> throw fault(tuple.getKeyNode(), "unknown key '" + key + "' in the descriptor (allowed: component, contract, capabilities)");
       }
     }
-    if (plugin == null)
-      throw fault(root, "the descriptor has no 'plugin' (the plugin id) (ES-D6)");
+    if (component == null)
+      throw fault(root, "the descriptor has no 'component' (the component id) (ES-D6)");
     if (iface == null)
-      throw fault(root, "the descriptor has no 'interface' (the interface id) (ES-D6)");
+      throw fault(root, "the descriptor has no 'contract' (the contract id) (ES-D6)");
     Map<String, Object> values = new LinkedHashMap<>();
     if (caps != null) {
       if (!(caps instanceof MappingNode capMapping))
@@ -117,7 +117,7 @@ public final class DescriptorFile {
         values.put(name, value(name, tuple.getValueNode()));
       }
     }
-    return new Descriptor(scalar(plugin, "'plugin'", Tag.STR), scalar(iface, "'interface'", Tag.STR), values, position(root.getStartMark()));
+    return new Descriptor(scalar(component, "'component'", Tag.STR), scalar(iface, "'contract'", Tag.STR), values, position(root.getStartMark()));
   }
 
   private static Object value(String name, Node node) {
@@ -165,8 +165,8 @@ public final class DescriptorFile {
    */
   public static String write(Descriptor descriptor) {
     StringBuilder out = new StringBuilder();
-    out.append("plugin: ").append(quote(descriptor.pluginId())).append('\n');
-    out.append("interface: ").append(quote(descriptor.interfaceId())).append('\n');
+    out.append("component: ").append(quote(descriptor.componentId())).append('\n');
+    out.append("contract: ").append(quote(descriptor.contractId())).append('\n');
     if (descriptor.capabilities().isEmpty())
       return out.append("capabilities: {}\n").toString();
     out.append("capabilities:\n");

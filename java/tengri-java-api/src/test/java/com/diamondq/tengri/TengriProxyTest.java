@@ -33,7 +33,7 @@ class TengriProxyTest {
   }
 
   /** A marked interface. */
-  @TengriReturnsPlugin
+  @ReturnsInstance
   interface Node {
     String name();
 

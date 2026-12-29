@@ -16,12 +16,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ES-D6: the descriptor file of a plugin names the plugin id, the interface id and the capabilities.
+ * ES-D6: the descriptor file of a component names the component id, the contract id and the capabilities.
  */
 class DescriptorTest {
 
   private static final Schema SCHEMA = SchemaReader.read("""
-    interface: Store
+    contract: Store
     capabilities:
       secure: bool
       maxItems: int
@@ -42,14 +42,14 @@ class DescriptorTest {
   void es_d6_written_and_read_back() throws IOException {
     Descriptor descriptor = new Descriptor("store-eu", "Store", values());
     Descriptor back = DescriptorFile.read(DescriptorFile.write(descriptor));
-    assertEquals(descriptor.pluginId(), back.pluginId());
-    assertEquals(descriptor.interfaceId(), back.interfaceId());
+    assertEquals(descriptor.componentId(), back.componentId());
+    assertEquals(descriptor.contractId(), back.contractId());
     assertEquals(descriptor.capabilities(), back.capabilities());
     assertTrue(DescriptorFile.write(descriptor).indexOf('\r') < 0);
   }
 
   @Test
-  void es_d6_file_is_read_and_checked_without_the_plugin(@TempDir Path dir) throws IOException {
+  void es_d6_file_is_read_and_checked_without_the_instance(@TempDir Path dir) throws IOException {
     Path file = dir.resolve("store.descriptor.yaml");
     DescriptorFile.write(new Descriptor("store-eu", "Store", values()), file);
     Descriptor read = DescriptorFile.read(file);
@@ -59,33 +59,33 @@ class DescriptorTest {
 
   @Test
   void es_d6_hand_written_descriptor_is_read() {
-    Descriptor d = DescriptorFile.read("plugin: p\ninterface: Store\ncapabilities:\n  secure: false\n  maxItems: 5\n"
+    Descriptor d = DescriptorFile.read("component: p\ncontract: Store\ncapabilities:\n  secure: false\n  maxItems: 5\n"
       + "  region: 'true'\n  formats: [a, b]\n");
     d.check(SCHEMA);
     assertEquals("true", d.capabilities().get("region"));
   }
 
   @Test
-  void es_d6_missing_plugin_id_is_refused() {
-    SchemaException e = assertThrows(SchemaException.class, () -> DescriptorFile.read("interface: Store\n"));
-    assertTrue(e.getMessage().contains("no 'plugin'"), e.getMessage());
+  void es_d6_missing_component_id_is_refused() {
+    SchemaException e = assertThrows(SchemaException.class, () -> DescriptorFile.read("contract: Store\n"));
+    assertTrue(e.getMessage().contains("no 'component'"), e.getMessage());
   }
 
   @Test
-  void es_d6_missing_interface_id_is_refused() {
-    SchemaException e = assertThrows(SchemaException.class, () -> DescriptorFile.read("plugin: p\n"));
-    assertTrue(e.getMessage().contains("no 'interface'"), e.getMessage());
+  void es_d6_missing_contract_id_is_refused() {
+    SchemaException e = assertThrows(SchemaException.class, () -> DescriptorFile.read("component: p\n"));
+    assertTrue(e.getMessage().contains("no 'contract'"), e.getMessage());
   }
 
   @Test
   void es_d6_blank_id_is_refused() {
-    assertThrows(SchemaException.class, () -> DescriptorFile.read("plugin: ''\ninterface: Store\n"));
+    assertThrows(SchemaException.class, () -> DescriptorFile.read("component: ''\ncontract: Store\n"));
   }
 
   @Test
   void es_d6_unknown_key_and_bad_yaml_are_refused() {
-    assertThrows(SchemaException.class, () -> DescriptorFile.read("plugin: p\ninterface: Store\nextra: 1\n"));
-    assertThrows(SchemaException.class, () -> DescriptorFile.read("plugin: [\n"));
+    assertThrows(SchemaException.class, () -> DescriptorFile.read("component: p\ncontract: Store\nextra: 1\n"));
+    assertThrows(SchemaException.class, () -> DescriptorFile.read("component: [\n"));
     assertThrows(SchemaException.class, () -> DescriptorFile.read(""));
   }
 
@@ -103,13 +103,13 @@ class DescriptorTest {
 
   @Test
   void es_d6_capability_of_the_wrong_type_in_a_file_is_refused() {
-    Descriptor d = DescriptorFile.read("plugin: p\ninterface: Store\ncapabilities:\n  secure: yes please\n  maxItems: 5\n"
+    Descriptor d = DescriptorFile.read("component: p\ncontract: Store\ncapabilities:\n  secure: yes please\n  maxItems: 5\n"
       + "  region: x\n  formats: []\n");
     assertThrows(SchemaException.class, () -> d.check(SCHEMA));
   }
 
   @Test
-  void es_d6_unknown_missing_and_other_interface_are_refused() {
+  void es_d6_unknown_missing_and_other_contract_are_refused() {
     Map<String, Object> extra = values();
     extra.put("other", 1L);
     assertThrows(SchemaException.class, () -> new Descriptor("p", "Store", extra).check(SCHEMA));
@@ -121,7 +121,7 @@ class DescriptorTest {
 
   @Test
   void es_d6_no_capabilities() {
-    Schema none = SchemaReader.read("interface: Plain\n");
+    Schema none = SchemaReader.read("contract: Plain\n");
     Descriptor d = DescriptorFile.read(DescriptorFile.write(new Descriptor("p", "Plain", Map.of())));
     d.check(none);
     assertTrue(d.capabilities().isEmpty());

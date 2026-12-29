@@ -3,7 +3,7 @@ package com.diamondq.tengri.configuration;
 /**
  * The interface Configuration (ES-D7).
  */
-@com.diamondq.tengri.TengriInterface("Configuration")
+@com.diamondq.tengri.Contract("Configuration")
 public interface Configuration {
 
   /**
@@ -13,6 +13,6 @@ public interface Configuration {
    * @param entries required
    * @return the result
    */
-  @com.diamondq.tengri.TengriMethod("lookup")
+  @com.diamondq.tengri.ContractMethod("lookup")
   java.util.Map<java.lang.String, java.lang.String> lookup(Requester requester, java.util.List<ConfigEntryDescription> entries);
 }

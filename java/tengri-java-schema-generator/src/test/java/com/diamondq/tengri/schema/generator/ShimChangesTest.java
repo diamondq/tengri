@@ -32,16 +32,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ES-D24, EO-D25: the changes of the plugin shim interface in tengri-interfaces: the rule of CapabilityValue, the
- * optional parentInstanceId of PluginInstance, and the error NotRestartable.
+ * ES-D24, EO-D25: the changes of the shim contract in tengri-schemas: the rule of CapabilityValue, the
+ * optional parentInstanceId of InstanceRef, and the error NotRestartable.
  */
-class PluginShimChangesTest {
+class ShimChangesTest {
 
   private static final String PACKAGE = "com.acme.shimchanges";
 
   private static Schema read() throws IOException {
-    try (InputStream in = PluginShimChangesTest.class.getResourceAsStream("/schemas/PluginShim.yaml")) {
-      assertTrue(in != null, "missing schema PluginShim in tengri-interfaces (JH-D15)");
+    try (InputStream in = ShimChangesTest.class.getResourceAsStream("/schemas/Shim.yaml")) {
+      assertTrue(in != null, "missing schema Shim in tengri-schemas (JH-D15)");
       return SchemaReader.read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
     }
   }
@@ -64,7 +64,7 @@ class PluginShimChangesTest {
       });
     assertTrue(compiler.getTask(null, null, null, List.of("-proc:none", "-d", out.toString()), null, units).call(),
       "the generated source compiles");
-    return new URLClassLoader(new java.net.URL[] {out.toUri().toURL()}, PluginShimChangesTest.class.getClassLoader());
+    return new URLClassLoader(new java.net.URL[] {out.toUri().toURL()}, ShimChangesTest.class.getClassLoader());
   }
 
   private static Object value(ClassLoader loader, Object flag, Object number, Object text, Object texts)
@@ -108,8 +108,8 @@ class PluginShimChangesTest {
   }
 
   @Test
-  void eo_d25_a_plugin_instance_has_an_optional_parent_instance_id() throws IOException {
-    RecordDecl instance = record(read(), "PluginInstance");
+  void eo_d25_a_instance_has_an_optional_parent_instance_id() throws IOException {
+    RecordDecl instance = record(read(), "InstanceRef");
     FieldDecl parent = instance.fields().get(instance.fields().size() - 1);
     assertEquals("parentInstanceId", parent.name());
     assertEquals("text?", parent.type());
@@ -130,6 +130,6 @@ class PluginShimChangesTest {
     ClassLoader loader = compile(out);
     Class<?> type = loader.loadClass(PACKAGE + ".NotRestartableException");
     assertTrue(Exception.class.isAssignableFrom(type));
-    assertTrue(loader.loadClass(PACKAGE + ".PluginInstance").getRecordComponents().length == 4);
+    assertTrue(loader.loadClass(PACKAGE + ".InstanceRef").getRecordComponents().length == 4);
   }
 }

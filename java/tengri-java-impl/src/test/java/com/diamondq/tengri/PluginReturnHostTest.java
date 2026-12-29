@@ -35,25 +35,25 @@ import org.junit.jupiter.api.Test;
 class PluginReturnHostTest {
 
   /** A medialy-style plugin interface: a method that returns a plugin of the interface itself. */
-  @TengriInterface("Medialy")
-  @TengriReturnsPlugin
+  @Contract("Medialy")
+  @ReturnsInstance
   interface Medialy {
 
     String name();
 
-    @TengriMethod("withModel")
+    @ContractMethod("withModel")
     Medialy withModel(String model);
 
-    @TengriMethod("self")
+    @ContractMethod("self")
     Medialy self();
 
-    @TengriMethod("given")
+    @ContractMethod("given")
     Medialy given();
 
-    @TengriMethod("maybe")
+    @ContractMethod("maybe")
     Optional<Medialy> maybe(String name);
 
-    @TengriMethod("nothing")
+    @ContractMethod("nothing")
     Medialy nothing();
   }
 

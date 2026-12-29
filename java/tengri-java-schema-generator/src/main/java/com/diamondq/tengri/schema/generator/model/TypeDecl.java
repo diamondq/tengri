@@ -1,7 +1,7 @@
 package com.diamondq.tengri.schema.generator.model;
 
 /**
- * A type that an interface declares itself: an enum or a record (ES-D2).
+ * A type that a contract declares itself: an enum or a record (ES-D2).
  */
 public sealed interface TypeDecl permits EnumDecl, RecordDecl {
 

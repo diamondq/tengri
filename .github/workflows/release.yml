@@ -71,7 +71,7 @@ jobs:
           git tag "v$VERSION"
           git push origin "refs/tags/v$VERSION"
       - name: Attach the schema zip to the GitHub release
-        run: gh release create "v$VERSION" "tengri-interfaces/target/tengri-interfaces-$VERSION-schemas.zip" --title "$VERSION" --notes "Release $VERSION"
+        run: gh release create "v$VERSION" "tengri-schemas/target/tengri-schemas-$VERSION-schemas.zip" --title "$VERSION" --notes "Release $VERSION"
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Move main to the next snapshot

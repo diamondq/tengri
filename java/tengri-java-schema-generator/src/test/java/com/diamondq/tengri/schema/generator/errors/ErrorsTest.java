@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ErrorsTest {
 
   private static final String YAML = """
-    interface: Store
+    contract: Store
     types:
       Color: {enum: [red, green]}
     errors:
@@ -129,14 +129,14 @@ class ErrorsTest {
 
   @Test
   void es_d4_a_method_that_lists_an_unknown_error_is_refused() {
-    SchemaException e = refused("interface: Store\nmethods:\n  find:\n    errors: [Missing]\n");
+    SchemaException e = refused("contract: Store\nmethods:\n  find:\n    errors: [Missing]\n");
     assertTrue(e.getMessage().contains("Missing") && e.getMessage().contains("ES-D4"), e.getMessage());
     assertEquals(4, e.position().line());
   }
 
   @Test
   void es_d4_a_method_that_lists_an_error_twice_is_refused() {
-    String yaml = "interface: Store\nerrors:\n  Busy: {checked: false, message: m}\nmethods:\n  find:\n"
+    String yaml = "contract: Store\nerrors:\n  Busy: {checked: false, message: m}\nmethods:\n  find:\n"
       + "    errors: [Busy, Busy]\n";
     assertTrue(refused(yaml).getMessage().contains("more than once"));
   }
@@ -145,7 +145,7 @@ class ErrorsTest {
   void es_d4_the_built_in_error_is_unchecked_and_needs_no_declaration() {
     assertEquals("java.lang.RuntimeException", Errors.BUILT_IN_JAVA_TYPE);
     assertTrue(RuntimeException.class.getName().equals(Errors.BUILT_IN_JAVA_TYPE));
-    Schema schema = SchemaReader.read("interface: Store\nmethods:\n  find:\n    errors: [TengriError]\n");
+    Schema schema = SchemaReader.read("contract: Store\nmethods:\n  find:\n    errors: [TengriError]\n");
     // Only the generated interface Store (ES-D7) and the package-info: the built-in error has no class and adds no
     // throws clause.
     assertEquals(2, JavaGenerator.generate(schema, "com.acme").size());
@@ -155,25 +155,25 @@ class ErrorsTest {
 
   @Test
   void es_d4_the_built_in_error_name_cannot_be_declared() {
-    assertTrue(refused("interface: Store\nerrors:\n  TengriError: {checked: true, message: m}\n").getMessage()
+    assertTrue(refused("contract: Store\nerrors:\n  TengriError: {checked: true, message: m}\n").getMessage()
       .contains("built-in"));
   }
 
   @Test
   void es_d4_an_error_without_checked_or_message_is_refused() {
-    assertTrue(refused("interface: Store\nerrors:\n  Busy: {message: m}\n").getMessage().contains("checked"));
-    assertTrue(refused("interface: Store\nerrors:\n  Busy: {checked: true}\n").getMessage().contains("message"));
+    assertTrue(refused("contract: Store\nerrors:\n  Busy: {message: m}\n").getMessage().contains("checked"));
+    assertTrue(refused("contract: Store\nerrors:\n  Busy: {checked: true}\n").getMessage().contains("message"));
   }
 
   @Test
   void es_d4_error_names_fields_and_types_are_checked() {
-    assertTrue(refused("interface: Store\nerrors:\n  busy: {checked: true, message: m}\n").getMessage()
+    assertTrue(refused("contract: Store\nerrors:\n  busy: {checked: true, message: m}\n").getMessage()
       .contains("error name"));
-    assertTrue(refused("interface: Store\nerrors:\n  Busy: {checked: true, message: m, fields: {getMessage: text}}\n")
+    assertTrue(refused("contract: Store\nerrors:\n  Busy: {checked: true, message: m, fields: {getMessage: text}}\n")
       .getMessage().contains("Throwable"));
-    assertTrue(refused("interface: Store\nerrors:\n  Busy: {checked: true, message: m, fields: {x: Nope}}\n")
+    assertTrue(refused("contract: Store\nerrors:\n  Busy: {checked: true, message: m, fields: {x: Nope}}\n")
       .getMessage().contains("Nope"));
-    assertTrue(refused("interface: Store\ntypes:\n  BusyException: {enum: [a]}\nerrors:\n"
+    assertTrue(refused("contract: Store\ntypes:\n  BusyException: {enum: [a]}\nerrors:\n"
       + "  Busy: {checked: true, message: m}\n").getMessage().contains("BusyException"));
   }
 }

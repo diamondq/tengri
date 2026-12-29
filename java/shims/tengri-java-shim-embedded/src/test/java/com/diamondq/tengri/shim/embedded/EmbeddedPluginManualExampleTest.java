@@ -9,7 +9,7 @@ import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInstance;
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProvider;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class EmbeddedPluginManualExampleTest {
 
-  @TengriInterface("Greeter")
+  @Contract("Greeter")
   public interface Greeter {
 
     String greet();

@@ -1,8 +1,8 @@
 package com.diamondq.tengri.shim.jar;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriInvalidCallException;
-import com.diamondq.tengri.TengriMethod;
+import com.diamondq.tengri.ContractMethod;
 import com.diamondq.tengri.shim.CapabilityValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,7 +11,7 @@ import java.util.Map;
  * An interface with {@code instanceCapabilities} (ES-D18), as the schema generator writes it (JH-D29): the typed record
  * with {@code toValues()} and {@code fromValues(...)}, and the default method {@code capabilities(described)}.
  */
-@TengriInterface("CapApi")
+@Contract("CapApi")
 public interface CapApi {
 
   /** The typed record of the capabilities. */
@@ -44,7 +44,7 @@ public interface CapApi {
    * @param described the described values
    * @return the values of this instance, or null when the described values stand
    */
-  @TengriMethod("capabilities")
+  @ContractMethod("capabilities")
   default CapApiCapabilities capabilities(CapApiCapabilities described) {
     return null;
   }

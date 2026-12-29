@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.TengriReturnsPlugin;
+import com.diamondq.tengri.ReturnsInstance;
 import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
 import com.diamondq.tengri.schema.generator.GeneratorOptions.PackageInfo;
 import com.diamondq.tengri.schema.generator.model.Position;
@@ -28,33 +28,33 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ES-D20 and JH-D31 point 1: the type plugin(Name) as the result of a method, the generated return of the interface and
+ * ES-D20 and JH-D31 point 1: the type instance(Name) as the result of a method, the generated return of the contract and
  * the annotation of the core API.
  */
-class PluginReturnTest {
+class ComponentReturnTest {
 
   private static final Position POS = new Position(3, 5);
 
-  /** A medialy-style interface: a method that returns a plugin of the interface itself. */
+  /** A medialy-style contract: a method that returns an instance of the contract itself. */
   private static final String YAML = """
-    interface: Medialy
+    contract: Medialy
     types:
       Model: {record: {name: text}}
     methods:
       withModel:
         params:
           - {name: model, type: Model}
-        returns: "plugin(Medialy)"
+        returns: "instance(Medialy)"
       maybeModel:
         params:
           - {name: name, type: text}
-        returns: "plugin(Medialy)?"
+        returns: "instance(Medialy)?"
       label:
         returns: text
     """;
 
   private static String yamlWith(String method) {
-    return "interface: Medialy\ntypes:\n  Model: {record: {name: text}}\nmethods:\n" + method;
+    return "contract: Medialy\ntypes:\n  Model: {record: {name: text}}\nmethods:\n" + method;
   }
 
   private static ClassLoader compile(List<GeneratedFile> files, Path out) throws Exception {
@@ -69,7 +69,7 @@ class PluginReturnTest {
       });
     assertTrue(compiler.getTask(null, null, null, List.of("-proc:none", "-d", out.toString(), "-cp",
       System.getProperty("java.class.path")), null, units).call(), "the generated source compiles");
-    return new URLClassLoader(new java.net.URL[] {out.toUri().toURL()}, PluginReturnTest.class.getClassLoader());
+    return new URLClassLoader(new java.net.URL[] {out.toUri().toURL()}, ComponentReturnTest.class.getClassLoader());
   }
 
   private static List<GeneratedFile> generate(String yaml, OptionalStyle style) {
@@ -82,25 +82,25 @@ class PluginReturnTest {
   }
 
   @Test
-  void es_d20_the_parser_reads_a_plugin_and_an_optional_plugin() {
-    assertEquals(new TypeExpr.Plugin("Medialy"), TypeParser.parse("plugin(Medialy)", POS));
-    assertEquals(new TypeExpr.Optional(new TypeExpr.Plugin("Medialy")), TypeParser.parse("plugin(Medialy)?", POS));
-    assertEquals(new TypeExpr.Plugin("Medialy"), TypeParser.parse(" plugin ( Medialy ) ", POS));
+  void es_d20_the_parser_reads_a_component_and_an_optional_instance() {
+    assertEquals(new TypeExpr.Instance("Medialy"), TypeParser.parse("instance(Medialy)", POS));
+    assertEquals(new TypeExpr.Optional(new TypeExpr.Instance("Medialy")), TypeParser.parse("instance(Medialy)?", POS));
+    assertEquals(new TypeExpr.Instance("Medialy"), TypeParser.parse(" instance ( Medialy ) ", POS));
   }
 
   @Test
-  void es_d20_the_parser_refuses_a_plugin_that_names_nothing_or_a_primitive() {
-    for (String bad : List.of("plugin()", "plugin(text)", "plugin(", "plugin(Medialy", "plugin(1x)", "plugin(A|B)"))
+  void es_d20_the_parser_refuses_a_component_that_names_nothing_or_a_primitive() {
+    for (String bad : List.of("instance()", "instance(text)", "instance(", "instance(Medialy", "instance(1x)", "instance(A|B)"))
       assertThrows(SchemaException.class, () -> TypeParser.parse(bad, POS), bad);
   }
 
   @Test
-  void es_d20_a_type_called_plugin_without_a_bracket_is_still_a_name() {
-    assertEquals(new TypeExpr.Reference("plugin"), TypeParser.parse("plugin", POS));
+  void es_d20_a_type_called_component_without_a_bracket_is_still_a_name() {
+    assertEquals(new TypeExpr.Reference("component"), TypeParser.parse("component", POS));
   }
 
   @Test
-  void es_d20_the_result_of_a_method_may_be_a_plugin_or_an_optional_plugin() {
+  void es_d20_the_result_of_a_method_may_be_a_component_or_an_optional_instance() {
     assertEquals(3, SchemaReader.read(YAML).methods().size());
     String source = interfaceSource(YAML, OptionalStyle.NULL);
     assertTrue(source.contains("Medialy withModel(Model model);"), source);
@@ -108,73 +108,73 @@ class PluginReturnTest {
   }
 
   @Test
-  void es_d20_a_parameter_cannot_hold_a_plugin() {
-    String yaml = yamlWith("  m:\n    params:\n      - {name: other, type: \"plugin(Medialy)\"}\n");
+  void es_d20_a_parameter_cannot_hold_a_instance() {
+    String yaml = yamlWith("  m:\n    params:\n      - {name: other, type: \"instance(Medialy)\"}\n");
     assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL));
   }
 
   @Test
-  void es_d20_an_optional_parameter_cannot_hold_a_plugin() {
-    String yaml = yamlWith("  m:\n    params:\n      - {name: other, type: \"plugin(Medialy)?\"}\n");
+  void es_d20_an_optional_parameter_cannot_hold_a_instance() {
+    String yaml = yamlWith("  m:\n    params:\n      - {name: other, type: \"instance(Medialy)?\"}\n");
     assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL));
   }
 
   @Test
-  void es_d20_a_field_cannot_hold_a_plugin() {
-    String yaml = "interface: Medialy\ntypes:\n  Holder: {record: {one: \"plugin(Medialy)\"}}\nmethods:\n  m: {}\n";
+  void es_d20_a_field_cannot_hold_a_instance() {
+    String yaml = "contract: Medialy\ntypes:\n  Holder: {record: {one: \"instance(Medialy)\"}}\nmethods:\n  m: {}\n";
     assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL));
   }
 
   @Test
-  void es_d20_a_list_or_a_map_cannot_hold_a_plugin() {
-    for (String type : List.of("[plugin(Medialy)]", "{text: plugin(Medialy)}", "[plugin(Medialy)?]")) {
+  void es_d20_a_list_or_a_map_cannot_hold_a_instance() {
+    for (String type : List.of("[instance(Medialy)]", "{text: instance(Medialy)}", "[instance(Medialy)?]")) {
       String yaml = yamlWith("  m:\n    returns: \"" + type + "\"\n");
       assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL), type);
     }
   }
 
   @Test
-  void es_d20_a_capability_cannot_be_a_plugin() {
-    String yaml = "interface: Medialy\ncapabilities:\n  other: \"plugin(Medialy)\"\nmethods:\n  m: {}\n";
+  void es_d20_a_capability_cannot_be_a_instance() {
+    String yaml = "contract: Medialy\ncapabilities:\n  other: \"instance(Medialy)\"\nmethods:\n  m: {}\n";
     assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL));
   }
 
   @Test
-  void es_d20_the_name_must_be_the_interface_of_the_schema() {
-    String yaml = yamlWith("  m:\n    returns: \"plugin(Other)\"\n");
+  void es_d20_the_name_must_be_the_contract_of_the_schema() {
+    String yaml = yamlWith("  m:\n    returns: \"instance(Other)\"\n");
     SchemaException e = assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL));
     assertTrue(e.getMessage().contains("ES-D20"), e.getMessage());
-    String declaredType = yamlWith("  m:\n    returns: \"plugin(Model)\"\n");
+    String declaredType = yamlWith("  m:\n    returns: \"instance(Model)\"\n");
     assertThrows(SchemaException.class, () -> generate(declaredType, OptionalStyle.NULL));
   }
 
   @Test
-  void jh_d31_the_interface_is_the_result_and_carries_the_annotation() {
+  void jh_d31_the_contract_is_the_result_and_carries_the_annotation() {
     String source = interfaceSource(YAML, OptionalStyle.NULL);
-    assertTrue(source.contains("@com.diamondq.tengri.TengriReturnsPlugin\n"), source);
+    assertTrue(source.contains("@com.diamondq.tengri.ReturnsInstance\n"), source);
   }
 
   @Test
-  void jh_d31_the_optional_style_gives_an_optional_of_the_interface() {
+  void jh_d31_the_optional_style_gives_an_optional_of_the_contract() {
     String source = interfaceSource(YAML, OptionalStyle.OPTIONAL);
     assertTrue(source.contains("Medialy withModel(Model model);"), source);
     assertTrue(source.contains("java.util.Optional<Medialy> maybeModel(java.lang.String name);"), source);
   }
 
   @Test
-  void jh_d31_an_interface_with_no_plugin_result_has_no_annotation() {
+  void jh_d31_an_contract_with_no_component_result_has_no_annotation() {
     String source = interfaceSource(yamlWith("  m:\n    returns: text\n"), OptionalStyle.NULL);
-    assertFalse(source.contains("TengriReturnsPlugin"), source);
+    assertFalse(source.contains("ReturnsInstance"), source);
   }
 
   @Test
-  void jh_d31_the_generated_interface_compiles_and_is_marked(@TempDir Path out) throws Exception {
+  void jh_d31_the_generated_contract_compiles_and_is_marked(@TempDir Path out) throws Exception {
     for (OptionalStyle style : OptionalStyle.values()) {
       Path folder = out.resolve(style.name());
       java.nio.file.Files.createDirectories(folder);
       ClassLoader loader = compile(generate(YAML, style), folder);
       Class<?> type = loader.loadClass("com.acme.media.Medialy");
-      assertTrue(type.isAnnotationPresent(TengriReturnsPlugin.class));
+      assertTrue(type.isAnnotationPresent(ReturnsInstance.class));
       Method withModel = null;
       Method maybeModel = null;
       for (Method method : type.getMethods()) {

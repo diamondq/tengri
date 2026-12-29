@@ -1,4 +1,4 @@
-package com.diamondq.tengri.interfaces;
+package com.diamondq.tengri.schemas;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,7 +40,7 @@ class SchemaZipTest {
   @Test
   void eo_d22_the_zip_holds_every_schema_file() throws IOException {
     String version = System.getProperty("tengri.project.version");
-    Path zip = Path.of("target", "tengri-interfaces-" + version + "-schemas.zip");
+    Path zip = Path.of("target", "tengri-schemas-" + version + "-schemas.zip");
     assertTrue(Files.isRegularFile(zip), "missing " + zip);
     TreeSet<String> expected = new TreeSet<>();
     try (Stream<Path> files = Files.walk(SCHEMAS)) {

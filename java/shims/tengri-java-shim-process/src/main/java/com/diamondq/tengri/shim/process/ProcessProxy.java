@@ -633,7 +633,7 @@ final class ProcessProxy
   private Object handle(Method method, Map<?, ?> resultBinding, CommandRunner.Output out) {
     String name = BindingCheck.schemaName(method);
     if (!TengriProxy.isMarked(mInterface)) throw new TengriException("The method '" + name + "' returns a handle, but "
-      + mInterface.getName() + " is not marked with @TengriReturnsPlugin");
+      + mInterface.getName() + " is not marked with @ReturnsInstance");
     boolean optional = method.getReturnType() == Optional.class;
     Type type = method.getGenericReturnType();
     if (optional && type instanceof ParameterizedType p) type = p.getActualTypeArguments()[0];

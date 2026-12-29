@@ -19,20 +19,20 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The parameters of the methods of an interface (ES-D7). A method has named parameters in a fixed order, the order in
+ * The parameters of the methods of a contract (ES-D7). A method has named parameters in a fixed order, the order in
  * which the schema writes them. A parameter may be optional, and is then null when absent, so its Java type is the
  * boxed type (<code>java.lang.Long</code> for an optional <code>int</code>). The schema has no default values: a
  * parameter that gives one is refused when the schema is read.
  *
  * <p>
- * The generated Java interface is named after the interface of the schema and has one method per declared method, with
+ * The generated Java interface is named after the contract of the schema and has one method per declared method, with
  * the parameters in the declared order, the result type (<code>void</code> when the method has no output) and the
  * <code>throws</code> clause of the declared errors that the method lists (ES-D4, JH-D7).
  * </p>
  */
 public final class Parameters {
 
-  /** Methods of Object that a method of the interface may not be named like. */
+  /** Methods of Object that a method of the contract may not be named like. */
   private static final Set<String> FORBIDDEN_METHODS = Set.of("clone", "finalize", "getClass", "hashCode", "notify",
     "notifyAll", "toString", "wait", "equals");
 
@@ -41,7 +41,7 @@ public final class Parameters {
 
   /**
    * Checks the methods and the parameters of a schema: a parameter name is used once in a method, a method is not
-   * named like a method of Object, and the interface does not share its name with a declared type.
+   * named like a method of Object, and the contract does not share its name with a declared type.
    *
    * @param schema the schema
    * @throws SchemaException for the first method or parameter that is not allowed
@@ -51,7 +51,7 @@ public final class Parameters {
       for (TypeDecl type : schema.types())
         if (type.name().equals(schema.name()))
           throw new SchemaException(type.position(), "The type name '" + type.name()
-            + "' is the name of the interface, whose generated Java interface has the methods (ES-D7)");
+            + "' is the name of the contract, whose generated Java interface has the methods (ES-D7)");
     // JH-D30 point 3: two overloads whose Java signatures are the same after erasure cannot both be generated.
     java.util.Map<String, String> erased = new java.util.HashMap<>();
     for (MethodDecl method : schema.methods()) {
@@ -69,7 +69,7 @@ public final class Parameters {
           + "capabilities of an instance (ES-D18)");
     if (schema.instanceCapabilities() && schema.capabilities().isEmpty())
       throw new SchemaException(schema.position(),
-        "'instanceCapabilities' is true, but the interface declares no capabilities (ES-D18)");
+        "'instanceCapabilities' is true, but the contract declares no capabilities (ES-D18)");
     for (MethodDecl method : schema.methods()) {
       if (FORBIDDEN_METHODS.contains(method.presentedName()))
         throw new SchemaException(method.position(), "The method name '" + method.presentedName()
@@ -128,7 +128,7 @@ public final class Parameters {
       case TypeExpr.MapOf m -> "Map";
       case TypeExpr.Optional o -> "Optional";
       case TypeExpr.Reference r -> r.name();
-      case TypeExpr.Plugin p -> p.name();
+      case TypeExpr.Instance p -> p.name();
     };
   }
 
@@ -158,15 +158,15 @@ public final class Parameters {
     List<String> parameters = new ArrayList<>();
     for (ParameterDecl parameter : method.parameters())
       parameters.add(javaType(parameter, style) + " " + parameter.name());
-    // JH-D30 point 1: the Java method is named by its as:, and carries the schema name in @TengriMethod.
+    // JH-D30 point 1: the Java method is named by its as:, and carries the schema name in @ContractMethod.
     return result + " " + method.presentedName() + "("+ String.join(", ", parameters) + ")"
       + Errors.throwsClause(schema, method, javaPackage) + ";";
   }
 
   /**
-   * The <code>capabilities(described)</code> method of an interface with <code>instanceCapabilities</code> (ES-D18,
+   * The <code>capabilities(described)</code> method of a contract with <code>instanceCapabilities</code> (ES-D18,
    * JH-D29 point 1): a <code>default</code> method that answers null (an empty <code>Optional</code> with the optional
-   * style), which means that the described values stand, so a plugin that has only static values implements nothing.
+   * style), which means that the described values stand, so a component that has only static values implements nothing.
    */
   private static String instanceCapabilitiesMethod(Schema schema, OptionalStyle style) {
     String record = schema.name() + Capabilities.SUFFIX;
@@ -174,18 +174,18 @@ public final class Parameters {
     return "\n  /**\n   * The capabilities of this instance (ES-D18, JH-D29). The default answers that the described values "
       + "stand.\n   *\n   * @param described the described values, as the shim adjusted them\n   * @return the values of "
       + "this instance, which replace the described ones" + (optional ? ", or empty" : ", or null") + " when the "
-      + "described values stand\n   */\n  @com.diamondq.tengri.TengriMethod(\"capabilities\")\n  default "
+      + "described values stand\n   */\n  @com.diamondq.tengri.ContractMethod(\"capabilities\")\n  default "
       + (optional ? "java.util.Optional<" + record + ">" : JavaGenerator.nullable(record)) + " capabilities(" + record
       + " described) {\n    return " + (optional ? "java.util.Optional.empty()" : "null") + ";\n  }\n";
   }
 
-  private static boolean returnsPlugin(Schema schema) {
+  private static boolean returnsInstance(Schema schema) {
     for (MethodDecl method : schema.methods())
       if (method.output() instanceof MethodOutput.SingleOutput single) {
         TypeExpr expr = TypeParser.parse(single.type(), method.position());
         if (expr instanceof TypeExpr.Optional o)
           expr = o.inner();
-        if (expr instanceof TypeExpr.Plugin)
+        if (expr instanceof TypeExpr.Instance)
           return true;
       }
     return false;
@@ -196,7 +196,7 @@ public final class Parameters {
    *
    * @param schema a schema that was checked
    * @param javaPackage the Java package of the generated types
-   * @return the source file, or null if the interface declares no method
+   * @return the source file, or null if the contract declares no method
    */
   public static GeneratedFile generate(Schema schema, String javaPackage) {
     return generate(schema, javaPackage, OptionalStyle.NULL);
@@ -208,19 +208,19 @@ public final class Parameters {
    * @param schema a schema that was checked
    * @param javaPackage the Java package of the generated types
    * @param style how an optional value is written
-   * @return the source file, or null if the interface declares no method
+   * @return the source file, or null if the contract declares no method
    */
   public static GeneratedFile generate(Schema schema, String javaPackage, OptionalStyle style) {
     if (schema.methods().isEmpty() && !schema.instanceCapabilities())
       return null;
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
-    source.append("/**\n * The interface ").append(schema.name()).append(" (ES-D7).\n */\n");
-    // JH-D20: the interface id of the schema is written on the interface, in full so that it cannot clash.
-    source.append("@com.diamondq.tengri.TengriInterface(\"").append(schema.name()).append("\")\n");
-    // JH-D31 point 1: an interface with a method that returns a plugin is marked for the proxy of the core API.
-    if (returnsPlugin(schema))
-      source.append("@com.diamondq.tengri.TengriReturnsPlugin\n");
+    source.append("/**\n * The contract ").append(schema.name()).append(" (ES-D7).\n */\n");
+    // JH-D20: the contract id of the schema is written on the contract, in full so that it cannot clash.
+    source.append("@com.diamondq.tengri.Contract(\"").append(schema.name()).append("\")\n");
+    // JH-D31 point 1: a contract with a method that returns an instance is marked for the proxy of the core API.
+    if (returnsInstance(schema))
+      source.append("@com.diamondq.tengri.ReturnsInstance\n");
     source.append("public interface ").append(schema.name()).append(" {\n");
     for (MethodDecl method : schema.methods()) {
       source.append("\n  /**\n   * The method ").append(method.name()).append(".\n");
@@ -233,7 +233,7 @@ public final class Parameters {
         source.append("   * @return the result").append(JavaGenerator.isOptionalType(single.type(), method.position())
           ? ", " + JavaGenerator.optionalNote(style) : "").append("\n");
       source.append("   */\n");
-      source.append("  @com.diamondq.tengri.TengriMethod(\"").append(method.name()).append("\")\n");
+      source.append("  @com.diamondq.tengri.ContractMethod(\"").append(method.name()).append("\")\n");
       source.append("  ").append(signature(schema, method, javaPackage, style)).append("\n");
     }
     if (schema.instanceCapabilities())

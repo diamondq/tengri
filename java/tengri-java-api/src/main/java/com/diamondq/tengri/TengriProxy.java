@@ -17,7 +17,7 @@ import java.util.function.BooleanSupplier;
  * EO-D25).
  *
  * <p>
- * The proxy implements the plugin interface only, whether or not it carries {@link TengriReturnsPlugin} (JH-D41 point 1).
+ * The proxy implements the plugin interface only, whether or not it carries {@link ReturnsInstance} (JH-D41 point 1).
  * It is never replaced: a {@link Handle} swaps the real object behind it, so the plugin object that a caller holds stays
  * the same after a {@code restart} or a {@code reconfigure} (JH-D41 point 2). It intercepts the marked methods: those that
  * return the plugin interface itself, or an {@link Optional} of it. It hands what such a method returns to a
@@ -53,7 +53,7 @@ public final class TengriProxy {
   public interface Returned {
 
     /**
-     * @param method the name of the method in the schema (the value of {@link TengriMethod}, or the Java name)
+     * @param method the name of the method in the schema (the value of {@link ContractMethod}, or the Java name)
      * @param plugin the plugin object that the method returned, never null
      * @return the plugin object that the caller of the method gets
      */
@@ -289,11 +289,11 @@ public final class TengriProxy {
 
   /**
    * @param pluginInterface a plugin interface
-   * @return whether it carries {@link TengriReturnsPlugin}
+   * @return whether it carries {@link ReturnsInstance}
    */
   public static boolean isMarked(Class<?> pluginInterface) {
     return pluginInterface != null && pluginInterface.isInterface()
-      && pluginInterface.isAnnotationPresent(TengriReturnsPlugin.class);
+      && pluginInterface.isAnnotationPresent(ReturnsInstance.class);
   }
 
   /**
@@ -376,7 +376,7 @@ public final class TengriProxy {
 
     private final Returned returned;
 
-    /** Whether the interface carries {@link TengriReturnsPlugin}, so that a returned plugin is handed over. */
+    /** Whether the interface carries {@link ReturnsInstance}, so that a returned plugin is handed over. */
     private final boolean marked;
 
     /** Whether a method of the interface has an any, so that a call is checked (JH-D35). */
@@ -452,7 +452,7 @@ public final class TengriProxy {
     }
 
     private static String methodName(Method method) {
-      TengriMethod annotation = method.getAnnotation(TengriMethod.class);
+      ContractMethod annotation = method.getAnnotation(ContractMethod.class);
       return annotation == null ? method.getName() : annotation.value();
     }
   }

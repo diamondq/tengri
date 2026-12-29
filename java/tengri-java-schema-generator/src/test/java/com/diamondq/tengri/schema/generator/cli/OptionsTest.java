@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 class OptionsTest {
 
   private static final String SCHEMA = """
-    interface: Store
+    contract: Store
     types:
       Point:
         record:

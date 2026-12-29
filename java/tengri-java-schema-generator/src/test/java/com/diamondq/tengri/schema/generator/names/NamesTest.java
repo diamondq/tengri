@@ -95,7 +95,7 @@ class NamesTest {
   @Test
   void es_d3_a_schema_with_good_names_is_accepted() {
     Schema schema = SchemaReader.read("""
-      interface: Store
+      contract: Store
       types:
         Point:
           record:
@@ -113,7 +113,7 @@ class NamesTest {
   @Test
   void es_d3_a_schema_with_a_bad_name_is_refused_with_its_position() {
     SchemaException method = assertThrows(SchemaException.class, () -> Names.check(SchemaReader.read("""
-      interface: Store
+      contract: Store
       methods:
         Find: {}
       """)));
@@ -121,7 +121,7 @@ class NamesTest {
     assertEquals(3, method.position().line());
 
     SchemaException parameter = assertThrows(SchemaException.class, () -> Names.check(SchemaReader.read("""
-      interface: Store
+      contract: Store
       methods:
         find:
           params:
@@ -130,7 +130,7 @@ class NamesTest {
     assertTrue(parameter.getMessage().contains("reserved word"), parameter.getMessage());
 
     SchemaException field = assertThrows(SchemaException.class, () -> Names.check(SchemaReader.read("""
-      interface: Store
+      contract: Store
       types:
         Point:
           record:
@@ -139,7 +139,7 @@ class NamesTest {
     assertTrue(field.getMessage().contains("character set"), field.getMessage());
 
     SchemaException type = assertThrows(SchemaException.class, () -> Names.check(SchemaReader.read("""
-      interface: Store
+      contract: Store
       types:
         point: {enum: [a]}
       """)));

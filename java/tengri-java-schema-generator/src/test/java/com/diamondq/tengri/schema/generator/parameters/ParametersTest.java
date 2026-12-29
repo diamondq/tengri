@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.schema.generator.GeneratedFile;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ParametersTest {
 
   private static final String YAML = """
-    interface: Store
+    contract: Store
     types:
       Point: {record: {x: int}}
     errors:
@@ -93,7 +93,7 @@ class ParametersTest {
 
   @Test
   void es_d7_a_required_parameter_keeps_its_primitive_type() {
-    String yaml = "interface: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
+    String yaml = "contract: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
       + "      - {name: b, type: bool}\n    returns: float\n";
     assertTrue(store(JavaGenerator.generate(SchemaReader.read(yaml), "com.acme.store"))
       .contains("double m(long a, boolean b);"));
@@ -101,7 +101,7 @@ class ParametersTest {
 
   @Test
   void es_d7_a_default_value_is_refused() {
-    SchemaException e = refused("interface: Store\nmethods:\n  m:\n    params:\n"
+    SchemaException e = refused("contract: Store\nmethods:\n  m:\n    params:\n"
       + "      - {name: a, type: int, optional: true, default: 3}\n");
     assertTrue(e.getMessage().contains("ES-D7") && e.getMessage().contains("default"), e.getMessage());
     assertEquals(5, e.position().line());
@@ -109,31 +109,31 @@ class ParametersTest {
 
   @Test
   void es_d7_a_repeated_parameter_name_is_refused() {
-    SchemaException e = refused("interface: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
+    SchemaException e = refused("contract: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
       + "      - {name: a, type: text}\n");
     assertTrue(e.getMessage().contains("'a'") && e.getMessage().contains("ES-D7"), e.getMessage());
   }
 
   @Test
   void es_d7_a_method_named_like_a_method_of_object_is_refused() {
-    SchemaException e = refused("interface: Store\nmethods:\n  hashCode: {}\n");
+    SchemaException e = refused("contract: Store\nmethods:\n  hashCode: {}\n");
     assertTrue(e.getMessage().contains("hashCode"), e.getMessage());
   }
 
   @Test
-  void es_d7_a_type_named_like_the_interface_is_refused_when_it_has_methods() {
-    SchemaException e = refused("interface: Store\ntypes:\n  Store: {enum: [a]}\nmethods:\n  m: {}\n");
+  void es_d7_a_type_named_like_the_contract_is_refused_when_it_has_methods() {
+    SchemaException e = refused("contract: Store\ntypes:\n  Store: {enum: [a]}\nmethods:\n  m: {}\n");
     assertTrue(e.getMessage().contains("Store") && e.getMessage().contains("ES-D7"), e.getMessage());
   }
 
   @Test
-  void jh_d20_the_generated_interface_carries_the_interface_id_in_the_source() {
+  void jh_d20_the_generated_contract_carries_the_contract_id_in_the_source() {
     String source = store(JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.store"));
-    assertTrue(source.contains("@com.diamondq.tengri.TengriInterface(\"Store\")\npublic interface Store {"), source);
+    assertTrue(source.contains("@com.diamondq.tengri.Contract(\"Store\")\npublic interface Store {"), source);
   }
 
   @Test
-  void jh_d20_the_generated_interface_has_the_annotation_with_its_id_at_run_time(@TempDir Path out) throws Exception {
+  void jh_d20_the_generated_contract_has_the_annotation_with_its_id_at_run_time(@TempDir Path out) throws Exception {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.store");
     List<JavaFileObject> units = new ArrayList<>();
     for (GeneratedFile file : files)
@@ -148,14 +148,14 @@ class ParametersTest {
     try (URLClassLoader loader = new URLClassLoader(new URL[] {out.toUri().toURL()},
       ParametersTest.class.getClassLoader())) {
       Class<?> store = loader.loadClass("com.acme.store.Store");
-      TengriInterface annotation = store.getAnnotation(TengriInterface.class);
+      Contract annotation = store.getAnnotation(Contract.class);
       assertEquals("Store", annotation.value());
     }
   }
 
   @Test
-  void es_d7_no_interface_is_generated_without_methods() {
-    List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read("interface: Store\n"), "com.acme.store");
+  void es_d7_no_contract_is_generated_without_methods() {
+    List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read("contract: Store\n"), "com.acme.store");
     assertEquals(List.of("com/acme/store/package-info.java"), files.stream().map(GeneratedFile::path).toList());
   }
 }

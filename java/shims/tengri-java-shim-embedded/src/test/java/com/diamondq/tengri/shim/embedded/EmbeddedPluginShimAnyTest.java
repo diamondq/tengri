@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.EmbeddedPlugin;
-import com.diamondq.tengri.TengriInterface;
+import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.PluginConfig;
@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 /** JH-D35 point 2: the embedded shim checks the tag of an any in a call, also for an interface that is not marked. */
 class EmbeddedPluginShimAnyTest {
 
-  /** An interface that is not marked with {@code @TengriReturnsPlugin} and has an any. */
-  @TengriInterface("AnyApi")
+  /** An interface that is not marked with {@code @ReturnsInstance} and has an any. */
+  @Contract("AnyApi")
   public interface AnyApi {
 
     Object echo(Object value);
@@ -32,7 +32,7 @@ class EmbeddedPluginShimAnyTest {
   }
 
   /** An interface with no any. */
-  @TengriInterface("NoAnyApi")
+  @Contract("NoAnyApi")
   public interface NoAnyApi {
 
     String name(String value);

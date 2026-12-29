@@ -3,7 +3,7 @@ package com.diamondq.tengri.schema.generator.model;
 import java.util.List;
 
 /**
- * A method of an interface (ES-D7).
+ * A method of a contract (ES-D7).
  *
  * @param name the name as written; it is the identity of the method (ES-D19)
  * @param as the name that a generator for a language with overloads gives the call (ES-D19), or null when the method

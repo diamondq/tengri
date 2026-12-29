@@ -84,7 +84,7 @@ public final class Rules {
     for (RuleDecl rule : schema.capabilityRules()) {
       String problem = RecordRules.validate(variables, rule.expression());
       if (problem != null)
-        throw new SchemaException(rule.position(), "The rule '" + rule.name() + "' of 'capabilityRules' of the interface '"
+        throw new SchemaException(rule.position(), "The rule '" + rule.name() + "' of 'capabilityRules' of the contract '"
           + schema.name() + "' is not valid (ES-D25): " + problem.strip());
     }
   }
@@ -108,7 +108,7 @@ public final class Rules {
       }
       case TypeExpr.Reference r -> declared.get(r.name()) instanceof EnumDecl ? SimpleType.STRING
         : MapType.create(SimpleType.STRING, SimpleType.DYN);
-      case TypeExpr.Plugin p -> SimpleType.DYN;
+      case TypeExpr.Instance p -> SimpleType.DYN;
     };
   }
 }

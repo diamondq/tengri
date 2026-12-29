@@ -12,13 +12,13 @@ Summary: JX-I1 Status: done Blocked By: Desc: The `Service` interface, with its 
 
 - *Covers:* `EX-D4`
 - *Deliverables:*
-  - Code: `Service.yaml` in `tengri-interfaces/src/main/resources/schemas`, with the interface `Service` and the method `endpoints` that returns a map of text to text, and no other method
+  - Code: `Service.yaml` in `tengri-schemas/src/main/resources/schemas`, with the interface `Service` and the method `endpoints` that returns a map of text to text, and no other method
   - Unit tests: the schema generator reads it from the class path and generates a Java interface that compiles (`ex_d4_*`)
 - *Done when:*
   - the schema generator generates the `Service` interface from the file of `tengri-interfaces`
 - *Implementation Item Dependencies:* `JH-I21`
 - *Builds On:* `JH-D15`
-- *Evidence:* `Service.yaml` in `tengri-interfaces/src/main/resources/schemas` (interface `Service`, method `endpoints` with no parameters that returns `{text: text}`, no types, errors or capabilities); `FirstVersionProofTest` (`ex_d4_*`, 2 tests: the schema has the one method, and the generated Java compiles) and `InterfacesModuleTest` passed with `./mvnw.cmd -q install`
+- *Evidence:* `Service.yaml` in `tengri-schemas/src/main/resources/schemas` (interface `Service`, method `endpoints` with no parameters that returns `{text: text}`, no types, errors or capabilities); `FirstVersionProofTest` (`ex_d4_*`, 2 tests: the schema has the one method, and the generated Java compiles) and `InterfacesModuleTest` passed with `./mvnw.cmd -q install`
 - *Manual:* none: the interface is written up by `EX-I1`
 
 ### JX-I2 The module, the plugin files, the folders and discovery
