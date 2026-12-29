@@ -6,7 +6,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (7)
+### open (8)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -17,6 +17,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C23](changes/2026/P-C23-one-plugin-finds-and-uses-another-plugin.md) | One plugin finds and uses another plugin | project | 2026-12-29 |  |  |
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-plugins.md) | The host exports its code as plugins | project | 2026-12-29 |  |  |
 | [P-C26](changes/2026/P-C26-revisit-returned-plugins-as-children.md) | Revisit whether a returned plugin is a child that is tied to its producer | EO | 2026-12-29 |  |  |
+| [P-C27](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | Rename plugin to component and settle the core vocabulary | project | 2026-12-29 |  |  |
 
 ### accepted (1)
 

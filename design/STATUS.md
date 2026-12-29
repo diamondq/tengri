@@ -6,8 +6,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | 1 | 17 | · | · | · | 1 | 14 | · | · | · | · | 1 | · | · | · | 153 | · | · | 3 | · | 103 | · | 1 | 3 | · | 96% |
-| &nbsp;&nbsp;Project-scoped |  | 5 | · | 11 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **P: All of tengri** |  | 8 | 1 | 17 | · | · | · | 1 | 14 | · | · | · | · | 1 | · | · | · | 153 | · | · | 3 | · | 103 | · | 1 | 3 | · | 96% |
+| &nbsp;&nbsp;Project-scoped |  | 6 | · | 11 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 75 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
@@ -33,6 +33,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C24 The host exports its code as plugins](changes/2026/P-C24-the-host-exports-its-code-as-plugins.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as plugins that other plugins can find and use, with little or no wrapper code. |
 | [P-C25 Keep the plugin object of a Java instance stable across a reconfigure](changes/2026/P-C25-keep-the-plugin-object-stable-across-reconfigure.md) | accepted | JH | 2 done, `JH-I56`, `JT-I8`, `JE-I8` | Make the plugin object that a Java host holds for an instance one stable proxy, so that a reconfigure that makes a new real object behind it does not leave the host with a stale object. |
 | [P-C26 Revisit whether a returned plugin is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-plugins-as-children.md) | open | EO |  | Decide whether a plugin that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
+| [P-C27 Rename plugin to component and settle the core vocabulary](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | open | project |  | Replace the overloaded word "plugin" with "component", rename "interface" to "contract" and "plugin object" to "instance", and settle the other core names, in the design, the schema and the code. |
 
 ## Blocked items
 
