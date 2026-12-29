@@ -408,10 +408,15 @@ class ProcessPluginShimHandleTest {
 
   @Test
   void eo_d28_a_restart_whose_capabilities_call_fails_leaves_the_children_running() throws Exception {
+    reply("reply.json", "{\"streaming\":true,\"limit\":5}");
     PluginInstance started = start("handles");
     HandleApi child = object(started).withModel("a");
     reply("reply.json", "this is not json");
     assertThrows(PluginFailedException.class, () -> mShim.restart(started));
+    // EO-D30 point 2: the old capability values and the old config are kept
+    assertEquals(values(true, 5), started.capabilities());
+    assertEquals(values(true, 5), mShim.running().stream().filter(i -> i.instanceId().equals(started.instanceId()))
+      .findFirst().orElseThrow().capabilities());
     assertEquals(1, children().size());
     assertEquals(0, released("h-a"));
     assertEquals("name-h-a", child.name());

@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EO-D28, JX-I11, JX-I12, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
 # Writing a plugin as a local program (the process binding)
 
 A plugin can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -28,6 +28,13 @@ A `binding` that has both `methods` and `service`, or neither, is skipped. The J
 `-parameters`, because the placeholders and groups name the parameters of a method by their Java names. A method plugin that
 names neither `javaInterface` nor `adapter` has no Java object. A service plugin must name `javaInterface`: the `Service`
 class that the host generated from `tengri-interfaces`.
+
+When the interface has `instanceCapabilities` and the binding maps a method `capabilities`, the shim runs it with the
+described values of the file after `start`, `restart` and `reconfigure`, and its answer replaces the described values
+(a null answer leaves them). A `capabilities` call that fails (the program fails, or its answer does not fit the typed
+record of the interface) fails the call with `PluginFailed` (EO-D30). A failed `start` releases the instance it made. A
+failed `restart` or `reconfigure` keeps the old config, the old capability values and, for a service, a process of the
+old config, so the instance still answers calls; it stops no child.
 
 ## The program and its resolution
 

@@ -186,7 +186,7 @@ Summary: JX-I12 Status: done Blocked By: Desc: A successful `restart` or `reconf
 
 ### JX-I13 A failed capabilities call rolls back a restart or a reconfigure of the process shim
 
-Summary: JX-I13 Status: todo Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the process shim keeps the old config, state and capability values and raises `PluginFailed`.
+Summary: JX-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the process shim keeps the old config, state and capability values and raises `PluginFailed`.
 
 - *Covers:* `EO-D30`
 - *Deliverables:*
@@ -196,6 +196,7 @@ Summary: JX-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 - *Done when:*
   - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
 - *Implementation Item Dependencies:* `JX-I9`
+- *Evidence:* `restart` and `reconfigure` of `ProcessPluginShim` call `replaceState`, which keeps the old config, process and capability values and puts them back (`rollback`) when `askCapabilities` fails, before the children stop; `ProcessPluginShimCapabilitiesTest` (`eo_d30_*`: a failing restart and reconfigure keep the old values and config and the instance still answers, a record-mismatch answer fails a reconfigure and a start) and `ProcessPluginShimHandleTest` (a failed restart keeps the old capability values and the children); the paragraph on `capabilities` in `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I14 A record rule that a value read from a binding breaks is the invalid-call error

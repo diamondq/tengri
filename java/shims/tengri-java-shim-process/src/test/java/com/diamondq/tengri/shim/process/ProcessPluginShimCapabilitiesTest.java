@@ -140,6 +140,59 @@ class ProcessPluginShimCapabilitiesTest {
     assertEquals(values(false, 1), mShim.running().get(0).capabilities());
   }
 
+  private PluginConfig configWithReply(Path reply) {
+    Map<String, String> config = new LinkedHashMap<>(config().settings());
+    config.put("reply", reply.toString());
+    return new PluginConfig(config);
+  }
+
+  @Test
+  void eo_d30_a_failing_restart_keeps_the_old_values_and_the_instance_still_answers() throws Exception {
+    reply("{\"streaming\":true,\"limit\":5}");
+    PluginInstance started = start("mapped");
+    reply("this is not json");
+    assertThrows(PluginFailedException.class, () -> mShim.restart(started));
+    assertEquals(values(true, 5), mShim.running().get(0).capabilities());
+    assertEquals("pong", ((CapApi) mShim.resolve(started)).ping());
+    // the instance is not dropped: a later restart with a good answer works
+    reply("{\"streaming\":false,\"limit\":7}");
+    mShim.restart(started);
+    assertEquals(values(false, 7), mShim.running().get(0).capabilities());
+  }
+
+  @Test
+  void eo_d30_a_failing_reconfigure_keeps_the_old_config_and_values() throws Exception {
+    reply("{\"streaming\":true,\"limit\":5}");
+    PluginInstance started = start("mapped");
+    Path other = mTemp.resolve("other-reply.json");
+    Files.writeString(other, "this is not json", StandardCharsets.UTF_8);
+    assertThrows(PluginFailedException.class, () -> mShim.reconfigure(started, configWithReply(other)));
+    assertEquals(values(true, 5), mShim.running().get(0).capabilities());
+    assertEquals("pong", ((CapApi) mShim.resolve(started)).ping());
+    // a restart uses the stored config: it is the old one, whose reply file is good
+    reply("{\"streaming\":false,\"limit\":8}");
+    mShim.restart(started);
+    assertEquals(values(false, 8), mShim.running().get(0).capabilities());
+  }
+
+  @Test
+  void eo_d30_an_answer_that_does_not_fit_the_typed_record_fails_a_reconfigure_the_same_way() throws Exception {
+    reply("{\"streaming\":true,\"limit\":5}");
+    PluginInstance started = start("mapped");
+    Path other = mTemp.resolve("other-reply.json");
+    Files.writeString(other, "{\"streaming\":\"yes\"}", StandardCharsets.UTF_8);
+    assertThrows(PluginFailedException.class, () -> mShim.reconfigure(started, configWithReply(other)));
+    assertEquals(values(true, 5), mShim.running().get(0).capabilities());
+    assertEquals("pong", ((CapApi) mShim.resolve(started)).ping());
+  }
+
+  @Test
+  void eo_d30_a_failing_capabilities_call_fails_start_and_keeps_no_instance() throws Exception {
+    reply("{\"streaming\":\"yes\"}");
+    assertThrows(PluginFailedException.class, () -> start("mapped"));
+    assertTrue(mShim.running().isEmpty());
+  }
+
   @Test
   void jx_d11_a_failing_capabilities_call_fails_start_and_keeps_no_instance() throws Exception {
     reply("this is not json");
