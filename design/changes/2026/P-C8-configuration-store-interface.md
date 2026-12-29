@@ -1,9 +1,10 @@
 # P-C8 A Configuration store interface in tengri-interfaces
 
-Summary: P-C8 Status: accepted Scope: project Desc: Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged.
+Summary: P-C8 Status: done Scope: project Desc: Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged.
 
 - *Created:* 2026-12-27
 - *Spawned:* `ES-D14`, `EO-D19`, `JH-D21`, `JH-I23`, `JH-I24`
+- *Outcome:* The `Configuration` interface (`lookup(requester, entries)` and a `priority` capability) is in `tengri-interfaces` with its mappings and the generated Java (`ES-D14`, `JH-I23`). The Tengri object fills the entries that a caller left without a value from the running Configuration instances, merged by priority, before the check of `JH-D18` in `configShim`, `start` and `reconfigure`, and a builder option turns the lookup off (`EO-D19`, `JH-D21`, `JH-I24`).
 
 Source: the user's request of 2026-12-27.
 
