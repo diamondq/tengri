@@ -314,7 +314,7 @@ class EmbeddedShimChildrenTest {
     assertEquals(other.ref().instanceId(), known.instanceId());
     assertNull(known.parentInstanceId());
     // the producer stops, and the instance that it returned stays public and running
-    tengri.stop(parent.ref());
+    finder.stop(parent);
     assertEquals(List.of("close p"), EVENTS);
     List<InstanceEntry<HandleApi>> found = finder.find("(componentId=o)");
     assertEquals(1, found.size());
@@ -328,14 +328,14 @@ class EmbeddedShimChildrenTest {
     InstanceEntry<HandleApi> parent = finder.acquire("(componentId=p)", StartPolicy.ALWAYS).orElseThrow();
     HandleApi child = parent.instance().withModel("m");
     assertEquals("child-m", child.name());
-    InstanceRef instance = tengri.instanceOf(child).orElseThrow();
-    assertEquals(parent.ref().instanceId(), instance.parentInstanceId());
+    InstanceEntry<HandleApi> instance = finder.instanceOf(child).orElseThrow();
+    assertEquals(parent.ref().instanceId(), instance.ref().parentInstanceId());
     // find lists the parent only
     assertEquals(1, finder.find("(componentId=p)").size());
     assertEquals(1, finder.find(ALL).size());
-    assertFalse(finder.find(ALL).get(0).ref().instanceId().equals(instance.instanceId()));
+    assertFalse(finder.find(ALL).get(0).ref().instanceId().equals(instance.ref().instanceId()));
 
-    tengri.stop(instance);
+    finder.stop(instance);
     assertEquals(List.of("close child-m"), EVENTS);
     assertThrows(IllegalStateException.class, child::name);
     assertEquals("p", parent.instance().name());

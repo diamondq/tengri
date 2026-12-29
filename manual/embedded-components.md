@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -137,7 +137,7 @@ tengri.embeddedComponent(EmbeddedComponent.of("german", Greeter.class,
   config -> (Greeter) () -> "Hallo"));
 finder.find("(language=de)").size();  // 1: the component started by itself
 
-tengri.stop(got.get().instance());      // closes the FriendlyGreeter, which the registration owns
+finder.stop(got.get());      // closes the FriendlyGreeter, which the registration owns
 tengri.removeEmbeddedComponent("german");  // stops its instance, then removes the component
 ```
 
@@ -148,9 +148,9 @@ The test `EmbeddedComponentManualExampleTest` in `tengri-java-shim-embedded` run
 A contract whose schema has a method that returns an instance of the contract itself, `instance(Name)` (ES-D20), is
 generated with the annotation `@ReturnsInstance`, and the factory of an embedded component for it returns an object whose
 method returns another object of that contract (`contract-schema-mappings.md` has the schema form). What the core API
-gives a shim for this (JH-I44) is `TengriProxy`, `InstanceChildren` and `Tengri.instanceOf`: a component that such a method
+gives a shim for this (JH-I44) is `TengriProxy`, `InstanceChildren` and `finder.instanceOf`: a component that such a method
 returns is a child instance, which the host does not list in `find` and `acquire`, which the caller stops with
-`Tengri.stop` (after `Tengri.instanceOf` has given its instance), and which ends with its parent. A method that returns
+`finder.stop` (after `finder.instanceOf` has given its instance), and which ends with its parent. A method that returns
 the component itself, or an instance that it got from the finder, makes no child.
 
 The embedded shim does this for an embedded component (JE-D4). It finds the marked contract from the contract id
@@ -166,7 +166,7 @@ instance for its whole life, and the core API gives the shim the handle that swa
 - A method that returns the instance itself, or an object that the host already knows (an instance from the finder,
   `Tengri.instanceOf`), returns that instance as it is: no child, no `parentInstanceId`, still listed by `find`, and the
   stop of the producer does not stop it.
-- `Tengri.stop` of a child closes its object when it is an `AutoCloseable`, whether or not the component has
+- `finder.stop` of a child closes its object when it is an `AutoCloseable`, whether or not the component has
   `ownsObject`, and a call on the stopped child raises `IllegalStateException`. The stop of a parent, the removal of its
   component and the close of the host stop its children first.
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `acquire` skip it.
@@ -180,9 +180,9 @@ instance for its whole life, and the core API gives the shim the handle that swa
 ```java
 HandleApi translator = finder.get("(componentId=translator)", StartPolicy.IF_NONE).orElseThrow().component();
 HandleApi french = translator.withModel("fr");           // a new object: a child instance
-InstanceRef childInstance = tengri.instanceOf(french).orElseThrow();   // its parentInstanceId is the translator's
+InstanceEntry<HandleApi> childInstance = finder.instanceOf(french).orElseThrow();   // its ref().parentInstanceId() is the translator's
 finder.find("(componentId=translator)").size();            // 1: the child is not listed
-tengri.stop(childInstance);                               // closes the object of french if it is AutoCloseable
+finder.stop(childInstance);                               // closes the object of french if it is AutoCloseable
 ```
 
 The test `EmbeddedShimChildrenTest` in `tengri-java-shim-embedded` runs these cases.

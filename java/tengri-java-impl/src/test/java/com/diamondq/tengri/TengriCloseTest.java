@@ -110,7 +110,7 @@ class TengriCloseTest {
     InstanceEntry<Medialy> parent = start(tengri);
     Medialy child = parent.instance().withModel("child");
     assertTrue(tengri.knownInstance(child).isPresent());
-    tengri.stop(parent.ref());
+    tengri.finder(Medialy.class).stop(parent);
     assertThrows(IllegalStateException.class, child::name);
     assertThrows(IllegalStateException.class, () -> parent.instance().name());
     assertTrue(tengri.knownInstance(child).isEmpty());

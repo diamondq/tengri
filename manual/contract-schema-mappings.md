@@ -196,7 +196,7 @@ longer gets the real object, and its proxy only holds the swappable target. A co
   finder skip it. `Tengri.instanceOf(Object)` gives the instance of an instance that the host knows, which is how
   a caller finds the instance of a child to stop. A component that returns itself, or an instance that it got from the
   finder, makes no child: the caller gets that instance, which is still owned by whoever started it. The caller owns a
-  child, and it ends with its parent: `Tengri.stop` stops the children of an instance first, and a shim stops them when
+  child, and it ends with its parent: `ComponentFinder.stop` stops the children of an instance first, and a shim stops them when
   it closes. A call on an object whose instance has stopped raises `IllegalStateException`, and `restart` and
   `reconfigure` of a child raise `NotRestartable` (the host wraps it in a `TengriException`).
 - **The close of the host (JH-D34, JH-I45).** `Tengri` implements `AutoCloseable`. `close()` stops every running instance

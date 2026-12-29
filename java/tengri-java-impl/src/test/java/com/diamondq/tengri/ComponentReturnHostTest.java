@@ -256,7 +256,7 @@ class ComponentReturnHostTest {
     assertEquals(parent.ref().instanceId(), finder.acquire("(x=true)", StartPolicy.NEVER).orElseThrow().ref().instanceId());
     assertEquals(2, shim.running().size());
     // the caller stops it, and it is gone
-    tengri.stop(instance);
+    tengri.finder(Medialy.class).stop(new InstanceEntry<>(instance, null));
     assertEquals(List.of("close model one"), shim.events);
     assertEquals(1, shim.running().size());
     assertTrue(tengri.instanceOf(child).isEmpty());
@@ -321,7 +321,7 @@ class ComponentReturnHostTest {
     Medialy child = parent.instance().withModel("child");
     Medialy grandchild = child.withModel("grandchild");
     Medialy sibling = parent.instance().withModel("sibling");
-    tengri.stop(parent.ref());
+    tengri.finder(Medialy.class).stop(parent);
     assertEquals(3, shim.events.indexOf("close parent1"));
     assertEquals(4, shim.events.size());
     assertTrue(shim.events.indexOf("close grandchild") < shim.events.indexOf("close child"));
@@ -339,10 +339,25 @@ class ComponentReturnHostTest {
     InstanceEntry<Medialy> parent = start(tengri);
     Medialy child = parent.instance().withModel("child");
     Medialy grandchild = child.withModel("grandchild");
-    tengri.stop(tengri.instanceOf(child).orElseThrow());
+    tengri.finder(Medialy.class).stop(tengri.finder(Medialy.class).instanceOf(child).orElseThrow());
     assertEquals(List.of("close grandchild", "close child"), shim.events);
     assertThrows(IllegalStateException.class, grandchild::name);
     assertEquals("parent1", parent.instance().name());
+  }
+
+  @Test
+  void jh_d40_a_child_is_found_by_the_finder_instance_of_and_stopped() {
+    ChildShim shim = new ChildShim();
+    Tengri tengri = host(shim);
+    InstanceEntry<Medialy> parent = start(tengri);
+    Medialy child = parent.instance().withModel("child");
+    ComponentFinder<Medialy> finder = tengri.finder(Medialy.class);
+    InstanceEntry<Medialy> entry = finder.instanceOf(child).orElseThrow();
+    assertEquals(parent.ref().instanceId(), entry.ref().parentInstanceId());
+    assertTrue(tengri.finder(TengriHostApiTest.Greeter.class).instanceOf(child).isEmpty());
+    finder.stop(entry);
+    assertEquals(List.of("close child"), shim.events);
+    assertTrue(finder.instanceOf(child).isEmpty());
   }
 
   @Test
@@ -351,8 +366,8 @@ class ComponentReturnHostTest {
     Tengri tengri = host(shim);
     Medialy child = start(tengri).instance().withModel("child");
     InstanceRef instance = tengri.instanceOf(child).orElseThrow();
-    tengri.stop(instance);
-    tengri.stop(instance);
+    tengri.finder(Medialy.class).stop(new InstanceEntry<>(instance, null));
+    tengri.finder(Medialy.class).stop(new InstanceEntry<>(instance, null));
     assertEquals(List.of("close child"), shim.events);
   }
 
@@ -371,7 +386,7 @@ class ComponentReturnHostTest {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
-    tengri.stop(parent.ref());
+    tengri.finder(Medialy.class).stop(parent);
     assertThrows(IllegalStateException.class, () -> parent.instance().withModel("late"));
     // the methods of Object still work on a stopped proxy
     assertEquals(parent.instance(), parent.instance());
@@ -391,11 +406,11 @@ class ComponentReturnHostTest {
     assertThrows(NotRestartableException.class, () -> shim.reconfigure(unqualified, new ComponentConfig(Map.of())));
     // the host raises it without describing a component id that no shim knows
     TengriException host = assertThrows(TengriException.class,
-      () -> tengri.reconfigure(instance, new ComponentConfig(Map.of())));
+      () -> tengri.finder(Medialy.class).reconfigure(new InstanceEntry<>(instance, null), new ComponentConfig(Map.of())));
     assertInstanceOf(NotRestartableException.class, host.getCause());
     // the parent is not a child
     shim.restart(new InstanceRef("i1", REF, Map.of(), null));
-    tengri.reconfigure(new InstanceRef("fake:i1", REF, Map.of(), null), new ComponentConfig(Map.of()));
+    tengri.finder(Medialy.class).reconfigure(new InstanceEntry<>(new InstanceRef("fake:i1", REF, Map.of(), null), null), new ComponentConfig(Map.of()));
   }
 
   @Test
@@ -430,7 +445,7 @@ class ComponentReturnHostTest {
     assertNull(tengri.instanceOf(result).orElseThrow().parentInstanceId());
     assertEquals(2, tengri.finder(Medialy.class).find("(x=true)").size());
     // the stop of the producer does not stop it
-    tengri.stop(producer.ref());
+    tengri.finder(Medialy.class).stop(producer);
     assertEquals("parent2", other.instance().name());
     assertEquals(List.of("close parent1"), shim.events);
   }
@@ -516,7 +531,8 @@ class ComponentReturnHostTest {
     shim.instances.put("a3", grandchild);
     shim.instances.put("a2", child);
     Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
-    tengri.stop(new InstanceRef("fake:a1", parent.component(), Map.of(), null));
+    tengri.finder(TengriHostApiTest.Greeter.class)
+      .stop(new InstanceEntry<>(new InstanceRef("fake:a1", parent.component(), Map.of(), null), null));
     List<String> stops = new ArrayList<>();
     for (String call : shim.calls) {
       if (call.startsWith("stop")) {

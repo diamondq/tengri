@@ -374,12 +374,12 @@ public class JarShimChildrenTest {
     assertEquals(other.ref().instanceId(), known.instanceId());
     assertNull(known.parentInstanceId());
     // the producer stops, and the instance that it returned stays public and running
-    tengri.stop(parent.ref());
+    finder.stop(parent);
     assertEquals(List.of("close Pk"), EVENTS);
     List<InstanceEntry<HandleApi>> found = finder.find("(componentId=o)");
     assertEquals(1, found.size());
     assertEquals("Po", found.get(0).instance().name());
-    tengri.stop(other.ref());
+    finder.stop(other);
   }
 
   @Test
@@ -390,17 +390,17 @@ public class JarShimChildrenTest {
     InstanceEntry<HandleApi> parent = finder.acquire("(componentId=a)", StartPolicy.ALWAYS).orElseThrow();
     HandleApi child = parent.instance().withModel("m");
     assertEquals("child-m", child.name());
-    InstanceRef instance = tengri.instanceOf(child).orElseThrow();
-    assertEquals(parent.ref().instanceId(), instance.parentInstanceId());
+    InstanceEntry<HandleApi> instance = finder.instanceOf(child).orElseThrow();
+    assertEquals(parent.ref().instanceId(), instance.ref().parentInstanceId());
     assertEquals(1, finder.find("(componentId=a)").size());
     assertEquals(1, finder.find("(!(zz=true))").size());
 
-    tengri.stop(instance);
+    finder.stop(instance);
     assertEquals(List.of("close child-m"), EVENTS);
     assertThrows(IllegalStateException.class, child::name);
     assertEquals("Pl", parent.instance().name());
     assertEquals(1, finder.find("(!(zz=true))").size());
     assertNotSame(parent.instance(), child);
-    tengri.stop(parent.ref());
+    finder.stop(parent);
   }
 }
