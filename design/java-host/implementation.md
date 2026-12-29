@@ -854,11 +854,51 @@ Summary: JH-I56 Status: done Blocked By: Desc: The core API gets the stable prox
 - *Implementation Item Dependencies:* `JH-I44`
 - *Manual:* `manual/embedded-plugins.md`, `manual/jar-plugins.md`, `manual/interface-schema-mappings.md`
 
+### JH-I57 The rename script and the design files
+
+Summary: JH-I57 Status: todo Blocked By: Desc: A script and a mapping file read the old and new names of `P-C27`, show a dry run, and rename the words in the design, the manual, the schema YAML and the README, which the user commits with the approval bypass.
+
+- *Covers:* `EO-D32`
+- *Deliverables:*
+  - Code: a script in `tools/` and its mapping file (the names of `P-C27`, phrase by phrase, longest first, with the article fixed), with a dry run that prints the diff and lists every word that no row covers, and replaces nothing outside the rows; the file names of the design and the manual that carry the old words (`manual/embedded-plugins.md`, `manual/jar-plugins.md`) are renamed with `git mv`
+- *Done when:*
+  - the dry run lists no uncovered word that the user has not decided, and `dq-design build --strict` passes after the replace
+  - the user has reviewed the diff and committed the design files with the approval bypass, which an agent never sets
+- *Manual:* `manual/vocabulary.md`
+
+### JH-I58 The schema, the generator and the generated Java
+
+Summary: JH-I58 Status: blocked Blocked By: JH-I57 Desc: The schema YAML, the module `tengri-schemas` and the schema generator use the new names, and the generated Java is made again.
+
+- *Covers:* `EO-D32`
+- *Deliverables:*
+  - Code: `PluginShim.yaml` becomes `Shim.yaml` and `Configuration.yaml` becomes `ConfigSource.yaml`; the module `tengri-interfaces` becomes `tengri-schemas`; the generator writes `@Contract`, `@ContractMethod`, `ComponentRef`, `InstanceRef` and the other names of `P-C27`; the manifest header names of the Tengri JAR shim follow the table of `P-C27` (`Tengri-Components`, `Tengri-Component-<id>-…`, `-ContractId`)
+  - Unit tests: the generator tests read the renamed schemas from the class path
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the schema module and the generator
+- *Implementation Item Dependencies:* `JH-I57`
+- *Manual:* none: the manual pages are renamed by `JH-I57`
+
+### JH-I59 The API, the implementation, the shims and the tests
+
+Summary: JH-I59 Status: blocked Blocked By: JH-I58 Desc: The API, the implementation, the four shims and the tests use the new names, with `git mv` for each renamed file and no alias.
+
+- *Covers:* `EO-D32`
+- *Deliverables:*
+  - Code: every type, method, annotation, package, file, comment and manifest header of `P-C27` in the API, the implementation, the embedded, Tengri JAR, HTTP and process shims and the test support, as `Component*`, `Instance*`, `Contract`, `Shim`, `ConfigSource` and `ComponentFinder`; `Tengri.provider` becomes `finder` and `get` becomes `acquire`; `criteria` becomes `filter`
+  - Unit tests: the existing tests, renamed with their types, pass unchanged in what they check
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+  - no old name of `P-C27` is left in the code, in a comment or in a test
+- *Implementation Item Dependencies:* `JH-I58`
+- *Manual:* none: the manual pages are renamed by `JH-I57`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
 | `EO-D21` | `JH-I27` | `eo_d21_*` |
+| `EO-D32` | `JH-I57`, `JH-I58`, `JH-I59` | none |
 | `JE-D1` | `JH-I26` | `je_d1_*` |
 | `JE-D2` | `JH-I26` | `je_d2_*` |
 | `JH-D22` | `JH-I26` | `jh_d22_*` |

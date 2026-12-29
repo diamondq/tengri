@@ -1,9 +1,9 @@
 # P-C27 Rename plugin to component and settle the core vocabulary
 
-Summary: P-C27 Status: open Scope: project Desc: Replace the overloaded word "plugin" with "component", rename "interface" to "contract" and "plugin object" to "instance", and settle the other core names, in the design, the schema and the code.
+Summary: P-C27 Status: accepted Scope: project Desc: Replace the overloaded word "plugin" with "component", rename "interface" to "contract" and "plugin object" to "instance", and settle the other core names, in the design, the schema and the code.
 
 - *Created:* 2026-12-29
-- *Spawned:*
+- *Spawned:* `EO-D32`, `JH-I57`, `JH-I58`, `JH-I59`
 - *Outcome:*
 
 Source: the user's review of 2026-12-29 of the naming conventions of Tengri, started from the request to look through the code and the design and name the top 5 to 10 concepts.
@@ -25,26 +25,32 @@ Source: the user's review of 2026-12-29 of the naming conventions of Tengri, sta
 | C | The functionality that manages the life cycle of components | **Shim** (unchanged) | Shim |
 | D | The object that a caller invokes, which implements the contract | **Instance** | "the plugin object" |
 | E | A complete reference to one started component, which points to D | **InstanceRef** | `PluginInstance` |
+| | The lookup that finds the instances of one contract, and starts one when asked (the host API of `EO-D16`, `EO-D18`) | **ComponentFinder** | `TengriProvider<T>` |
+| | The method that gives the finder: `Tengri.provider(Class)` | **`Tengri.finder(Class)`** | `provider(Class)` |
+| | The finder method that gets an instance and may start one: `get(..., StartPolicy, ...)`, because `get` hides the start | **`acquire(...)`** | `get(...)` |
+| | The expression that selects components and instances on their capabilities (`ES-D11`), and the parameter that carries it | **filter** | `criteria` |
+| | The capability values of the descriptor, as the shim adjusted them at start (`EO-D17`, `EO-D23`) | **described** | "descriptor values", "described values" |
+| | The capability values that an instance answers with in its own call (`ES-D18`, `EO-D23`), which replace the described ones | **reported** | "the own answer of the instance", "the instance's own values" |
+| | The contract that answers `lookup(requester, entries)` with config values (`ES-D14`, `EO-D19`), which the design calls a "store" | **ConfigSource** | `Configuration` |
+| | The module that holds the schemas of the interfaces that tengri defines, with the folder `schemas` | **`tengri-schemas`** | `tengri-interfaces` |
+| | The annotation that marks a Java interface as a contract, and the id of the contract in a component reference | **`@Contract`**, **`contractId`** | `@TengriInterface`, `interfaceId` |
+| | The annotation that marks a contract whose methods return a component's instance, and the schema rule of `ES-D20` | **`@ReturnsInstance`**, "a method may return an instance" | `@TengriReturnsPlugin`, "a method may return a plugin" |
+| | The annotation that gives the schema name of a method of a contract, which a remote proxy needs to find an overload (`JH-D30`, `ES-D19`) | **`@ContractMethod`** | `@TengriMethod` |
+| | The id of a component, and the capability of the same name | **`componentId`** | `pluginId` |
+| | The config of a component and of a shim, with its description | **`ComponentConfig`**, **`ShimConfig`**, **`ShimConfigDescription`**, **`JavaShim`** | `PluginConfig`, `PluginShimConfig`, `PluginShimConfigDescription`, `JavaPluginShim` |
+| | The errors for a component that failed, a component that is not found and an instance that is not found | **`ComponentFailedException`**, **`ComponentNotFoundException`**, **`InstanceNotFoundException`** (and the schema errors `ComponentFailed`, `ComponentNotFound`, `InstanceNotFound`) | `PluginFailed…`, `PluginNotFound…`, `PluginInstanceNotFound…` |
+| | The embedded registration and its registry, and the helpers for children and capabilities | **`EmbeddedComponent`**, **`EmbeddedComponentRegistry`**, **`InstanceChildren`**, **`ComponentCapabilities`** | `EmbeddedPlugin`, `EmbeddedPluginRegistry`, `PluginChildren`, `PluginCapabilities` |
+| | The manifest headers of a JAR of components (`JT-D3`, `JT-D4`) | **`Tengri-Components`**, **`Tengri-Component-<id>-…`**, with `-ContractId` for `-InterfaceId` | `Tengri-Plugins`, `Tengri-Plugin-<id>-…`, `-InterfaceId` |
+| | The pair of E and D, as `InstanceEntry<T>(InstanceRef ref, T instance)`, like a `Map.Entry` of a key and a value. It is not itself an instance | **InstanceEntry** | `TengriInstance<T>` |
 
 1. **Component** was chosen after the alternatives `Provider`, `Implementation`, `Service`, `Module`, `Unit`, `Capsule`, `Agent`, `Facet`, `Aspect`, `Spirit`, `Vessel` and `Weave` were looked at. None was clearer. OSGi uses the word in the same sense (`P-C6`). The clash with Spring and AWT usage is accepted.
 2. **A binding is not metadata.** A binding (`EH-`, `EX-`) is the wire protocol between a host and a remote component. It belongs with the shim and the instance, not with B.
-3. **A shim is itself a component.** `PluginShim` is a contract in `tengri-interfaces`, so C is a special case of A.
+3. **A shim is itself a component.** `PluginShim` (renamed `Shim`, answer 4 below) is a contract in `tengri-interfaces`, so C is a special case of A.
 4. **An instance is not always a proxy.** For an embedded component the caller gets the real object, and the host wraps it only when the contract returns components or uses `any` (`JH-D31`). For a remote component it is a proxy that talks over the binding.
 5. **A component may have many instances.** Starting a component twice gives two instances, each with its own `InstanceRef`.
+6. **`InstanceEntry` is a pair, not an instance.** It was chosen over `RunningInstance`, `ActiveComponent`, `Located`, `InstancePair` and `InstanceTuple`, because the entry is the reference together with the instance it points to.
 
-## Proposed, not yet chosen
-
-These came from the same review. The user has not decided them, and they are for the next steps of this change.
-
-1. **The prefix rule.** `Component*` names the model and wire types, and `Tengri*` names only the host entry point and its machinery (`Tengri`, `TengriFactory`, `TengriProxy`, `TengriAny`).
-2. **`TengriInstance<T>`** becomes `InstanceEntry<T>(InstanceRef ref, T instance)`, chosen by the user on 2026-12-29: the pair of the reference (E) and the instance it points to (D), as a `Map.Entry` pairs a key and a value. It is not itself an instance, so `RunningInstance`, `ActiveComponent` and `Located` were dropped, and `InstancePair` and `InstanceTuple` were the other candidates.
-3. **`TengriProvider<T>`** becomes `ComponentFinder<T>`, `Tengri.provider(Class)` becomes `finder(Class)`, and `get(..., StartPolicy, ...)` becomes `acquire(...)`, because `get` may start an instance.
-4. **`criteria`** becomes `filter` everywhere, and the capability sources are called "described" (descriptor) and "reported" (the `capabilities` call).
-5. **`Configuration`** becomes `ConfigStore`, and the duplicate `ConfigEntryDescription` and `ConfigEntryKind` in the `shim` and `configuration` packages are merged.
-6. **The module `tengri-interfaces`** becomes `tengri-schemas`.
-7. **`@TengriInterface`** becomes `@Contract`, and `interfaceId` becomes `contractId`.
-8. **`@TengriReturnsPlugin`** becomes `@ReturnsInstance`, and "a method may return a plugin" (`ES-D20`) becomes "a method may return an instance".
-9. **Housekeeping.** `java/tengri-java-core` still exists beside `tengri-java-api` and `tengri-java-impl`, and `java/shims` has the HTTP and process shims that CLAUDE.md does not list.
+7. **The prefix rule.** `Component*` (and `Instance*`, `Contract`, `Shim`) names the model and wire types, and `Tengri*` names only the host entry point and its machinery: `Tengri`, `TengriFactory`, `TengriFactories`, `TengriProxy`, `TengriAny`, `TengriAware`, `TengriReconfigurable` and the exceptions (`TengriException` and its subclasses). A type that an object implements to take part in the host life cycle, such as `TengriReconfigurable`, is host machinery and keeps its prefix.
 
 ## What to explore
 
@@ -57,7 +63,7 @@ These came from the same review. The user has not decided them, and they are for
 
 The user agreed on 2026-12-29 that the rename is a bulk search and replace across everything, and not a supersession of each approved decision. The scale is about 1,660 occurrences of "plugin" in 45 design files and about 7,265 in the Java, YAML and POM files. The rename keeps every meaning, so it changes no rule, and the approval guard exists to stop a change of a rule.
 
-1. **One vocabulary decision.** A `*(proposed)*` decision in `EO` that the user approves. It lists each old word and its new one (the table above, and the points of "Proposed" that the user takes on), and says that the rename is mechanical: no rule changes, and an old id read at an old commit means the same thing as its renamed text. It is the audit trail, and it makes the bypass below a documented and approved exception.
+1. **One vocabulary decision.** A `*(proposed)*` decision in `EO` that the user approves. It lists each old word and its new one (the table above and the prefix rule), and says that the rename is mechanical: no rule changes, and an old id read at an old commit means the same thing as its renamed text. It is the audit trail, and it makes the bypass below a documented and approved exception.
 2. **A script and a mapping table.** The agent writes a script and a table of phrases, applied longest first, and runs it as a dry run that prints the diff.
    1. The table is phrase by phrase, never a blind replace of "plugin". Examples: `plugin interface` becomes "contract", `interfaceId` becomes `contractId`, "the plugin object" becomes "the instance", `PluginInstance` becomes `InstanceRef`, `PluginRef` becomes `ComponentRef`, and a bare "plugin" becomes "component".
    2. "Interface" alone stays where it means a Java interface, so that mapping is reviewed by hand.
@@ -69,26 +75,29 @@ The user agreed on 2026-12-29 that the rename is a bulk search and replace acros
    2. Then the API, the implementation, the shims and the tests, with `git mv` for each renamed file so that history follows.
    3. Each step ends with `./mvnw.cmd -q install` passing.
 5. **Nothing is kept as an alias.** The first version is not released (`EO-D22`), so the old names are removed and not deprecated.
+6. **The full mapping stays in this change.** The vocabulary decision (`EO-D32`) states the rule and the core words, because a decision is limited in size. The script reads its mapping from the table above, so that the table and the script agree.
+7. **A bare "instance" in old prose is not replaced.** Old text says "instance" for a started component, which is now the instance and its reference together. The types tell them apart in the code (`PluginInstance` becomes `InstanceRef`), and the prose keeps its meaning.
+8. **When.** The rename runs when no other session has pending design edits, because it touches the other open changes (`P-C1`, `P-C18`, `P-C20`, `P-C21`, `P-C22`, `P-C23`, `P-C24`, `P-C26`, `P-C28`) and a second session would conflict with it. The design files are committed before the code.
 
 ## Not in this change
 
 - New behaviour. This change renames and defines, and changes no rule.
-- The operation names `describe`, `describeShim`, `discover` and `running`, unless the review of point 1 of "Proposed" shows they must follow.
+- The operation names `describe`, `describeShim`, `discover` and `running`, unless the words of the table make a rename of them necessary.
 
 ## Questions to settle when accepted
 
 Answered by the user on 2026-12-29 (the approach above):
 
-1. *(answered)* Is the vocabulary one new decision (a glossary in `EO`) plus a list of renames, or one decision per concept? One decision, as point 1 of the approach says. The user approves the decision.
-2. *(answered)* Are the old names kept as deprecated aliases in the Java API for one release, or is the rename clean because nothing is released? Clean, as point 5 says.
-3. *(answered)* Are the old decisions edited in place with the bypass variable, or left as they are and read through the glossary? Edited by the script, in one commit by the user with the bypass variable, as points 2 and 3 say.
+1. *(done; by EO-D32)* Is the vocabulary one new decision (a glossary in `EO`) plus a list of renames, or one decision per concept? One decision, as point 1 of the approach says. The user approves the decision.
+2. *(done; by EO-D32)* Are the old names kept as deprecated aliases in the Java API for one release, or is the rename clean because nothing is released? Clean, as point 5 says.
+3. *(done; by EO-D32)* Are the old decisions edited in place with the bypass variable, or left as they are and read through the glossary? Edited by the script, in one commit by the user with the bypass variable, as points 2 and 3 say.
 
 Answered by the user on 2026-12-29 (the answers are in the same order as the questions):
 
-4. *(answered)* Does `PluginShim` become `ComponentShim`, or just `Shim`? Just `Shim`: the schema name and the Java interface become `Shim`.
-5. *(answered)* Does the product description ("a plugin ecosystem", `EO-D1`) become "a component ecosystem", or is it ordinary English that stays? It becomes "a component ecosystem".
-6. *(answered)* Do the historical files (the bodies in `archive.md`, the files in `rationale/` and `research/`, and the `done` change files) get the rename, or stay as written? They get the rename, so `dq-design search` finds the new words everywhere.
+4. *(done; by EO-D32)* Does `PluginShim` become `ComponentShim`, or just `Shim`? Just `Shim`: the schema name and the Java interface become `Shim`.
+5. *(done; by EO-D32)* Does the product description ("a plugin ecosystem", `EO-D1`) become "a component ecosystem", or is it ordinary English that stays? It becomes "a component ecosystem".
+6. *(done; by EO-D32)* Do the historical files (the bodies in `archive.md`, the files in `rationale/` and `research/`, and the `done` change files) get the rename, or stay as written? They get the rename, so `dq-design search` finds the new words everywhere.
 
-Still open:
+7. *(done; by EO-D32)* Do the proposed renames come into this change, or into a second change after the core words are done? They come into this change, and all of them are agreed (the table and the prefix rule above).
 
-7. Do the points of "Proposed, not yet chosen" come into this change, or into a second change after the core words are done? A second change keeps this rename mechanical.
+Nothing is open. The change waits to be accepted.

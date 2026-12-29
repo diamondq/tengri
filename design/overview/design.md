@@ -238,4 +238,22 @@
   `reconfigure` changes its address. The old transport closes after the children are stopped. A failed `restart` or
   `reconfigure` stops no child (`EO-D28`, `EO-D30` point 2). (`P-C16`, the answer to the question on `JP-I11`.)
 
+- **EO-D32** *(approved)* **The core vocabulary: component, contract and instance.**
+  This renames words in the design, the schema and the code, and changes no rule (`P-C27`):
+  1. A **component** (once a plugin) implements one **contract** (once a plugin interface), and is described by a
+     `ComponentRef` and a `ComponentDescription` (`componentId`, `contractId`). A **shim** (`Shim`) manages the life
+     cycle of components. An **instance** is the object that a caller invokes, an `InstanceRef` is the complete
+     reference to one started component, and an `InstanceEntry` pairs the two. A **binding** is the wire protocol of
+     a remote component.
+  2. `ComponentFinder<T>` (`finder`, `find`, `acquire`) replaces the provider, `ConfigSource` replaces the
+     `Configuration` contract, `filter` replaces the criteria, and a capability value is **described** (by the
+     descriptor, as the shim adjusted it) or **reported** (by the instance).
+  3. `Tengri*` names only the host entry point and its machinery.
+  4. The full list of old and new names is in `P-C27`, which the script of the rename reads. The product is a
+     component ecosystem.
+  5. The rename is one mechanical replace over the design, the schema and the code, with no alias. Approved decisions
+     keep their ids and are not superseded: the user commits that replace with the approval bypass, and an old
+     decision reads in the new words with the same rule. A bare "instance" in old prose keeps its meaning of a
+     started component.
+
 ## Questions
