@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.EmbeddedComponent;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
+import com.diamondq.tengri.TengriCapabilityReporter;
 import com.diamondq.tengri.ComponentFinder;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
@@ -30,7 +31,7 @@ class EmbeddedShimRulesTest {
 
   /** An object that answers with the bounds in its config. */
   static final class Answering
-    implements RuleApi {
+    implements RuleApi, TengriCapabilityReporter<RuleApi.RuleApiCapabilities> {
 
     final ComponentConfig config;
 
@@ -39,7 +40,7 @@ class EmbeddedShimRulesTest {
     }
 
     @Override
-    public RuleApiCapabilities capabilities(RuleApiCapabilities described) {
+    public RuleApiCapabilities reported(RuleApiCapabilities described) {
       Map<String, String> s = config.settings();
       return new RuleApiCapabilities(Long.parseLong(s.get("lo")), Long.parseLong(s.get("hi")), s.get("label"));
     }
@@ -114,23 +115,33 @@ class EmbeddedShimRulesTest {
   @Test
   void es_d25_an_answer_that_breaks_a_rule_fails_a_restart_and_keeps_the_old_values() throws Exception {
     boolean[] broken = {false};
-    EmbeddedComponent p = EmbeddedComponent.of("a", RuleApi.class, values(1, 5, null), null, false, false, c -> new RuleApi() {
-
-      @Override
-      public RuleApiCapabilities capabilities(RuleApiCapabilities described) {
-        return broken[0] ? new RuleApiCapabilities(9, 2, null) : new RuleApiCapabilities(2, 3, "x");
-      }
-
-      @Override
-      public String ping() {
-        return "pong";
-      }
-    });
+    EmbeddedComponent p = EmbeddedComponent.of("a", RuleApi.class, values(1, 5, null), null, false, false, c -> new Breaking(broken));
     EmbeddedShim shim = shim(p);
     InstanceRef started = shim.start(REF, new ComponentConfig(Map.of()));
     broken[0] = true;
     assertThrows(ComponentFailedException.class, () -> shim.restart(started));
     assertEquals(values(2, 3, "x"), shim.running().get(0).capabilities());
+  }
+
+  /** An object whose answer breaks the rule once the test says so. */
+  static final class Breaking
+    implements RuleApi, TengriCapabilityReporter<RuleApi.RuleApiCapabilities> {
+
+    private final boolean[] mBroken;
+
+    Breaking(boolean[] broken) {
+      mBroken = broken;
+    }
+
+    @Override
+    public RuleApiCapabilities reported(RuleApiCapabilities described) {
+      return mBroken[0] ? new RuleApiCapabilities(9, 2, null) : new RuleApiCapabilities(2, 3, "x");
+    }
+
+    @Override
+    public String ping() {
+      return "pong";
+    }
   }
 
   @Test
