@@ -180,6 +180,37 @@ class FirstVersionProofTest {
   }
 
   @Test
+  void es_d12_no_configuration_method_is_named_select_or_delegate() throws IOException {
+    List<String> methods = read("Configuration").methods().stream().map(MethodDecl::name).toList();
+    assertTrue(!methods.contains("select") && !methods.contains("delegate"), methods.toString());
+  }
+
+  @Test
+  void es_d14_the_configuration_has_one_method_lookup_and_the_priority_capability() throws IOException {
+    Schema schema = read("Configuration");
+    assertEquals("Configuration", schema.name());
+    assertEquals(List.of("lookup"), schema.methods().stream().map(MethodDecl::name).toList());
+    MethodDecl lookup = method(schema, "lookup");
+    assertEquals(List.of("requester", "entries"), lookup.parameters().stream().map(p -> p.name()).toList());
+    assertEquals(new com.diamondq.tengri.schema.generator.model.MethodOutput.SingleOutput("{text: text}"),
+      lookup.output());
+    assertEquals(List.of("priority"), schema.capabilities().stream().map(CapabilityDecl::name).toList());
+    assertTrue(schema.errors().isEmpty(), "an unknown entry is absent from the values and is not an error");
+    assertEquals(List.of("kind", "id"), fields(schema, "Requester"));
+  }
+
+  @Test
+  void es_d14_the_configuration_generates_compiling_java(@TempDir Path classes) throws IOException {
+    List<GeneratedFile> files = JavaGenerator.generate(read("Configuration"), PACKAGE);
+    List<String> paths = files.stream().map(GeneratedFile::path).toList();
+    assertTrue(paths.contains("com/acme/proof/Configuration.java"), paths.toString());
+    assertTrue(paths.contains("com/acme/proof/ConfigurationCapabilities.java"), paths.toString());
+    List<String> errors = compile(files, classes);
+    assertTrue(errors.isEmpty(), String.join("\n", errors));
+    assertTrue(Files.exists(classes.resolve("com/acme/proof/Configuration.class")));
+  }
+
+  @Test
   void es_d10_the_plugin_shim_generates_compiling_java(@TempDir Path classes) throws IOException {
     List<String> errors = compile(JavaGenerator.generate(read("PluginShim"), PACKAGE), classes);
     assertTrue(errors.isEmpty(), String.join("\n", errors));
@@ -190,7 +221,7 @@ class FirstVersionProofTest {
   void es_d10_the_mappings_cover_every_method_type_and_error() throws IOException {
     String manual = Files.readString(manualPage(), StandardCharsets.UTF_8);
     String[] sections = manual.split("(?m)^## ");
-    for (String name : List.of("PluginShim")) {
+    for (String name : List.of("PluginShim", "Configuration")) {
       Schema schema = read(name);
       String section = null;
       for (String candidate : sections)

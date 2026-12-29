@@ -360,7 +360,7 @@ Summary: JH-I20 Status: done Blocked By: Desc: `TengriProvider.yaml` leaves `ten
 
 ### JH-I23 The Configuration interface
 
-Summary: JH-I23 Status: todo Blocked By: Desc: The schema of the Configuration interface in `tengri-interfaces`, with its proof, its written mappings and the generated Java in the core API.
+Summary: JH-I23 Status: done Blocked By: Desc: The schema of the Configuration interface in `tengri-interfaces`, with its proof, its written mappings and the generated Java in the core API.
 
 - *Covers:* `ES-D14`
 - *Deliverables:*
@@ -371,10 +371,11 @@ Summary: JH-I23 Status: todo Blocked By: Desc: The schema of the Configuration i
   - the Configuration schema generates Java that compiles, and the build passes
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I22`
 - *Builds On:* `P-C8`
+- *Evidence:* `tengri-interfaces/src/main/resources/schemas/Configuration.yaml` (interface `Configuration`, the types `RequesterKind`, `Requester`, `ConfigEntryKind` and `ConfigEntryDescription` (the last two declared again, because a schema file is read alone), the capability `priority` as `int`, the method `lookup(requester, entries)` that returns `{text: text}`, no errors), with comments; the package `com.diamondq.tengri.configuration` in `java/tengri-java-core` generated with the generator CLI and committed; `FirstVersionProofTest` (`es_d14_*`: the schema has the one method and the capability, and generates compiling Java; `es_d12_*`: no method is named `select` or `delegate`; the mappings test now covers `Configuration`) and `InterfacesModuleTest` (`jh_d15_*`: the module holds the three schema files and no code) passed with `./mvnw.cmd -q install`; the `Configuration` part of `manual/interface-schema-mappings.md` for OpenAPI and Protobuf; `CLAUDE.md` names the interfaces that the module holds
 
 ### JH-I24 The host fills config from the stores
 
-Summary: JH-I24 Status: blocked Blocked By: JH-I23 Desc: The Tengri object queries the available Configuration instances for the entries that a caller left without a value, merges the answers by priority and checks the config after it.
+Summary: JH-I24 Status: todo Blocked By: Desc: The Tengri object queries the available Configuration instances for the entries that a caller left without a value, merges the answers by priority and checks the config after it.
 
 - *Covers:* `EO-D19`, `JH-D21`
 - *Deliverables:*

@@ -1,0 +1,66 @@
+# The Configuration interface (ES-D14, P-C8): a store that a host queries for the values of config entries (EO-D15). It
+# is a plugin interface like any other, found and started by the host, and not a host API (EO-D16). It is written in the
+# interface schema (ES-D10).
+#
+# A host asks for the values of the config entries of a shim (the entries of describeShim) or of a plugin (the entries
+# of describe). The store makes its key from the requester (ES-D14 point 2): "<pluginId>.<entry>" for a plugin and
+# "shim.<shimId>.<entry>" for a shim. How it finds the value for a key (a file, an environment, a vault) is its own
+# business.
+#
+# The interface has one method and one capability, priority, which a host uses to choose between several stores
+# (ES-D5, ES-D14 point 4). An implementation with no value for it has priority 0.
+#
+# The types ConfigEntryKind and ConfigEntryDescription have the same shape as those of the PluginShim interface: a
+# schema file is read alone (ES-D10), so each interface declares the types it uses.
+interface: Configuration
+types:
+  # Whether a question is for a shim or for a plugin (ES-D14 point 1).
+  RequesterKind:
+    enum: [shim, plugin]
+
+  # Who asks for the values (ES-D14 point 1). The store makes its keys from it (ES-D14 point 2).
+  Requester:
+    record:
+      # Whether the question is for a shim or for a plugin.
+      kind: RequesterKind
+      # The shim id when kind is shim, or the plugin id when kind is plugin.
+      id: text
+
+  # A kind of value that a config entry holds, as in the PluginShim interface (EO-D15 point 4): flag is "true" or
+  # "false", number is a whole number, text is the text itself, and texts is a list of text.
+  ConfigEntryKind:
+    enum: [flag, number, text, texts]
+
+  # One config entry, of a shim or of a plugin, as described by describeShim or describe (EO-D15 point 4).
+  ConfigEntryDescription:
+    record:
+      # The name of the entry, which is the last part of the key of its value (ES-D14 point 2).
+      name: text
+      # What the entry is for, in words that a person can read in a form.
+      description: text
+      # How the text of the value is read.
+      kind: ConfigEntryKind
+      # True if the config must have a value for the entry, or the entry must have a default.
+      required: bool
+      # True if the value is a secret (a password or a token). The store answers it as any other entry (ES-D14 point
+      # 3); the host shows it masked and does not log it.
+      secret: bool
+      # The value that is used when the store has none, as text. Absent if the entry has no default.
+      defaultValue: text?
+
+capabilities:
+  # The priority of the store, a number: a host prefers the store with the higher number (ES-D14 point 4). An
+  # implementation with no value has priority 0.
+  priority: int
+
+methods:
+  # The values of config entries, for a requester (ES-D14 points 1 to 3). It returns the values found, by entry name, all
+  # as text (EO-D15). An entry that the store does not know is absent from the map, which is not an error, so a lookup
+  # of entries that are all unknown returns an empty map.
+  lookup:
+    params:
+      # Who asks, which sets the key of each entry (ES-D14 point 2).
+      - {name: requester, type: Requester}
+      # The config entries of describeShim or of describe, whose values are wanted.
+      - {name: entries, type: "[ConfigEntryDescription]"}
+    returns: "{text: text}"

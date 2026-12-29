@@ -21,12 +21,12 @@ class InterfacesModuleTest {
 
   @Test
   void jh_d15_the_two_schemas_are_on_the_class_path() throws IOException {
-    String name = "PluginShim";
-    try (InputStream in = InterfacesModuleTest.class.getResourceAsStream("/schemas/" + name + ".yaml")) {
-      assertNotNull(in, "missing /schemas/" + name + ".yaml");
-      String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-      assertTrue(text.contains("interface: " + name), name + ".yaml does not declare the interface " + name);
-    }
+    for (String name : List.of("PluginShim", "Configuration", "Service"))
+      try (InputStream in = InterfacesModuleTest.class.getResourceAsStream("/schemas/" + name + ".yaml")) {
+        assertNotNull(in, "missing /schemas/" + name + ".yaml");
+        String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(text.contains("interface: " + name), name + ".yaml does not declare the interface " + name);
+      }
     assertNull(InterfacesModuleTest.class.getResource("/schemas/TengriProvider.yaml"),
       "the TengriProvider is a host API and not a schema (EO-D16)");
   }
@@ -37,7 +37,8 @@ class InterfacesModuleTest {
     try (Stream<Path> files = Files.walk(main)) {
       List<String> names = files.filter(Files::isRegularFile)
         .map(p -> main.relativize(p).toString().replace('\\', '/')).sorted().toList();
-      assertEquals(List.of("resources/schemas/PluginShim.yaml", "resources/schemas/Service.yaml"), names);
+      assertEquals(List.of("resources/schemas/Configuration.yaml", "resources/schemas/PluginShim.yaml",
+        "resources/schemas/Service.yaml"), names);
     }
   }
 }

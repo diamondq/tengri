@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -340,3 +340,44 @@ HTTP request or the `rpc` stays open until then (EO-D14); asynchronous start is 
 The interface has none (EO-D15). The capability values of a plugin are data, in the `capabilities` map of
 `PluginDescription` (ES-D13), and are mapped as that type above; the names and types of those capabilities are declared
 by the interface of the plugin and are written in its descriptor (ES-D6), not in this interface.
+
+## Configuration
+
+Schema: `Configuration.yaml` (ES-D14, P-C8): a store that a host queries for the values of config entries (EO-D15). It is
+a plugin interface like any other and not a host API (EO-D16). Its types are `RequesterKind`, `Requester`,
+`ConfigEntryKind` and `ConfigEntryDescription`; `ConfigEntryKind` and `ConfigEntryDescription` have the shape of the
+types of the same name in `PluginShim` and are mapped as there. It has no errors: an entry that the store does not know
+is absent from the answer, which is not an error (ES-D14 point 3). Its one capability is `priority`, and its one method
+is `lookup`. The Java package of the interface is `com.diamondq.tengri.configuration`.
+
+### Types
+
+| Type | OpenAPI | Protobuf |
+|---|---|---|
+| `RequesterKind` | `type: string` with the `enum` `shim`, `plugin` | `enum RequesterKind { REQUESTER_KIND_UNSPECIFIED = 0; shim = 1; plugin = 2; }` |
+| `Requester` (`kind` `RequesterKind`, `id` `text`) | object, `kind` a `$ref` to `RequesterKind` and `id` a `string`, both required | `message Requester { RequesterKind kind = 1; string id = 2; }` |
+| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; }` |
+| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue` `text?`) | object, `name` and `description` a `string`, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, all required, and `defaultValue` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; }` |
+
+### Methods
+
+| Method | OpenAPI | Protobuf |
+|---|---|---|
+| `lookup` | `POST /Configuration/lookup`, body `{requester, entries}` a `$ref` to `Requester` and an `array` of `$ref` `ConfigEntryDescription`, both required, response `200` with `{result}` an object with `additionalProperties` of `string`, the values found by entry name | `rpc Lookup(LookupRequest) returns (LookupResponse)`, the request is `Requester requester = 1; repeated ConfigEntryDescription entries = 2;`, the response is `map<string, string> result = 1;` |
+
+A store makes its key from the requester (ES-D14 point 2): `<pluginId>.<entry>` when `kind` is `plugin`, and
+`shim.<shimId>.<entry>` when `kind` is `shim`. A secret entry is answered as any other.
+
+### Errors
+
+The interface has none. A built-in error of an invalid call or an unknown method (ES-D4) is carried as for any
+interface.
+
+### Capabilities
+
+| Capability | Type | OpenAPI | Protobuf |
+|---|---|---|---|
+| `priority` | `int` | a value in the `capabilities` map of the descriptor and of the instance (ES-D13), with the `integer` property `number` of `CapabilityValue` set | `CapabilityValue.number`, an `optional int64` |
+
+An implementation with no value for `priority` has priority 0 (ES-D14 point 4), which the host applies when it reads the
+descriptor.
