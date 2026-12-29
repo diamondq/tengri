@@ -939,6 +939,7 @@ public final class ProcessPluginShim
     }
     // EO-D23 point 1: the instance answers again after a restart
     askCapabilities(found);
+    stopChildren(found);
   }
 
   @Override
@@ -954,6 +955,16 @@ public final class ProcessPluginShim
     }
     // EO-D23 point 1: the instance answers again after a reconfigure
     askCapabilities(found);
+    stopChildren(found);
+  }
+
+  /**
+   * EO-D28: the restart or reconfigure succeeded (the new state is made and has answered its capabilities), so the
+   * children of the instance stop, the deepest first, each running its {@code release}, before the instance serves a
+   * call. A failure never reaches here, so it leaves the children running.
+   */
+  private void stopChildren(Instance found) {
+    mChildren.stopChildrenOf(found.id);
   }
 
   // ---- the service processes (EX-D4, EX-D8, JX-D4, JX-D8) ----

@@ -171,7 +171,7 @@ Summary: JX-I11 Status: done Blocked By: Desc: A `stderr` of policy `error-if-no
 
 ### JX-I12 A restart or reconfigure of the process shim stops the children
 
-Summary: JX-I12 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` commands, and a failed one leaves them running.
+Summary: JX-I12 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` commands, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -181,6 +181,7 @@ Summary: JX-I12 Status: todo Blocked By: Desc: A successful `restart` or `reconf
 - *Done when:*
   - a restart of a process parent runs the `release` of the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JX-I10`
+- *Evidence:* `restart` and `reconfigure` of `ProcessPluginShim` call `stopChildren` (`PluginChildren.stopChildrenOf`) after `askCapabilities` has succeeded, so a failure before it keeps the children; `ProcessPluginShimHandleTest` (`eo_d28_*`: restart stops and releases the children deepest first, reconfigure stops them, a failed reconfigure and a restart whose capabilities call fails leave them running, and the parent makes a new child afterwards) and the section "A method that returns a plugin" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I13 A failed capabilities call rolls back a restart or a reconfigure of the process shim

@@ -9,8 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
+import com.diamondq.tengri.shim.PluginFailedException;
 import com.diamondq.tengri.shim.PluginInstance;
 import com.diamondq.tengri.shim.PluginNotFoundException;
 import com.diamondq.tengri.shim.PluginRef;
@@ -372,9 +374,59 @@ class ProcessPluginShimHandleTest {
     PluginInstance instance = children().get(0);
     assertThrows(NotRestartableException.class, () -> mShim.restart(instance));
     assertThrows(NotRestartableException.class, () -> mShim.reconfigure(instance, config()));
-    // the parent can still be restarted, and keeps its child
+    // the parent can still be restarted, which stops its child (EO-D28)
     mShim.restart(started);
+    assertTrue(children().isEmpty());
+  }
+
+  @Test
+  void eo_d28_a_restart_stops_and_releases_the_children_deepest_first() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    HandleApi inner = child.withModel("b");
+    assertEquals(2, children().size());
+    mShim.restart(started);
+    assertEquals(List.of("i-b", "h-a"), Files.readAllLines(mTemp.resolve("rel.txt")));
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertThrows(IllegalStateException.class, inner::name);
+    // the parent can make a new child afterwards
+    assertEquals("name-h-c", object(started).withModel("c").name());
     assertEquals(1, children().size());
+  }
+
+  @Test
+  void eo_d28_a_reconfigure_stops_and_releases_the_children() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    mShim.reconfigure(started, config());
+    assertEquals(1, released("h-a"));
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertEquals("name-h-d", object(started).withModel("d").name());
+  }
+
+  @Test
+  void eo_d28_a_restart_whose_capabilities_call_fails_leaves_the_children_running() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    reply("reply.json", "this is not json");
+    assertThrows(PluginFailedException.class, () -> mShim.restart(started));
+    assertEquals(1, children().size());
+    assertEquals(0, released("h-a"));
+    assertEquals("name-h-a", child.name());
+  }
+
+  @Test
+  void eo_d28_a_failed_reconfigure_leaves_the_children_running() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    Map<String, String> bad = new LinkedHashMap<>(config().settings());
+    bad.put("java", mTemp.resolve("no-such-program").toString());
+    assertThrows(ConfigInvalidException.class, () -> mShim.reconfigure(started, new PluginConfig(bad)));
+    assertEquals(1, children().size());
+    assertEquals(0, released("h-a"));
+    assertEquals("name-h-a", child.name());
   }
 
   @Test
