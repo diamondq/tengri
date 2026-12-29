@@ -114,7 +114,7 @@ Summary: JE-I7 Status: done Blocked By: Desc: `EmbeddedPluginShim` asks capabili
 
 ### JE-I8 The embedded shim keeps one proxy and reconfigures in place
 
-Summary: JE-I8 Status: blocked Blocked By: JH-I56 Desc: `EmbeddedPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
+Summary: JE-I8 Status: todo Blocked By: Desc: `EmbeddedPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
 
 - *Covers:* `JH-D41`, `JH-D42`
 - *Deliverables:*

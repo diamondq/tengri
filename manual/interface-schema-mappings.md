@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -188,7 +188,8 @@ methods:
   The generated interface carries `@com.diamondq.tengri.TengriReturnsPlugin`, which marks it for the proxy of the core
   API.
 - **What the host does (EO-D25, EO-D26, JH-D31).** The in-JVM shims put `TengriProxy` around the plugin object of a
-  marked interface (`PluginChildren.wrap` does it, and an interface that is not marked gets the real object). A plugin
+  marked interface (`PluginChildren.wrap` does it). Every plugin interface gets the proxy, marked or not (JH-D41): an unmarked interface no
+longer gets the real object, and its proxy only holds the swappable target. A plugin
   that a marked method returns becomes a child instance: it has its own instance id, the plugin id
   `<parentPluginId>/<method>` with the schema name of the method, the interface of its parent, the capability values that
   its parent has, and `parentInstanceId`. It is private: `running()` of the shim lists it, but `find` and `get` of the

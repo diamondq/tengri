@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JH-D41, JH-D42 -->
 # Writing a plugin as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the plugin JARs of a folder and gives their plugins to a host. A JAR
@@ -121,8 +121,10 @@ method returns is a child instance, which the host does not list in `find` and `
 the plugin itself, or an instance that it got from the provider, makes no child.
 
 The Tengri JAR shim does this for a plugin of a JAR (JT-D8). It finds the marked plugin interface from the `InterfaceId`
-header and the interfaces of the plugin object, and gives the host the proxy of the core API around the object. A plugin
-whose interface is not marked gets the real object, as before. Then:
+header and the interfaces of the plugin object, and gives the host the proxy of the core API around the object. Every
+plugin interface gets this proxy, marked or not (JH-D41): it is the one plugin object of the instance for its whole life,
+and the core API gives the shim the handle that swaps the real object behind it (`TengriProxy.handle`; see "The stable
+proxy" below). Then:
 
 - A method that returns a new object makes a child instance. Its plugin id is `<pluginId>/<method>` (for example
   `a/withModel`), its interface is that of its parent, its `parentInstanceId` is the instance that made it, and its
@@ -161,6 +163,51 @@ around the object, also when the interface is not marked `@TengriReturnsPlugin`.
 call and the result after it with the tag check of the core API (`AnyCallCheck`): an `Object` that is not a `Long`, a
 `Double`, a `Boolean`, a `String`, a `byte[]`, a `Path`, a `List`, a `Map` or a generated record or enum (and a null where
 the type is not `@Nullable`) raises a `TengriInvalidCallException` that names the argument or the result. An interface
-with no `any` and no mark gets the real object.
+with no `any` and no mark gets the same proxy, which checks nothing and only holds the swappable object.
 
 The test `JarPluginShimAnyTest` in `tengri-java-shim-jar` runs these cases.
+
+## The stable proxy
+
+The plugin object that a host gets for an instance is one proxy of the core API, `TengriProxy`, for the whole life of the
+instance (JH-D41). It implements the plugin interface only. `restart` and `reconfigure` of the shim swap the real object
+behind it, so the object that the host holds, its `TengriInstance` and the instance id stay the same, and
+`Tengri.instanceOf` and `Tengri.knownInstance` find the instance through it. `TengriProxy.unwrap` gives the real object
+that is behind a proxy now.
+
+The proxy is running, swapping or stopped (`TengriProxy.State`), and the shim sets it through the `TengriProxy.Handle`
+that `TengriProxy.handle(object)` gives:
+
+- A call that has begun when a swap starts finishes on the object it began on, and the shim closes that object after its
+  running calls (`beginSwap`, `awaitDrained`, then `install`; `swap` does the three).
+- A call on a swapping proxy waits until the new object is in place, and raises `IllegalStateException` when the wait
+  passes the limit, 5 seconds unless the host sets another (`Handle.waitLimit`).
+- A call on a stopped proxy (a child too), or on an instance that has no object, raises `IllegalStateException` at once.
+
+The tests `TengriProxyTest` (`jh_d41_*`) in `tengri-java-api` run these cases.
+
+## A plugin that takes its config in place
+
+The entry class of a plugin (it has a constructor that takes the `PluginConfig`, JT-D7) may also implement
+`TengriReconfigurable` of the core API (JH-D42):
+
+```java
+public final class Translator implements TranslatorApi, TengriReconfigurable {
+  public Translator(PluginConfig config) { /* first config */ }
+
+  @Override
+  public void reconfigure(PluginConfig config) throws Exception {
+    // take the new values; the config is checked and filled by the host
+  }
+}
+```
+
+`reconfigure` of the instance then checks and fills the config (JH-D18, EO-D19) and calls this method on the object, with
+no swap and no wait, so the object handles its own concurrent calls. The shim then asks `capabilities` and stops the
+children (EO-D28). When the method throws, or `capabilities` fails, `reconfigure` raises `PluginFailed` and the instance
+keeps its old config and values, so the object must stay consistent when its method throws. A class that does not
+implement the interface is replaced: the shim makes a new object with the new config, swaps it in behind the stable
+proxy and closes the old one. The proxy does not implement `TengriReconfigurable`; the shim asks the real object
+(`TengriProxy.unwrap`). `restart` always makes a new object.
+
+The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side.

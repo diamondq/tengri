@@ -1248,6 +1248,9 @@ public final class ProcessPluginShim
   }
 
   private <T> Object wrap(Class<T> iface, Object target, Instance instance) {
+    // JH-D41: the core API now proxies every interface; this shim keeps the real object for an interface with
+    // nothing to hand over or to check until its own item (JT-I8, JE-I8) moves it to the stable proxy
+    if (!com.diamondq.tengri.TengriProxy.isMarked(iface)) return target;
     return mChildren.wrap(iface, iface.cast(target), () -> {
       synchronized (mLock) {
         return mInstances.get(instance.id) == instance ? instance.view() : null;

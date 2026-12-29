@@ -113,7 +113,7 @@ Summary: JT-I7 Status: done Blocked By: Desc: `JarPluginShim` asks capabilities 
 
 ### JT-I8 The Tengri JAR shim keeps one proxy and reconfigures in place
 
-Summary: JT-I8 Status: blocked Blocked By: JH-I56 Desc: `JarPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
+Summary: JT-I8 Status: todo Blocked By: Desc: `JarPluginShim` hands out one stable proxy per instance, swaps the object behind it on `restart` and `reconfigure`, and calls `TengriReconfigurable` in place.
 
 - *Covers:* `JH-D41`, `JH-D42`
 - *Deliverables:*

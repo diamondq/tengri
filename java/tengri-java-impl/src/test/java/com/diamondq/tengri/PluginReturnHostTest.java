@@ -477,14 +477,16 @@ class PluginReturnHostTest {
   }
 
   @Test
-  void jh_d31_an_interface_that_is_not_marked_gets_the_real_object() {
+  void jh_d41_an_interface_that_is_not_marked_gets_the_stable_proxy() {
     PluginChildren children = new PluginChildren(() -> null, () -> "c1");
     TengriHostApiTest.Greeter real = () -> "hi";
-    assertSame(real, children.wrap(TengriHostApiTest.Greeter.class, real, () -> null));
+    TengriHostApiTest.Greeter proxy = children.wrap(TengriHostApiTest.Greeter.class, real, () -> null);
+    assertNotSame(real, proxy);
+    assertSame(real, TengriProxy.unwrap(proxy));
     assertFalse(TengriProxy.isMarked(TengriHostApiTest.Greeter.class));
     assertTrue(TengriProxy.isMarked(Medialy.class));
-    assertThrows(TengriInvalidCallException.class,
-      () -> TengriProxy.wrap(TengriHostApiTest.Greeter.class, real, () -> true, (m, p) -> p));
+    assertThrows(IllegalStateException.class, proxy::greet);
+    assertEquals("hi", TengriProxy.wrap(TengriHostApiTest.Greeter.class, real, () -> true, (m, p) -> p).greet());
   }
 
   @Test
