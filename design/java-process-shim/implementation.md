@@ -156,7 +156,7 @@ Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle f
 
 ### JX-I11 A message path for error-if-nonempty in the process shim
 
-Summary: JX-I11 Status: todo Blocked By: Desc: A `stderr` of policy `error-if-nonempty` may have a `message` path, which the binding check accepts and the proxy uses for the message of the error.
+Summary: JX-I11 Status: done Blocked By: Desc: A `stderr` of policy `error-if-nonempty` may have a `message` path, which the binding check accepts and the proxy uses for the message of the error.
 
 - *Covers:* `EX-D13`
 - *Deliverables:*
@@ -166,6 +166,7 @@ Summary: JX-I11 Status: todo Blocked By: Desc: A `stderr` of policy `error-if-no
 - *Done when:*
   - a program that exits 0 and writes JSON to stderr raises the declared error with the text at the `message` path
 - *Implementation Item Dependencies:* `JX-I8`
+- *Evidence:* `BindingCheck` (`checkStderr`: the `message` of an `error-if-nonempty` checked as a dotted path, refused with another policy) and `ProcessProxy` (the path passed to `declared` for an `error-if-nonempty`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessPluginShimErrorTest` (`ex_d13_*`, 4 tests) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I12 A restart or reconfigure of the process shim stops the children

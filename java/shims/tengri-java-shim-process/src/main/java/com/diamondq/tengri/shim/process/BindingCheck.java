@@ -360,9 +360,12 @@ final class BindingCheck {
       if (!map.containsKey("error")) throw new IllegalArgumentException(where + " has the stderr policy "
         + "error-if-nonempty without an error (EX-D9 point 1)");
       declaredError(where, map.get("error"));
+      messagePath(where, map.get("message"));
     }
     else if (map.containsKey("error")) throw new IllegalArgumentException(where + " has a stderr error, which only the "
       + "policy error-if-nonempty allows (EX-D9 point 1)");
+    else if (map.containsKey("message")) throw new IllegalArgumentException(where + " has a stderr message, which only "
+      + "the policy error-if-nonempty allows (EX-D13)");
     if (p.equals("patterns")) {
       if (!(map.get("patterns") instanceof List<?> list)) throw new IllegalArgumentException(where + " has the stderr "
         + "policy patterns without a patterns list");

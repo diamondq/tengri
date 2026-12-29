@@ -220,7 +220,8 @@ final class ProcessProxy
           .exitCode(), out.exitCode(), out.stderrTail());
       }
       if (!out.stderr().isEmpty()) {
-        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), null, out);
+        if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), stderr
+          .get("message") instanceof String m ? m : null, out);
         if (policy.equals("ignore")) LOG.log(Level.FINE, "The program of ''{0}'' ended well and wrote to stderr: {1}",
           new Object[] {method.getName(), out.stderrTail()});
       }

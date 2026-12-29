@@ -352,6 +352,49 @@ class ProcessPluginShimErrorTest {
     assertEquals(5L, ex.code());
   }
 
+  private ToolApi succeedWith(String stderrEntry, String stderr) throws Exception {
+    return start(method("detailed", args("stderr", "\"{config.text}\""), "stderr: {policy: error-if-nonempty, error: "
+      + "Detailed" + stderrEntry + "}", TEXT), "text", stderr);
+  }
+
+  @Test
+  void ex_d13_error_if_nonempty_with_a_message_path_gives_the_text_at_the_path() throws Exception {
+    DetailedException ex = assertThrows(DetailedException.class, succeedWith(", message: text", JSON)::detailed);
+    assertEquals("The clip is silent", ex.getMessage());
+    assertEquals("d1", ex.detail());
+    DetailedException nested = assertThrows(DetailedException.class, succeedWith(", message: info.reason", JSON)::detailed);
+    assertEquals("too quiet", nested.getMessage());
+  }
+
+  @Test
+  void ex_d13_a_stderr_that_is_not_json_or_a_missing_path_gives_the_declared_message() throws Exception {
+    DetailedException plain = assertThrows(DetailedException.class, succeedWith(", message: text",
+      "plain words")::detailed);
+    assertEquals(DetailedException.MESSAGE, plain.getMessage());
+    DetailedException missing = assertThrows(DetailedException.class, succeedWith(", message: nothing.here",
+      JSON)::detailed);
+    assertEquals(DetailedException.MESSAGE, missing.getMessage());
+  }
+
+  @Test
+  void ex_d13_no_message_gives_stderr_as_before() throws Exception {
+    DetailedException ex = assertThrows(DetailedException.class, succeedWith("", JSON)::detailed);
+    assertEquals(JSON, ex.getMessage());
+  }
+
+  @Test
+  void ex_d13_an_invalid_path_or_a_message_with_another_policy_skips_the_file() throws Exception {
+    write("badpath", method("failing", args("args", "x"), "stderr: {policy: error-if-nonempty, error: BadInput, "
+      + "message: [a]}"));
+    write("ignore", method("failing", args("args", "x"), "stderr: {policy: ignore, message: a}"));
+    write("patterns", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [], message: a}"));
+    write("good", method("failing", args("args", "x"), "stderr: {policy: error-if-nonempty, error: BadInput, "
+      + "message: a.b}"));
+    for (String id : List.of("badpath", "ignore", "patterns"))
+      assertFalse(loads(id), id);
+    assertTrue(loads("good"));
+  }
+
   @Test
   void ex_d10_a_message_that_is_not_a_dotted_path_or_an_unknown_key_skips_the_file() throws Exception {
     write("badpath", method("failing", args("args", "x"), "exitCodes: {errors: {7: {error: BadInput, message: [a]}}}"));

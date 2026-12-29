@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, JX-I11, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
 # Writing a plugin as a local program (the process binding)
 
 A plugin can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -150,7 +150,7 @@ declares. `stderr` has a `policy`:
 
 - `ignore` (the default): stderr is not an error;
 - `error-if-nonempty`: a stderr that is not empty after a success raises the error named in `error`, which is required for
-  this policy and not allowed with another;
+  this policy and not allowed with another, and may have a `message` path (only with this policy), as below;
 - `patterns`: a list of `{match: <regex>, error: <declared error>}`. A `match` is a search in stderr, and the first match
   wins.
 
@@ -165,7 +165,9 @@ of stderr: a non-zero exit, a launch failure, a timeout, a passed limit and a mi
 
 An entry of `exitCodes.errors` is the name of an error, or an object `{error: Name, message: path}`. A pattern of `stderr`
 may have the same `message` key (`{match: <regex>, error: Name, message: path}`). The `stderr` entry of the policy
-`error-if-nonempty` takes only `error`, with no `message`. An entry with a key other than `error` and `message`, with no
+`error-if-nonempty` takes `error` and may have the same `message` (the text at that path of the JSON on stderr is the
+message; with no `message`, or when the path does not lead to text, the message is stderr or the declared one, as below);
+no other policy allows `message`. An entry with a key other than `error` and `message`, with no
 `error`, or with a `message` that is not a dotted path of plain names (`text`, `info.reason`), makes the file be skipped.
 
 ```yaml
