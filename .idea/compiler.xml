@@ -23,7 +23,6 @@
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
-      <module name="tengri-schemas" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-api" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-core" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-impl" options="-parameters -Xlint:unchecked" />
@@ -33,6 +32,7 @@
       <module name="tengri-java-shim-jar" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-shim-process" options="-parameters -Xlint:unchecked" />
       <module name="tengri-java-test-support" options="-parameters -Xlint:unchecked" />
+      <module name="tengri-schemas" options="-parameters -Xlint:unchecked" />
     </option>
   </component>
 </project>
