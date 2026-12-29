@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.diamondq.tengri</groupId>
+    <artifactId>tengri-parent</artifactId>
+    <version>${revision}</version>
+    <relativePath>../../tengri-parent</relativePath>
+  </parent>
+  <groupId>com.diamondq.tengri.java</groupId>
+  <artifactId>tengri-java-api</artifactId>
+  <name>DiamondQ: Tengri: Java API</name>
+  <description>The API of tengri for Java: it depends on no shim and not on the implementation (JH-D37)</description>
+  <dependencies>
+    <!-- JH-D27: the nullness annotations of the generated code; a missing JSpecify at run time is harmless -->
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <version>1.0.0</version>
+    </dependency>
+    <!-- JH-D25: the CEL engine that checks the rules of a record -->
+    <dependency>
+      <groupId>dev.cel</groupId>
+      <artifactId>cel</artifactId>
+      <version>0.12.0</version>
+    </dependency>
+  </dependencies>
+</project>

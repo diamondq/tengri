@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 2 | 1 | 16 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | 3 | · | 100 | · | 1 | 2 | · | 97% |
+| **P: All of tengri** |  | 2 | 1 | 16 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | 3 | · | 101 | · | 2 | · | · | 98% |
 | &nbsp;&nbsp;Project-scoped |  | 2 | · | 11 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 75 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 14 | · | · | · | · | 2 | · | · | · | · | 100% |
-| **J: Java** |  | · | 1 | 3 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 73 | · | · | 3 | · | 96 | · | 1 | 2 | · | 97% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 1 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 34 | · | · | 3 | · | 50 | · | 1 | 2 | · | 94% |
+| **J: Java** |  | · | 1 | 3 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 73 | · | · | 3 | · | 97 | · | 2 | · | · | 98% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 1 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 34 | · | · | 3 | · | 51 | · | 2 | · | · | 96% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 7 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 7 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 16 | · | · | · | · | 100% |
@@ -27,16 +27,11 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C18 Test support, config forms, a list of available plugins and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | open | project |  | Give the Java test support a fake plugin and conformance tests, give config entries a decimal kind and an encoding for a list, list the available plugins and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
-| [P-C19 Split the Java core into tengri-java-api and tengri-java-impl](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | accepted | JH | 1 done, `JH-I52`, `JH-I53`, `JH-I54` | Split `tengri-java-core` into `tengri-java-api` (the interfaces, the annotations, the errors, the shim types, `RecordRules` and `CapabilityFilter`) and `tengri-java-impl` (the `Tengri` implementation and its tests), make `Tengri` an interface found by a `ServiceLoader`, and make every shim and the test support depend on the API only. |
+| [P-C19 Split the Java core into tengri-java-api and tengri-java-impl](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | accepted | JH | 2 done, `JH-I53`, `JH-I54` | Split `tengri-java-core` into `tengri-java-api` (the interfaces, the annotations, the errors, the shim types, `RecordRules` and `CapabilityFilter`) and `tengri-java-impl` (the `Tengri` implementation and its tests), make `Tengri` an interface found by a `ServiceLoader`, and make every shim and the test support depend on the API only. |
 
 ## Blocked items
 
-<details><summary>Host (<code>JH-</code>): 2 blocked</summary>
-
-- `JH-I53` waits on `JH-I52` (item (todo)): `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
-- `JH-I54` waits on `JH-I52` (item (todo)): `CoreApiDependencyTest` checks that the API module declares no dependency on a shim or on the implementation and has none on its class path.
-
-</details>
+Nothing is blocked.
 
 ## Waiting on a person
 
@@ -46,19 +41,13 @@ Nothing is waiting on a person.
 
 Nothing blocked waits on a person.
 
-### Other things implementation items wait on
-
-| Blocker | Kind | Blocks | Items | Defined at |
-|---|---|---:|---|---|
-| `JH-I52` | item (todo) | 2 | `JH-I53`, `JH-I54` |  |
-
 ## Build order
 
 Derived from the `Implementation Item Dependencies` of every implementation item, rolled up to subsystems; nothing here is written by hand. A step builds on the steps above it. Subsystems that depend on each other share a step and are built together behind their seams. Only subsystems with an `implementation.md` are listed.
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 50 / 53 |
+| 1 | `JH` | nothing | 51 / 53 |
 | 2 | `JE` | `JH` | 7 / 7 |
 | 3 | `JP` | `JH` | 16 / 16 |
 | 4 | `JT` | `JH` | 7 / 7 |

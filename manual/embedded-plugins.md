@@ -4,7 +4,7 @@
 An embedded plugin is a plugin that runs in the host process and that the host registers in code. Nothing is scanned: the
 host names each plugin. The embedded shim (`tengri-java-shim-embedded`) holds the registrations and gives them to the
 Tengri object as a plugin shim (`EmbeddedPluginShim`). The Tengri object makes the shim itself, so a host only puts the
-shim JAR on its class path next to `tengri-java-core` and `tengri-java-shim-jar`. The record `EmbeddedPlugin` and the
+shim JAR on its class path next to `tengri-java-api`, `tengri-java-impl` and `tengri-java-shim-jar`. The record `EmbeddedPlugin` and the
 interface `EmbeddedPluginRegistry` are in the core API, so a host and a plugin author need no dependency on the shim to
 compile.
 

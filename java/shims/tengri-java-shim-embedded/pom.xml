@@ -16,7 +16,7 @@
   <dependencies>
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>
-      <artifactId>tengri-java-core</artifactId>
+      <artifactId>tengri-java-api</artifactId>
     </dependency>
     <dependency>
       <!-- the Tengri object loads the Tengri JAR shim by name (JH-D19 point 2), so the tests through the builder need it -->

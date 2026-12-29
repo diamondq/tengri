@@ -18,7 +18,7 @@ Summary: JH-I1 Status: done Blocked By: Desc: A DiamondQ multi-module Maven buil
 - *Done when:*
   - the reactor builds and its tests pass on Java 21, and the build fails if the core API depends on a shim module
 - *Builds On:* `P-C4`
-- *Evidence:* the root `pom.xml` and the modules `tengri-masterparent`, `tengri-parent`, `tengri-bom`, `tengri-java-core`, `tengri-java-shim-jar`, `tengri-java-shim-embedded`, `tengri-java-schema-generator` and `tengri-java-test-support`; `./mvnw.cmd -q install` ran with no error on the Java 21 toolchain, the compiled classes are Java 21 (class file version 65), and `CoreApiDependencyTest` in `java/tengri-java-core/src/test/java/com/diamondq/tengri/CoreApiDependencyTest.java` (`jh_d37_*`, 3 tests) passed; the build is described in `CLAUDE.md`
+- *Evidence:* the root `pom.xml` and the modules `tengri-masterparent`, `tengri-parent`, `tengri-bom`, `tengri-java-core`, `tengri-java-shim-jar`, `tengri-java-shim-embedded`, `tengri-java-schema-generator` and `tengri-java-test-support`; `./mvnw.cmd -q install` ran with no error on the Java 21 toolchain, the compiled classes are Java 21 (class file version 65), and `CoreApiDependencyTest` in `java/tengri-java-api/src/test/java/com/diamondq/tengri/ApiDependencyTest.java` (`jh_d37_*`, 3 tests) passed; the build is described in `CLAUDE.md`
 - *Known gaps:*
   - the modules hold only `package-info.java` files until the items that fill them [accepted: this item is the build, and `JH-I2` and `JT-I1` write the code]
 
@@ -232,7 +232,7 @@ Summary: JH-I14 Status: done Blocked By: Desc: The parser and evaluator of the O
   - a filter string selects the right descriptors from a list of descriptors of every capability type
 - *Implementation Item Dependencies:* `JH-I1`, `JH-I7`
 - *Builds On:* `P-C4`
-- *Evidence:* `CapabilityFilter` (`parse` and `matches(Map<String, ?>)`) and `CapabilityFilterException` (a `TengriInvalidCallException` with `getPosition()`) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `CapabilityFilterTest` (`es_d11_*`, 10 tests) passed with `./mvnw.cmd -q install`; the page is `manual/capability-filter.md`
+- *Evidence:* `CapabilityFilter` (`parse` and `matches(Map<String, ?>)`) and `CapabilityFilterException` (a `TengriInvalidCallException` with `getPosition()`) in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; `CapabilityFilterTest` (`es_d11_*`, 10 tests) passed with `./mvnw.cmd -q install`; the page is `manual/capability-filter.md`
 - *Known gaps:*
   - ES-D11 does not say how a comparison behaves for an unknown name, a value of the wrong type, a list, or a boolean with `>=`; a comparison is false for an unknown name or a value that cannot be read as the capability's type, true for a list when true for any element, and false for `>=` or `<=` on a boolean, as an OSGi filter does; there is no `*` wildcard and a backslash escapes a character [accepted: a later decision may change these rules]
   - the filter compares a map of capability values, and not yet the generated `<Interface>Capabilities` record of `JH-I7`, which belongs to the schema generator and not to the core API; a caller builds the map from the record [accepted: the items that read descriptors (`JH-I8`, `JH-I12`) join the two]
@@ -281,7 +281,7 @@ Summary: JH-I17 Status: done Blocked By: Desc: The Java form of the reworked plu
   - a fake shim that implements the interface runs two instances of a fake plugin through every operation, and reports an authentication failure
 - *Implementation Item Dependencies:* `JH-I15`, `JH-I16`
 - *Builds On:* `P-C5`
-- *Evidence:* the package `com.diamondq.tengri.shim` in `java/tengri-java-core` generated again from `PluginShim.yaml` with the generator CLI (`PluginShimCapabilities` removed; new `PluginInstance`, `PluginConfig`, `DiscoverResult`, `PluginDescription`, `ConfigInvalidException` and the other generated files); `PluginShimTest` rewritten with a fake shim that discovers (seed, stale seed, removed), describes, runs two instances through start, reconfigure, restart, stop and running, and raises `ShimNotConfigured`, `PluginInstanceNotFound`, `ConfigInvalid` and `AuthenticationFailed` (`eo_d10_*`, `eo_d12_*`, `eo_d14_*`, `eo_d15_*`); passed with `./mvnw.cmd -q install`
+- *Evidence:* the package `com.diamondq.tengri.shim` in `java/tengri-java-api` generated again from `PluginShim.yaml` with the generator CLI (`PluginShimCapabilities` removed; new `PluginInstance`, `PluginConfig`, `DiscoverResult`, `PluginDescription`, `ConfigInvalidException` and the other generated files); `PluginShimTest` rewritten with a fake shim that discovers (seed, stale seed, removed), describes, runs two instances through start, reconfigure, restart, stop and running, and raises `ShimNotConfigured`, `PluginInstanceNotFound`, `ConfigInvalid` and `AuthenticationFailed` (`eo_d10_*`, `eo_d12_*`, `eo_d14_*`, `eo_d15_*`); passed with `./mvnw.cmd -q install`
 
 ### JH-I18 The Java shim interface
 
@@ -296,7 +296,7 @@ Summary: JH-I18 Status: done Blocked By: Desc: The Java-only interface that exte
   - a fake shim that implements the interface returns the object of a started instance
 - *Implementation Item Dependencies:* `JH-I17`
 - *Builds On:* `P-C6`
-- *Evidence:* the hand-written interface `JavaPluginShim` in `java/tengri-java-core` (package `com.diamondq.tengri`), which extends `PluginShim` with `Object resolve(PluginInstance instance)`; `JavaPluginShimTest` runs a fake shim that resolves a started instance, resolves two instances to two objects and raises `PluginInstanceNotFound` for a stopped or never made instance (`jh_d17_*`); passed with `./mvnw.cmd -q install`
+- *Evidence:* the hand-written interface `JavaPluginShim` in `java/tengri-java-api` (package `com.diamondq.tengri`), which extends `PluginShim` with `Object resolve(PluginInstance instance)`; `JavaPluginShimTest` runs a fake shim that resolves a started instance, resolves two instances to two objects and raises `PluginInstanceNotFound` for a stopped or never made instance (`jh_d17_*`); passed with `./mvnw.cmd -q install`
 
 ### JH-I19 The host takes plugin shims
 
@@ -311,7 +311,7 @@ Summary: JH-I19 Status: done Blocked By: Desc: The Tengri object makes the Tengr
   - a host built with fake shims finds the running instances that match, gets or starts one by each policy and stops it, and `TengriPluginSource` is no longer in the code
 - *Implementation Item Dependencies:* `JH-I2`, `JH-I17`, `JH-I18`, `JH-I21`, `JH-I22`
 - *Builds On:* `P-C6`
-- *Evidence:* in `java/tengri-java-core`, `Tengri` (the builder takes `jarShimConfig(PluginShimConfig)`; `build()` loads `com.diamondq.tengri.shim.jar.JarPluginShim` by name, which `JT-I2` writes, and raises an unchecked `TengriException` that says the Tengri JAR shim is not on the class path while the class is absent; it checks the configs and calls `configShim`; the package-private `shimForTest` gives a test a fake `JavaPluginShim`; instance ids are `<shim name>:<id>` and `stop` and `reconfigure(PluginInstance, PluginConfig)` strip the name and reach the right shim), `TengriProvider<T>` (`find`, two forms of `get`, `stop`), `TengriInstance<T>` and `StartPolicy`; `TengriPluginSource` is deleted with no adapter, and `JarPluginSource` and its test are deleted from `java/shims/tengri-java-shim-jar`, which keeps its `package-info` and the test interfaces `Greeter` and `Namer`; `TengriHostApiTest` runs fake shims (`jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`, `jh_d16_*`, `jh_d18_*`, `jh_d19_*`, `jh_d20_*`, `eo_d18_*`), and `CoreApiDependencyTest` (`jh_d37_*`) is unchanged and still fails for a Maven dependency on a shim; passed with `./mvnw.cmd -q install`
+- *Evidence:* in `java/tengri-java-api`, `Tengri` (the builder takes `jarShimConfig(PluginShimConfig)`; `build()` loads `com.diamondq.tengri.shim.jar.JarPluginShim` by name, which `JT-I2` writes, and raises an unchecked `TengriException` that says the Tengri JAR shim is not on the class path while the class is absent; it checks the configs and calls `configShim`; the package-private `shimForTest` gives a test a fake `JavaPluginShim`; instance ids are `<shim name>:<id>` and `stop` and `reconfigure(PluginInstance, PluginConfig)` strip the name and reach the right shim), `TengriProvider<T>` (`find`, two forms of `get`, `stop`), `TengriInstance<T>` and `StartPolicy`; `TengriPluginSource` is deleted with no adapter, and `JarPluginSource` and its test are deleted from `java/shims/tengri-java-shim-jar`, which keeps its `package-info` and the test interfaces `Greeter` and `Namer`; `TengriHostApiTest` runs fake shims (`jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`, `jh_d16_*`, `jh_d18_*`, `jh_d19_*`, `jh_d20_*`, `eo_d18_*`), and `CoreApiDependencyTest` (`jh_d37_*`) is unchanged and still fails for a Maven dependency on a shim; passed with `./mvnw.cmd -q install`
 
 ### JH-I21 The capability values of a plugin instance
 
@@ -326,7 +326,7 @@ Summary: JH-I21 Status: done Blocked By: Desc: `PluginInstance` of the plugin sh
   - two instances of one fake plugin report different capability values through `running`
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I17`, `JH-I18`
 - *Builds On:* `P-C6`
-- *Evidence:* `PluginInstance` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` has `capabilities` (`{text: CapabilityValue}`) with a comment, and the header and `PluginDescription` comments say that an instance has its own values; the package `com.diamondq.tengri.shim` in `java/tengri-java-core` generated again with the generator CLI (only `PluginInstance` changed); `FirstVersionProofTest` (`eo_d17_an_instance_has_its_own_capability_values`) and `PluginShimTest` (`eo_d17_*`: two instances of one fake plugin report different values through `running`, the plugin keeps the values of its descriptor, values kept across `restart`, current after `reconfigure`, caller-passed values ignored) passed with `./mvnw.cmd -q install`, and the fake shims of `PluginShimTest` and `JavaPluginShimTest` are updated; the `PluginInstance` row of `manual/interface-schema-mappings.md` gives the OpenAPI and Protobuf forms
+- *Evidence:* `PluginInstance` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml` has `capabilities` (`{text: CapabilityValue}`) with a comment, and the header and `PluginDescription` comments say that an instance has its own values; the package `com.diamondq.tengri.shim` in `java/tengri-java-api` generated again with the generator CLI (only `PluginInstance` changed); `FirstVersionProofTest` (`eo_d17_an_instance_has_its_own_capability_values`) and `PluginShimTest` (`eo_d17_*`: two instances of one fake plugin report different values through `running`, the plugin keeps the values of its descriptor, values kept across `restart`, current after `reconfigure`, caller-passed values ignored) passed with `./mvnw.cmd -q install`, and the fake shims of `PluginShimTest` and `JavaPluginShimTest` are updated; the `PluginInstance` row of `manual/interface-schema-mappings.md` gives the OpenAPI and Protobuf forms
 
 ### JH-I22 The interface id annotation
 
@@ -341,7 +341,7 @@ Summary: JH-I22 Status: done Blocked By: Desc: The annotation `@TengriInterface`
   - a generated interface has the annotation, and a test reads its value at run time
 - *Implementation Item Dependencies:* `JH-I13`
 - *Builds On:* `P-C6`
-- *Evidence:* the annotation `TengriInterface` in `java/tengri-java-core` (package `com.diamondq.tengri`, a `String` value, `RUNTIME`); `Parameters.generate` of `tengri-java-schema-generator` writes `@com.diamondq.tengri.TengriInterface("<interface>")` on the generated interface, and the generator module has `tengri-java-core` as a test dependency so that generated code compiles; `PluginShim.java` in `java/tengri-java-core` generated again with the generator CLI (only the annotation line is new); `ParametersTest` (`jh_d20_*`: the source has the annotation, and a compiled interface gives its id at run time) and `TengriInterfaceTest` (`jh_d20_*`: `PluginShim` carries `"PluginShim"`) passed with `./mvnw.cmd -q install`; the Java part of `manual/interface-schema-mappings.md` says that the annotation holds the interface id
+- *Evidence:* the annotation `TengriInterface` in `java/tengri-java-api` (package `com.diamondq.tengri`, a `String` value, `RUNTIME`); `Parameters.generate` of `tengri-java-schema-generator` writes `@com.diamondq.tengri.TengriInterface("<interface>")` on the generated interface, and the generator module has `tengri-java-core` as a test dependency so that generated code compiles; `PluginShim.java` in `java/tengri-java-api` generated again with the generator CLI (only the annotation line is new); `ParametersTest` (`jh_d20_*`: the source has the annotation, and a compiled interface gives its id at run time) and `TengriInterfaceTest` (`jh_d20_*`: `PluginShim` carries `"PluginShim"`) passed with `./mvnw.cmd -q install`; the Java part of `manual/interface-schema-mappings.md` says that the annotation holds the interface id
 
 ### JH-I20 Take the TengriProvider out of the interface schemas
 
@@ -371,7 +371,7 @@ Summary: JH-I23 Status: done Blocked By: Desc: The schema of the Configuration i
   - the Configuration schema generates Java that compiles, and the build passes
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I22`
 - *Builds On:* `P-C8`
-- *Evidence:* `tengri-interfaces/src/main/resources/schemas/Configuration.yaml` (interface `Configuration`, the types `RequesterKind`, `Requester`, `ConfigEntryKind` and `ConfigEntryDescription` (the last two declared again, because a schema file is read alone), the capability `priority` as `int`, the method `lookup(requester, entries)` that returns `{text: text}`, no errors), with comments; the package `com.diamondq.tengri.configuration` in `java/tengri-java-core` generated with the generator CLI and committed; `FirstVersionProofTest` (`es_d14_*`: the schema has the one method and the capability, and generates compiling Java; `es_d12_*`: no method is named `select` or `delegate`; the mappings test now covers `Configuration`) and `InterfacesModuleTest` (`jh_d15_*`: the module holds the three schema files and no code) passed with `./mvnw.cmd -q install`; the `Configuration` part of `manual/interface-schema-mappings.md` for OpenAPI and Protobuf; `CLAUDE.md` names the interfaces that the module holds
+- *Evidence:* `tengri-interfaces/src/main/resources/schemas/Configuration.yaml` (interface `Configuration`, the types `RequesterKind`, `Requester`, `ConfigEntryKind` and `ConfigEntryDescription` (the last two declared again, because a schema file is read alone), the capability `priority` as `int`, the method `lookup(requester, entries)` that returns `{text: text}`, no errors), with comments; the package `com.diamondq.tengri.configuration` in `java/tengri-java-api` generated with the generator CLI and committed; `FirstVersionProofTest` (`es_d14_*`: the schema has the one method and the capability, and generates compiling Java; `es_d12_*`: no method is named `select` or `delegate`; the mappings test now covers `Configuration`) and `InterfacesModuleTest` (`jh_d15_*`: the module holds the three schema files and no code) passed with `./mvnw.cmd -q install`; the `Configuration` part of `manual/interface-schema-mappings.md` for OpenAPI and Protobuf; `CLAUDE.md` names the interfaces that the module holds
 
 ### JH-I24 The host fills config from the stores
 
@@ -386,7 +386,7 @@ Summary: JH-I24 Status: done Blocked By: Desc: The Tengri object queries the ava
   - a plugin started with an empty config gets its required entries from a fake store
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I23`
 - *Builds On:* `P-C8`
-- *Evidence:* in `java/tengri-java-core`, `Tengri` (`fillSettings` and `stores` find the running `Configuration` instances of the shims that are configured, order them by the `priority` capability and then the order found, ask them for the entries without a value and keep the first answer; it runs before `checkConfig` in `build()` for `configShim`, in the provider `start` and in `reconfigure`; the caller wins and the default stays with the entry; no cache; the log names entries and never a value; a `Configuration` plugin is never looked up; `Builder.configurationLookup(boolean)`, true by default); `ConfigurationLookupTest` (`eo_d19_*`, `jh_d21_*`: a value from a store, the caller wins, the default last, the merge by priority and order found, `ConfigInvalid` still raised, no instance as before, the option off, no cache, `configShim` and `reconfigure`, a Configuration plugin, a secret not in the log) passed with `./mvnw.cmd -q install`; `manual/configuration-store.md`
+- *Evidence:* in `java/tengri-java-api`, `Tengri` (`fillSettings` and `stores` find the running `Configuration` instances of the shims that are configured, order them by the `priority` capability and then the order found, ask them for the entries without a value and keep the first answer; it runs before `checkConfig` in `build()` for `configShim`, in the provider `start` and in `reconfigure`; the caller wins and the default stays with the entry; no cache; the log names entries and never a value; a `Configuration` plugin is never looked up; `Builder.configurationLookup(boolean)`, true by default); `ConfigurationLookupTest` (`eo_d19_*`, `jh_d21_*`: a value from a store, the caller wins, the default last, the merge by priority and order found, `ConfigInvalid` still raised, no instance as before, the option off, no cache, `configShim` and `reconfigure`, a Configuration plugin, a secret not in the log) passed with `./mvnw.cmd -q install`; `manual/configuration-store.md`
 
 ### JH-I25 ConfigInvalid on restart
 
@@ -416,7 +416,7 @@ Summary: JH-I26 Status: done Blocked By: Desc: The `EmbeddedPlugin` record, the 
   - a host built with a fake embedded shim registers a plugin before `build()` and after it, and removes it
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I22`
 - *Builds On:* `P-C11`
-- *Evidence:* `EmbeddedPlugin` (a record with a helper `of` that takes the interface id from `@TengriInterface`) and `EmbeddedPluginRegistry` in `java/tengri-java-core` (package `com.diamondq.tengri`); `Tengri.Builder.embeddedPlugin`, `Tengri.embeddedPlugin` and `Tengri.removeEmbeddedPlugin` (a removal stops the running instances of the plugin in the embedded shim, then calls `remove`); `build()` loads `com.diamondq.tengri.shim.embedded.EmbeddedPluginShim` by name, registers the plugins, calls `configShim` and puts the shim before the Tengri JAR shim (when that class is not on the class path, `build()` makes no embedded shim unless a plugin is registered, which is an error); `EmbeddedPluginHostTest` (`je_d1_*`, `je_d2_*`, `jh_d22_*`, 11 tests, with a fake embedded shim that implements the registry) and `CoreApiDependencyTest` passed with `./mvnw.cmd -q install`; `eo_d3_host_api_has_no_way_to_name_a_placement` in `TengriHostApiTest` lets the two methods named by `JE-D1` through
+- *Evidence:* `EmbeddedPlugin` (a record with a helper `of` that takes the interface id from `@TengriInterface`) and `EmbeddedPluginRegistry` in `java/tengri-java-api` (package `com.diamondq.tengri`); `Tengri.Builder.embeddedPlugin`, `Tengri.embeddedPlugin` and `Tengri.removeEmbeddedPlugin` (a removal stops the running instances of the plugin in the embedded shim, then calls `remove`); `build()` loads `com.diamondq.tengri.shim.embedded.EmbeddedPluginShim` by name, registers the plugins, calls `configShim` and puts the shim before the Tengri JAR shim (when that class is not on the class path, `build()` makes no embedded shim unless a plugin is registered, which is an error); `EmbeddedPluginHostTest` (`je_d1_*`, `je_d2_*`, `jh_d22_*`, 11 tests, with a fake embedded shim that implements the registry) and `CoreApiDependencyTest` passed with `./mvnw.cmd -q install`; `eo_d3_host_api_has_no_way_to_name_a_placement` in `TengriHostApiTest` lets the two methods named by `JE-D1` through
 - *Manual:* none: the page is written by `JE-I2`
 
 ### JH-I27 A blank criteria matches every instance
@@ -479,7 +479,7 @@ Summary: JH-I31 Status: done Blocked By: Desc: The `TengriAware` interface of th
   - the tests pass and `JH-D24` is approved
 - *Implementation Item Dependencies:* `JH-I26`
 - *Manual:* none: a host API for shims
-- *Evidence:* `TengriAware` and its call in `Tengri.Builder.build()` (after the shims are made, before `describeShim` and `configShim`), and the `pluginId` entry that `plain` adds to the values of `find`, `get` and the start search, in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `TengriAwareTest` (`jh_d24_*`, 5 tests) passed with `./mvnw.cmd -q install`
+- *Evidence:* `TengriAware` and its call in `Tengri.Builder.build()` (after the shims are made, before `describeShim` and `configShim`), and the `pluginId` entry that `plain` adds to the values of `find`, `get` and the start search, in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; `TengriAwareTest` (`jh_d24_*`, 5 tests) passed with `./mvnw.cmd -q install`
 
 ### JH-I32 Rules on a record
 
@@ -492,7 +492,7 @@ Summary: JH-I32 Status: done Blocked By: Desc: The `rules:` list of a record in 
   - Manual: `manual/interface-schema-mappings.md` gets the rules and their mapping in OpenAPI and Protobuf
 - *Done when:*
   - a medialy-style record (`Emotion` with `value >= 0.0 && value <= 1.0`) is generated, and a value outside the range raises the invalid-call error that names the rule
-- *Evidence:* `RecordRules` (the checker, the `has` macro and the value mapping) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `RuleDecl`, `RecordDecl.rules`, `SchemaReader` (the `rules:` list), `rules/Rules.java` (the type check) and `JavaGenerator` (the static rule list and the compact constructor), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `RecordRulesTest` (`jh_d25_*`) and `RulesTest` (`es_d15_*`, `jh_d25_*`, with the `Emotion` record generated, compiled and made with a value in and out of the range) passed with `./mvnw.cmd -q install`
+- *Evidence:* `RecordRules` (the checker, the `has` macro and the value mapping) in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; `RuleDecl`, `RecordDecl.rules`, `SchemaReader` (the `rules:` list), `rules/Rules.java` (the type check) and `JavaGenerator` (the static rule list and the compact constructor), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `RecordRulesTest` (`jh_d25_*`) and `RulesTest` (`es_d15_*`, `jh_d25_*`, with the `Emotion` record generated, compiled and made with a value in and out of the range) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I33 The options of the generator and its command line
@@ -536,7 +536,7 @@ Summary: JH-I35 Status: done Blocked By: Desc: The JSpecify `@Nullable` on whate
 - *Done when:*
   - the generated code of the three medialy schemas compiles with JSpecify and has no `package-info.java` clash
 - *Implementation Item Dependencies:* `JH-I33`, `JH-I34`
-- *Evidence:* `nullable` and the package-info in `JavaGenerator`, the skip of an existing file in `cli/Main.java`, and the JSpecify dependency in `java/tengri-java-core/pom.xml`; `NullMarkedTest` (`jh_d27_*`, three medialy-style schemas compiled with JSpecify in both modes and through the CLI into one package) and the updated generator tests passed with `./mvnw.cmd -q install`
+- *Evidence:* `nullable` and the package-info in `JavaGenerator`, the skip of an existing file in `cli/Main.java`, and the JSpecify dependency in `java/tengri-java-api/pom.xml`; `NullMarkedTest` (`jh_d27_*`, three medialy-style schemas compiled with JSpecify in both modes and through the CLI into one package) and the updated generator tests passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/schema-generator-cli.md`
 
 ### JH-I36 Errors with a family, a message and a cause
@@ -551,7 +551,7 @@ Summary: JH-I36 Status: done Blocked By: Desc: The `extends:` of an error in the
 - *Done when:*
   - the family of medialy's speech engine errors generates, compiles, and can be caught by its base
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I35`
-- *Evidence:* `ErrorDecl.extendsName`, the family checks of `SchemaReader.resolveErrors` (a declared base, no cycle, `checked` inherited and a mismatch refused, no repeated field, the field names `message` and `cause`) and `Errors` (`allFields`, the non-final class, the constructors `(fields)` and `(fields, @Nullable String message, @Nullable Throwable cause)`, the protected `(@Nullable Throwable cause, String message, fields)`, `MESSAGE`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `ErrorFamilyTest` (`es_d16_*`, `es_d17_*`, `jh_d28_*`, with a family of three generated, compiled, caught by its base and a cause set once) and the updated `ErrorsTest` and `NullMarkedTest` passed with `./mvnw.cmd -q install`; the exception classes of `com.diamondq.tengri.shim` in `java/tengri-java-core` regenerated from `PluginShim.yaml` with `--package-info=never`; the section "Errors with a family, a message and a cause" of `manual/interface-schema-mappings.md`
+- *Evidence:* `ErrorDecl.extendsName`, the family checks of `SchemaReader.resolveErrors` (a declared base, no cycle, `checked` inherited and a mismatch refused, no repeated field, the field names `message` and `cause`) and `Errors` (`allFields`, the non-final class, the constructors `(fields)` and `(fields, @Nullable String message, @Nullable Throwable cause)`, the protected `(@Nullable Throwable cause, String message, fields)`, `MESSAGE`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `ErrorFamilyTest` (`es_d16_*`, `es_d17_*`, `jh_d28_*`, with a family of three generated, compiled, caught by its base and a cause set once) and the updated `ErrorsTest` and `NullMarkedTest` passed with `./mvnw.cmd -q install`; the exception classes of `com.diamondq.tengri.shim` in `java/tengri-java-api` regenerated from `PluginShim.yaml` with `--package-info=never`; the section "Errors with a family, a message and a cause" of `manual/interface-schema-mappings.md`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I37 Overloads with a shared language name
@@ -565,7 +565,7 @@ Summary: JH-I37 Status: done Blocked By: Desc: The `as:` of a method in the read
   - Manual: `manual/interface-schema-mappings.md` gets `as:`
 - *Done when:*
   - `render(text, voice)` and `render(request)` of medialy's speech engine are two Java overloads with distinct schema names
-- *Evidence:* `as:` and `checkOverloads` in `reader/SchemaReader.java`, `MethodDecl.as`, the erasure check and `@TengriMethod` in `parameters/Parameters.java` (in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`), and `TengriMethod` in `java/tengri-java-core`; `OverloadsTest` (`es_d19_*`, `jh_d30_*`, two `render` overloads compiled and read back through the annotation) passed with `./mvnw.cmd -q install`
+- *Evidence:* `as:` and `checkOverloads` in `reader/SchemaReader.java`, `MethodDecl.as`, the erasure check and `@TengriMethod` in `parameters/Parameters.java` (in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`), and `TengriMethod` in `java/tengri-java-api`; `OverloadsTest` (`es_d19_*`, `jh_d30_*`, two `render` overloads compiled and read back through the annotation) passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I38 Enums as capabilities and as map keys
@@ -593,7 +593,7 @@ Summary: JH-I39 Status: done Blocked By: Desc: `CapabilityFilter` compares an en
   - Manual: `manual/capability-filter.md` gets the enum rule
 - *Done when:*
   - `(repeatability=YES)` selects the instances of medialy's engines that answer so
-- *Evidence:* `CapabilityFilter.matches(capabilities, types)` (the enum comparison by name) and `capabilityTypes` of `ShimProvider` (reads `TYPES` of the `<Interface>Capabilities` record beside the interface) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `EnumFilterTest` (`es_d21_*`, `jh_d33_*`, with the provider of a fake interface that has a typed record) passed with `./mvnw.cmd -q install`
+- *Evidence:* `CapabilityFilter.matches(capabilities, types)` (the enum comparison by name) and `capabilityTypes` of `ShimProvider` (reads `TYPES` of the `<Interface>Capabilities` record beside the interface) in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; `EnumFilterTest` (`es_d21_*`, `jh_d33_*`, with the provider of a fake interface that has a typed record) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I38`, `JH-I41`
 - *Manual:* `manual/capability-filter.md`
 
@@ -608,7 +608,7 @@ Summary: JH-I40 Status: done Blocked By: Desc: The `any` type in the reader, `Te
   - Manual: `manual/interface-schema-mappings.md` gets `any` and its envelope in OpenAPI and Protobuf
 - *Done when:*
   - medialy's `FixedVoice` attributes generate as a map keyed by an enum of lists of `any`
-- *Evidence:* `TengriAny` (`tag`, `check`, `checkValue`, `forRule`) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `TypeExpr.Kind.ANY`, `TypeParser`, `JavaGenerator` (`Object`, the `TENGRI_TYPES` set and the check of an `any` component in the compact constructor), `Parameters` and `Rules` (an `any` is the pair `{type, value}`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriAnyTest` (`es_d23_*`, `jh_d32_*`) and `AnyTypeTest` (`es_d23_*`, `jh_d32_*`, with `FixedVoice` generated, compiled and run) passed with `./mvnw.cmd -q install`
+- *Evidence:* `TengriAny` (`tag`, `check`, `checkValue`, `forRule`) in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; `TypeExpr.Kind.ANY`, `TypeParser`, `JavaGenerator` (`Object`, the `TENGRI_TYPES` set and the check of an `any` component in the compact constructor), `Parameters` and `Rules` (an `any` is the pair `{type, value}`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriAnyTest` (`es_d23_*`, `jh_d32_*`) and `AnyTypeTest` (`es_d23_*`, `jh_d32_*`, with `FixedVoice` generated, compiled and run) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I32`, `JH-I34`, `JH-I35`
 - *Manual:* `manual/interface-schema-mappings.md`
 
@@ -638,7 +638,7 @@ Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `PluginInst
   - Manual: none: the plugin shim interface is described in the design
 - *Done when:*
   - the build of `tengri-interfaces` passes with the three changes
-- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml`; `PluginShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/interface-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-core` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `PluginInstance` for the core API and the shims, which `JH-I44` does.
+- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-interfaces/src/main/resources/schemas/PluginShim.yaml`; `PluginShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/interface-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `PluginInstance` for the core API and the shims, which `JH-I44` does.
 - *Known gaps:*
   - `NotRestartable` is a checked error, which `EO-D27` now says [accepted: the schema was built as `EO-D27` decides]
 - *Implementation Item Dependencies:* `JH-I32`
@@ -655,7 +655,7 @@ Summary: JH-I43 Status: done Blocked By: Desc: After a start, `get` of the provi
   - Manual: none: a host API
 - *Done when:*
   - `get` with `ALWAYS` never returns an instance whose own values do not match, and never starts a candidate twice
-- *Evidence:* `candidates` and `start` of `ShimProvider`, and `plain` (adds `pluginId` last), in `java/tengri-java-core/src/main/java/com/diamondq/tengri/Tengri.java`; `ProviderRecheckTest` (`eo_d23_*`, `eo_d24_*`) passed with `./mvnw.cmd -q install`
+- *Evidence:* `candidates` and `start` of `ShimProvider`, and `plain` (adds `pluginId` last), in `java/tengri-java-api/src/main/java/com/diamondq/tengri/Tengri.java`; `ProviderRecheckTest` (`eo_d23_*`, `eo_d24_*`) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I39`, `JH-I41`
 - *Manual:* none: a host API
 
@@ -670,7 +670,7 @@ Summary: JH-I44 Status: done Blocked By: Desc: The `plugin(Name)` type, the gene
   - Manual: `manual/embedded-plugins.md` and `manual/jar-plugins.md` get the plugins that return plugins, after the two shim items
 - *Done when:*
   - a medialy-style `withModel` returns a stoppable child that `find` does not list
-- *Evidence:* `TypeExpr.Plugin`, `TypeParser`, `TypeChecker` (a plugin only as the result of a method, and only of the interface of the schema), `JavaGenerator` and `Parameters` (the interface as the result, and `@TengriReturnsPlugin`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriReturnsPlugin`, `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`, `Tengri.knownInstance`, the stop of children in `Tengri.stop`, the skip of children in the provider and the `NotRestartable` of `Tengri.reconfigure` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; the generated types of `com.diamondq.tengri.shim` regenerated from `PluginShim.yaml` (`parentInstanceId` of `PluginInstance`, `NotRestartableException`, the rule of `CapabilityValue`, `@TengriMethod`), with the call sites of `new PluginInstance(` updated in the shims and the tests; `PluginReturnTest` (`es_d20_*`, `jh_d31_*`, with `Medialy` generated, compiled and checked for both styles) and `PluginReturnHostTest` (`jh_d31_*`, `eo_d25_*`, `eo_d26_*`, with a fake in-JVM shim built on `PluginChildren`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the type and what the host does; `manual/embedded-plugins.md` and `manual/jar-plugins.md` get their sections from `JE-I4` and `JT-I4`, as the deliverable says, after the two shim items.
+- *Evidence:* `TypeExpr.Plugin`, `TypeParser`, `TypeChecker` (a plugin only as the result of a method, and only of the interface of the schema), `JavaGenerator` and `Parameters` (the interface as the result, and `@TengriReturnsPlugin`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `TengriReturnsPlugin`, `TengriProxy`, `PluginChildren` and `Tengri.instanceOf`, `Tengri.knownInstance`, the stop of children in `Tengri.stop`, the skip of children in the provider and the `NotRestartable` of `Tengri.reconfigure` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; the generated types of `com.diamondq.tengri.shim` regenerated from `PluginShim.yaml` (`parentInstanceId` of `PluginInstance`, `NotRestartableException`, the rule of `CapabilityValue`, `@TengriMethod`), with the call sites of `new PluginInstance(` updated in the shims and the tests; `PluginReturnTest` (`es_d20_*`, `jh_d31_*`, with `Medialy` generated, compiled and checked for both styles) and `PluginReturnHostTest` (`jh_d31_*`, `eo_d25_*`, `eo_d26_*`, with a fake in-JVM shim built on `PluginChildren`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the type and what the host does; `manual/embedded-plugins.md` and `manual/jar-plugins.md` get their sections from `JE-I4` and `JT-I4`, as the deliverable says, after the two shim items.
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I41`, `JH-I42`
 - *Manual:* `manual/interface-schema-mappings.md`
 
@@ -685,7 +685,7 @@ Summary: JH-I45 Status: done Blocked By: Desc: `Tengri` implements `AutoCloseabl
   - Manual: the close of the host, in `manual/interface-schema-mappings.md` in the section "A method that returns a plugin"
 - *Done when:*
   - a host with a plugin that returned a child is closed and both instances are stopped
-- *Evidence:* `Tengri.close()` (with `implements AutoCloseable`) and the javadoc of the public `Tengri.knownInstance` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/Tengri.java`; `TengriCloseTest` (`jh_d34_*`: close stops a parent with its children, children first; a failing stop does not prevent the others and is raised at the end with the others suppressed; the shim is closed; a second close does nothing; a call on a stopped instance raises `IllegalStateException`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the close of the host.
+- *Evidence:* `Tengri.close()` (with `implements AutoCloseable`) and the javadoc of the public `Tengri.knownInstance` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/Tengri.java`; `TengriCloseTest` (`jh_d34_*`: close stops a parent with its children, children first; a failing stop does not prevent the others and is raised at the end with the others suppressed; the shim is closed; a second close does nothing; a call on a stopped instance raises `IllegalStateException`) passed with `./mvnw.cmd -q install`. The section "A method that returns a plugin" of `manual/interface-schema-mappings.md` describes the close of the host.
 - *Implementation Item Dependencies:* `JH-I44`
 - *Manual:* `manual/interface-schema-mappings.md`
 
@@ -701,7 +701,7 @@ Summary: JH-I46 Status: done Blocked By: Desc: A generated error checks its `any
 - *Done when:*
   - an error and a call with a value that is not an allowed type raise the invalid-call error
 - *Implementation Item Dependencies:* `JH-I40`
-- *Evidence:* `AnyCallCheck` (`arguments` and `result`, from the declared types of the Java method) and the pair of a nested record's `any` in `RecordRules.toCel`, in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; the `TengriAny.checkValue` call in the constructor of a generated error in `Errors` of the generator; `AnyCallCheckTest` (`jh_d35_*`, 4 tests) and `AnyTagCheckTest` (`jh_d35_*`, 3 tests: an error and an error that extends one, the nested record in the rules) passed with `./mvnw.cmd -q install`. The section "The any type" of `manual/interface-schema-mappings.md` describes them.
+- *Evidence:* `AnyCallCheck` (`arguments` and `result`, from the declared types of the Java method) and the pair of a nested record's `any` in `RecordRules.toCel`, in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; the `TengriAny.checkValue` call in the constructor of a generated error in `Errors` of the generator; `AnyCallCheckTest` (`jh_d35_*`, 4 tests) and `AnyTagCheckTest` (`jh_d35_*`, 3 tests: an error and an error that extends one, the nested record in the rules) passed with `./mvnw.cmd -q install`. The section "The any type" of `manual/interface-schema-mappings.md` describes them.
 - *Manual:* `manual/interface-schema-mappings.md`
 
 ### JH-I47 The provider describes one candidate at a time
@@ -716,7 +716,7 @@ Summary: JH-I47 Status: done Blocked By: Desc: `get` of the provider takes the p
 - *Done when:*
   - `get` with `ALWAYS` over two plugins whose first matches calls `describe` once
 - *Implementation Item Dependencies:* `JH-I43`
-- *Evidence:* `candidates` (the plugins of the interface, not described) and `start` (describes one candidate when it is reached) of the provider in `java/tengri-java-core/src/main/java/com/diamondq/tengri/Tengri.java`; `ProviderDescribeOneTest` (`eo_d29_*`, 6 tests) passed with `./mvnw.cmd -q install`, and the tests of `JH-I43` stay.
+- *Evidence:* `candidates` (the plugins of the interface, not described) and `start` (describes one candidate when it is reached) of the provider in `java/tengri-java-api/src/main/java/com/diamondq/tengri/Tengri.java`; `ProviderDescribeOneTest` (`eo_d29_*`, 6 tests) passed with `./mvnw.cmd -q install`, and the tests of `JH-I43` stay.
 - *Manual:* none: a host API
 
 ### JH-I48 The capabilities helper of the core API
@@ -730,7 +730,7 @@ Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a
   - Manual: none: a host API
 - *Done when:*
   - the helper gives the same answers as the routine of the embedded shim for the tests of `JE-I3`
-- *Evidence:* `PluginCapabilities.ask` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/PluginCapabilities.java`, the routine of `EmbeddedPluginShim` moved with no change of behaviour (the shims still hold their own copies until `JE-I7`, `JT-I7` and `JP-I12`); `PluginCapabilitiesTest` (`jh_d36_*`: no method gives the passed values, an answer gives its values, an `Optional` answer, an empty `Optional` and a null answer give the passed values, a throwing method and a record that does not fit are `PluginFailed`) passed with `./mvnw.cmd -q install`
+- *Evidence:* `PluginCapabilities.ask` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/PluginCapabilities.java`, the routine of `EmbeddedPluginShim` moved with no change of behaviour (the shims still hold their own copies until `JE-I7`, `JT-I7` and `JP-I12`); `PluginCapabilitiesTest` (`jh_d36_*`: no method gives the passed values, an answer gives its values, an `Optional` answer, an empty `Optional` and a null answer give the passed values, a throwing method and a record that does not fit are `PluginFailed`) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I43`
 - *Manual:* none: a host API
 
@@ -760,7 +760,7 @@ Summary: JH-I50 Status: done Blocked By: Desc: `CapabilityFilter` is false for a
   - Manual: `manual/capability-filter.md`, the absent value and the presence test
 - *Done when:*
   - a filter selects the instances that have an optional capability and those that do not
-- *Evidence:* `CapabilityFilter` in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`: a `Presence` filter for `(name=*)` (a value that is exactly one unescaped `*` with `=`; true when the map has a value for the name), any other `*` and `\*` a literal, a comparison on a name with no value false (so `!` of it is true), and `isEnum` reading a `TYPES` entry such as `text?` without its `?`; `OptionalCapabilityFilterTest` (`es_d26_*`, 8 tests) passed with `./mvnw.cmd -q install`
+- *Evidence:* `CapabilityFilter` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`: a `Presence` filter for `(name=*)` (a value that is exactly one unescaped `*` with `=`; true when the map has a value for the name), any other `*` and `\*` a literal, a comparison on a name with no value false (so `!` of it is true), and `isEnum` reading a `TYPES` entry such as `text?` without its `?`; `OptionalCapabilityFilterTest` (`es_d26_*`, 8 tests) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I14`
 - *Manual:* `manual/capability-filter.md`
 
@@ -775,7 +775,7 @@ Summary: JH-I51 Status: done Blocked By: Desc: A descriptor that breaks a capabi
   - Manual: none beyond `JH-I49` and `JH-I50`
 - *Done when:*
   - the four shims treat a broken capability rule as `ES-D25` point 3 says
-- *Evidence:* `PluginCapabilities.check` (makes the typed record of the interface from the descriptor values, so that its rules are checked; the record is found as the parameter of `capabilities`, as the class `<Interface>Capabilities`, or nested) and `PluginCapabilities.ask` (a value set or an answer that breaks a rule is `PluginFailedException`, `EO-D30`) in `java/tengri-java-core/src/main/java/com/diamondq/tengri/`; `EmbeddedPlugin.pluginInterface` (new component, `of(...)` sets it) with the check in `EmbeddedPluginShim.register`; the check in `JarPluginShim.check`, and in `read` of `HttpPluginShim` and `ProcessPluginShim` (a descriptor that breaks a rule is skipped with the reason logged); `EmbeddedPluginShimRulesTest`, `JarPluginShimRulesTest`, `HttpPluginShimRulesTest` and `ProcessPluginShimRulesTest` (`es_d25_*`, `es_d26_*`: a descriptor that breaks a rule, an answer that breaks one at `start`, `restart` and `reconfigure` with the old values kept, an absent optional value in an answer, and the filter on an instance without it) passed with `./mvnw.cmd -q install`
+- *Evidence:* `PluginCapabilities.check` (makes the typed record of the interface from the descriptor values, so that its rules are checked; the record is found as the parameter of `capabilities`, as the class `<Interface>Capabilities`, or nested) and `PluginCapabilities.ask` (a value set or an answer that breaks a rule is `PluginFailedException`, `EO-D30`) in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; `EmbeddedPlugin.pluginInterface` (new component, `of(...)` sets it) with the check in `EmbeddedPluginShim.register`; the check in `JarPluginShim.check`, and in `read` of `HttpPluginShim` and `ProcessPluginShim` (a descriptor that breaks a rule is skipped with the reason logged); `EmbeddedPluginShimRulesTest`, `JarPluginShimRulesTest`, `HttpPluginShimRulesTest` and `ProcessPluginShimRulesTest` (`es_d25_*`, `es_d26_*`: a descriptor that breaks a rule, an answer that breaks one at `start`, `restart` and `reconfigure` with the old values kept, an absent optional value in an answer, and the filter on an instance without it) passed with `./mvnw.cmd -q install`
 - *Known gaps:*
   - ES-D25 and ES-D6 do not say what a descriptor that leaves out a capability that is not optional does: one with some but not all of them is skipped, because a missing value fails the typed record, and one with no capabilities at all is not checked, because existing HTTP tests use such descriptors [accepted: the user chose to keep it as built]
 - *Implementation Item Dependencies:* `JH-I48`, `JH-I49`, `JH-I50`
@@ -783,7 +783,7 @@ Summary: JH-I51 Status: done Blocked By: Desc: A descriptor that breaks a capabi
 
 ### JH-I52 Split the core into tengri-java-api and tengri-java-impl
 
-Summary: JH-I52 Status: todo Blocked By: Desc: `tengri-java-core` becomes `tengri-java-api` and `tengri-java-impl`, the shims, the schema generator and the test support depend on the API, and every present test passes in the impl.
+Summary: JH-I52 Status: done Blocked By: Desc: `tengri-java-core` becomes `tengri-java-api` and `tengri-java-impl`, the shims, the schema generator and the test support depend on the API, and every present test passes in the impl.
 
 - *Covers:* `JH-D37`
 - *Deliverables:*
@@ -792,11 +792,12 @@ Summary: JH-I52 Status: todo Blocked By: Desc: `tengri-java-core` becomes `tengr
   - Manual: none; `CLAUDE.md` and the pages that name `tengri-java-core` are corrected
 - *Done when:*
   - `./mvnw.cmd -q install` passes and no module but the impl depends on the implementation
+- *Evidence:* the modules `java/tengri-java-api` (the former `tengri-java-core` main sources, its `pom.xml` and marker files, with the `Tengri` class still in it, because `TengriAware` and `PluginChildren` name the type; `JH-I53` makes it an interface and moves its implementation) and `java/tengri-java-impl` (the tests of the core, the marker files `junit5` and `type-java-21`); the shims, the schema generator, the test support and `tengri-bom` depend on `tengri-java-api`, and the bom and the root POM list both modules; `ApiDependencyTest` in the API (`jh_d37_*`: no shim and no implementation in the POM or on the class path, no shim class visible; it replaces `CoreApiDependencyTest`); `TengriHostApiTest` reads the API sources through the sibling API folder; `CLAUDE.md` and `manual/embedded-plugins.md` name the new modules; every present test passed in the impl with `./mvnw.cmd -q install`
 - *Manual:* none: no manual page describes the module layout, and `CLAUDE.md` is corrected in the item
 
 ### JH-I53 Tengri is an interface found by a ServiceLoader
 
-Summary: JH-I53 Status: blocked Blocked By: JH-I52 Desc: `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
+Summary: JH-I53 Status: todo Blocked By: Desc: `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
 
 - *Covers:* `JH-D37`
 - *Deliverables:*
@@ -810,7 +811,7 @@ Summary: JH-I53 Status: blocked Blocked By: JH-I52 Desc: `Tengri.builder()` load
 
 ### JH-I54 The API module checks its own dependencies
 
-Summary: JH-I54 Status: blocked Blocked By: JH-I52 Desc: `CoreApiDependencyTest` checks that the API module declares no dependency on a shim or on the implementation and has none on its class path.
+Summary: JH-I54 Status: todo Blocked By: Desc: `CoreApiDependencyTest` checks that the API module declares no dependency on a shim or on the implementation and has none on its class path.
 
 - *Covers:* `JH-D37`
 - *Deliverables:*

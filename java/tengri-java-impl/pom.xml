@@ -10,21 +10,13 @@
     <relativePath>../../tengri-parent</relativePath>
   </parent>
   <groupId>com.diamondq.tengri.java</groupId>
-  <artifactId>tengri-java-core</artifactId>
-  <name>DiamondQ: Tengri: Core API</name>
-  <description>The core API of tengri for Java: it depends on no shim (JH-D2)</description>
+  <artifactId>tengri-java-impl</artifactId>
+  <name>DiamondQ: Tengri: Java Implementation</name>
+  <description>The implementation of tengri for Java, and the tests that run on it (JH-D37)</description>
   <dependencies>
-    <!-- JH-D27: the nullness annotations of the generated code; a missing JSpecify at run time is harmless -->
     <dependency>
-      <groupId>org.jspecify</groupId>
-      <artifactId>jspecify</artifactId>
-      <version>1.0.0</version>
-    </dependency>
-    <!-- JH-D25: the CEL engine that checks the rules of a record -->
-    <dependency>
-      <groupId>dev.cel</groupId>
-      <artifactId>cel</artifactId>
-      <version>0.12.0</version>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-api</artifactId>
     </dependency>
   </dependencies>
 </project>

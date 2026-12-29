@@ -265,7 +265,7 @@ class TengriHostApiTest {
 
   @Test
   void jh_d4_jh_d5_host_part_names_no_module_system_and_does_not_discover() throws Exception {
-    Path folder = Path.of("src/main/java/com/diamondq/tengri");
+    Path folder = Path.of("../tengri-java-api/src/main/java/com/diamondq/tengri");
     assertTrue(Files.isDirectory(folder));
     assertFalse(Files.exists(folder.resolve("TengriPluginSource.java")), "JH-D16: TengriPluginSource is gone");
     try (Stream<Path> files = Files.list(folder)) {
@@ -283,7 +283,7 @@ class TengriHostApiTest {
         assertFalse(code.contains("TengriPluginSource"), file + " names TengriPluginSource");
       }
     }
-    assertFalse(Files.exists(Path.of("src/main/java/module-info.java")), "no module-info.java");
+    assertFalse(Files.exists(Path.of("../tengri-java-api/src/main/java/module-info.java")), "no module-info.java");
   }
 
   // ---- JH-D16, JH-D19: the builder and the shims
