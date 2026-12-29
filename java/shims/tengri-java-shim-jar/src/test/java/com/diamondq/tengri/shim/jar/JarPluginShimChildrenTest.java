@@ -296,7 +296,55 @@ public class JarPluginShimChildrenTest {
   }
 
   @Test
-  void eo_d26_a_plugin_that_returns_itself_makes_no_child() throws Exception {
+  void eo_d28_a_restart_stops_the_children_deepest_first() throws Exception {
+    shim("Pm");
+    PluginInstance parent = start();
+    HandleApi parentObject = (HandleApi) mShim.resolve(parent);
+    HandleApi child = parentObject.withModel("a");
+    HandleApi grandchild = child.withModel("b");
+    assertEquals(2, children().size());
+    EVENTS.clear();
+    mShim.restart(parent);
+    assertEquals(List.of("close child-b", "close child-a", "close Pm"), EVENTS);
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertThrows(IllegalStateException.class, grandchild::name);
+    // the parent can make a new child afterwards
+    assertEquals("child-c", ((HandleApi) mShim.resolve(parent)).withModel("c").name());
+    assertEquals(1, children().size());
+  }
+
+  @Test
+  void eo_d28_a_reconfigure_stops_the_children() throws Exception {
+    shim("Pn");
+    PluginInstance parent = start();
+    HandleApi child = ((HandleApi) mShim.resolve(parent)).withModel("a");
+    mShim.reconfigure(parent, new PluginConfig(Map.of()));
+    assertTrue(children().isEmpty());
+    assertThrows(IllegalStateException.class, child::name);
+    assertEquals("child-d", ((HandleApi) mShim.resolve(parent)).withModel("d").name());
+  }
+
+  @Test
+  void eo_d28_a_failed_reconfigure_leaves_the_children_running() throws Exception {
+    jar("Pp", node("Pp").replace("public Pp(PluginConfig c) { this(\"Pp\"); }",
+      "public Pp(PluginConfig c) { this(\"Pp\"); if (c.settings().containsKey(\"bad\")) throw new "
+        + "IllegalStateException(\"bad\"); }"), "a");
+    mShim = new JarPluginShim();
+    mShim.configShim(new PluginShimConfig(Map.of("folder", mFolder.toString())));
+    PluginInstance parent = start();
+    HandleApi object = (HandleApi) mShim.resolve(parent);
+    HandleApi child = object.withModel("a");
+    assertThrows(com.diamondq.tengri.shim.PluginFailedException.class, () -> mShim.reconfigure(parent,
+      new PluginConfig(Map.of("bad", "1"))));
+    assertEquals(1, children().size());
+    assertEquals("child-a", child.name());
+    assertSame(object, mShim.resolve(parent));
+    assertEquals("Pp", object.name());
+  }
+
+  @Test
+  void eo_d26_a_plugin_that_returns_itself_makes_no_child()throws Exception {
     shim("Pj");
     HandleApi object = (HandleApi) mShim.resolve(start());
     assertSame(object, object.withModel("self"));

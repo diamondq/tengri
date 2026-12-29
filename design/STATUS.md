@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | 2 | 13 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | · | · | 86 | · | 10 | 1 | · | 89% |
+| **P: All of tengri** |  | 1 | 2 | 13 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | · | · | 87 | · | 9 | 1 | · | 90% |
 | &nbsp;&nbsp;Project-scoped |  | 1 | 2 | 8 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 73 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,10 +14,10 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 14 | · | · | · | · | 2 | · | · | · | · | 100% |
-| **J: Java** |  | · | · | 3 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 75 | · | · | · | · | 82 | · | 10 | 1 | · | 88% |
+| **J: Java** |  | · | · | 3 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 75 | · | · | · | · | 83 | · | 9 | 1 | · | 89% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | 1 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 45 | · | 1 | 1 | · | 96% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 7 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 4 | · | 3 | · | · | 57% |
+| &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 5 | · | 2 | · | · | 71% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 16 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 10 | · | 6 | · | · | 62% |
 
@@ -27,7 +27,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
 | [P-C8 A Configuration store interface in tengri-interfaces](changes/2026/P-C8-configuration-store-interface.md) | accepted | project | 3 done, `JH-I23`, `JH-I24` | Define a Configuration store interface in tengri-interfaces that a host queries to fill the config of shims and plugins, so that the host no longer has to provide every value, and define how several Configuration implementations are merged. |
-| [P-C16 The answers to the questions raised by the run of P-C13](changes/2026/P-C16-answers-to-the-p-c13-observation-questions.md) | accepted | project | 34 done, `JX-I14`, `JX-I15`, `JX-I13`, `JT-I7`, `JT-I6`, `JX-I16`, `JX-I11`, `JT-I5`, `JX-I12` | Settle the questions that the run of `P-C13` raised, one at a time with the user, and carry each answer into a decision and the implementation items that it needs. |
+| [P-C16 The answers to the questions raised by the run of P-C13](changes/2026/P-C16-answers-to-the-p-c13-observation-questions.md) | accepted | project | 35 done, `JX-I14`, `JX-I15`, `JX-I13`, `JT-I7`, `JT-I6`, `JX-I16`, `JX-I11`, `JX-I12` | Settle the questions that the run of `P-C13` raised, one at a time with the user, and carry each answer into a decision and the implementation items that it needs. |
 
 ## Blocked items
 
@@ -60,7 +60,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | 1 | `JH` | nothing | 45 / 47 |
 | 2 | `JE` | `JH` | 7 / 7 |
 | 3 | `JP` | `JH` | 16 / 16 |
-| 4 | `JT` | `JH` | 4 / 7 |
+| 4 | `JT` | `JH` | 5 / 7 |
 | 5 | `JX` | `JH` | 10 / 16 |
 | 6 | `EH` | `JP` | 2 / 2 |
 | 7 | `EX` | `JX` | 2 / 2 |

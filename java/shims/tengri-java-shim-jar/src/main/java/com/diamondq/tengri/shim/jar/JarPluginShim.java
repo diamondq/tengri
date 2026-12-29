@@ -824,6 +824,9 @@ public final class JarPluginShim
       closeObject(made, inst.id);
       throw ex;
     }
+    // EO-D28: the new object is made and has answered, so the children of the old object stop, the deepest first,
+    // before the new object serves a call
+    mChildren.stopChildrenOf(inst.id);
     Object old = inst.target;
     inst.target = made;
     inst.object = present(inst, made);

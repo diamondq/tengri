@@ -68,7 +68,7 @@ Summary: JT-I4 Status: done Blocked By: Desc: For an interface that carries `@Te
 
 ### JT-I5 A restart or reconfigure of the Tengri JAR shim stops the children
 
-Summary: JT-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
+Summary: JT-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
 
 - *Covers:* `EO-D28`
 - *Deliverables:*
@@ -78,6 +78,7 @@ Summary: JT-I5 Status: todo Blocked By: Desc: A successful `restart` or `reconfi
 - *Done when:*
   - a restart of a JAR parent stops the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JT-I4`
+- *Evidence:* `replace` of `JarPluginShim` (used by `restart` and `reconfigure`) calls `PluginChildren.stopChildrenOf` once the new object is made and has answered its capabilities, before the new object is set, so a failure keeps the old object, its config and its children; `JarPluginShimChildrenTest` (`eo_d28_*`: restart stops the children deepest first, reconfigure stops them, a failed reconfigure leaves them running, and the parent makes a new child afterwards) and the section "A plugin that returns plugins" of `manual/jar-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-plugins.md`
 
 ### JT-I6 The Tengri JAR shim checks the tag of an any in a call
