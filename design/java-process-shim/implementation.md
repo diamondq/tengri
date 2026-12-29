@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -246,7 +246,7 @@ Summary: JX-I16 Status: done Blocked By: Desc: The process shim checks the tag o
 
 ### JX-I17 The process shim reads the report entry of a binding
 
-Summary: JX-I17 Status: todo Blocked By: Desc: The process shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
+Summary: JX-I17 Status: done Blocked By: Desc: The process shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
 
 - *Covers:* `EO-D33`, `EX-D15`
 - *Deliverables:*
@@ -256,6 +256,7 @@ Summary: JX-I17 Status: todo Blocked By: Desc: The process shim asks an instance
 - *Done when:*
   - a process component with a `report` shows its reported values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I60`, `JH-I61`
+- *Evidence:* `ProcessProxy` in `java/shims/tengri-java-shim-process` reads `binding.report` (and the `report` that sits in the `result` of a handle method, beside `methods` and `release`, for a nested binding) as a command in the form of a method with the parameter `described`, whose result is json or none; a proxy of a binding with a `report` also implements `TengriCapabilityReporter` (`ProcessProxy.newProxy`; for a service binding through `ServiceProxy`), so `ComponentCapabilities.ask` runs the command after `start`, `restart` and `reconfigure` and after the start of a child (with the values of the parent), and the answer replaces the set; a binding with no `report` gives no answer; `BindingCheck` checks the entry (a result that is not json or none, or a parameter other than `described`, skips the file); the method search of `ProcessShim.ask`, `hasValues`, `ProcessProxy.maps` and the method `capabilities` of the fixtures `CapApi`, `HandleApi` and `RuleApi` are gone, and the fixtures of the tests have `report` entries. `ProcessShimCapabilitiesTest` (`eo_d33_*`, `ex_d15_*`, `eo_d30_*`, with a method `capabilities` in `methods` that is no report, and a report of a result that is not json refused), `ProcessShimHandleTest` (`ex_d15_*`, with a child with its own `report` and one with none), `ProcessShimServiceTest` (`ex_d15_*`, a service binding with no `report`) and `ProcessShimRulesTest` (`es_d25_*`) pass. Process shim result with `./mvnw.cmd -q install -fae -Dmaven.test.failure.ignore=true`: 265 tests, none failing (259 before, plus 6; 2 skipped as before). The only failing tests of the reactor are the 23 expected ones, fixed by `JT-I9` and `JE-I9`: `tengri-java-shim-jar` (11: `JarShimCapabilitiesTest` 6, `JarShimChildrenTest` 1, `JarShimRulesTest` 4) and `tengri-java-shim-embedded` (12: `EmbeddedShimCapabilitiesTest` 5, `EmbeddedShimChildrenTest` 2, `EmbeddedShimRulesTest` 5); no other test fails. A `service` binding whose contract has no typed record of capabilities and that has a `report` fails `start` (`ComponentCapabilities.ask` cannot find the record); the manual page is changed by `EX-I3`
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage

@@ -35,7 +35,7 @@ Summary: EX-I2 Status: done Blocked By: Desc: The manual page of the process bin
 
 ### EX-I3 The manual page for the process binding: the report entry
 
-Summary: EX-I3 Status: blocked Blocked By: JX-I17 Desc: The manual page of the process binding describes the `report` entry in place of the mapped method `capabilities`.
+Summary: EX-I3 Status: todo Blocked By: Desc: The manual page of the process binding describes the `report` entry in place of the mapped method `capabilities`.
 
 - *Covers:* `EX-D15`
 - *Deliverables:*

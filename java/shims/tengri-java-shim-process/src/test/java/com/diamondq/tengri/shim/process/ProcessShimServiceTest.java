@@ -314,6 +314,17 @@ class ProcessShimServiceTest {
     awaitDead(child);
   }
 
+  @Test
+  void ex_d15_a_service_binding_with_no_report_gives_no_answer() throws Exception {
+    writeWeb(launch(), READY_HTTP, EXPORTS);
+    InstanceRef started = start();
+    assertEquals(Map.of(), started.capabilities());
+    assertEquals(Map.of(), mShim.running().get(0).capabilities());
+    assertFalse(mShim.resolve(started) instanceof com.diamondq.tengri.TengriCapabilityReporter<?>);
+    mShim.restart(started);
+    assertEquals(Map.of(), mShim.running().get(0).capabilities());
+  }
+
   // ---- EX-D8 point 5 and JX-D4: a process that dies, and the restart policy ----
 
   @Test

@@ -2,15 +2,13 @@ package com.diamondq.tengri.shim.process;
 
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriInvalidCallException;
-import com.diamondq.tengri.ContractMethod;
 import com.diamondq.tengri.shim.CapabilityValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 
 /**
  * A contract with capabilities that an instance reports, as a hand-written fixture of the typed record
- * with {@code toValues()} and {@code fromValues(...)}, and the default method {@code capabilities(described)}.
+ * with {@code toValues()} and {@code fromValues(...)}.
  */
 @Contract("CapApi")
 public interface CapApi {
@@ -37,17 +35,6 @@ public interface CapApi {
         "A capability is missing");
       return new CapApiCapabilities(s.flag(), l.number());
     }
-  }
-
-  /**
-   * The capabilities of this instance.
-   *
-   * @param described the described values
-   * @return the values of this instance, or null when the described values stand
-   */
-  @ContractMethod("capabilities")
-  default @Nullable CapApiCapabilities capabilities(CapApiCapabilities described) {
-    return null;
   }
 
   String ping();

@@ -1,5 +1,6 @@
 package com.diamondq.tengri.shim.process;
 
+import com.diamondq.tengri.ComponentCapabilities;
 import com.diamondq.tengri.JavaShim;
 import com.diamondq.tengri.InstanceChildren;
 import com.diamondq.tengri.Tengri;
@@ -790,10 +791,9 @@ public final class ProcessShim
   }
 
   /**
-   * Asks the instance of an instance for its own capability values (EO-D23, JX-D11 point 3) when its contract has
-   * {@code instanceCapabilities}, that is, a method {@code capabilities} with the typed record of the capabilities as
-   * its parameter. The answer replaces the whole set. With no answer, the described values stand. A binding that does
-   * not map {@code capabilities} gives no answer.
+   * Asks the instance of an instance for its own capability values (EO-D33, EX-D15, JX-D11 point 3) through the
+   * {@code report} entry of its binding, which makes its proxy a {@code TengriCapabilityReporter}. The answer replaces
+   * the whole set. With no answer, the described values stand. A binding with no {@code report} gives no answer.
    *
    * @throws ComponentFailedException when the described values do not fit the typed record, or the call fails
    */
@@ -818,57 +818,11 @@ public final class ProcessShim
       LOG.log(Level.FINE, "Component " + def.id + " has no Java object to ask for its capabilities", ex);
       return;
     }
-    Map<String, CapabilityValue> result = ask(object, def.id, def.capabilities);
-    if (result == null) return;
+    // an object that is not a reporter (a binding with no report) gives the described values back (EO-D33 point 1)
+    Map<String, CapabilityValue> result = ComponentCapabilities.ask(def.id, object, def.capabilities);
     synchronized (mLock) {
       instance.capabilities.clear();
       instance.capabilities.putAll(result);
-    }
-  }
-
-  /**
-   * Calls {@code capabilities(described)} on an instance whose contract has {@code instanceCapabilities}.
-   *
-   * @param object the real instance, not the proxy of its contract
-   * @param componentId the component id, for an error
-   * @param described the values that are given as the described ones
-   * @return the answer, or null when there is none: the contract has no such method, the binding does not map it, or
-   *   the answer is empty
-   * @throws ComponentFailedException when the described values do not fit the typed record, or the call fails
-   */
-  private static Map<String, CapabilityValue> ask(Object object, String componentId, Map<String, CapabilityValue> described)
-    throws ComponentFailedException {
-    java.lang.reflect.Method method = null;
-    for (java.lang.reflect.Method m : object.getClass().getMethods())
-      if (m.getName().equals("capabilities") && m.getParameterCount() == 1 && !m.isBridge() && hasValues(m
-        .getParameterTypes()[0])) method = m;
-    if (method == null) return null;
-    if (Proxy.isProxyClass(object.getClass()) && !(Proxy.getInvocationHandler(object) instanceof ProcessProxy handler
-      && handler.maps("capabilities"))) return null;
-    try {
-      Object typed;
-      try {
-        typed = method.getParameterTypes()[0].getMethod("fromValues", Map.class).invoke(null, new LinkedHashMap<>(
-          described));
-      }
-      catch (InvocationTargetException ex) {
-        throw new ComponentFailedException(componentId, "The capability values do not fit the contract: " + ex.getCause()
-          .getMessage());
-      }
-      Object answer = method.invoke(object, typed);
-      if (answer instanceof java.util.Optional<?> o) answer = o.orElse(null);
-      if (answer == null) return null;
-      Object values = answer.getClass().getMethod("toValues").invoke(answer);
-      Map<String, CapabilityValue> result = new LinkedHashMap<>();
-      for (Map.Entry<?, ?> e : ((Map<?, ?>) values).entrySet())
-        result.put((String) e.getKey(), (CapabilityValue) e.getValue());
-      return result;
-    }
-    catch (InvocationTargetException ex) {
-      throw new ComponentFailedException(componentId, "The capabilities of the instance failed: " + ex.getCause());
-    }
-    catch (ReflectiveOperationException | RuntimeException ex) {
-      throw new ComponentFailedException(componentId, "The capabilities of the instance cannot be asked: " + ex);
     }
   }
 
@@ -881,8 +835,7 @@ public final class ProcessShim
     String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof ProcessProxy
       ? child.toString() : child.getClass().getName();
     try {
-      Map<String, CapabilityValue> answer = ask(child, id, parentValues);
-      return answer == null ? parentValues : answer;
+      return ComponentCapabilities.ask(id, child, parentValues);
     }
     catch (ComponentFailedException | RuntimeException ex) {
       if (child instanceof AutoCloseable closeable) {
@@ -895,17 +848,6 @@ public final class ProcessShim
       }
       if (ex instanceof RuntimeException runtime) throw runtime;
       throw new TengriException(ex.getMessage(), ex);
-    }
-  }
-
-  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
-  private static boolean hasValues(Class<?> type) {
-    try {
-      java.lang.reflect.Method m = type.getMethod("fromValues", Map.class);
-      return java.lang.reflect.Modifier.isStatic(m.getModifiers()) && type.getMethod("toValues") != null;
-    }
-    catch (NoSuchMethodException ex) {
-      return false;
     }
   }
 
@@ -1277,14 +1219,17 @@ public final class ProcessShim
     if (isService(def)) {
       if (iface == null) throw new TengriException("The component file " + def.file.path() + " is a service and names no '"
         + KEY_JAVA_INTERFACE + "'; it must name the Service class that the host generated (JX-D8 point 3)");
-      return Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] {iface}, new ServiceProxy(def.id, iface,
-        () -> processForCall(instance)));
+      // EX-D15: a service binding with a report entry is asked through a proxy that implements the reporter
+      ProcessProxy reporter = ProcessProxy.hasReport(def.binding) ? new ProcessProxy(def.id, iface, def.binding,
+        instance.id, () -> stateForCall(instance)) : null;
+      return ProcessProxy.newProxy(iface, def.binding, new ServiceProxy(def.id, iface, () -> processForCall(instance),
+        reporter), false);
     }
     if (def.adapter != null) return makeAdapter(instance, iface);
     if (iface == null) throw new TengriException("The component file " + def.file.path() + " names neither '"
       + KEY_JAVA_INTERFACE + "' nor '" + KEY_ADAPTER + "', so the component has no Java object");
     ProcessProxy handler = new ProcessProxy(def.id, iface, def.binding, instance.id, () -> stateForCall(instance));
-    return Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] {iface}, handler);
+    return ProcessProxy.newProxy(iface, def.binding, handler, false);
   }
 
   private Effective stateForCall(Instance instance) {

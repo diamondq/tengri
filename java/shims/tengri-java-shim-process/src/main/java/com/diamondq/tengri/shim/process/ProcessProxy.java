@@ -1,6 +1,7 @@
 package com.diamondq.tengri.shim.process;
 
 import com.diamondq.tengri.AnyCallCheck;
+import com.diamondq.tengri.TengriCapabilityReporter;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
 import java.io.IOException;
@@ -54,6 +55,9 @@ final class ProcessProxy
 
   private final Map<?, ?> mMethods;
 
+  /** The {@code report} entry of the binding (EX-D15), or null when there is none. */
+  private final Map<?, ?> mReport;
+
   private final String mInstanceId;
 
   private final Supplier<ProcessShim.Effective> mState;
@@ -87,16 +91,30 @@ final class ProcessProxy
     mInterface = iface;
     mChecksAny = AnyCallCheck.hasAny(iface);
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
+    mReport = binding.get("report") instanceof Map<?, ?> r ? r : null;
     mInstanceId = instanceId;
     mState = state;
   }
 
   /**
-   * @param schemaName the name of a method in the schema
-   * @return whether the binding maps the method
+   * @param binding a {@code binding} map, the nested binding of a child, or the binding of a service
+   * @return whether the binding has a {@code report} entry (EX-D15), so that its proxy implements
+   *   {@link TengriCapabilityReporter}
    */
-  boolean maps(String schemaName) {
-    return mMethods.get(schemaName) instanceof Map<?, ?>;
+  static boolean hasReport(Map<?, ?> binding) {
+    return binding.get("report") instanceof Map<?, ?>;
+  }
+
+  /**
+   * Makes the proxy of a binding. It implements {@link TengriCapabilityReporter} when the binding has a {@code report}
+   * (EX-D15 point 1), which is how the shim asks for the reported values (EO-D33).
+   */
+  static Object newProxy(Class<?> iface, Map<?, ?> binding, InvocationHandler handler, boolean closeable) {
+    List<Class<?>> contracts = new ArrayList<>();
+    contracts.add(iface);
+    if (closeable && !AutoCloseable.class.isAssignableFrom(iface)) contracts.add(AutoCloseable.class);
+    if (hasReport(binding)) contracts.add(TengriCapabilityReporter.class);
+    return Proxy.newProxyInstance(iface.getClassLoader(), contracts.toArray(new Class<?>[0]), handler);
   }
 
   /**
@@ -152,12 +170,34 @@ final class ProcessProxy
       release();
       return null;
     }
-    String schemaName = BindingCheck.schemaName(method);
-    if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
-      "The binding of the component '" + mComponentId + "' has no method '" + schemaName + "'");
-    // JH-D35 point 2: the tag of an any is checked before the envelope is written, as a direct call is
-    if (mChecksAny) AnyCallCheck.arguments(method, args);
-    Map<String, Object> params = parameters(method, args);
+    // EX-D15: the report entry is a command in the form of a method, with the parameter described
+    boolean reporting = method.getDeclaringClass() == TengriCapabilityReporter.class;
+    Map<?, ?> binding;
+    Map<String, Object> params;
+    Type resultType;
+    String callName;
+    if (reporting) {
+      if (mReport == null) throw new TengriException("The binding of the component '" + mComponentId
+        + "' has no report");
+      binding = mReport;
+      callName = "report";
+      if (args == null || args[0] == null) throw new TengriException("The report of the component '" + mComponentId
+        + "' has no described values");
+      params = new HashMap<>();
+      params.put("described", args[0]);
+      resultType = args[0].getClass();
+    }
+    else {
+      String schemaName = BindingCheck.schemaName(method);
+      if (!(mMethods.get(schemaName) instanceof Map<?, ?> found)) throw new TengriException(
+        "The binding of the component '" + mComponentId + "' has no method '" + schemaName + "'");
+      binding = found;
+      callName = method.getName();
+      // JH-D35 point 2: the tag of an any is checked before the envelope is written, as a direct call is
+      if (mChecksAny) AnyCallCheck.arguments(method, args);
+      params = parameters(method, args);
+      resultType = method.getGenericReturnType();
+    }
     // EX-D11: {handle} is the handle of the child in its commands
     if (mHandle != null) params.put("handle", mHandle);
     ProcessShim.Effective state = mState.get();
@@ -165,12 +205,12 @@ final class ProcessProxy
     try {
       boolean ownCwd = binding.get("cwd") instanceof String;
       if ((!ownCwd && state.workDir() == null) || mentions(binding, "{tempDir}")) temp = tempDir();
-      Scope scope = new Scope(method.getName(), params, state.values(), temp, UUID.randomUUID().toString(), mInstanceId);
+      Scope scope = new Scope(callName, params, state.values(), temp, UUID.randomUUID().toString(), mInstanceId);
       Path cwd = cwd(binding, state, temp, scope);
       scope.mCwd = cwd;
       List<String> argv = args(binding, scope);
       Map<String, String> env = env(binding, state, scope);
-      byte[] stdin = stdin(method.getName(), binding.get("stdin"), scope);
+      byte[] stdin = stdin(callName, binding.get("stdin"), scope);
       long timeout = number(binding.get("timeoutSeconds"));
       long limit = number(binding.get("maxOutputBytes"));
       Runnable beforeKill = null;
@@ -185,16 +225,16 @@ final class ProcessProxy
         out = CommandRunner.execute(state.program(), argv, env, cwd, stdin, timeout, limit, beforeKill);
       }
       catch (IOException ex) {
-        throw new ProcessShimFailureException("The program of '" + method.getName() + "' could not be launched: " + ex
+        throw new ProcessShimFailureException("The program of '" + callName + "' could not be launched: " + ex
           .getMessage(), ex);
       }
       catch (InterruptedException ex) {
         Thread.currentThread().interrupt();
-        throw new ProcessShimFailureException("The call of '" + method.getName() + "' was interrupted", ex);
+        throw new ProcessShimFailureException("The call of '" + callName + "' was interrupted", ex);
       }
-      if (out.timedOut()) throw new ProcessShimFailureException("The call of '" + method.getName()
+      if (out.timedOut()) throw new ProcessShimFailureException("The call of '" + callName
         + "' did not end in " + timeout + " seconds, and its process tree was killed", null, out.stderrTail());
-      if (out.limitPassed()) throw new ProcessShimFailureException("The call of '" + method.getName()
+      if (out.limitPassed()) throw new ProcessShimFailureException("The call of '" + callName
         + "' passed maxOutputBytes of " + limit + ", and its process tree was killed", null, out.stderrTail());
       Set<Integer> ok = okCodes(binding.get("exitCodes"));
       Map<?, ?> exitCodes = binding.get("exitCodes") instanceof Map<?, ?> m ? m : Map.of();
@@ -223,18 +263,18 @@ final class ProcessProxy
           else if (mapped != null) name = String.valueOf(mapped);
         }
         if (name != null) throw declared(method, name, path, out);
-        throw new ProcessShimFailureException("The program of '" + method.getName() + "' exited with " + out
+        throw new ProcessShimFailureException("The program of '" + callName + "' exited with " + out
           .exitCode(), out.exitCode(), out.stderrTail());
       }
       if (!out.stderr().isEmpty()) {
         if (policy.equals("error-if-nonempty")) throw declared(method, (String) stderr.get("error"), stderr
           .get("message") instanceof String m ? m : null, out);
         if (policy.equals("ignore")) LOG.log(Level.FINE, "The program of ''{0}'' ended well and wrote to stderr: {1}",
-          new Object[] {method.getName(), out.stderrTail()});
+          new Object[] {callName, out.stderrTail()});
       }
-      Object answer = result(method, binding.get("result"), out, scope, cwd, temp);
+      Object answer = result(method, resultType, binding.get("result"), out, scope, cwd, temp);
       // JH-D35 point 2: the envelope was checked against its tags as it was read; a missing any is left to check here
-      if (mChecksAny) AnyCallCheck.resultRead(method, answer);
+      if (mChecksAny && !reporting) AnyCallCheck.resultRead(method, answer);
       return answer;
     }
     finally {
@@ -600,7 +640,7 @@ final class ProcessProxy
 
   // ---- the result (EX-D6 points 2 and 3) ----
 
-  private Object result(Method method, Object resultBinding, CommandRunner.Output out, Scope scope, Path cwd, Path temp) {
+  private Object result(Method method, Type type, Object resultBinding, CommandRunner.Output out, Scope scope, Path cwd, Path temp) {
     String encoding = "none";
     if (resultBinding instanceof Map<?, ?> r) encoding = (String) r.get("encoding");
     if (encoding.equals("none")) {
@@ -613,7 +653,7 @@ final class ProcessProxy
     Map<?, ?> r = (Map<?, ?>) resultBinding;
     if (encoding.equals("handle")) return handle(method, r, out);
     if (method.getReturnType() == void.class) return null;
-    if (!encoding.equals("file")) return convert(method, encoding, out.stdout(), (String) r.get("path"), out);
+    if (!encoding.equals("file")) return convert(method, type, encoding, out.stdout(), (String) r.get("path"), out);
     Path file = fileOf(method, scope.substitute((String) r.get("path")), cwd, temp, out);
     byte[] data;
     try {
@@ -623,7 +663,7 @@ final class ProcessProxy
       throw new ProcessShimFailureException("The file '" + file + "' of the result of '" + method.getName()
         + "' could not be read: " + ex.getMessage(), null, out.stderrTail());
     }
-    return convert(method, (String) r.get("as"), data, null, out);
+    return convert(method, type, (String) r.get("as"), data, null, out);
   }
 
   /**
@@ -670,11 +710,13 @@ final class ProcessProxy
       if (optional) return Optional.empty();
       throw new ProcessShimFailureException("The output of '" + name + "' gives no handle", null, out.stderrTail());
     }
-    ProcessProxy child = new ProcessProxy(mComponentId + "/" + name, mInterface, Map.of("methods", nested == null ? Map.of()
-      : nested), mInstanceId, mState, handle, (Map<?, ?>) release);
-    Class<?>[] contracts = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
-      : new Class<?>[] {mInterface, AutoCloseable.class};
-    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), contracts, child);
+    // EX-D15 point 3: the nested binding may have its own report, beside the nested methods and the release
+    Map<String, Object> nestedBinding = new LinkedHashMap<>();
+    nestedBinding.put("methods", nested == null ? Map.of() : nested);
+    if (resultBinding.get("report") != null) nestedBinding.put("report", resultBinding.get("report"));
+    ProcessProxy child = new ProcessProxy(mComponentId + "/" + name, mInterface, nestedBinding, mInstanceId, mState,
+      handle, (Map<?, ?>) release);
+    Object object = newProxy(mInterface, nestedBinding, child, true);
     return optional ? Optional.of(object) : object;
   }
 
@@ -721,7 +763,7 @@ final class ProcessProxy
     return false;
   }
 
-  private Object convert(Method method, String encoding, byte[] data, String path, CommandRunner.Output out) {
+  private Object convert(Method method, Type type, String encoding, byte[] data, String path, CommandRunner.Output out) {
     Class<?> returnType = method.getReturnType();
     // an Optional<T> result holds the T that the encoding gives (JX-D9 point 1)
     boolean optional = returnType == Optional.class;
@@ -746,11 +788,11 @@ final class ProcessProxy
               tree = map.get(step);
             }
           }
-          return Values.fromJson(tree, method.getGenericReturnType(), mInterface);
+          return Values.fromJson(tree, type, mInterface);
         }
         catch (IllegalArgumentException ex) {
-          throw new ProcessShimFailureException("The output of '" + method.getName() + "' does not fit " + method
-            .getGenericReturnType().getTypeName() + ": " + ex.getMessage(), null, out.stderrTail());
+          throw new ProcessShimFailureException("The output of '" + method.getName() + "' does not fit " + type
+            .getTypeName() + ": " + ex.getMessage(), null, out.stderrTail());
         }
       }
       default -> throw new TengriException("The result of the method '" + method.getName() + "' has the encoding '"

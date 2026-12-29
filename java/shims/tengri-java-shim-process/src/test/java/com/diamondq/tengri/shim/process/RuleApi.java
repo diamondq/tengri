@@ -2,7 +2,6 @@ package com.diamondq.tengri.shim.process;
 
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriInvalidCallException;
-import com.diamondq.tengri.ContractMethod;
 import com.diamondq.tengri.shim.CapabilityValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -50,17 +49,6 @@ public interface RuleApi {
         "A capability is missing");
       return new RuleApiCapabilities(l.number(), h.number(), t == null ? null : t.text());
     }
-  }
-
-  /**
-   * The capabilities of this instance.
-   *
-   * @param described the described values
-   * @return the values of this instance, or null when the described values stand
-   */
-  @ContractMethod("capabilities")
-  default RuleApiCapabilities capabilities(RuleApiCapabilities described) {
-    return null;
   }
 
   /** @return a text */

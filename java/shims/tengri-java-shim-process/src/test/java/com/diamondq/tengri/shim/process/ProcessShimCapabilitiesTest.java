@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.ComponentNotFoundException;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
@@ -21,7 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The process shim asks an instance for its capabilities (EO-D23, JX-D11 point 3). */
+/** The process shim asks an instance for its capabilities through the report entry of its binding (EO-D33, EX-D15). */
 class ProcessShimCapabilitiesTest {
 
   private static final String JAVA = Path.of(System.getProperty("java.home"), "bin", CommandRunner.isWindows()
@@ -45,16 +46,24 @@ class ProcessShimCapabilitiesTest {
     mReply = mTemp.resolve("reply.json");
     mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, folder.toString())));
     String ping = "    ping:\n      args: [-cp, \"{config.cp}\", " + HELPER + ", args, pong]\n      result: {encoding: text}\n";
-    String caps = "    capabilities:\n      args: [-cp, \"{config.cp}\", " + HELPER + ", capture, \"{config.seen}\", "
-      + "\"{config.reply}\"]\n      stdin: {encoding: json, param: described}\n      result: {encoding: json}\n";
-    write(folder, "mapped", ping + caps);
-    write(folder, "unmapped", ping);
+    String body = "args: [-cp, \"{config.cp}\", " + HELPER + ", capture, \"{config.seen}\", \"{config.reply}\"]\n"
+      + "stdin: {encoding: json, param: described}\n";
+    String report = "  report:\n    " + body.replace("\n", "\n    ") + "result: {encoding: json}\n";
+    write(folder, "mapped", report, ping);
+    write(folder, "unmapped", "", ping);
+    // a method capabilities in methods is no report (JH-D44 point 3): it gives no answer and runs no process
+    write(folder, "oldstyle", "", ping + "    capabilities:\n      " + body.replace("\n", "\n      ")
+      + "result: {encoding: json}\n");
+    write(folder, "textual", "  report:\n    args: [-cp, \"{config.cp}\", " + HELPER + ", args, x]\n    result: "
+      + "{encoding: text}\n", ping);
+    write(folder, "nodescribed", "  report:\n    args: [-cp, \"{config.cp}\", " + HELPER + ", args, x]\n    stdin: "
+      + "{encoding: json, param: other}\n    result: {encoding: json}\n", ping);
   }
 
-  private static void write(Path folder, String id, String methods) throws Exception {
+  private static void write(Path folder, String id, String report, String methods) throws Exception {
     Files.writeString(folder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: CapApi\njavaInterface: "
       + CapApi.class.getName() + "\ncapabilities: {streaming: false, limit: 1}\nbinding:\n  program: {name: java, "
-      + "config: java}\n  methods:\n" + methods, StandardCharsets.UTF_8);
+      + "config: java}\n" + report + "  methods:\n" + methods, StandardCharsets.UTF_8);
   }
 
   private static String classesDir() {
@@ -92,7 +101,7 @@ class ProcessShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_an_answer_replaces_the_values_before_start_returns() throws Exception {
+  void eo_d33_an_answer_replaces_the_values_before_start_returns() throws Exception {
     reply("{\"streaming\":true,\"limit\":5}");
     InstanceRef started = start("mapped");
     assertEquals(values(true, 5), started.capabilities());
@@ -103,7 +112,7 @@ class ProcessShimCapabilitiesTest {
   }
 
   @Test
-  void jx_d11_an_unmapped_capabilities_method_gives_no_answer_and_runs_no_process() throws Exception {
+  void ex_d15_a_binding_with_no_report_gives_no_answer_and_runs_no_process() throws Exception {
     InstanceRef started = start("unmapped");
     assertEquals(values(false, 1), started.capabilities());
     assertEquals(values(false, 1), mShim.running().get(0).capabilities());
@@ -111,7 +120,35 @@ class ProcessShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_an_absent_answer_leaves_the_described_values() throws Exception {
+  void ex_d15_a_method_capabilities_in_methods_is_no_report_and_runs_no_process() throws Exception {
+    InstanceRef started = start("oldstyle");
+    assertEquals(values(false, 1), started.capabilities());
+    assertFalse(Files.exists(mSeen));
+    // the proxy of the contract has no method capabilities of its own either
+    assertEquals("pong", ((CapApi) mShim.resolve(started)).ping());
+    assertFalse(mShim.resolve(started) instanceof com.diamondq.tengri.TengriCapabilityReporter<?>);
+  }
+
+  @Test
+  void ex_d15_only_a_binding_with_a_report_makes_a_reporter() throws Exception {
+    InstanceRef mapped = start("mapped");
+    InstanceRef unmapped = start("unmapped");
+    assertTrue(mShim.resolve(mapped) instanceof com.diamondq.tengri.TengriCapabilityReporter<?>);
+    assertFalse(mShim.resolve(unmapped) instanceof com.diamondq.tengri.TengriCapabilityReporter<?>);
+  }
+
+  @Test
+  void ex_d15_a_report_whose_result_is_not_json_is_refused_at_load() throws Exception {
+    assertThrows(ComponentNotFoundException.class, () -> start("textual"));
+  }
+
+  @Test
+  void ex_d15_a_report_that_names_a_parameter_other_than_described_is_refused_at_load() throws Exception {
+    assertThrows(ComponentNotFoundException.class, () -> start("nodescribed"));
+  }
+
+  @Test
+  void eo_d33_an_absent_answer_leaves_the_described_values() throws Exception {
     InstanceRef started = start("mapped");
     assertEquals(1, seen());
     assertEquals(values(false, 1), started.capabilities());
@@ -119,7 +156,7 @@ class ProcessShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again() throws Exception {
+  void eo_d33_reconfigure_gives_a_new_answer_and_restart_asks_again() throws Exception {
     reply("{\"streaming\":true,\"limit\":5}");
     InstanceRef started = start("mapped");
     reply("{\"streaming\":false,\"limit\":9}");
@@ -132,7 +169,7 @@ class ProcessShimCapabilitiesTest {
   }
 
   @Test
-  void jx_d11_a_restart_with_no_answer_goes_back_to_the_described_values() throws Exception {
+  void ex_d15_a_restart_with_no_answer_goes_back_to_the_described_values() throws Exception {
     reply("{\"streaming\":true,\"limit\":5}");
     InstanceRef started = start("mapped");
     reply("null");
@@ -187,14 +224,14 @@ class ProcessShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d30_a_failing_capabilities_call_fails_start_and_keeps_no_instance() throws Exception {
+  void eo_d30_a_report_whose_answer_does_not_fit_fails_start_and_keeps_no_instance() throws Exception {
     reply("{\"streaming\":\"yes\"}");
     assertThrows(ComponentFailedException.class, () -> start("mapped"));
     assertTrue(mShim.running().isEmpty());
   }
 
   @Test
-  void jx_d11_a_failing_capabilities_call_fails_start_and_keeps_no_instance() throws Exception {
+  void ex_d15_a_failing_report_fails_start_and_keeps_no_instance() throws Exception {
     reply("this is not json");
     assertThrows(ComponentFailedException.class, () -> start("mapped"));
     assertTrue(mShim.running().isEmpty());
