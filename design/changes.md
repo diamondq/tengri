@@ -18,7 +18,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C23](changes/2026/P-C23-one-plugin-finds-and-uses-another-plugin.md) | One plugin finds and uses another plugin | project | 2026-12-29 |  |  |
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-plugins.md) | The host exports its code as plugins | project | 2026-12-29 |  |  |
 | [P-C26](changes/2026/P-C26-revisit-returned-plugins-as-children.md) | Revisit whether a returned plugin is a child that is tied to its producer | EO | 2026-12-29 |  |  |
-| [P-C28](changes/2026/P-C28-report-capabilities-through-an-optional-interface.md) | Report capabilities through an optional interface | project | 2026-12-29 |  |  |
+| [P-C28](changes/2026/P-C28-report-capabilities-through-an-optional-java-interface.md) | Report capabilities through an optional Java interface | project | 2026-12-29 |  |  |
 
 ### accepted (1)
 

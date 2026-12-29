@@ -856,19 +856,22 @@ Summary: JH-I56 Status: done Blocked By: Desc: The core API gets the stable prox
 
 ### JH-I57 The rename script and the design files
 
-Summary: JH-I57 Status: todo Blocked By: Desc: A script and a mapping file read the old and new names of `P-C27`, show a dry run, and rename the words in the design, the manual, the schema YAML and the README, which the user commits with the approval bypass.
+Summary: JH-I57 Status: done Blocked By: Desc: A script and a mapping file read the old and new names of `P-C27`, show a dry run, and can rename the words in the design, the manual, the schema YAML and the README, which the user commits with the approval bypass.
 
 - *Covers:* `EO-D32`
 - *Deliverables:*
-  - Code: a script in `tools/` and its mapping file (the names of `P-C27`, phrase by phrase, longest first, with the article fixed), with a dry run that prints the diff and lists every word that no row covers, and replaces nothing outside the rows; the file names of the design and the manual that carry the old words (`manual/embedded-plugins.md`, `manual/jar-plugins.md`) are renamed with `git mv`
+  - Code: a script in `scripts/` and its mapping file (the names of `P-C27`, phrase by phrase, longest first, with the article fixed), with a dry run that prints the diff and lists every word that no row covers, and replaces nothing outside the rows; the file names of the design and the manual that carry the old words (`manual/embedded-plugins.md`, `manual/jar-plugins.md`) are renamed with `git mv`; the dry run also lists the titles that grow past 80 characters
+  - Unit tests: `scripts/test_rename_vocabulary.py` (`eo_d32_*`): the plural and the capital letter, the longest phrase, the article, a phrase wrapped over two lines, the names, the returned plugin, an open row that is never applied, a kept record and a kept item, the exceptions of a row, and the file names
 - *Done when:*
-  - the dry run lists no uncovered word that the user has not decided, and `dq-design build --strict` passes after the replace
-  - the user has reviewed the diff and committed the design files with the approval bypass, which an agent never sets
+  - `python scripts/test_rename_vocabulary.py` passes
+  - the user has reviewed the dry run and decided every row of the mapping file that is `open` and every word that it lists as covered by no row
+  - the replace itself is run by the user, not by an agent, together with `JH-I59` (see `JH-I59`), because the design names the files that `JH-I58` and `JH-I59` rename
+- *Evidence:* `scripts/rename_vocabulary.py`, `scripts/rename-mapping.toml` (every row `agreed` or `derived`, none open) and `scripts/test_rename_vocabulary.py` (`eo_d32_*`, 16 tests, `python scripts/test_rename_vocabulary.py` passes); the dry run changes 53 files and renames 17, and lists no word with "plugin" that a row leaves; on a copy of the tree with `--write` applied, `dq-design build --strict` reports only the missing paths of the files that `JH-I58` and `JH-I59` rename and the title of `JE-D4` (85 characters); the user accepted the dry run on 2026-12-29
 - *Manual:* `manual/vocabulary.md`
 
 ### JH-I58 The schema, the generator and the generated Java
 
-Summary: JH-I58 Status: blocked Blocked By: JH-I57 Desc: The schema YAML, the module `tengri-schemas` and the schema generator use the new names, and the generated Java is made again.
+Summary: JH-I58 Status: todo Blocked By: Desc: The schema YAML, the module `tengri-schemas` and the schema generator use the new names, and the generated Java is made again.
 
 - *Covers:* `EO-D32`
 - *Deliverables:*
@@ -890,6 +893,7 @@ Summary: JH-I59 Status: blocked Blocked By: JH-I58 Desc: The API, the implementa
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
   - no old name of `P-C27` is left in the code, in a comment or in a test
+  - the user has run `python scripts/rename_vocabulary.py --write` (`JH-I57`) in the same commit, so that the design names files that exist, and `dq-design build --strict` passes with the approval bypass set by the user
 - *Implementation Item Dependencies:* `JH-I58`
 - *Manual:* none: the manual pages are renamed by `JH-I57`
 

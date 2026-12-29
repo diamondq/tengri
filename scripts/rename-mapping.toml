@@ -1,0 +1,115 @@
+# The mapping of the rename of P-C27 (EO-D32). Read by scripts/rename_vocabulary.py.
+#
+# status: "agreed"  the user chose the new name (the table of P-C27), applied by the script
+#         "derived" follows mechanically from an agreed name (for example HttpPluginShim from PluginShim); applied, and
+#                   listed in the dry run so that the user sees it
+#         "open"    not decided; counted in the dry run and never applied
+# kind:   "word"    a phrase in prose; matches on word boundaries, a line wrap inside the phrase, the same phrase with a
+#                   capital letter, and the plural; the replacement takes the capital letter and the plural
+#         "word1"   as "word", without the plural (for a word that is already plural)
+#         "text"    a literal, case-sensitive substring (the names of types, methods, files and headers)
+#         "regex"   a Python regular expression; "new" is a replacement template (\1 and so on)
+# Rules are matched together: at one place the longest match wins, so the order of the rows does not matter.
+# A "a" or "an" in front of a replacement is corrected when the first letter changes between vowel and consonant.
+
+rule = [
+  # --- Phrases in prose (P-C27, the table of concepts) ---
+  { status = "agreed", kind = "word", old = "plugin shim interface", new = "shim contract" },
+  { status = "agreed", kind = "word", old = "plugin shim", new = "shim" },
+  { status = "agreed", kind = "word", old = "plugin interface", new = "contract" },
+  { status = "agreed", kind = "word", old = "shim interface", new = "shim contract" },
+  { status = "agreed", kind = "word", old = "plugin object", new = "instance" },
+  { status = "agreed", kind = "word", old = "plugin instance", new = "instance" },
+  { status = "agreed", kind = "word", old = "plugin id", new = "component id" },
+  { status = "agreed", kind = "word", old = "interface id", new = "contract id" },
+  { status = "agreed", kind = "word1", old = "criteria", new = "filter" },
+  { status = "agreed", kind = "word1", old = "criteria are", new = "filter is" },
+  # A method that returns a plugin returns an instance (ES-D20)
+  { status = "agreed", kind = "regex", old = '\b(returns?|returned|returning)((?:[ \t]+(?:a|an|the|another))?)[ \t]+plugin\b', new = '\1\2 instance' },
+  { status = "agreed", kind = "regex", old = '\b(returns?|returned|returning)((?:[ \t]+(?:the|its|all))?)[ \t]+plugins\b', new = '\1\2 instances' },
+  # Every other plugin is a component. This row has the shortest match, so every row above wins over it.
+  { status = "agreed", kind = "word", old = "plugin", new = "component" },
+
+  # --- Names in code, schema and design (P-C27, the table of concepts) ---
+  { status = "agreed", kind = "text", old = "pluginId", new = "componentId" },
+  { status = "agreed", kind = "text", old = "interfaceId", new = "contractId" },
+  { status = "agreed", kind = "text", old = "PluginInstanceNotFoundException", new = "InstanceNotFoundException" },
+  { status = "agreed", kind = "text", old = "PluginInstanceNotFound", new = "InstanceNotFound" },
+  { status = "agreed", kind = "text", old = "PluginInstance", new = "InstanceRef" },
+  { status = "agreed", kind = "text", old = "PluginRef", new = "ComponentRef" },
+  { status = "agreed", kind = "text", old = "PluginDescription", new = "ComponentDescription" },
+  { status = "agreed", kind = "text", old = "PluginShimConfigDescription", new = "ShimConfigDescription" },
+  { status = "agreed", kind = "text", old = "PluginShimConfig", new = "ShimConfig" },
+  { status = "agreed", kind = "text", old = "PluginShim", new = "Shim" },
+  { status = "agreed", kind = "text", old = "PluginConfig", new = "ComponentConfig" },
+  { status = "agreed", kind = "text", old = "PluginFailed", new = "ComponentFailed" },
+  { status = "agreed", kind = "text", old = "PluginNotFound", new = "ComponentNotFound" },
+  { status = "agreed", kind = "text", old = "EmbeddedPluginRegistry", new = "EmbeddedComponentRegistry" },
+  { status = "agreed", kind = "text", old = "EmbeddedPlugin", new = "EmbeddedComponent" },
+  { status = "agreed", kind = "text", old = "PluginChildren", new = "InstanceChildren" },
+  { status = "agreed", kind = "text", old = "PluginCapabilities", new = "ComponentCapabilities" },
+  { status = "agreed", kind = "text", old = "TengriInstance", new = "InstanceEntry" },
+  { status = "agreed", kind = "text", old = "TengriProvider", new = "ComponentFinder" },
+  { status = "agreed", kind = "text", old = ".provider(", new = ".finder(" },
+  { status = "agreed", kind = "text", old = "PluginId", new = "ComponentId" },
+  { status = "agreed", kind = "text", old = "TengriInterface", new = "Contract" },
+  { status = "agreed", kind = "text", old = "TengriMethod", new = "ContractMethod" },
+  { status = "agreed", kind = "text", old = "TengriReturnsPlugin", new = "ReturnsInstance" },
+  { status = "agreed", kind = "text", old = "tengri-interfaces", new = "tengri-schemas" },
+  { status = "agreed", kind = "text", old = "Tengri-Plugins", new = "Tengri-Components" },
+  { status = "agreed", kind = "text", old = "Tengri-Plugin-", new = "Tengri-Component-" },
+  { status = "agreed", kind = "text", old = "-InterfaceId", new = "-ContractId" },
+  { status = "agreed", kind = "text", old = "embedded-plugins", new = "embedded-components" },
+  { status = "agreed", kind = "text", old = "jar-plugins", new = "jar-components" },
+
+  # --- The Configuration contract becomes ConfigSource ---
+  { status = "agreed", kind = "text", old = "Configuration.yaml", new = "ConfigSource.yaml" },
+  { status = "agreed", kind = "text", old = "`Configuration`", new = "`ConfigSource`" },
+  { status = "agreed", kind = "text", old = "Configuration interface", new = "ConfigSource contract" },
+  { status = "agreed", kind = "text", old = "Configuration plugin", new = "ConfigSource component" },
+  { status = "agreed", kind = "text", old = "Configuration instance", new = "ConfigSource instance" },
+
+  # --- Derived: they follow from an agreed name ---
+  { status = "derived", kind = "text", old = "EmbeddedPluginShim", new = "EmbeddedShim" },
+  { status = "derived", kind = "text", old = "embeddedPlugin", new = "embeddedComponent" },
+  { status = "derived", kind = "text", old = "removeEmbeddedPlugin", new = "removeEmbeddedComponent" },
+  { status = "derived", kind = "text", old = "PluginFailedException", new = "ComponentFailedException" },
+  { status = "derived", kind = "text", old = "PluginNotFoundException", new = "ComponentNotFoundException" },
+  { status = "derived", kind = "regex", old = '\bget\(criteria,', new = 'acquire(filter,' },
+
+  # --- Decided on 2026-12-29 after the first dry run ---
+  { status = "agreed", kind = "text", old = "PluginReturnHostTest", new = "ComponentReturnHostTest" },
+  { status = "agreed", kind = "text", old = "PluginReturnTest", new = "ComponentReturnTest" },
+  { status = "agreed", kind = "text", old = "scansPlugins", new = "scansComponents" },
+  { status = "agreed", kind = "text", old = "pluginFolder", new = "componentsFolder" },
+  { status = "agreed", kind = "text", old = "ConfigurablePlugin", new = "ConfigurableComponent" },
+  { status = "agreed", kind = "text", old = "pluginInterface", new = "componentContract" },
+
+  # --- Open: not decided, counted in the dry run and never applied (none now) ---
+  { status = "agreed", kind = "text", old = "TengriPluginSource", new = "TengriComponentSource" },
+  { status = "agreed", kind = "text", old = "JarPluginSource", new = "JarComponentSource" },
+  { status = "agreed", kind = "word", old = "interface schema", new = "contract schema" },
+  # A bare "interface" is a contract in most places, and a Java interface in a few. The exceptions below leave the Java ones.
+  { status = "agreed", kind = "word", old = "interface", new = "contract", except_before = ["Java", "generated", "public", "functional", "marker", "the Java"], except_after = ["keyword", "method", "methods", "class", "name", "type", "annotation"], except_char_before = ["`", "-"] },
+  { status = "agreed", kind = "word", old = "provider", new = "finder" },
+  { status = "agreed", kind = "text", old = "`get`", new = "`acquire`" },
+  { status = "agreed", kind = "text", old = "configuration-store", new = "config-source" },
+  { status = "agreed", kind = "text", old = "interface-schema-mappings", new = "contract-schema-mappings" },
+]
+
+# Records and files that the script never changes: the mapping source (P-C27) and the records that are about the rename
+# itself, which name the old words.
+keep_files = ["P-C27-*", "vocabulary.md"]
+keep_records = ["EO-D32", "JH-I57", "JH-I58", "JH-I59"]
+
+# Generated files, which dq-design build writes again.
+skip_files = ["design/STATUS.md", "design/changes.md"]
+
+# What the dry run lists for a decision by hand: a word that stays but may need a change in some sentences.
+review = [
+  { name = "interface", pattern = '\binterfaces?\b' },
+  { name = "provider", pattern = '\bproviders?\b' },
+  { name = "Configuration", pattern = '\bConfiguration\b' },
+  { name = "get(", pattern = '\bget\(' },
+  { name = "instance", pattern = '\binstances?\b' },
+]
