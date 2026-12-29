@@ -198,7 +198,7 @@ Summary: JP-I13 Status: done Blocked By: Desc: When the `capabilities` call fail
 
 ### JP-I14 A record rule that a value read from a binding breaks is the invalid-call error
 
-Summary: JP-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the HTTP shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
+Summary: JP-I14 Status: done Blocked By: Desc: `Values.fromJson` of the HTTP shim lets the `TengriInvalidCallException` of a record constructor out, in place of wrapping it in `IllegalArgumentException`.
 
 - *Covers:* `ES-D15`
 - *Deliverables:*
@@ -208,6 +208,7 @@ Summary: JP-I14 Status: todo Blocked By: Desc: `Values.fromJson` of the HTTP shi
 - *Done when:*
   - a response that breaks a record rule gives the caller `TengriInvalidCallException`
 - *Implementation Item Dependencies:* `JH-I32`
+- *Evidence:* `Values.fromJson` in `java/shims/tengri-java-shim-http` rethrows the `TengriInvalidCallException` of a record constructor, and keeps the `IllegalArgumentException` for any other failure; `ValuesRecordRuleTest` (`es_d15_*`: a result, a nested record, a record in a list, a record made well, a value that does not fit, another failure) and the text on the errors of a `json` result in `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I15 One form of release, and no parameter named handle in the HTTP shim
@@ -270,3 +271,4 @@ Summary: JP-I16 Status: todo Blocked By: Desc: The HTTP shim checks the tag of t
 | `JH-D35` | `JP-I16` | `jh_d35_*` |
 | `EO-D30` | `JP-I13` | `eo_d30_*` |
 | `EH-D9` | `JP-I15` | `eh_d9_*` |
+| `ES-D15` | `JP-I14` | `es_d15_*` |

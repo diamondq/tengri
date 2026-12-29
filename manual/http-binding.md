@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -112,6 +112,9 @@ A `result` has an `encoding`:
   or the zero of a primitive), `long`, `double`, `boolean`, `String`, an enum by name, `List<T>` and `Map<String, T>`.
   `path` is a dotted path into the body, and `headers` is a map from a field of the record to the name of a response
   header, whose text is that field.
+  A body that does not fit the return type is an `HttpFailureException`. A body that fits, but breaks a rule of a record
+  (the `rules:` of the schema, ES-D15), is a `TengriInvalidCallException` whose message names the rule, for the result,
+  for a record nested in it and for a record in a list.
 - `text`: the body as a `String`.
 - `bytes`: the body as `byte[]`.
 - `none`: no result (a `void` method).
