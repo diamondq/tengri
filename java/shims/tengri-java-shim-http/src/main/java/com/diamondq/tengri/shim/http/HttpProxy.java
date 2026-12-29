@@ -49,6 +49,9 @@ final class HttpProxy
   /** The {@code release} of the nested binding of a child (EH-D8 point 3), or null. */
   private final Map<?, ?> mRelease;
 
+  /** The transport that issued the handle of a child, to which its {@code release} goes (EO-D28), or null. */
+  private final HttpTransport mIssuer;
+
   private final AtomicBoolean mReleased = new AtomicBoolean();
 
   /**
@@ -59,11 +62,12 @@ final class HttpProxy
    *   {@link HttpShimUnavailableException} when the instance is stopped
    */
   HttpProxy(String pluginId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport) {
-    this(pluginId, iface, binding, transport, null, null);
+    this(pluginId, iface, binding, transport, null, null, null);
   }
 
   private HttpProxy(String pluginId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport, String handle,
-    Map<?, ?> release) {
+    Map<?, ?> release, HttpTransport issuer) {
+    mIssuer = issuer;
     mPluginId = pluginId;
     mInterface = iface;
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
@@ -88,7 +92,9 @@ final class HttpProxy
     if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
     try {
       Map<?, ?> request = mRelease.get("request") instanceof Map<?, ?> r ? r : mRelease;
-      HttpTransport transport = mTransport.get();
+      // the release goes to the transport that issued the handle; with a stopped instance it still raises as before
+      HttpTransport current = mTransport.get();
+      HttpTransport transport = mIssuer == null ? current : mIssuer;
       HttpRequest httpRequest = transport.request(request, new HandleScope(transport, Map.of()));
       HttpResponse<byte[]> response = transport.send(httpRequest);
       int status = response.statusCode();
@@ -156,7 +162,7 @@ final class HttpProxy
     HttpRequest httpRequest = transport.request(request, new HandleScope(transport, values));
     HttpResponse<byte[]> response = transport.send(httpRequest);
     Map<?, ?> responseBinding = binding.get("response") instanceof Map<?, ?> r ? r : Map.of();
-    return answer(method, responseBinding, response);
+    return answer(method, responseBinding, response, transport);
   }
 
   /** The name of a method in the schema: its {@code @TengriMethod}, or its Java name (JP-D15 point 4, JH-D30). */
@@ -185,7 +191,7 @@ final class HttpProxy
     return values;
   }
 
-  private Object answer(Method method, Map<?, ?> binding, HttpResponse<byte[]> response)
+  private Object answer(Method method, Map<?, ?> binding, HttpResponse<byte[]> response, HttpTransport transport)
     throws Throwable {
     int status = response.statusCode();
     String body = new String(response.body(), StandardCharsets.UTF_8);
@@ -197,7 +203,7 @@ final class HttpProxy
       throw new TengriException("The binding of the method '" + method.getName() + "' is malformed: " + ex
         .getMessage());
     }
-    if (ok.contains((long) status)) return result(method, binding, response, body);
+    if (ok.contains((long) status)) return result(method, binding, response, body, transport);
     Object entry = errorEntry(method, binding.get("errors"), status);
     if (entry != null) {
       String name = entry instanceof Map<?, ?> m ? String.valueOf(m.get("error")) : String.valueOf(entry);
@@ -297,7 +303,8 @@ final class HttpProxy
     }
   }
 
-  private Object result(Method method, Map<?, ?> responseBinding, HttpResponse<byte[]> response, String body) {
+  private Object result(Method method, Map<?, ?> responseBinding, HttpResponse<byte[]> response, String body,
+    HttpTransport transport) {
     Object resultBinding = responseBinding.get("result");
     String encoding = "none";
     if (resultBinding != null) {
@@ -332,7 +339,7 @@ final class HttpProxy
         return json(method, (Map<?, ?>) resultBinding, response, body);
       }
       case "handle" -> {
-        return handle(method, (Map<?, ?>) resultBinding, responseBinding, response, body);
+        return handle(method, (Map<?, ?>) resultBinding, responseBinding, response, body, transport);
       }
       default -> throw new TengriException("The result of the method '" + method.getName() + "' has the encoding '"
         + encoding + "', which is not supported");
@@ -344,7 +351,7 @@ final class HttpProxy
    * to. The proxy of the interface that wraps the plugin object (JH-D31) makes it an instance (EO-D25).
    */
   private Object handle(Method method, Map<?, ?> resultBinding, Map<?, ?> responseBinding, HttpResponse<byte[]> response,
-    String body) {
+    String body, HttpTransport issuer) {
     String name = schemaName(method);
     if (!TengriProxy.isMarked(mInterface)) throw new TengriException("The method '" + name + "' returns a handle, but "
       + mInterface.getName() + " is not marked with @TengriReturnsPlugin");
@@ -389,7 +396,7 @@ final class HttpProxy
         status, body);
     }
     HttpProxy child = new HttpProxy(mPluginId + "/" + name, mInterface, nestedBinding, mTransport, handle,
-      (Map<?, ?>) release);
+      (Map<?, ?>) release, issuer);
     Class<?>[] interfaces = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
       : new Class<?>[] {mInterface, AutoCloseable.class};
     Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), interfaces, child);

@@ -970,6 +970,7 @@ public final class HttpPluginShim
     }
     // JP-D13 point 4: a service that no longer runs is started again
     List<Hold> holds = acquire(found.def, live);
+    HttpTransport made;
     try {
       if (derived) {
         // the service may have a new base URL
@@ -979,16 +980,57 @@ public final class HttpPluginShim
         config.put(ENTRY_BASE_URL, base);
       }
       // EO-D20: the stored config may no longer open (the trust store file changed), which is ConfigInvalid
-      swap(found, config, open(found.def, config), holds, derived);
+      made = open(found.def, config);
     }
-    catch (PluginFailedException | ConfigInvalidException | PluginInstanceNotFoundException | RuntimeException ex) {
+    catch (PluginFailedException | ConfigInvalidException | RuntimeException ex) {
       releaseFresh(holds, live);
       throw ex;
     }
-    // EO-D23 point 1: the instance answers again after a restart
-    askCapabilities(found);
-    // EO-D28: the new transport is made and has answered, so the children stop (deepest first, with their release)
-    mChildren.stopChildrenOf(found.id);
+    switchTo(found, config, made, holds, derived, live);
+  }
+
+  /**
+   * Gives an instance the new config, services and transport, asks it for its capabilities (EO-D23 point 1) and, when
+   * that fails, puts the old ones back and closes the new transport and the new services (EO-D30 point 2). On success
+   * the children stop first, while the old transport that issued their handles is still open (EO-D28), and then the old
+   * transport closes.
+   */
+  private void switchTo(Instance found, Map<String, String> config, HttpTransport made, List<Hold> holds,
+    boolean derived, List<Hold> live)
+    throws PluginInstanceNotFoundException, PluginFailedException {
+    Previous previous;
+    try {
+      previous = swap(found, config, made, holds, derived);
+    }
+    catch (PluginInstanceNotFoundException ex) {
+      releaseFresh(holds, live);
+      throw ex;
+    }
+    try {
+      askCapabilities(found);
+    }
+    catch (PluginFailedException | RuntimeException ex) {
+      // EO-D30 point 2: the instance keeps its old config, transport, services and capability values
+      synchronized (mLock) {
+        found.config = previous.config;
+        found.holds = previous.holds;
+        found.derived = previous.derived;
+        found.transport = previous.transport;
+        found.capabilities.clear();
+        found.capabilities.putAll(previous.capabilities);
+      }
+      made.close();
+      releaseFresh(holds, live);
+      throw ex;
+    }
+    // EO-D28: the new object answered, so the children stop (deepest first, with their release to the transport that
+    // issued the handle)
+    try {
+      mChildren.stopChildrenOf(found.id);
+    }
+    finally {
+      if (previous.transport != null) previous.transport.close();
+    }
   }
 
   @Override
@@ -1001,19 +1043,18 @@ public final class HttpPluginShim
       live = found.holds;
     }
     List<Hold> holds = acquire(found.def, live);
+    boolean derived = !found.def.requires.isEmpty() && !hasBase(found.def, config);
+    Map<String, String> effective;
+    HttpTransport made;
     try {
-      boolean derived = !found.def.requires.isEmpty() && !hasBase(found.def, config);
-      Map<String, String> effective = effective(found.def, withBase(found.def, config, derived, holds));
-      swap(found, effective, open(found.def, effective), holds, derived);
+      effective = effective(found.def, withBase(found.def, config, derived, holds));
+      made = open(found.def, effective);
     }
-    catch (PluginFailedException | ConfigInvalidException | PluginInstanceNotFoundException | RuntimeException ex) {
+    catch (PluginFailedException | ConfigInvalidException | RuntimeException ex) {
       releaseFresh(holds, live);
       throw ex;
     }
-    // EO-D23 point 1: the instance answers again after a reconfigure
-    askCapabilities(found);
-    // EO-D28: the new transport is made and has answered, so the children stop (deepest first, with their release)
-    mChildren.stopChildrenOf(found.id);
+    switchTo(found, effective, made, holds, derived, live);
   }
 
   /** Stops the services that {@code acquire} started, and not those that the instance already held. */
@@ -1022,23 +1063,28 @@ public final class HttpPluginShim
       if (!live.contains(h)) h.stop();
   }
 
-  /** Gives an instance the config, the services and the transport that passed the check, and closes the old transport. */
-  private void swap(Instance found, Map<String, String> config, HttpTransport transport, List<Hold> holds,
+  /** What an instance had before a swap, to put back when the capabilities call fails (EO-D30). */
+  private record Previous(Map<String, String> config, List<Hold> holds, boolean derived, HttpTransport transport,
+    Map<String, CapabilityValue> capabilities) {
+  }
+
+  /** Gives an instance the config, the services and the transport that passed the check; the old transport stays open. */
+  private Previous swap(Instance found, Map<String, String> config, HttpTransport transport, List<Hold> holds,
     boolean derived)
     throws PluginInstanceNotFoundException {
-    HttpTransport old;
     synchronized (mLock) {
       if (!mInstances.containsKey(found.id)) {
         transport.close();
         throw new PluginInstanceNotFoundException(found.id);
       }
+      Previous previous = new Previous(found.config, found.holds, found.derived, found.transport,
+        new LinkedHashMap<>(found.capabilities));
       found.config = config;
       found.holds = holds;
       found.derived = derived;
-      old = found.transport;
       found.transport = transport;
+      return previous;
     }
-    if (old != null) old.close();
   }
 
   @Override

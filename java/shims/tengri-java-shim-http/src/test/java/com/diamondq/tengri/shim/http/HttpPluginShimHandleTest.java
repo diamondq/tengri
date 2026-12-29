@@ -12,6 +12,7 @@ import com.diamondq.tengri.shim.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.PluginConfig;
+import com.diamondq.tengri.shim.PluginFailedException;
 import com.diamondq.tengri.shim.PluginInstance;
 import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
@@ -122,6 +123,8 @@ class HttpPluginShimHandleTest {
 
   private volatile int mChildCapsStatus = 200;
 
+  private volatile int mParentCapsStatus = 200;
+
   @BeforeEach
   void setUp() throws Exception {
     mShim.configShim(new PluginShimConfig(Map.of(HttpPluginShim.ENTRY_FOLDERS, mTemp.toString())));
@@ -144,7 +147,10 @@ class HttpPluginShimHandleTest {
         reply = "name-" + parts[parts.length - 2];
       }
       else if (verb.equals("DELETE")) status = 204;
-      else if (path.equals("/caps")) reply = mParentCaps;
+      else if (path.equals("/caps")) {
+        reply = mParentCaps;
+        status = mParentCapsStatus;
+      }
       else if (path.endsWith("/caps")) {
         reply = mChildCaps;
         status = mChildCapsStatus;
@@ -366,6 +372,47 @@ class HttpPluginShimHandleTest {
     assertEquals(1, children().size());
     assertEquals(0, count("DELETE /models/h1"));
     assertEquals("name-h1", child.name());
+  }
+
+  @Test
+  void eo_d30_a_reconfigure_whose_capabilities_call_fails_leaves_the_children_running() throws Exception {
+    PluginInstance started = start("handles");
+    HandleApi child = object(started).withModel("a");
+    mParentCapsStatus = 500;
+    assertThrows(PluginFailedException.class, () -> mShim.reconfigure(started, config()));
+    assertThrows(PluginFailedException.class, () -> mShim.restart(started));
+    assertEquals(1, children().size());
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals("name-h1", child.name());
+    assertEquals("parent", object(started).name());
+  }
+
+  @Test
+  void eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle() throws Exception {
+    PluginInstance started = start("handles");
+    object(started).withModel("a");
+    HttpServer other = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    List<String> otherSeen = new CopyOnWriteArrayList<>();
+    other.createContext("/", ex -> {
+      ex.getRequestBody().readAllBytes();
+      otherSeen.add(ex.getRequestMethod() + " " + ex.getRequestURI().getPath());
+      boolean caps = ex.getRequestURI().getPath().equals("/caps");
+      byte[] out = caps ? "null".getBytes(StandardCharsets.UTF_8) : new byte[0];
+      ex.sendResponseHeaders(200, out.length == 0 ? -1 : out.length);
+      if (out.length > 0) ex.getResponseBody().write(out);
+      ex.close();
+    });
+    other.start();
+    try {
+      mShim.reconfigure(started, new PluginConfig(Map.of(HttpPluginShim.ENTRY_BASE_URL, "http://" + other.getAddress()
+        .getHostString() + ":" + other.getAddress().getPort())));
+      assertEquals(1, count("DELETE /models/h1"));
+      assertTrue(otherSeen.stream().noneMatch(r -> r.startsWith("DELETE")));
+      assertTrue(children().isEmpty());
+    }
+    finally {
+      other.stop(0);
+    }
   }
 
   private String mCounterHandle() {

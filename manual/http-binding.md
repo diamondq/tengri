@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30 -->
 # Writing a plugin as a server (the HTTP binding)
 
 A plugin can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The plugin is one YAML file,
@@ -149,6 +149,16 @@ A status in neither `ok` nor `errors` is an error of the shim, not of the interf
 `AuthenticationFailedException`, any other is `HttpFailureException` (with `status()` and `body()`). A connection that
 fails or times out is `HttpShimUnavailableException`.
 
+### The capabilities of an instance
+
+When the interface has `instanceCapabilities`, the shim calls the `capabilities` method of the binding with the
+described values after `start`, `restart` and `reconfigure`, and the answer replaces the capability values of the
+instance. A binding that does not map `capabilities`, or an answer that is empty, leaves the described values. When the
+call fails (an error status, a failed request, or an answer that does not fit the typed record of the interface), the
+call fails with `PluginFailedException` (EO-D30): `start` releases the instance it made and returns none, and `restart`
+and `reconfigure` leave the instance with its old config, transport, capability values and children, so it still
+answers calls. The new transport and the services that the failed call started are closed.
+
 ### A method that returns a plugin
 
 A method of an interface marked `@TengriReturnsPlugin` may return a plugin of the same interface, such as a `withModel`
@@ -184,9 +194,11 @@ withModel:
   `release` is secret, as in any request.
 - A successful `restart` or `reconfigure` of a parent stops its children, deepest first and each with its `release`
   request, once the new transport is made and the instance has answered `capabilities`, and before it serves a call
-  (EO-D28). A call on a stopped child raises `IllegalStateException`, and the caller makes a new child by calling the
-  method again. A `restart` or `reconfigure` that fails leaves the old transport, its config and its children as they
-  were. A child is not restarted or reconfigured itself: both raise `NotRestartable`.
+  (EO-D28). The `release` of a child goes to the transport that issued its handle, which is the old one when a
+  `reconfigure` changes the `baseUrl`. A call on a stopped child raises `IllegalStateException`, and the caller makes a
+  new child by calling the method again. A `restart` or `reconfigure` that fails, including one whose `capabilities`
+  call fails (EO-D30), leaves the old transport, its config, its capability values and its children as they were. A
+  child is not restarted or reconfigured itself: both raise `NotRestartable`.
 - A server that gives the same handle twice makes two children, and each sends its own `release`; the server keeps the
   thing until both are released.
 - When the call to `capabilities` of a new child fails, the child is closed, which releases its handle, and the call that

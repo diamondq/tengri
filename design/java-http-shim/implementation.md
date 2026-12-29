@@ -183,7 +183,7 @@ Summary: JP-I12 Status: done Blocked By: Desc: `HttpPluginShim` asks capabilitie
 
 ### JP-I13 A failed capabilities call rolls back a restart or a reconfigure of the HTTP shim
 
-Summary: JP-I13 Status: todo Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the HTTP shim keeps the old config, transport and capability values and raises `PluginFailed`.
+Summary: JP-I13 Status: done Blocked By: Desc: When the `capabilities` call fails after a `restart` or a `reconfigure`, the HTTP shim keeps the old config, transport and capability values and raises `PluginFailed`.
 
 - *Covers:* `EO-D30`
 - *Deliverables:*
@@ -193,6 +193,7 @@ Summary: JP-I13 Status: todo Blocked By: Desc: When the `capabilities` call fail
 - *Done when:*
   - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
 - *Implementation Item Dependencies:* `JP-I9`
+- *Evidence:* `HttpPluginShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` call `switchTo`: it swaps in the new config, services and transport, asks `capabilities`, and when that fails puts the old config, services, transport and capability values back, closes the new transport and the new services, and raises `PluginFailed`; on success the children stop (their `release` goes to the transport that issued the handle, which `HttpProxy` keeps) and then the old transport closes; `HttpPluginShimCapabilitiesTest` and `HttpPluginShimHandleTest` (`eo_d30_*`, `eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle`) and the section "The capabilities of an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I14 A record rule that a value read from a binding breaks is the invalid-call error
