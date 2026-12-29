@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * A contract with {@code instanceCapabilities}, a rule ({@code low <= high}, ES-D25) and an optional capability
+ * A contract with capabilities that an instance reports, a rule ({@code low <= high}, ES-D25) and an optional capability
  * {@code label} (ES-D26), as the schema generator writes it: the record checks the rule in its constructor, leaves an
  * absent value out of {@code toValues()} and reads it as absent in {@code fromValues(...)}.
  */

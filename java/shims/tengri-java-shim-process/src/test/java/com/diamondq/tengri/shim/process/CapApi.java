@@ -9,7 +9,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A contract with {@code instanceCapabilities} (ES-D18), as the schema generator writes it (JH-D29): the typed record
+ * A contract with capabilities that an instance reports, as a hand-written fixture of the typed record
  * with {@code toValues()} and {@code fromValues(...)}, and the default method {@code capabilities(described)}.
  */
 @Contract("CapApi")

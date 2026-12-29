@@ -901,7 +901,7 @@ Summary: JH-I59 Status: done Blocked By: Desc: The API, the implementation, the 
 
 ### JH-I60 The schema has no report of capabilities
 
-Summary: JH-I60 Status: todo Blocked By: Desc: The schema reader refuses `instanceCapabilities`, and the generator writes no `capabilities` method, and keeps the typed record of the capabilities.
+Summary: JH-I60 Status: done Blocked By: Desc: The schema reader refuses `instanceCapabilities`, and the generator writes no `capabilities` method, and keeps the typed record of the capabilities.
 
 - *Covers:* `ES-D28`, `JH-D43`
 - *Deliverables:*
@@ -911,11 +911,12 @@ Summary: JH-I60 Status: todo Blocked By: Desc: The schema reader refuses `instan
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
   - no schema, fixture or page names `instanceCapabilities` but the test of its refusal
+- *Evidence:* `./mvnw.cmd -q install` passed for the whole reactor (exit 0); `InstanceCapabilitiesTest` in `java/tengri-java-schema-generator` (`es_d28_*`, `jh_d43_*`) checks the refusal of the key as an unknown key, that the name `capabilities` is no longer reserved for a method, and that a contract with capabilities has the record (`toValues`, `fromValues`, `TYPES`, the enum mapping and the rules) and no method; no schema (YAML) had the key, and the four shim test fixtures `CapApi`, `HandleApi` and `RuleApi` no longer name it in their comments (their hand-written `capabilities` method stays until `JH-I61`, `JE-I9` and `JT-I9`); the generated sources of the core API are made at each build and have no `capabilities` method; the pages of the shims still name the key and are changed by `JE-I9` and `JT-I9`
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I61 The core API has the interface that reports capabilities
 
-Summary: JH-I61 Status: blocked Blocked By: JH-I60 Desc: The core API gets `TengriCapabilityReporter<C>`, and the helper that asks an instance uses it in place of the search for a method.
+Summary: JH-I61 Status: todo Blocked By: Desc: The core API gets `TengriCapabilityReporter<C>`, and the helper that asks an instance uses it in place of the search for a method.
 
 - *Covers:* `EO-D33`, `JH-D43`
 - *Deliverables:*

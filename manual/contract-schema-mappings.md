@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -248,23 +248,12 @@ types:
 
 ## The capabilities of an instance
 
-A contract that declares `capabilities:` may say that an instance has values of its own (ES-D18, JH-D29, JH-I41), with
-the key `instanceCapabilities: true` beside `capabilities:`. The flag is refused on a contract with no capabilities.
+A contract that declares `capabilities:` has a typed record of them (ES-D28, JH-D43, JH-I60), for the described values and
+for the values that an instance reports. The schema says nothing more about an instance that reports its own values: the
+flag that made a contract report its own values and the method `capabilities(described)` are gone, a schema that has the
+old key is refused as an unknown key (with no alias), and the name `capabilities` is not reserved for a method. Whether an instance reports its
+values is decided by its language or its binding (EO-D33), and not by the schema.
 
-```yaml
-capabilities:
-  repeatable: Repeatability
-  secure: bool
-instanceCapabilities: true
-```
-
-- **The method.** The contract then has the method `capabilities(described)`. The parameter is the typed record of the
-  described values and the result is the typed record of the instance's own values, or absent, which means that the
-  described values stand. It is not written in `methods:`, and the name `capabilities` is reserved: no method may have
-  it or use it as its `as:` (with the flag or without), and it has no overload.
-- **In Java.** The method is a `default` method of the generated interface with `@ContractMethod("capabilities")`. It
-  returns null (an empty `java.util.Optional` with `--optional=optional`), so a component that has only static values
-  implements nothing, and one that has values of its own overrides it.
 - **The typed record.** `<Contract>Capabilities` has `toValues()`, the `{text: CapabilityValue}` of the wire (ES-D13): a
   `bool` is `flag`, an `int` is `number`, `text` is `text`, `[text]` is `texts`, an enum is the `text` of its name and a
   list of an enum is `texts` of the names. The static `fromValues(map)` is the reverse. It raises
@@ -273,9 +262,8 @@ instanceCapabilities: true
   not declare, such as `componentId`, is ignored. `TYPES` is a constant `Map<String, String>` from the name of a capability
   to its type as the schema writes it (`bool`, `int`, `text`, `[text]`, an enum name or `[Enum]`), which the finder
   gives the filter (JH-D33).
-- **OpenAPI and Protobuf.** The method is an ordinary method of the contract, `capabilities` with the described
-  values as the body and the answer as the result, and a binding that leaves it unmapped means "no answer". These
-  mappings are on paper, as the others of this page.
+- **The record stays.** The record is written for every contract that declares capabilities, with or without methods, and
+  its rules (ES-D25) hold wherever it is made.
 
 Streaming (ES-D9) is not in the first version, so no method maps to a streaming `rpc` or an event stream, and a model
 that adds streaming later adds a stream marker to the method, which maps to `stream` in Protobuf.

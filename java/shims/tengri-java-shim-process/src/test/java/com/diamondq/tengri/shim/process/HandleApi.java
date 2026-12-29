@@ -11,8 +11,8 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A contract whose methods return an instance of the contract itself (ES-D20, JH-D31), with {@code instanceCapabilities}
- * (ES-D18), as the schema generator writes it. It is the medialy-style {@code withModel}.
+ * A contract whose methods return an instance of the contract itself (ES-D20, JH-D31), with capabilities that an instance
+ * reports, as a hand-written fixture. It is the medialy-style {@code withModel}.
  */
 @Contract("HandleApi")
 @ReturnsInstance
