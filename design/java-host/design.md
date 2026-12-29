@@ -8,10 +8,7 @@
 - **JH-D1** *(approved; settles P-C4 question 1)* **Java 21 or later, virtual threads allowed.**
   The minimum Java version of tengri is 21. The concurrency of plugin calls may use virtual threads.
 
-- **JH-D2** *(approved; settles P-C4 question 2; modified by JH-D8, JH-D9, JH-D10, JH-D15, JH-D19)* **A DiamondQ multi-module Maven build.**
-  The Java artifacts are built as a DiamondQ multi-module Maven reactor: a master parent, a parent and a bom, with a
-  module for each part (the core API, the Tengri JAR shim, the embedded shim, the schema generator and the test
-  support). The core API does not depend on a shim.
+- **JH-D2** *(superseded; by JH-D37)* **A DiamondQ multi-module Maven build.** Archived: see archive.md.
 
 - **JH-D3** *(approved; settles P-C4 question 7)* **Packages are under com.diamondq.tengri.**
   The Java packages and modules of tengri are named `com.diamondq.tengri.*`.
@@ -32,20 +29,14 @@
   An error that tengri itself raises (an invalid call, an unknown method) is a `RuntimeException`. Whether the errors
   that an interface declares are checked is set by the schema (`P-C3`), and Java honours it.
 
-- **JH-D8** *(approved; modifies JH-D2)* **Maven group ids follow the folders.**
-  This modifies `JH-D2`. The core API module is in `java/` and has the group id `com.diamondq.tengri.java`. The shim
+- **JH-D8** *(approved; modifies JH-D37; revised 2026-12-28)* **Maven group ids follow the folders.**
+  This modifies `JH-D37`. The core API module is in `java/` and has the group id `com.diamondq.tengri.java`. The shim
   modules are in `java/shims/` and have the group id `com.diamondq.tengri.java.shims`. The other modules and the poms
   of the reactor keep the group id `com.diamondq.tengri`. The Java packages are not changed (`JH-D3`).
 
-- **JH-D9** *(approved; modifies JH-D2)* **Java artifact ids start with tengri-java.**
-  This modifies `JH-D2`. The artifact id of each module of the Java tree (`java/`) is `tengri-java-<rest>`: the core API
-  is `tengri-java-core`, and the shims are `tengri-java-shim-jar` and `tengri-java-shim-embedded`. The artifact ids of
-  the poms of the reactor and of the modules outside the Java tree do not change.
+- **JH-D9** *(superseded; by JH-D37)* **Java artifact ids start with tengri-java.** Archived: see archive.md.
 
-- **JH-D10** *(approved; modifies JH-D2)* **A module folder is named for its artifact id.**
-  This modifies `JH-D2`. The folder of a Maven module has the same name as the artifact id of the module. The modules
-  of the Java tree are in `java/`, and the shims are in `java/shims/`: `java/tengri-java-core`,
-  `java/shims/tengri-java-shim-jar` and `java/shims/tengri-java-shim-embedded`.
+- **JH-D10** *(superseded; by JH-D37)* **A module folder is named for its artifact id.** Archived: see archive.md.
 
 - **JH-D11** *(approved)* **A command line for the schema generator.**
   The schema generator module can be run from the command line. It takes the interface schema file (YAML, `ES-D1`), the
@@ -75,10 +66,10 @@
   `List<T> select(String criteria)` (`EO-D9`, `ES-D11`). The host gets a provider for an interface from the Tengri
   object (`JH-D6`) by naming the interface class.
 
-- **JH-D15** *(approved; modifies JH-D2; modified by EO-D16)* **The interface schemas of tengri are in a module of their own.**
-  This modifies `JH-D2`. The reactor has one more module, `tengri-interfaces`, in the folder `tengri-interfaces` at the
+- **JH-D15** *(approved; modifies JH-D37; modified by EO-D16; revised 2026-12-28)* **The interface schemas of tengri are in a module of their own.**
+  This modifies `JH-D37`. The reactor has one more module, `tengri-interfaces`, in the folder `tengri-interfaces` at the
   root of the repository, with the group id `com.diamondq.tengri`. It is not part of the Java tree, so its artifact id
-  does not start with `tengri-java` (`JH-D9`). It holds the interface schemas that tengri itself defines (the plugin
+  does not start with `tengri-java` (`JH-D37`). It holds the interface schemas that tengri itself defines (the plugin
   shim interface and the `TengriProvider`, `ES-D10`) as YAML files (`ES-D1`) in `src/main/resources`, so that a
   language binding, a test or a tool reads them from the class path, and it holds no code.
 
@@ -103,12 +94,12 @@
   3. A shim may still raise `ConfigInvalid` for a value that is not valid, which the host does not check. The shim's own
      start of an instance, such as an auto start (`JT-D5`), is not made by the host and is not checked by it.
 
-- **JH-D19** *(approved; modifies JH-D2, JH-D16; modified by JH-D22)* **The Tengri object makes the two always-available shims.**
-  This modifies `JH-D2` and `JH-D16` (`P-C6`):
+- **JH-D19** *(approved; modifies JH-D37 and JH-D16; modified by JH-D22; revised 2026-12-28)* **The Tengri object makes the two always-available shims.**
+  This modifies `JH-D37` and `JH-D16` (`P-C6`):
   1. The builder of the Tengri object takes the `PluginShimConfig` of the Tengri JAR shim (its `folder`), and no shim
      object. `build()` makes the embedded shim and the Tengri JAR shim, checks their configs (`JH-D18`) and calls
      `configShim`; a `ConfigInvalid` becomes an unchecked `TengriException` with that cause.
-  2. The Tengri object, in the core API, makes these two shims itself: the one exception to the rule of `JH-D2` that
+  2. The Tengri object, in the core API, makes these two shims itself: the one exception to the rule of `JH-D37` that
      the core API does not depend on a shim. A shim module depends on the core API, so the core API declares no Maven
      dependency on one: it loads the shim classes by name, and their jars must be on the class path. A test of the core
      API gives it a fake `JavaPluginShim` through an internal method.
@@ -171,10 +162,10 @@
      (`EO-D17`): the filter is `(pluginId=<id>)`, so that `get` with `StartPolicy.IF_NONE` (a shared entry) or
      `ALWAYS` (`shared: false`) gives the instance.
 
-- **JH-D25** *(approved)* **Rules are checked in Java by a CEL engine of the core API.**
+- **JH-D25** *(approved; revised 2026-12-28)* **Rules are checked in Java by a CEL engine of the core API.**
   This is the Java side of `ES-D15` (`P-C13` request 1):
   1. `tengri-java-core` carries a CEL engine (`cel-java`) and a checker that takes a rule list and a map of name to
-     value, compiles each expression once per record type and evaluates it. `JH-D2` forbids only a dependency on a shim,
+     value, compiles each expression once per record type and evaluates it. `JH-D37` forbids only a dependency on a shim,
      so core may carry the engine.
   2. A generated record has a compact constructor that calls the checker with its components. A violated rule raises
      `TengriInvalidCallException`, whose message names the rule.
@@ -329,3 +320,20 @@
   `EmbeddedPluginShim` and `JarPluginShim` hold a near-identical reflection routine for `askCapabilities` and
   `hasValues`. Should it become a helper of the core API (so the shims share it), or stay in each shim? Found during
   `JE-I3` and `JT-I3` (`P-C13`).
+
+- **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19)* **The Java core is split into an API and an implementation.**
+  The artifact `tengri-java-core` ends. The Java tree has these changes (`P-C19`):
+  1. `tengri-java-api` (`com.diamondq.tengri.java`, folder `java/tengri-java-api`) holds what a host, a plugin and a
+     shim use: the interfaces, records, annotations, errors, the `shim` and `configuration` packages, `RecordRules`,
+     `CapabilityFilter`, and the helpers `TengriProxy`, `TengriAny`, `AnyCallCheck`, `PluginCapabilities` and
+     `PluginChildren`. It declares no dependency on a shim or on the implementation.
+  2. `tengri-java-impl` (`com.diamondq.tengri.java`, folder `java/tengri-java-impl`) holds the implementation of
+     `Tengri` and the tests that exist now in the core.
+  3. `Tengri` is an interface. `Tengri.builder()` loads a `TengriFactory` (an interface of the API with
+     `Tengri.Builder newBuilder()`) with a `ServiceLoader`; the implementation registers it in `META-INF/services`. Each
+     `build()` makes a new object, so there is still no global state (`JH-D6`).
+  4. With no factory, or with more than one, `builder()` throws a `TengriException` that names the module or both
+     factories. There is no silent choice.
+  5. The shims, the schema generator and the test support depend on the API only.
+  6. This supersedes `JH-D2`, `JH-D9` and `JH-D10`. Where another record says "the core API", it means the API
+     module; its citation is corrected with the user's approval.

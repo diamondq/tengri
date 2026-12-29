@@ -6,11 +6,18 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (1)
+### open (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-plugin-ecosystem-concepts.md) | Plugin ecosystem: concepts and direction | project | 2026-12-27 |  |  |
+| [P-C18](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | Test support, config forms, a list of available plugins and a host restart | project | 2026-12-28 |  |  |
+
+### accepted (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C19](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | Split the Java core into tengri-java-api and tengri-java-impl | JH | 2026-12-28 |  | `JH-D37`, `JH-I52`, `JH-I53`, `JH-I54` |
 
 ### done (16)
 

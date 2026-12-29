@@ -8,9 +8,9 @@ available, but it loads only embedded plugins, so it cannot have new shims added
 
 ## Decisions
 
-- **JE-D1** *(approved)* **An embedded plugin is registered in code.**
+- **JE-D1** *(approved; revised 2026-12-28)* **An embedded plugin is registered in code.**
   The host names each embedded plugin; nothing is scanned (`JH-D5`):
-  1. `EmbeddedPlugin` is a record in the core API, so that the core API needs no dependency on the shim (`JH-D2`). It
+  1. `EmbeddedPlugin` is a record in the core API, so that the core API needs no dependency on the shim (`JH-D37`). It
      has the `pluginId`, the `interfaceId`, the capability values (`EO-D17`), the config entries (`EO-D15` point 4),
      `autoStart`, `ownsObject` and a factory from a `PluginConfig` to the plugin object. A helper fills the
      `interfaceId` from the `@TengriInterface` of the interface.

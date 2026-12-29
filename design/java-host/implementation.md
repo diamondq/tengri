@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -10,15 +10,15 @@
 
 Summary: JH-I1 Status: done Blocked By: Desc: A DiamondQ multi-module Maven build for Java 21 with a module for each part and the packages under `com.diamondq.tengri`.
 
-- *Covers:* `JH-D1`, `JH-D2`, `JH-D3`, `JH-D8`, `JH-D9`, `JH-D10`
+- *Covers:* `JH-D1`, `JH-D3`, `JH-D8`, `JH-D37`
 - *Deliverables:*
   - Code: the Maven reactor (a master parent, a parent and a bom) with a module for the core API, the Tengri JAR shim, the embedded shim, the schema generator and the test support, made with the `dq-maven-scaffold` skill; Java 21 as the release level; the packages under `com.diamondq.tengri`
-  - Unit tests: a check that the core API module has no dependency on a shim module (`jh_d2_*`)
+  - Unit tests: a check that the core API module has no dependency on a shim module (`jh_d37_*`)
   - Manual: none: the build is described in `CLAUDE.md`
 - *Done when:*
   - the reactor builds and its tests pass on Java 21, and the build fails if the core API depends on a shim module
 - *Builds On:* `P-C4`
-- *Evidence:* the root `pom.xml` and the modules `tengri-masterparent`, `tengri-parent`, `tengri-bom`, `tengri-java-core`, `tengri-java-shim-jar`, `tengri-java-shim-embedded`, `tengri-java-schema-generator` and `tengri-java-test-support`; `./mvnw.cmd -q install` ran with no error on the Java 21 toolchain, the compiled classes are Java 21 (class file version 65), and `CoreApiDependencyTest` in `java/tengri-java-core/src/test/java/com/diamondq/tengri/CoreApiDependencyTest.java` (`jh_d2_*`, 3 tests) passed; the build is described in `CLAUDE.md`
+- *Evidence:* the root `pom.xml` and the modules `tengri-masterparent`, `tengri-parent`, `tengri-bom`, `tengri-java-core`, `tengri-java-shim-jar`, `tengri-java-shim-embedded`, `tengri-java-schema-generator` and `tengri-java-test-support`; `./mvnw.cmd -q install` ran with no error on the Java 21 toolchain, the compiled classes are Java 21 (class file version 65), and `CoreApiDependencyTest` in `java/tengri-java-core/src/test/java/com/diamondq/tengri/CoreApiDependencyTest.java` (`jh_d37_*`, 3 tests) passed; the build is described in `CLAUDE.md`
 - *Known gaps:*
   - the modules hold only `package-info.java` files until the items that fill them [accepted: this item is the build, and `JH-I2` and `JT-I1` write the code]
 
@@ -102,7 +102,7 @@ Summary: JH-I6 Status: done Blocked By: Desc: The schema generator declares erro
 - *Known gaps:*
   - ES-D4 and ES-D3 do not say how an error name is written or how its exception is named; an error name is upper camel case like a type, is declared once, is not `TengriError`, and the class is `<Name>Exception`, which may not be the name of a declared type or of the interface [accepted: a later decision may change the style]
   - ES-D4 does not say what a message may contain; the message is a fixed text with no placeholders for the fields, and a field accessor is named like the field, so a field named like a method of Throwable or Object is refused [accepted: a later decision may add placeholders]
-  - the built-in error is named `TengriError` in a schema, needs no declaration, and maps to `java.lang.RuntimeException` until `JH-I2` makes tengri's own unchecked class in the core API module (the generator does not depend on the core API, `JH-D2`) [accepted: `JH-I2` may change the mapped class]
+  - the built-in error is named `TengriError` in a schema, needs no declaration, and maps to `java.lang.RuntimeException` until `JH-I2` makes tengri's own unchecked class in the core API module (the generator does not depend on the core API, `JH-D37`) [accepted: `JH-I2` may change the mapped class]
   - `Errors.throwsClause` gives the `throws` clause (the declared errors that a method lists, without the built-in one); `JH-I9` calls it when it generates the Java interface of the methods [accepted: closed by `JH-I9`]
 
 ### JH-I7 The capabilities
@@ -311,7 +311,7 @@ Summary: JH-I19 Status: done Blocked By: Desc: The Tengri object makes the Tengr
   - a host built with fake shims finds the running instances that match, gets or starts one by each policy and stops it, and `TengriPluginSource` is no longer in the code
 - *Implementation Item Dependencies:* `JH-I2`, `JH-I17`, `JH-I18`, `JH-I21`, `JH-I22`
 - *Builds On:* `P-C6`
-- *Evidence:* in `java/tengri-java-core`, `Tengri` (the builder takes `jarShimConfig(PluginShimConfig)`; `build()` loads `com.diamondq.tengri.shim.jar.JarPluginShim` by name, which `JT-I2` writes, and raises an unchecked `TengriException` that says the Tengri JAR shim is not on the class path while the class is absent; it checks the configs and calls `configShim`; the package-private `shimForTest` gives a test a fake `JavaPluginShim`; instance ids are `<shim name>:<id>` and `stop` and `reconfigure(PluginInstance, PluginConfig)` strip the name and reach the right shim), `TengriProvider<T>` (`find`, two forms of `get`, `stop`), `TengriInstance<T>` and `StartPolicy`; `TengriPluginSource` is deleted with no adapter, and `JarPluginSource` and its test are deleted from `java/shims/tengri-java-shim-jar`, which keeps its `package-info` and the test interfaces `Greeter` and `Namer`; `TengriHostApiTest` runs fake shims (`jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`, `jh_d16_*`, `jh_d18_*`, `jh_d19_*`, `jh_d20_*`, `eo_d18_*`), and `CoreApiDependencyTest` (`jh_d2_*`) is unchanged and still fails for a Maven dependency on a shim; passed with `./mvnw.cmd -q install`
+- *Evidence:* in `java/tengri-java-core`, `Tengri` (the builder takes `jarShimConfig(PluginShimConfig)`; `build()` loads `com.diamondq.tengri.shim.jar.JarPluginShim` by name, which `JT-I2` writes, and raises an unchecked `TengriException` that says the Tengri JAR shim is not on the class path while the class is absent; it checks the configs and calls `configShim`; the package-private `shimForTest` gives a test a fake `JavaPluginShim`; instance ids are `<shim name>:<id>` and `stop` and `reconfigure(PluginInstance, PluginConfig)` strip the name and reach the right shim), `TengriProvider<T>` (`find`, two forms of `get`, `stop`), `TengriInstance<T>` and `StartPolicy`; `TengriPluginSource` is deleted with no adapter, and `JarPluginSource` and its test are deleted from `java/shims/tengri-java-shim-jar`, which keeps its `package-info` and the test interfaces `Greeter` and `Namer`; `TengriHostApiTest` runs fake shims (`jh_d4_*`, `jh_d6_*`, `jh_d7_*`, `jh_d14_*`, `eo_d3_*`, `eo_d9_*`, `jh_d16_*`, `jh_d18_*`, `jh_d19_*`, `jh_d20_*`, `eo_d18_*`), and `CoreApiDependencyTest` (`jh_d37_*`) is unchanged and still fails for a Maven dependency on a shim; passed with `./mvnw.cmd -q install`
 
 ### JH-I21 The capability values of a plugin instance
 
@@ -781,6 +781,47 @@ Summary: JH-I51 Status: done Blocked By: Desc: A descriptor that breaks a capabi
 - *Implementation Item Dependencies:* `JH-I48`, `JH-I49`, `JH-I50`
 - *Manual:* none: covered by the pages of `JH-I49` and `JH-I50`
 
+### JH-I52 Split the core into tengri-java-api and tengri-java-impl
+
+Summary: JH-I52 Status: todo Blocked By: Desc: `tengri-java-core` becomes `tengri-java-api` and `tengri-java-impl`, the shims, the schema generator and the test support depend on the API, and every present test passes in the impl.
+
+- *Covers:* `JH-D37`
+- *Deliverables:*
+  - Code: the modules `tengri-java-api` and `tengri-java-impl` in the reactor, the poms and the bom, the classes of `JH-D37` point 1 in the API and the rest, with all present tests, in the impl; `tengri-java-core` removed; the dependencies of the shims, the schema generator and the test support changed to the API
+  - Unit tests: all present tests pass in the impl as before; no change of behaviour (`jh_d37_*` for the module layout)
+  - Manual: none; `CLAUDE.md` and the pages that name `tengri-java-core` are corrected
+- *Done when:*
+  - `./mvnw.cmd -q install` passes and no module but the impl depends on the implementation
+- *Manual:* none: no manual page describes the module layout, and `CLAUDE.md` is corrected in the item
+
+### JH-I53 Tengri is an interface found by a ServiceLoader
+
+Summary: JH-I53 Status: blocked Blocked By: JH-I52 Desc: `Tengri.builder()` loads a `TengriFactory` with a `ServiceLoader`, and fails with a `TengriException` when there is none or more than one.
+
+- *Covers:* `JH-D37`
+- *Deliverables:*
+  - Code: `Tengri` as an interface, `TengriFactory` in the API, the implementation and its `META-INF/services` entry in the impl, the removal of the class-name lookup of the two shims from the API
+  - Unit tests: the factory is found, each `build()` makes a new object, no factory and two factories each throw a `TengriException` that names the module or both factories (`jh_d37_*`)
+  - Manual: none
+- *Done when:*
+  - a host compiles against the API and runs with the impl on its class path
+- *Implementation Item Dependencies:* `JH-I52`
+- *Manual:* none: no host page exists yet, and the choice of the implementation is written with the test support page of `P-C18`
+
+### JH-I54 The API module checks its own dependencies
+
+Summary: JH-I54 Status: blocked Blocked By: JH-I52 Desc: `CoreApiDependencyTest` checks that the API module declares no dependency on a shim or on the implementation and has none on its class path.
+
+- *Covers:* `JH-D37`
+- *Deliverables:*
+  - Code: `CoreApiDependencyTest` (`jh_d37_*`) moved to the API module and checking the implementation as well as the shims; a check that the shims, the schema generator and the test support do not depend on the impl
+  - Unit tests: the test itself (`jh_d37_*`)
+  - Manual: none
+- *Done when:*
+  - the build fails if a module breaks `JH-D37` points 1 and 5
+- *Implementation Item Dependencies:* `JH-I52`
+- *Manual:* none
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -790,11 +831,8 @@ Summary: JH-I51 Status: done Blocked By: Desc: A descriptor that breaks a capabi
 | `JE-D2` | `JH-I26` | `je_d2_*` |
 | `JH-D22` | `JH-I26` | `jh_d22_*` |
 | `JH-D1` | `JH-I1` | none |
-| `JH-D2` | `JH-I1` | `jh_d2_*` |
 | `JH-D3` | `JH-I1` | none |
 | `JH-D8` | `JH-I1` | none |
-| `JH-D9` | `JH-I1` | none |
-| `JH-D10` | `JH-I1` | none |
 | `JH-D4` | `JH-I2` | `jh_d4_*` |
 | `JH-D5` | `JH-I2` | `jh_d5_*` |
 | `JH-D6` | `JH-I2` | `jh_d6_*` |
@@ -860,6 +898,7 @@ Summary: JH-I51 Status: done Blocked By: Desc: A descriptor that breaks a capabi
 | `EO-D24` | `JH-I43` | `eo_d24_*` |
 | `EO-D29` | `JH-I47` | `eo_d29_*` |
 | `JH-D36` | `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12` | `jh_d36_*` |
+| `JH-D37` | `JH-I1`, `JH-I52`, `JH-I53`, `JH-I54` | `jh_d37_*` |
 | `ES-D20` | `JH-I44` | `es_d20_*` |
 | `EO-D25` | `JH-I42`, `JH-I44`, `JE-I4`, `JT-I4`, `JP-I10`, `JX-I10` | `eo_d25_*` |
 | `EO-D26` | `JH-I44`, `JE-I4`, `JT-I4` | `eo_d26_*` |
