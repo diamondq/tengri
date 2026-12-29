@@ -15,6 +15,9 @@ import com.diamondq.tengri.shim.PluginNotFoundException;
 import com.diamondq.tengri.shim.PluginRef;
 import com.diamondq.tengri.shim.PluginShimConfig;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
+import com.diamondq.tengri.configuration.Configuration;
+import com.diamondq.tengri.configuration.Requester;
+import com.diamondq.tengri.configuration.RequesterKind;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -59,6 +62,14 @@ public final class Tengri
 
   private static final char NAME_SEPARATOR = ':';
 
+  /** The interface id of the Configuration stores (ES-D14). */
+  static final String CONFIGURATION_INTERFACE_ID = "Configuration";
+
+  /**
+   * The log of the lookup. It names entries and stores, and never a value (EO-D19 point 3), so a secret cannot reach it.
+   */
+  private static final System.Logger LOG = System.getLogger(Tengri.class.getName());
+
   /** A configured shim and its name. */
   private record Shim(String name, JavaPluginShim shim) {
   }
@@ -71,9 +82,17 @@ public final class Tengri
   /** The ids of the embedded plugins that are registered now, guarded by itself. */
   private final java.util.Set<String> embeddedIds;
 
-  private Tengri(Map<String, Shim> shims, Shim embedded, java.util.Set<String> embeddedIds) {
+  /** Whether the host fills config from the Configuration stores (JH-D21 point 2). */
+  private final boolean configurationLookup;
+
+  /** The names of the shims that have had {@code configShim}: only they are asked for their instances by a lookup. */
+  private final java.util.Set<String> configuredShims = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  private Tengri(Map<String, Shim> shims, Shim embedded, java.util.Set<String> embeddedIds,
+    boolean configurationLookup) {
     this.shims = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(shims));
     this.embedded = embedded;
+    this.configurationLookup = configurationLookup;
     this.embeddedIds = new java.util.LinkedHashSet<>(embeddedIds);
   }
 
@@ -195,8 +214,9 @@ public final class Tengri
         }
       }
       PluginDescription description = located.shim.shim().describe(located.instance.plugin());
-      checkConfig(description.entries(), config.settings());
-      located.shim.shim().reconfigure(located.instance, config);
+      PluginConfig filled = fill(located.instance.plugin(), description.entries(), config);
+      checkConfig(description.entries(), filled.settings());
+      located.shim.shim().reconfigure(located.instance, filled);
     }
     catch (ConfigInvalidException e) {
       throw invalid(e);
@@ -427,6 +447,117 @@ public final class Tengri
     }
   }
 
+  /**
+   * Fills the entries that a plugin config leaves without a value from the stores (EO-D19), and gives the config itself
+   * when nothing is filled. The config of a Configuration plugin is never looked up (EO-D19 point 4).
+   */
+  private PluginConfig fill(PluginRef plugin, List<ConfigEntryDescription> entries, PluginConfig config) {
+    if (plugin == null || CONFIGURATION_INTERFACE_ID.equals(plugin.interfaceId())) {
+      return config;
+    }
+    Map<String, String> filled =
+      fillSettings(new Requester(RequesterKind.plugin, plugin.pluginId()), entries, config.settings());
+    return filled == config.settings() ? config : new PluginConfig(filled);
+  }
+
+  /**
+   * The order of a value is the caller, then a store, then the default of the entry (EO-D19 point 1): this adds the
+   * answer of the stores for each entry that the caller left without a value, and the default stays with the entry.
+   * The answers of all the instances are merged, the highest {@code priority} first and, for equal priority, in the
+   * order found, and the first value wins (EO-D19 point 2). Nothing is cached (point 3).
+   *
+   * @return the settings themselves when nothing is filled
+   */
+  private Map<String, String> fillSettings(Requester requester, List<ConfigEntryDescription> entries,
+    Map<String, String> settings) {
+    if (!configurationLookup || entries == null) {
+      return settings;
+    }
+    List<com.diamondq.tengri.configuration.ConfigEntryDescription> missing = new ArrayList<>();
+    for (ConfigEntryDescription entry : entries) {
+      if (settings == null || settings.get(entry.name()) == null) {
+        missing.add(new com.diamondq.tengri.configuration.ConfigEntryDescription(entry.name(), entry.description(),
+          com.diamondq.tengri.configuration.ConfigEntryKind.valueOf(entry.kind().name()), entry.required(),
+          entry.secret(), entry.defaultValue()));
+      }
+    }
+    if (missing.isEmpty()) {
+      return settings;
+    }
+    Map<String, String> merged = new LinkedHashMap<>();
+    for (Configuration store : stores()) {
+      Map<String, String> answer;
+      try {
+        answer = store.lookup(requester, missing);
+      }
+      catch (RuntimeException e) {
+        throw new TengriException("A Configuration store failed to look up the entries of the " + requester.kind() + " "
+          + requester.id(), e);
+      }
+      if (answer == null) {
+        continue;
+      }
+      for (com.diamondq.tengri.configuration.ConfigEntryDescription entry : missing) {
+        String value = answer.get(entry.name());
+        if (value != null) {
+          merged.putIfAbsent(entry.name(), value);
+        }
+      }
+    }
+    if (merged.isEmpty()) {
+      return settings;
+    }
+    // only the names of the entries are logged, never a value (EO-D19 point 3)
+    LOG.log(System.Logger.Level.DEBUG, "Filled the entries {0} of the {1} {2} from the Configuration stores",
+      merged.keySet(), requester.kind(), requester.id());
+    Map<String, String> result = new LinkedHashMap<>();
+    if (settings != null) {
+      result.putAll(settings);
+    }
+    result.putAll(merged);
+    return result;
+  }
+
+  /** The running Configuration instances, the highest priority first and in the order found for equal priority. */
+  private List<Configuration> stores() {
+    record Found(Configuration store, long priority) {
+    }
+    List<Found> found = new ArrayList<>();
+    for (Shim shim : shims.values()) {
+      if (!configuredShims.contains(shim.name())) {
+        continue;
+      }
+      List<PluginInstance> instances;
+      try {
+        instances = shim.shim().running();
+      }
+      catch (ShimNotConfiguredException | AuthenticationFailedException e) {
+        throw new TengriException("The shim " + shim.name() + " cannot list its instances", e);
+      }
+      for (PluginInstance instance : instances) {
+        if (instance.parentInstanceId() != null || instance.plugin() == null
+          || !CONFIGURATION_INTERFACE_ID.equals(instance.plugin().interfaceId())) {
+          continue;
+        }
+        CapabilityValue value = instance.capabilities() == null ? null : instance.capabilities().get("priority");
+        long priority = value == null || value.number() == null ? 0 : value.number();
+        try {
+          found.add(new Found(Configuration.class.cast(shim.shim().resolve(instance)), priority));
+        }
+        catch (PluginInstanceNotFoundException e) {
+          // the instance went away since running() was called
+        }
+      }
+    }
+    // List.sort is stable, so equal priorities stay in the order found
+    found.sort((a, b) -> Long.compare(b.priority(), a.priority()));
+    List<Configuration> result = new ArrayList<>();
+    for (Found each : found) {
+      result.add(each.store());
+    }
+    return result;
+  }
+
   private static TengriException invalid(ConfigInvalidException e) {
     return new TengriException("The config is not valid: " + e.entry() + ": " + e.reason(), e);
   }
@@ -493,7 +624,22 @@ public final class Tengri
 
     private final List<EmbeddedPlugin> embeddedPlugins = new ArrayList<>();
 
+    private boolean configurationLookup = true;
+
     private Builder() {
+    }
+
+    /**
+     * Sets whether the host fills the config entries that a caller left without a value from the {@code Configuration}
+     * instances (JH-D21 point 2, EO-D19 point 5). It is true by default. With false, the host never queries a store,
+     * even when an instance exists.
+     *
+     * @param enabled true to look the entries up
+     * @return this builder
+     */
+    public Builder configurationLookup(boolean enabled) {
+      this.configurationLookup = enabled;
+      return this;
     }
 
     /**
@@ -595,7 +741,7 @@ public final class Tengri
           registry.register(plugin);
         }
       }
-      Tengri tengri = new Tengri(made, embeddedShim, byId.keySet());
+      Tengri tengri = new Tengri(made, embeddedShim, byId.keySet(), configurationLookup);
       // a shim that needs other plugins is given the object before configShim (JH-D24 point 1)
       for (Shim shim : made.values()) {
         if (shim.shim() instanceof TengriAware aware) {
@@ -605,8 +751,13 @@ public final class Tengri
       for (Shim shim : made.values()) {
         PluginShimConfig config = configs.get(shim.name());
         try {
-          checkConfig(shim.shim().describeShim().entries(), config.settings());
-          shim.shim().configShim(config);
+          List<ConfigEntryDescription> entries = shim.shim().describeShim().entries();
+          Map<String, String> settings =
+            tengri.fillSettings(new Requester(RequesterKind.shim, shim.name()), entries, config.settings());
+          PluginShimConfig filled = settings == config.settings() ? config : new PluginShimConfig(settings);
+          checkConfig(entries, filled.settings());
+          shim.shim().configShim(filled);
+          tengri.configuredShims.add(shim.name());
         }
         catch (ConfigInvalidException e) {
           throw invalid(e);
@@ -784,8 +935,9 @@ public final class Tengri
           if (!filter.matches(plain(description.capabilities(), plugin.pluginId()), types)) {
             continue;
           }
-          checkConfig(description.entries(), config.settings());
-          PluginInstance made = shim.shim().start(plugin, config);
+          PluginConfig filled = fill(plugin, description.entries(), config);
+          checkConfig(description.entries(), filled.settings());
+          PluginInstance made = shim.shim().start(plugin, filled);
           // the own values of the instance are the truth (EO-D24 point 3): a mismatch stops it and tries the next
           if (!filter.matches(plain(made.capabilities(), plugin.pluginId()), types)) {
             shim.shim().stop(made);

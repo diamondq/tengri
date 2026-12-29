@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -375,7 +375,7 @@ Summary: JH-I23 Status: done Blocked By: Desc: The schema of the Configuration i
 
 ### JH-I24 The host fills config from the stores
 
-Summary: JH-I24 Status: todo Blocked By: Desc: The Tengri object queries the available Configuration instances for the entries that a caller left without a value, merges the answers by priority and checks the config after it.
+Summary: JH-I24 Status: done Blocked By: Desc: The Tengri object queries the available Configuration instances for the entries that a caller left without a value, merges the answers by priority and checks the config after it.
 
 - *Covers:* `EO-D19`, `JH-D21`
 - *Deliverables:*
@@ -386,6 +386,7 @@ Summary: JH-I24 Status: todo Blocked By: Desc: The Tengri object queries the ava
   - a plugin started with an empty config gets its required entries from a fake store
 - *Implementation Item Dependencies:* `JH-I19`, `JH-I23`
 - *Builds On:* `P-C8`
+- *Evidence:* in `java/tengri-java-core`, `Tengri` (`fillSettings` and `stores` find the running `Configuration` instances of the shims that are configured, order them by the `priority` capability and then the order found, ask them for the entries without a value and keep the first answer; it runs before `checkConfig` in `build()` for `configShim`, in the provider `start` and in `reconfigure`; the caller wins and the default stays with the entry; no cache; the log names entries and never a value; a `Configuration` plugin is never looked up; `Builder.configurationLookup(boolean)`, true by default); `ConfigurationLookupTest` (`eo_d19_*`, `jh_d21_*`: a value from a store, the caller wins, the default last, the merge by priority and order found, `ConfigInvalid` still raised, no instance as before, the option off, no cache, `configShim` and `reconfigure`, a Configuration plugin, a secret not in the log) passed with `./mvnw.cmd -q install`; `manual/configuration-store.md`
 
 ### JH-I25 ConfigInvalid on restart
 
