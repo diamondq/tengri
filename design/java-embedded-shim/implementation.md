@@ -94,7 +94,7 @@ Summary: JE-I6 Status: done Blocked By: Desc: A call on an embedded plugin check
 - *Done when:*
   - an embedded plugin called with an `Object` that is not an allowed type raises the invalid-call error
 - *Implementation Item Dependencies:* `JH-I46`
-- *Evidence:* `AnyCallCheck.hasAny` and the any check in `TengriProxy` in `java/tengri-java-core` (the proxy runs `AnyCallCheck.arguments` and `AnyCallCheck.result` on a method of an interface that has an `any`, marked or not), `PluginChildren.wrap` (gives the proxy to a marked interface or one with an `any`, and the real object otherwise), which `EmbeddedPluginShim.present` calls; `EmbeddedPluginShimAnyTest` (`jh_d35_*`) and the section "A plugin with an any" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `AnyCallCheck.hasAny` and the any check in `TengriProxy` in `java/tengri-java-api` (the proxy runs `AnyCallCheck.arguments` and `AnyCallCheck.result` on a method of an interface that has an `any`, marked or not), `PluginChildren.wrap` (gives the proxy to a marked interface or one with an `any`, and the real object otherwise), which `EmbeddedPluginShim.present` calls; `EmbeddedPluginShimAnyTest` (`jh_d35_*`) and the section "A plugin with an any" of `manual/embedded-plugins.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-plugins.md`
 
 ### JE-I7 The embedded shim uses the capabilities helper

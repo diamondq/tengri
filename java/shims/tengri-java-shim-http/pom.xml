@@ -16,7 +16,7 @@
   <dependencies>
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>
-      <artifactId>tengri-java-core</artifactId>
+      <artifactId>tengri-java-api</artifactId>
     </dependency>
     <dependency>
       <groupId>org.yaml</groupId>
@@ -33,6 +33,11 @@
       <!-- the required services of the tests are embedded plugins (JP-D13) -->
       <groupId>com.diamondq.tengri.java.shims</groupId>
       <artifactId>tengri-java-shim-embedded</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-impl</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

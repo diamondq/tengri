@@ -55,7 +55,8 @@
     <module>tengri-parent</module>
     <module>tengri-masterparent</module>
     <module>tengri-interfaces</module>
-    <module>java/tengri-java-core</module>
+    <module>java/tengri-java-api</module>
+    <module>java/tengri-java-impl</module>
     <module>java/shims/tengri-java-shim-jar</module>
     <module>java/shims/tengri-java-shim-embedded</module>
     <module>java/shims/tengri-java-shim-http</module>

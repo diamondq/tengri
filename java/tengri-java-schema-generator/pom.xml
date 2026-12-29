@@ -25,11 +25,11 @@
       <artifactId>tengri-interfaces</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- JH-D20: generated interfaces carry @TengriInterface of the core API, which the tests compile against.
-         JH-D25 point 3: the reader type-checks a rule with the CEL engine of the core API. -->
+    <!-- JH-D20: generated interfaces carry @TengriInterface of the API, which the tests compile against.
+         JH-D25 point 3: the reader type-checks a rule with the CEL engine of the API. -->
     <dependency>
       <groupId>com.diamondq.tengri.java</groupId>
-      <artifactId>tengri-java-core</artifactId>
+      <artifactId>tengri-java-api</artifactId>
     </dependency>
   </dependencies>
   <build>

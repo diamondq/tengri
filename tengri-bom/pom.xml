@@ -19,7 +19,12 @@
       </dependency>
       <dependency>
         <groupId>com.diamondq.tengri.java</groupId>
-        <artifactId>tengri-java-core</artifactId>
+        <artifactId>tengri-java-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.diamondq.tengri.java</groupId>
+        <artifactId>tengri-java-impl</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

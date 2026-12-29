@@ -321,7 +321,7 @@
   `hasValues`. Should it become a helper of the core API (so the shims share it), or stay in each shim? Found during
   `JE-I3` and `JT-I3` (`P-C13`).
 
-- **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19)* **The Java core is split into an API and an implementation.**
+- **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19, JH-D38, JH-D39)* **The Java core is split into an API and an implementation.**
   The artifact `tengri-java-core` ends. The Java tree has these changes (`P-C19`):
   1. `tengri-java-api` (`com.diamondq.tengri.java`, folder `java/tengri-java-api`) holds what a host, a plugin and a
      shim use: the interfaces, records, annotations, errors, the `shim` and `configuration` packages, `RecordRules`,
@@ -337,3 +337,15 @@
   5. The shims, the schema generator and the test support depend on the API only.
   6. This supersedes `JH-D2`, `JH-D9` and `JH-D10`. Where another record says "the core API", it means the API
      module; its citation is corrected with the user's approval.
+
+- **JH-D38** *(approved; modifies JH-D37)* **The tests of a shim may have the implementation in the test scope.**
+  This completes point 5 of `JH-D37` (`P-C19`):
+  1. The main code of a shim, the schema generator and the test support depend on the API only.
+  2. A test of a shim that builds a host with `Tengri.builder()` needs a `TengriFactory`, so its POM may declare
+     `tengri-java-impl` in the `test` scope. The shim jar of a host is not changed by it.
+  3. No other module depends on the implementation, and the API never does.
+
+- **JH-D39** *(approved; modifies JH-D37)* **The factory is looked for in the context loader, then in the API loader.**
+  This completes point 3 of `JH-D37` (`P-C19`): `Tengri.builder()` loads the `TengriFactory` with a `ServiceLoader` of
+  the thread context class loader. When that finds none, it uses the class loader of the API classes. A factory that
+  both loaders can see is one factory. The errors of point 4 apply to the loader that was used last.
