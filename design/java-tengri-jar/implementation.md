@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -98,7 +98,7 @@ Summary: JT-I6 Status: done Blocked By: Desc: A call on a JAR plugin checks the 
 
 ### JT-I7 The Tengri JAR shim uses the capabilities helper
 
-Summary: JT-I7 Status: todo Blocked By: Desc: `JarPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
+Summary: JT-I7 Status: done Blocked By: Desc: `JarPluginShim` asks capabilities through the helper of the core API, and its own routine is removed.
 
 - *Covers:* `JH-D36`
 - *Deliverables:*
@@ -108,6 +108,7 @@ Summary: JT-I7 Status: todo Blocked By: Desc: `JarPluginShim` asks capabilities 
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
 - *Implementation Item Dependencies:* `JH-I48`
+- *Evidence:* `JarPluginShim` in `java/shims/tengri-java-shim-jar` calls `PluginCapabilities.ask` of the core API for the described values and for a child; `askCapabilities` and `hasValues` are removed; the tests of `JT-I3` and `JT-I4` pass unchanged with `./mvnw.cmd -q install`
 - *Manual:* none: no change of behaviour
 
 ## Coverage
