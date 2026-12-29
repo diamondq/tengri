@@ -738,10 +738,9 @@ public final class HttpShim
   }
 
   /**
-   * Asks the instance of an instance for its own capability values (EO-D23, JP-D17 point 3) when its contract has
-   * {@code instanceCapabilities}, that is, a method {@code capabilities} with the typed record of the capabilities as
-   * its parameter. The answer replaces the whole set. With no answer, the described values stand. A binding that does
-   * not map {@code capabilities} gives no answer.
+   * Asks the instance of an instance for its own capability values (EO-D33, EH-D10, JP-D17 point 3) through the
+   * {@code report} entry of its binding, which makes its proxy a {@code TengriCapabilityReporter}. The answer replaces
+   * the whole set. With no answer, the described values stand. A binding with no {@code report} gives no answer.
    *
    * @throws ComponentFailedException when the described values do not fit the typed record, or the call fails
    */
@@ -766,8 +765,6 @@ public final class HttpShim
       LOG.log(Level.FINE, "Component " + def.id + " has no Java object to ask for its capabilities", ex);
       return;
     }
-    // a binding that does not map capabilities gives no answer: the described values stand
-    if (!bindingMapsCapabilities(object)) return;
     Map<String, CapabilityValue> result = ComponentCapabilities.ask(def.id, object, def.capabilities);
     synchronized (mLock) {
       instance.capabilities.clear();
@@ -784,7 +781,6 @@ public final class HttpShim
     String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof HttpProxy
       ? child.toString() : child.getClass().getName();
     try {
-      if (!bindingMapsCapabilities(child)) return parentValues;
       return ComponentCapabilities.ask(id, child, parentValues);
     }
     catch (ComponentFailedException | RuntimeException ex) {
@@ -799,12 +795,6 @@ public final class HttpShim
       if (ex instanceof RuntimeException runtime) throw runtime;
       throw new TengriException(ex.getMessage(), ex);
     }
-  }
-
-  /** False for a proxy of an HTTP binding that does not map {@code capabilities}; true otherwise. */
-  private static boolean bindingMapsCapabilities(Object object) {
-    return !(Proxy.isProxyClass(object.getClass()) && Proxy.getInvocationHandler(object) instanceof HttpProxy handler
-      && !handler.maps("capabilities"));
   }
 
   // ---- required services (JP-D13, JP-D14) ----
@@ -1163,7 +1153,7 @@ public final class HttpShim
     if (iface == null) throw new TengriException("The component file " + def.file.path() + " names neither '"
       + KEY_JAVA_INTERFACE + "' nor '" + KEY_ADAPTER + "', so the component has no Java object");
     HttpProxy handler = new HttpProxy(def.id, iface, def.binding, instance::transportForCall);
-    return Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] {iface}, handler);
+    return HttpProxy.newProxy(iface, def.binding, handler, false);
   }
 
   private static Class<?> loadInterface(ComponentDef def, String name) {

@@ -32,21 +32,21 @@ class HttpShimCapabilitiesTest {
     capabilities: {streaming: false, limit: 1}
     binding:
       health: {request: {verb: GET, path: /health}}
+      report:
+        request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
+        response: {result: {encoding: json}}
       methods:
         ping: {request: {verb: GET, path: /ping}, response: {result: {encoding: text}}}
-        capabilities:
-          request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
-          response: {result: {encoding: json}}
     """;
 
   private static final String NONE = """
     capabilities: {streaming: false, limit: 1}
     binding:
       health: {request: {verb: GET, path: /health}}
+      report:
+        request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
       methods:
         ping: {request: {verb: GET, path: /ping}, response: {result: {encoding: text}}}
-        capabilities:
-          request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
     """;
 
   private static final String UNMAPPED = """
@@ -118,7 +118,7 @@ class HttpShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_an_answer_replaces_the_values_before_start_returns() throws Exception {
+  void eo_d33_an_answer_replaces_the_values_before_start_returns() throws Exception {
     mReply = "{\"streaming\":true,\"limit\":5}";
     InstanceRef started = start("mapped");
     assertEquals(values(true, 5), started.capabilities());
@@ -129,7 +129,7 @@ class HttpShimCapabilitiesTest {
   }
 
   @Test
-  void jp_d17_an_unmapped_capabilities_method_gives_no_answer_and_sends_no_request() throws Exception {
+  void eh_d10_a_binding_with_no_report_gives_no_answer_and_sends_no_request() throws Exception {
     InstanceRef started = start("unmapped");
     assertEquals(values(false, 1), started.capabilities());
     assertEquals(values(false, 1), mShim.running().get(0).capabilities());
@@ -137,7 +137,7 @@ class HttpShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_an_absent_answer_leaves_the_described_values() throws Exception {
+  void eo_d33_an_absent_answer_leaves_the_described_values() throws Exception {
     InstanceRef started = start("none");
     assertEquals(1, mSeen.size());
     assertEquals(values(false, 1), started.capabilities());
@@ -145,7 +145,7 @@ class HttpShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again() throws Exception {
+  void eo_d33_reconfigure_gives_a_new_answer_and_restart_asks_again() throws Exception {
     mReply = "{\"streaming\":true,\"limit\":5}";
     InstanceRef started = start("mapped");
     mReply = "{\"streaming\":false,\"limit\":9}";
@@ -158,7 +158,7 @@ class HttpShimCapabilitiesTest {
   }
 
   @Test
-  void jp_d17_a_restart_with_no_answer_goes_back_to_the_described_values() throws Exception {
+  void eh_d10_a_restart_with_no_answer_goes_back_to_the_described_values() throws Exception {
     mReply = "{\"streaming\":true,\"limit\":5}";
     InstanceRef started = start("mapped");
     mReply = "null";
@@ -167,7 +167,7 @@ class HttpShimCapabilitiesTest {
   }
 
   @Test
-  void jp_d17_a_failing_capabilities_call_fails_start_and_keeps_no_instance() throws Exception {
+  void eh_d10_a_failing_report_fails_start_and_keeps_no_instance() throws Exception {
     mStatus = 500;
     assertThrows(ComponentFailedException.class, () -> start("mapped"));
     assertTrue(mShim.running().isEmpty());

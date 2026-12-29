@@ -41,22 +41,22 @@ class HttpShimHandleTest {
     capabilities: {streaming: false, limit: 1}
     binding:
       health: {request: {verb: GET, path: /health}}
+      report:
+        request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
+        response: {result: {encoding: json}}
       methods:
         name: {request: {verb: GET, path: /name}, response: {result: {encoding: text}}}
-        capabilities:
-          request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
-          response: {result: {encoding: json}}
         withModel:
           request: {verb: POST, path: /models, body: {encoding: json, fields: {model: "{model}"}}}
           response:
             result: {encoding: handle, path: data.id}
             binding:
               release: {request: {verb: DELETE, path: "/models/{handle}"}}
+              report:
+                request: {verb: POST, path: "/models/{handle}/caps", body: {encoding: json, param: described}}
+                response: {result: {encoding: json}}
               methods:
                 name: {request: {verb: GET, path: "/models/{handle}/name"}, response: {result: {encoding: text}}}
-                capabilities:
-                  request: {verb: POST, path: "/models/{handle}/caps", body: {encoding: json, param: described}}
-                  response: {result: {encoding: json}}
                 withModel:
                   request: {verb: POST, path: "/models/{handle}/models", body: {encoding: json, fields: {model: "{model}"}}}
                   response:
@@ -375,7 +375,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eo_d30_a_reconfigure_whose_capabilities_call_fails_leaves_the_children_running() throws Exception {
+  void eo_d30_a_reconfigure_whose_report_call_fails_leaves_the_children_running() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("a");
     mParentCapsStatus = 500;
@@ -420,7 +420,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void jp_d17_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent() throws Exception {
+  void eh_d10_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent() throws Exception {
     mParentCaps = "{\"streaming\":true,\"limit\":5}";
     mChildCaps = "{\"streaming\":false,\"limit\":9}";
     InstanceRef started = start("handles");
@@ -433,14 +433,25 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void jp_d17_a_child_with_no_answer_keeps_the_values_of_its_parent() throws Exception {
+  void eh_d10_a_child_with_no_answer_keeps_the_values_of_its_parent() throws Exception {
     mParentCaps = "{\"streaming\":true,\"limit\":5}";
     object(start("handles")).withModel("a");
     assertEquals(values(true, 5), children().get(0).capabilities());
   }
 
   @Test
-  void jp_d17_a_failing_capabilities_call_of_a_child_releases_the_handle_and_makes_no_child() throws Exception {
+  void eh_d10_a_child_with_no_report_sends_no_request_and_keeps_the_values_of_its_parent() throws Exception {
+    mParentCaps = "{\"streaming\":true,\"limit\":5}";
+    mChildCaps = "{\"streaming\":false,\"limit\":9}";
+    HandleApi child = object(start("bare")).withModel("a");
+    assertEquals(1, children().size());
+    assertEquals(values(false, 1), children().get(0).capabilities());
+    assertTrue(mBodies.keySet().stream().noneMatch(p -> p.endsWith("/caps")));
+    assertThrows(TengriException.class, child::name);
+  }
+
+  @Test
+  void eh_d10_a_failing_report_of_a_child_releases_the_handle_and_makes_no_child() throws Exception {
     mChildCapsStatus = 500;
     mChildCaps = "{}";
     HandleApi parent = object(start("handles"));

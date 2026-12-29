@@ -34,7 +34,7 @@ Summary: EH-I2 Status: done Blocked By: Desc: The manual page of the HTTP bindin
 
 ### EH-I3 The manual page for the HTTP binding: the report entry
 
-Summary: EH-I3 Status: blocked Blocked By: JP-I17 Desc: The manual page of the HTTP binding describes the `report` entry in place of the mapped method `capabilities`.
+Summary: EH-I3 Status: todo Blocked By: Desc: The manual page of the HTTP binding describes the `report` entry in place of the mapped method `capabilities`.
 
 - *Covers:* `EH-D10`
 - *Deliverables:*

@@ -31,11 +31,11 @@ class HttpShimRulesTest {
   private static final String BODY = """
     binding:
       health: {request: {verb: GET, path: /health}}
+      report:
+        request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
+        response: {result: {encoding: json}}
       methods:
         ping: {request: {verb: GET, path: /ping}, response: {result: {encoding: text}}}
-        capabilities:
-          request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
-          response: {result: {encoding: json}}
     """;
 
   @TempDir

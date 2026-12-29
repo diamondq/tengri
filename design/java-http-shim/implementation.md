@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -243,7 +243,7 @@ Summary: JP-I16 Status: done Blocked By: Desc: The HTTP shim checks the tag of t
 
 ### JP-I17 The HTTP shim reads the report entry of a binding
 
-Summary: JP-I17 Status: todo Blocked By: Desc: The HTTP shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
+Summary: JP-I17 Status: done Blocked By: Desc: The HTTP shim asks an instance through the `report` entry of its binding, and a nested binding may have its own, in place of a mapped method `capabilities`.
 
 - *Covers:* `EO-D33`, `EH-D10`
 - *Deliverables:*
@@ -253,6 +253,7 @@ Summary: JP-I17 Status: todo Blocked By: Desc: The HTTP shim asks an instance th
 - *Done when:*
   - an HTTP component with a `report` shows its reported values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I60`, `JH-I61`
+- *Evidence:* `HttpProxy` in `java/shims/tengri-java-shim-http` reads `binding.report` (and the one of a nested binding) as a method entry with the parameter `described`; a proxy of a binding with a `report` also implements `TengriCapabilityReporter`, so `ComponentCapabilities.ask` sends the request after `start`, `restart` and `reconfigure` and after the start of a child (with the values of the parent), and the answer replaces the set; a binding with no `report` gives no answer; `bindingMapsCapabilities`, `HttpProxy.maps` and the method `capabilities` of the fixtures `CapApi`, `HandleApi` and `RuleApi` are gone, and the fixtures of the tests have `report` entries. `HttpShimCapabilitiesTest` (`eo_d33_*`, `eh_d10_*`, `eo_d30_*`), `HttpShimHandleTest` (`eh_d10_*`, with a child with its own `report` and one with none) and `HttpShimRulesTest` (`es_d25_*`) pass. HTTP shim result with `./mvnw.cmd -q install -fae -Dmaven.test.failure.ignore=true`: 192 tests, none failing (191 before, plus the child with no `report`). The process shim has 259 tests, none failing (2 skipped as before). The only failing tests of the reactor are the 23 expected ones, fixed by `JT-I9` and `JE-I9`: `tengri-java-shim-jar` (11: `JarShimCapabilitiesTest` 6, `JarShimChildrenTest` 1, `JarShimRulesTest` 4) and `tengri-java-shim-embedded` (12: `EmbeddedShimCapabilitiesTest` 5, `EmbeddedShimChildrenTest` 2, `EmbeddedShimRulesTest` 5), the names being those listed in the Evidence of `JH-I61` for those two modules; no other test fails
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage
