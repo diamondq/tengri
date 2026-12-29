@@ -2,7 +2,7 @@
 
 *Subsystem `JH` (Host). Design: `design.md`. Implementation item IDs are `JH-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -734,6 +734,48 @@ Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a
 - *Implementation Item Dependencies:* `JH-I43`
 - *Manual:* none: a host API
 
+### JH-I49 Rules and optional values in the capabilities of the schema
+
+Summary: JH-I49 Status: todo Blocked By: Desc: The schema reader and the Java generator read `capabilityRules:` and an optional capability type, and the typed capabilities record enforces the rules.
+
+- *Covers:* `ES-D25`, `ES-D26`
+- *Deliverables:*
+  - Code: in `tengri-java-schema-generator`, the key `capabilityRules:` (refused without `capabilities:`), the type check of each expression against the capability types with `has(name)` for an optional one (the checker of `ES-D15`), the optional capability type (`int?`, `text?`, `bool?`, an enum with `?`; a list with `?` refused), and in the generated `<Interface>Capabilities` an absent component for an optional capability and a check of the rules in the record, which raises the invalid-call error naming the rule
+  - Unit tests: a rule on two capabilities, a rule with `has(name)`, an unknown name, a result that is not boolean, the key with no capabilities, an optional capability of each type, an optional list refused, an absent value in `fromValues`, a missing value that is not optional, and a broken rule in the constructor and in `fromValues` (`es_d25_*`, `es_d26_*`)
+  - Manual: `manual/interface-schema-mappings.md`, the capability row and a section for `capabilityRules` and the optional type
+- *Done when:*
+  - a schema with a rule and an optional capability generates a typed record that refuses a value set that breaks the rule and accepts an absent optional value
+- *Implementation Item Dependencies:* `JH-I41`
+- *Manual:* `manual/interface-schema-mappings.md`
+
+### JH-I50 The filter on an absent capability and the presence test
+
+Summary: JH-I50 Status: todo Blocked By: Desc: `CapabilityFilter` is false for a comparison on an absent capability and reads the presence test `(name=*)`.
+
+- *Covers:* `ES-D26`
+- *Deliverables:*
+  - Code: in `CapabilityFilter` of the core API, the parser of `(name=*)` as a presence test and `\*` as a literal, and the evaluator that is false for a comparison on a capability that has no value, and true for `!` of it; the presence test is true when the map has a value for the name and false when it has none
+  - Unit tests: a comparison on an absent value of each type, `!` of it, the presence test with and without a value, `\*` in a value, and a `*` inside a value that is no wildcard (`es_d26_*`)
+  - Manual: `manual/capability-filter.md`, the absent value and the presence test
+- *Done when:*
+  - a filter selects the instances that have an optional capability and those that do not
+- *Implementation Item Dependencies:* `JH-I14`
+- *Manual:* `manual/capability-filter.md`
+
+### JH-I51 Rules are checked where the shims read capabilities
+
+Summary: JH-I51 Status: blocked Blocked By: JH-I49, JH-I50 Desc: A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
+
+- *Covers:* `ES-D25`, `ES-D26`
+- *Deliverables:*
+  - Code: the readers of the descriptor in the core API and the shims build the typed record, so a broken rule skips the plugin from `discover` and `describe` with the reason logged and names the rule; `PluginCapabilities.ask` turns a broken rule in an answer into `PluginFailed` (`EO-D30`); the values of an optional capability that an answer leaves out are left out of `PluginInstance.capabilities`
+  - Unit tests: for the embedded, Tengri JAR, HTTP and process shims, a descriptor that breaks a rule, an answer that breaks a rule at `start`, `restart` and `reconfigure`, an absent optional value in an answer, and the filter on an instance without it (`es_d25_*`, `es_d26_*`)
+  - Manual: none beyond `JH-I49` and `JH-I50`
+- *Done when:*
+  - the four shims treat a broken capability rule as `ES-D25` point 3 says
+- *Implementation Item Dependencies:* `JH-I48`, `JH-I49`, `JH-I50`
+- *Manual:* none: covered by the pages of `JH-I49` and `JH-I50`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -818,3 +860,5 @@ Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a
 | `EO-D26` | `JH-I44`, `JE-I4`, `JT-I4` | `eo_d26_*` |
 | `JH-D31` | `JH-I44` | `jh_d31_*` |
 | `JH-D34` | `JH-I45` | `jh_d34_*` |
+| `ES-D25` | `JH-I49`, `JH-I51` | `es_d25_*` |
+| `ES-D26` | `JH-I49`, `JH-I50`, `JH-I51` | `es_d26_*` |

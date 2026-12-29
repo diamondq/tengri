@@ -6,16 +6,16 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 1 | · | 15 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 148 | · | · | · | · | 97 | · | · | · | · | 100% |
-| &nbsp;&nbsp;Project-scoped |  | 1 | · | 10 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 73 | · | · | · | · | 4 | · | · | · | · | 100% |
+| **P: All of tengri** |  | 1 | 1 | 15 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 150 | · | · | · | · | 97 | · | 2 | 1 | · | 97% |
+| &nbsp;&nbsp;Project-scoped |  | 1 | 1 | 10 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **E: Ecosystem** |  | · | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 75 | · | · | · | · | 4 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 24 | · | · | · | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Interface Schema](schema/design.md) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 26 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 9 | · | · | · | · | 2 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 14 | · | · | · | · | 2 | · | · | · | · | 100% |
-| **J: Java** |  | · | · | 3 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 75 | · | · | · | · | 93 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | 1 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 47 | · | · | · | · | 100% |
+| **J: Java** |  | · | · | 3 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 75 | · | · | · | · | 93 | · | 2 | 1 | · | 97% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) | `JH-` | · | · | 1 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 36 | · | · | · | · | 47 | · | 2 | 1 | · | 94% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 7 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 7 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 16 | · | · | · | · | 100% |
@@ -26,10 +26,15 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Plugin ecosystem: concepts and direction](changes/2026/P-C1-plugin-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source plugin ecosystem that lets host languages use plugins written in any language, embedded, local or remote. |
+| [P-C17 Rules and optional values on a capabilities record](changes/2026/P-C17-rules-and-optional-on-capabilities.md) | accepted | project | 2 done, `JH-I49`, `JH-I50`, `JH-I51` | Let the interface schema say a rule on a capabilities record and an optional capability, which medialy needs for its speech engine and its voice designer. |
 
 ## Blocked items
 
-Nothing is blocked.
+<details><summary>Host (<code>JH-</code>): 1 blocked</summary>
+
+- `JH-I51` waits on `JH-I49` (item (todo)), `JH-I50` (item (todo)): A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
+
+</details>
 
 ## Waiting on a person
 
@@ -39,13 +44,20 @@ Nothing is waiting on a person.
 
 Nothing blocked waits on a person.
 
+### Other things implementation items wait on
+
+| Blocker | Kind | Blocks | Items | Defined at |
+|---|---|---:|---|---|
+| `JH-I49` | item (todo) | 1 | `JH-I51` |  |
+| `JH-I50` | item (todo) | 1 | `JH-I51` |  |
+
 ## Build order
 
 Derived from the `Implementation Item Dependencies` of every implementation item, rolled up to subsystems; nothing here is written by hand. A step builds on the steps above it. Subsystems that depend on each other share a step and are built together behind their seams. Only subsystems with an `implementation.md` are listed.
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 47 / 47 |
+| 1 | `JH` | nothing | 47 / 50 |
 | 2 | `JE` | `JH` | 7 / 7 |
 | 3 | `JP` | `JH` | 16 / 16 |
 | 4 | `JT` | `JH` | 7 / 7 |

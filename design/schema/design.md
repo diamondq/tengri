@@ -28,7 +28,7 @@
   raise. Tengri has one built-in error, which every language maps, for an invalid call or an unknown method. A declared
   error says whether it is checked or unchecked, as decided in `P-C4` question 6.
 
-- **ES-D5** *(approved; settles P-C3 question 5; modified by ES-D21)* **Capabilities.**
+- **ES-D5** *(approved; settles P-C3 question 5; modified by ES-D21, ES-D25, ES-D26)* **Capabilities.**
   A capability is a name with a single value, which is a boolean, an integer, text or a list of text. The interface
   fixes the type of each capability name.
 
@@ -50,7 +50,7 @@
   The plugin shim interface and the `TengriProvider` of `P-C2` are written in the schema. Each is shown, on paper, to
   map to OpenAPI and to Protobuf.
 
-- **ES-D11** *(approved; settles P-C2 question 3; modified by ES-D12, ES-D21)* **The capability filter.**
+- **ES-D11** *(approved; settles P-C2 question 3; modified by ES-D12, ES-D21, ES-D26)* **The capability filter.**
   The criteria of `select` are a string in the style of an OSGi service filter, such as
   `(&(gpu=true)(version>=2))`, that is parsed in the same way in every language. It compares the capabilities of a
   descriptor (`ES-D5`) with the operators `=`, `>=` and `<=`, and combines them with `&`, `|` and `!`. The filter reads
@@ -192,5 +192,31 @@
   plugin shim (`ES-D15`), and not a sentence of `ES-D13`:
   `[has(flag), has(number), has(text), has(texts)].filter(x, x).size() == 1`. An enum value travels as `text`
   (`ES-D21`).
+
+- **ES-D25** *(approved; modifies ES-D5)* **An interface may have rules on its capabilities.**
+  This modifies `ES-D5`: the capabilities of an interface may have rules, as a record does (`ES-D15`; `P-C17`):
+  1. The schema has the key `capabilityRules:` beside `capabilities:`, a list of rules in the form of `ES-D15` point 1.
+     A rule is a name and a CEL expression over the names of the capabilities, written bare, true for valid values.
+     The key is not nested in `capabilities:`, so that no capability name clashes with it.
+  2. The reader type-checks each expression against the capability types as `ES-D15` point 2 says: an unknown name or
+     a result that is not boolean is refused, and an optional capability (`ES-D26`) is tested with `has(name)`. The
+     key needs `capabilities:`, as `instanceCapabilities` does (`ES-D18` point 1).
+  3. The rules hold for the typed record of the capabilities, wherever it is made: the values of a descriptor (`ES-D6`)
+     and the answer of `capabilities(described)` (`ES-D18`). A value set that breaks a rule is the invalid-call error
+     of `ES-D4`, whose message names the rule. A broken rule in the answer of an instance fails the call as `EO-D30`
+     says, and a descriptor that breaks one is not offered by its shim.
+  4. A rule is not on the wire of the plugin shim interface: `CapabilityValue` (`ES-D13`) stays as it is, and the
+     receiver checks the rules with the interface.
+
+- **ES-D26** *(approved; modifies ES-D5, ES-D11)* **A capability may be optional.**
+  This modifies `ES-D5` and `ES-D11`: a capability type may be written optional, as `pronunciationType: text?` (`ES-D2` point 3; `P-C17`):
+  1. The optional type is the capability type with `?`, for a boolean, an integer, text, a list of text or an enum
+     (`ES-D21`). A list is not optional: an absent list is an empty one.
+  2. An absent value is a name left out of the descriptor and out of the answer of an instance, and a field of the
+     typed record that is absent. An empty text is a value, not an absence. A value that is not optional must be given.
+  3. The filter (`ES-D11`) is false for a comparison (`=`, `>=`, `<=`) on an absent capability, as it is for a name
+     the interface does not declare, so `!(pronunciationType=ipa)` is true for it.
+  4. The filter has the presence test `(name=*)`, true when the capability has a value. A name that the interface
+     does not declare is false. Any other use of `*` in a value is not a wildcard, and `\*` is a literal `*`.
 
 ## Questions
