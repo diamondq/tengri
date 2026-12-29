@@ -57,6 +57,9 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
     Set<String> declared = new java.util.HashSet<>();
     for (CapabilityDecl decl : schema.capabilities()) {
       declared.add(decl.name());
+      // ES-D26 point 2: an optional capability may be left out of the descriptor.
+      if (!capabilities.containsKey(decl.name()) && CapabilityType.isOptional(decl.type()))
+        continue;
       if (!capabilities.containsKey(decl.name()))
         throw new SchemaException(position, "The descriptor of the plugin '" + pluginId + "' has no value for the capability '"
           + decl.name() + "' of the interface '" + schema.name() + "' (ES-D6)");
@@ -79,6 +82,29 @@ public record Descriptor(String pluginId, String interfaceId, Map<String, Object
       if (!declared.contains(name))
         throw new SchemaException(position, "The capability '" + name + "' of the plugin '" + pluginId
           + "' is not declared by the interface '" + schema.name() + "' (ES-D6)");
+    checkRules(schema);
+  }
+
+  /** ES-D25 point 3: the values of a descriptor hold the rules on the capabilities, which name the one that breaks. */
+  private void checkRules(Schema schema) {
+    if (schema.capabilityRules().isEmpty())
+      return;
+    List<String> names = new java.util.ArrayList<>();
+    List<com.diamondq.tengri.RecordRules.Rule> rules = new java.util.ArrayList<>();
+    Map<String, Object> values = new java.util.HashMap<>();
+    for (CapabilityDecl decl : schema.capabilities()) {
+      names.add(decl.name());
+      values.put(decl.name(), capabilities.get(decl.name()));
+    }
+    for (var rule : schema.capabilityRules())
+      rules.add(new com.diamondq.tengri.RecordRules.Rule(rule.name(), rule.expression()));
+    try {
+      com.diamondq.tengri.RecordRules.of(schema.name() + Capabilities.SUFFIX, names, rules).check(values);
+    }
+    catch (com.diamondq.tengri.TengriInvalidCallException e) {
+      throw new SchemaException(position, "The descriptor of the plugin '" + pluginId + "' breaks a rule on the "
+        + "capabilities (ES-D25): " + e.getMessage());
+    }
   }
 
   /** ES-D21 point 1: the value is the name of a value of the enum, or a list of such names. */

@@ -59,6 +59,12 @@ public enum CapabilityType {
    */
   public static CapabilityType of(String text) {
     String trimmed = text.replaceAll("\\s+", "");
+    // ES-D26 point 1: an optional capability is the type with '?', and a list is not optional.
+    if (trimmed.endsWith("?")) {
+      trimmed = trimmed.substring(0, trimmed.length() - 1);
+      if (trimmed.endsWith("?") || trimmed.startsWith("["))
+        return null;
+    }
     for (CapabilityType type : values())
       if (!type.isEnum() && type.written.equals(trimmed))
         return type;
@@ -70,11 +76,21 @@ public enum CapabilityType {
   }
 
   /**
+   * @param text a capability type as written in a schema
+   * @return true if it ends with <code>?</code>, so that the capability is optional (ES-D26)
+   */
+  public static boolean isOptional(String text) {
+    return text.replaceAll("\\s+", "").endsWith("?");
+  }
+
+  /**
    * @param text a type as written in a schema, whose {@link #of(String)} is an enum type
    * @return the name of the enum in it
    */
   public static String enumName(String text) {
     String trimmed = text.replaceAll("\\s+", "");
+    if (trimmed.endsWith("?"))
+      trimmed = trimmed.substring(0, trimmed.length() - 1);
     return trimmed.startsWith("[") ? trimmed.substring(1, trimmed.length() - 1) : trimmed;
   }
 }

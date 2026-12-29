@@ -98,7 +98,7 @@ public final class JavaGenerator {
     GeneratedFile methods = Parameters.generate(schema, javaPackage, options.optionalStyle());
     if (methods != null)
       files.add(methods);
-    GeneratedFile capabilities = Capabilities.generate(schema, javaPackage);
+    GeneratedFile capabilities = Capabilities.generate(schema, javaPackage, options.optionalStyle());
     if (capabilities != null)
       files.add(capabilities);
     // JH-D27 point 3: the package is marked @NullMarked, unless the policy is never.
@@ -324,7 +324,7 @@ public final class JavaGenerator {
   }
 
   /** A Java string literal of a text. */
-  private static String literal(String text) {
+  public static String literal(String text) {
     StringBuilder literal = new StringBuilder("\"");
     for (char c : text.toCharArray()) {
       switch (c) {

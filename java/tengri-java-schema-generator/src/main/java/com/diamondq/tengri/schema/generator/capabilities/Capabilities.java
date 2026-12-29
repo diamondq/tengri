@@ -1,8 +1,11 @@
 package com.diamondq.tengri.schema.generator.capabilities;
 
 import com.diamondq.tengri.schema.generator.GeneratedFile;
+import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
+import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
+import com.diamondq.tengri.schema.generator.model.RuleDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.names.Names;
@@ -93,8 +96,30 @@ public final class Capabilities {
     if (type == null)
       throw new SchemaException(capability.position(), "The type '" + capability.type() + "' of the capability '"
         + capability.name() + "' is not allowed: a capability is a bool, an int, a text, a [text], an enum of the "
-        + "schema or a list of one (ES-D5, ES-D21)");
+        + "schema or a list of one, and all but a list may end with '?' to be optional (ES-D5, ES-D21, ES-D26)");
     return type;
+  }
+
+  /** The Java type of an optional component: the boxed type, null when absent, or an Optional (ES-D26 point 2). */
+  private static String optionalType(CapabilityType type, String enumName, OptionalStyle style) {
+    String boxed = switch (type) {
+      case BOOL -> "java.lang.Boolean";
+      case INT -> "java.lang.Long";
+      case ENUM -> enumName;
+      default -> type.javaType(enumName);
+    };
+    return style == OptionalStyle.OPTIONAL ? "java.util.Optional<" + boxed + ">" : JavaGenerator.nullable(boxed);
+  }
+
+  /**
+   * Generates the typed form of the capabilities, with an optional value that may be null.
+   *
+   * @param schema a schema whose capabilities were checked
+   * @param javaPackage the Java package of the generated types
+   * @return the source file, or null if the interface declares no capability
+   */
+  public static GeneratedFile generate(Schema schema, String javaPackage) {
+    return generate(schema, javaPackage, OptionalStyle.NULL);
   }
 
   /**
@@ -102,32 +127,58 @@ public final class Capabilities {
    *
    * @param schema a schema whose capabilities were checked
    * @param javaPackage the Java package of the generated types
+   * @param style how an optional capability is written (JH-D26, ES-D26 point 2)
    * @return the source file, or null if the interface declares no capability
    */
-  public static GeneratedFile generate(Schema schema, String javaPackage) {
+  public static GeneratedFile generate(Schema schema, String javaPackage, OptionalStyle style) {
     if (schema.capabilities().isEmpty())
       return null;
     String name = schema.name() + SUFFIX;
     List<String> components = new ArrayList<>();
     List<String> copies = new ArrayList<>();
+    List<String> names = new ArrayList<>();
     for (CapabilityDecl capability : schema.capabilities()) {
       CapabilityType type = typeOf(capability);
       String enumName = type.isEnum() ? CapabilityType.enumName(capability.type()) : null;
-      components.add(type.javaType(enumName) + " " + capability.name());
+      boolean optional = CapabilityType.isOptional(capability.type());
+      components.add((optional ? optionalType(type, enumName, style) : type.javaType(enumName)) + " " + capability.name());
+      names.add(literal(capability.name()));
       if (type == CapabilityType.TEXT_LIST || type == CapabilityType.ENUM_LIST)
         copies.add("    " + capability.name() + " = java.util.List.copyOf(" + capability.name() + ");\n");
     }
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
-    source.append("/**\n * The capabilities of the interface ").append(schema.name()).append(" (ES-D5).\n */\n");
+    source.append("/**\n * The capabilities of the interface ").append(schema.name()).append(" (ES-D5).\n");
+    if (!schema.capabilityRules().isEmpty())
+      source.append(" * The rules of <code>capabilityRules</code> hold for every record (ES-D25): a value set that breaks one is\n"
+        + " * refused with a <code>TengriInvalidCallException</code> that names the rule.\n");
+    source.append(" */\n");
     source.append("public record ").append(name).append("(").append(String.join(", ", components)).append(") {\n");
-    if (!copies.isEmpty()) {
-      source.append("\n  /**\n   * Makes a list of text unmodifiable, so that two records with the same values are equal.\n   */\n");
+    if (!schema.capabilityRules().isEmpty()) {
+      List<String> rules = new ArrayList<>();
+      for (RuleDecl rule : schema.capabilityRules()) {
+        rules.add(literal(rule.name()));
+        rules.add(literal(rule.expression()));
+      }
+      source.append("\n  private static final com.diamondq.tengri.RecordRules TENGRI_RULES =\n"
+        + "    com.diamondq.tengri.RecordRules.of(" + literal(name) + ", java.util.List.of(" + String.join(", ", names)
+        + "),\n      " + String.join(",\n      ", rules) + ");\n");
+    }
+    if (!copies.isEmpty() || !schema.capabilityRules().isEmpty()) {
+      source.append("\n  /**\n   * Makes a list of text unmodifiable, so that two records with the same values are equal")
+        .append(schema.capabilityRules().isEmpty() ? "" : ", and checks the rules (ES-D25)").append(".\n   */\n");
       source.append("  public ").append(name).append(" {\n");
       copies.forEach(source::append);
+      if (!schema.capabilityRules().isEmpty()) {
+        source.append("    java.util.Map<java.lang.String, java.lang.Object> tengri$values = new java.util.HashMap<>();\n");
+        for (CapabilityDecl capability : schema.capabilities())
+          source.append("    tengri$values.put(").append(literal(capability.name())).append(", ")
+            .append(capability.name()).append(");\n");
+        source.append("    TENGRI_RULES.check(tengri$values);\n");
+      }
       source.append("  }\n");
     }
-    source.append(valuesSource(schema, name));
+    source.append(valuesSource(schema, name, style));
     source.append("}\n");
     return new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source.toString());
   }
@@ -136,34 +187,39 @@ public final class Capabilities {
   private static final String INVALID = "com.diamondq.tengri.TengriInvalidCallException";
   private static final String STRING = "java.lang.String";
 
-  /** A Java string literal of a text that holds no quote, backslash or control character. */
+  /** A Java string literal of a text. */
   private static String literal(String text) {
-    return "\"" + text + "\"";
+    return JavaGenerator.literal(text);
   }
 
   /**
    * The members that turn the typed form into the values of the wire and back (JH-D29 points 2 and 4):
    * <code>TYPES</code>, <code>toValues()</code> and the static <code>fromValues(...)</code>.
    */
-  private static String valuesSource(Schema schema, String name) {
+  private static String valuesSource(Schema schema, String name, OptionalStyle style) {
     List<String> types = new ArrayList<>();
     List<String> puts = new ArrayList<>();
     List<String> reads = new ArrayList<>();
     for (CapabilityDecl capability : schema.capabilities()) {
       CapabilityType type = typeOf(capability);
       String n = capability.name();
+      boolean optional = CapabilityType.isOptional(capability.type());
+      // ES-D26 point 2: an absent value is a name that is left out, so the put is guarded.
+      String ref = optional && style == OptionalStyle.OPTIONAL ? n + ".get()" : n;
       types.add(literal(n) + ", " + literal(capability.type().replaceAll("\\s+", "")));
       String value = switch (type) {
-        case BOOL -> "new " + VALUE + "(" + n + ", null, null, null)";
-        case INT -> "new " + VALUE + "(null, " + n + ", null, null)";
-        case TEXT -> "new " + VALUE + "(null, null, " + n + ", null)";
-        case TEXT_LIST -> "new " + VALUE + "(null, null, null, " + n + ")";
-        case ENUM -> "new " + VALUE + "(null, null, " + n + ".name(), null)";
-        case ENUM_LIST -> "new " + VALUE + "(null, null, null, " + n + ".stream().map(java.lang.Enum::name).toList())";
+        case BOOL -> "new " + VALUE + "(" + ref + ", null, null, null)";
+        case INT -> "new " + VALUE + "(null, " + ref + ", null, null)";
+        case TEXT -> "new " + VALUE + "(null, null, " + ref + ", null)";
+        case TEXT_LIST -> "new " + VALUE + "(null, null, null, " + ref + ")";
+        case ENUM -> "new " + VALUE + "(null, null, " + ref + ".name(), null)";
+        case ENUM_LIST -> "new " + VALUE + "(null, null, null, " + ref + ".stream().map(java.lang.Enum::name).toList())";
       };
-      puts.add("    tengri$map.put(" + literal(n) + ", " + value + ");\n");
+      String put = "tengri$map.put(" + literal(n) + ", " + value + ");\n";
+      puts.add(!optional ? "    " + put : "    if (" + (style == OptionalStyle.OPTIONAL ? n + ".isPresent()" : n + " != null")
+        + ")\n      " + put);
       String enumName = type.isEnum() ? CapabilityType.enumName(capability.type()) : null;
-      reads.add(switch (type) {
+      String read = switch (type) {
         case BOOL -> "tengri$value(values, " + literal(n) + ", \"bool\").flag()";
         case INT -> "tengri$value(values, " + literal(n) + ", \"int\").number()";
         case TEXT -> "tengri$value(values, " + literal(n) + ", \"text\").text()";
@@ -172,7 +228,13 @@ public final class Capabilities {
           + ", \"text\").text())";
         case ENUM_LIST -> "tengri$enums(" + enumName + ".class, " + literal(n) + ", tengri$texts(values, "
           + literal(n) + "))";
-      });
+      };
+      if (optional) {
+        String absent = "values == null || values.get(" + literal(n) + ") == null";
+        read = style == OptionalStyle.OPTIONAL ? "(" + absent + ") ? java.util.Optional.empty() : java.util.Optional.of("
+          + read + ")" : "(" + absent + ") ? null : " + read;
+      }
+      reads.add(read);
     }
     StringBuilder s = new StringBuilder();
     s.append("\n  /** The type of each capability as the schema writes it (JH-D29): <code>bool</code>, <code>int</code>, ")

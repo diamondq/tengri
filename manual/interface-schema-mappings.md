@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26 -->
 # How the first interfaces map to OpenAPI and to Protobuf
 
 The first version of the interface schema is proved by the plugin shim interface (EO-D10, ES-D10). It is written in the
@@ -113,7 +113,7 @@ These rules are the rules of the mapping, and a later interface follows them too
 | error | a response with status 409 for a declared error, and the schema `Error` with `name`, `message` and the fields of the error; `x-tengri-checked` holds the checked flag of ES-D4 | a `message` named for the error, sent in the `details` of a `google.rpc.Status` with the code `FAILED_PRECONDITION`; the checked flag is an option on the message |
 | the built-in error for an invalid call or an unknown method (ES-D4) | status 400 for an invalid call and 404 for an unknown method, with the schema `Error` named `InvalidCall` | the code `INVALID_ARGUMENT` for an invalid call and `UNIMPLEMENTED` for an unknown method |
 | a failure to authenticate (EO-D12) | status 401 | the code `UNAUTHENTICATED` |
-| capability | not part of the API: it is in the descriptor file (ES-D6), and an OpenAPI document may list the types of the capabilities in `x-tengri-capabilities`; the type of a capability may be an enum or a list of an enum (ES-D21), listed there as that schema or an `array` of it | not part of the API: the same descriptor, and the types may be listed in a file option |
+| capability | not part of the API: it is in the descriptor file (ES-D6), and an OpenAPI document may list the types of the capabilities in `x-tengri-capabilities`; the type of a capability may be an enum or a list of an enum (ES-D21), listed there as that schema or an `array` of it; an optional capability (`text?`, ES-D26) is not in `required` of that list, and the rules of `capabilityRules` (ES-D25) are in `x-tengri-capability-rules`, a list of `{name, expression}` | not part of the API: the same descriptor, and the types may be listed in a file option; the rules of `capabilityRules` may be listed in a file option as the `x-cel` list of a record |
 
 ## Enums as capabilities and as map keys
 
@@ -278,6 +278,41 @@ instanceCapabilities: true
 
 Streaming (ES-D9) is not in the first version, so no method maps to a streaming `rpc` or an event stream, and a model
 that adds streaming later adds a stream marker to the method, which maps to `stream` in Protobuf.
+
+## Rules and optional values of the capabilities
+
+The capabilities of an interface may have rules and optional values (ES-D25, ES-D26, JH-I49).
+
+```yaml
+capabilities:
+  minAge: int
+  maxAge: int
+  pronunciationType: "PronunciationType?"
+  note: "text?"
+capabilityRules:
+  - ordered: "minAge <= maxAge"
+  - typeNeedsNote: "!has(pronunciationType) || has(note)"
+```
+
+- **The key.** `capabilityRules:` is beside `capabilities:` and is a list of rules in the form of the rules of a record
+  (ES-D15): a name and a CEL expression over the names of the capabilities, written bare, true for valid values. It is
+  refused when the interface declares no capabilities. The reader checks each expression against the capability types
+  (a `bool`, an `int`, text, an enum as its name, and a list of text or of an enum names as a list of text). An unknown
+  name or a result that is not boolean is refused, with the position of the expression.
+- **The optional type.** A capability type with `?` is optional: `bool?`, `int?`, `text?` or an enum with `?`. A list is
+  not optional (an absent list is an empty one), so `[text]?` and `[Enum]?` are refused. An absent value is a name left
+  out of the descriptor (ES-D6) and out of the values of an instance. An empty text is a value. A rule tests an optional
+  capability with `has(name)`.
+- **In Java.** In `<Interface>Capabilities` an optional component is the boxed type, marked `@Nullable`
+  (`java.util.Optional<...>` with `--optional=optional`): `Boolean`, `Long`, `String` or the enum. `toValues()` leaves an
+  absent value out, `fromValues` reads a name that is not in the map as absent, and a value that is not optional and not
+  in the map is still `TengriInvalidCallException`. `TYPES` keeps the `?`, such as `"text?"`.
+- **The rules in the record.** The compact constructor of the record checks every rule, so a rule holds wherever the record
+  is made, in `fromValues` as well. A value set that breaks one is `TengriInvalidCallException`, whose message names
+  the rule. A descriptor that is checked with the schema is refused in the same way, with the rule named.
+- **OpenAPI and Protobuf.** A rule and an optional capability are not part of the API, as a capability is not. The
+  rules may be listed, for a reader of the document, as the extension named in the rules table, and the receiver
+  enforces them whether the document lists them or not. These mappings are on paper, as the others of this page.
 
 ## PluginShim
 

@@ -1,6 +1,9 @@
 package com.diamondq.tengri.schema.generator.rules;
 
 import com.diamondq.tengri.RecordRules;
+import com.diamondq.tengri.schema.generator.capabilities.Capabilities;
+import com.diamondq.tengri.schema.generator.capabilities.CapabilityType;
+import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
 import com.diamondq.tengri.schema.generator.model.RecordDecl;
@@ -43,6 +46,7 @@ public final class Rules {
     Map<String, TypeDecl> declared = new LinkedHashMap<>();
     for (TypeDecl type : schema.types())
       declared.put(type.name(), type);
+    checkCapabilityRules(schema);
     for (TypeDecl type : schema.types()) {
       if (!(type instanceof RecordDecl record) || record.rules().isEmpty())
         continue;
@@ -55,6 +59,33 @@ public final class Rules {
           throw new SchemaException(rule.position(), "The rule '" + rule.name() + "' of the record '" + record.name()
             + "' is not valid (ES-D15): " + problem.strip());
       }
+    }
+  }
+
+  /**
+   * The type check of <code>capabilityRules</code> (ES-D25 point 2): each expression is over the names of the
+   * capabilities, written bare. A capability is a bool, an int, a string (text, or the name of an enum) or a list of
+   * strings, and an optional one (ES-D26) is a nullable value, tested with <code>has(name)</code>.
+   */
+  private static void checkCapabilityRules(Schema schema) {
+    if (schema.capabilityRules().isEmpty())
+      return;
+    Map<String, CelType> variables = new LinkedHashMap<>();
+    for (CapabilityDecl capability : schema.capabilities()) {
+      CelType type = switch (Capabilities.typeOf(capability)) {
+        case BOOL -> SimpleType.BOOL;
+        case INT -> SimpleType.INT;
+        case TEXT, ENUM -> SimpleType.STRING;
+        case TEXT_LIST, ENUM_LIST -> ListType.create(SimpleType.STRING);
+      };
+      variables.put(capability.name(),
+        CapabilityType.isOptional(capability.type()) ? NullableType.create(type) : type);
+    }
+    for (RuleDecl rule : schema.capabilityRules()) {
+      String problem = RecordRules.validate(variables, rule.expression());
+      if (problem != null)
+        throw new SchemaException(rule.position(), "The rule '" + rule.name() + "' of 'capabilityRules' of the interface '"
+          + schema.name() + "' is not valid (ES-D25): " + problem.strip());
     }
   }
 

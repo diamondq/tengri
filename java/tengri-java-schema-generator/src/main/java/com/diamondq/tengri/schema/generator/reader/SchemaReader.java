@@ -138,7 +138,7 @@ public final class SchemaReader {
   }
 
   private static Schema readSchema(Node root) {
-    Map<String, Node> keys = mapping(root, "the schema", Set.of("interface", "types", "errors", "capabilities", "instanceCapabilities", "methods"));
+    Map<String, Node> keys = mapping(root, "the schema", Set.of("interface", "types", "errors", "capabilities", "capabilityRules", "instanceCapabilities", "methods"));
     Node nameNode = keys.get("interface");
     if (nameNode == null) {
       throw fault(root, "the schema has no 'interface' (the name of the interface)");
@@ -179,8 +179,18 @@ public final class SchemaReader {
         throw fault(flag, "'instanceCapabilities' is true, but the interface declares no capabilities (ES-D18)");
       }
     }
+    // ES-D25 points 1 and 2: the rules on the capabilities, which need capabilities.
+    List<RuleDecl> capabilityRules = List.of();
+    if (keys.containsKey("capabilityRules")) {
+      Node rules = keys.get("capabilityRules");
+      if (capabilities.isEmpty()) {
+        throw fault(rules, "'capabilityRules' is given, but the interface declares no capabilities (ES-D25)");
+      }
+      capabilityRules = rules("'capabilityRules'", "a rule of 'capabilityRules'", "the name of a rule of 'capabilityRules'",
+        "in 'capabilityRules', and a rule name is used once in the list (ES-D25)", rules);
+    }
     checkOverloads(methods);
-    return new Schema(name, types, errors, capabilities, methods, instanceCapabilities, position(root));
+    return new Schema(name, types, errors, capabilities, methods, instanceCapabilities, capabilityRules, position(root));
   }
 
   private static TypeDecl readType(String name, Node node) {
@@ -211,22 +221,36 @@ public final class SchemaReader {
 
   /** The {@code rules:} list of a record (ES-D15): a list of one-entry mappings from a rule name to an expression. */
   private static List<RuleDecl> rules(String record, Node node) {
+    return rules("'rules' of the record '" + record + "'", "a rule of the record '" + record + "'",
+      "the name of a rule of the record '" + record + "'", "in the record '" + record
+        + "', and a rule name is used once in a record (ES-D15)", node);
+  }
+
+  /**
+   * The list of rules of <code>rules:</code> or <code>capabilityRules:</code>.
+   *
+   * @param list names the key and its owner, for the message about a list that is not a list
+   * @param rule names a rule and its owner
+   * @param name names the name of a rule and its owner
+   * @param repeated the end of the message about a repeated rule name
+   * @param node the list
+   */
+  private static List<RuleDecl> rules(String list, String rule, String name, String repeated, Node node) {
     if (!(node instanceof SequenceNode sequence)) {
-      throw fault(node, "'rules' of the record '" + record + "' must be a list of rules, each one 'name: \"expression\"'");
+      throw fault(node, list + " must be a list of rules, each one 'name: \"expression\"'");
     }
     List<RuleDecl> rules = new ArrayList<>();
     Set<String> seen = new java.util.HashSet<>();
     for (Node item : sequence.getValue()) {
       if (!(item instanceof MappingNode mapping) || mapping.getValue().size() != 1) {
-        throw fault(item, "a rule of the record '" + record + "' must be one entry, 'name: \"expression\"'");
+        throw fault(item, rule + " must be one entry, 'name: \"expression\"'");
       }
       NodeTuple tuple = mapping.getValue().get(0);
       if (!(tuple.getKeyNode() instanceof ScalarNode key) || key.getValue().isEmpty()) {
-        throw fault(tuple.getKeyNode(), "the name of a rule of the record '" + record + "' must be a name");
+        throw fault(tuple.getKeyNode(), name + " must be a name");
       }
       if (!seen.add(key.getValue())) {
-        throw fault(key, "the rule '" + key.getValue() + "' is repeated in the record '" + record
-          + "', and a rule name is used once in a record (ES-D15)");
+        throw fault(key, "the rule '" + key.getValue() + "' is repeated " + repeated);
       }
       String expression = scalar(tuple.getValueNode(), "the expression of the rule '" + key.getValue() + "'");
       rules.add(new RuleDecl(key.getValue(), expression, position(tuple.getValueNode())));

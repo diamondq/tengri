@@ -87,7 +87,7 @@ class EnumTypesTest {
   @Test
   void es_d21_capability_naming_a_record_or_an_unknown_name_is_refused() {
     for (String type : List.of("Point", "\"[Point]\"", "Missing", "\"[Missing]\"", "\"[[VoiceKind]]\"",
-      "\"VoiceKind?\"")) {
+      "\"Missing?\"")) {
       SchemaException e = refused(
         "interface: V\ntypes:\n  VoiceKind: {enum: [a]}\n  Point:\n    record:\n      x: int\ncapabilities:\n  kind: " + type
           + "\n");

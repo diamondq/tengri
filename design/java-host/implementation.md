@@ -736,7 +736,7 @@ Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a
 
 ### JH-I49 Rules and optional values in the capabilities of the schema
 
-Summary: JH-I49 Status: todo Blocked By: Desc: The schema reader and the Java generator read `capabilityRules:` and an optional capability type, and the typed capabilities record enforces the rules.
+Summary: JH-I49 Status: done Blocked By: Desc: The schema reader and the Java generator read `capabilityRules:` and an optional capability type, and the typed capabilities record enforces the rules.
 
 - *Covers:* `ES-D25`, `ES-D26`
 - *Deliverables:*
@@ -745,6 +745,10 @@ Summary: JH-I49 Status: todo Blocked By: Desc: The schema reader and the Java ge
   - Manual: `manual/interface-schema-mappings.md`, the capability row and a section for `capabilityRules` and the optional type
 - *Done when:*
   - a schema with a rule and an optional capability generates a typed record that refuses a value set that breaks the rule and accepts an absent optional value
+- *Evidence:* `Schema.capabilityRules` and the key `capabilityRules:` in `SchemaReader` (refused without capabilities), the type check of each expression in `Rules` (a nullable CEL value for an optional capability, `has(name)`), the optional type in `CapabilityType` (`?`, a list refused) and `Capabilities` (a nullable component, or an `Optional` with `--optional=optional`; an absent value left out of `toValues()` and read as absent by `fromValues`; `TENGRI_RULES` checked in the compact constructor, which names the rule in `TengriInvalidCallException`), and `Descriptor` (an optional capability may be left out; a rule is checked), in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `CapabilityRulesTest` (`es_d25_*`, `es_d26_*`, 19 tests, generating and compiling a schema with a rule on two capabilities, a rule with `has`, and an optional `bool`, `int`, `text` and enum) passed with `./mvnw.cmd -q install`
+- *Known gaps:*
+  - the capability filter does not yet know an optional type (`text?` in `TYPES` is read as an enum type by `CapabilityFilter`, and `(name=*)` is not parsed) [tracked: JH-I50]
+  - a rule is not yet enforced by the shims [tracked: JH-I51]
 - *Implementation Item Dependencies:* `JH-I41`
 - *Manual:* `manual/interface-schema-mappings.md`
 
@@ -764,7 +768,7 @@ Summary: JH-I50 Status: todo Blocked By: Desc: `CapabilityFilter` is false for a
 
 ### JH-I51 Rules are checked where the shims read capabilities
 
-Summary: JH-I51 Status: blocked Blocked By: JH-I49, JH-I50 Desc: A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
+Summary: JH-I51 Status: blocked Blocked By: JH-I50 Desc: A descriptor that breaks a capability rule is not offered, and an answer of an instance that breaks one fails the call, in the helper and in the four shims.
 
 - *Covers:* `ES-D25`, `ES-D26`
 - *Deliverables:*
