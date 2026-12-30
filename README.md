@@ -6,8 +6,9 @@ See `design/README.md` for the design and `CLAUDE.md` for the build.
 
 The workflows are in `.github/workflows` (`EO-D22`, `JH-D23`):
 
-- `build.yml` builds and tests every push and pull request and runs `dq-design build --strict`. A push to `main` also
-  deploys the snapshot to the DiamondQ Nexus snapshot repository.
+- `build.yml` builds and tests every pull request, and when started by hand (Actions, Build, Run workflow), and runs
+  `dq-design build --strict`. A push does not start it for now. A manual run on `main` also deploys the snapshot to the
+  DiamondQ Nexus snapshot repository.
 - `release.yml` is started by hand (Actions, Release, Run workflow, on `main`) with the version `X.Y.Z`. It sets
   `revision`, builds, signs, deploys to the Nexus release repository, tags `vX.Y.Z`, attaches the schema zip to the
   GitHub release and sets `revision` on `main` to the next `-SNAPSHOT`. A failed release is replaced by the next number.
