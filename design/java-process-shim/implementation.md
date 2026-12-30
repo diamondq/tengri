@@ -288,10 +288,28 @@ Summary: JX-I19 Status: blocked Blocked By: JH-I65 Desc: The process shim reads 
 - *Implementation Item Dependencies:* `JH-I65`, `JP-I18`
 - *Manual:* `manual/process-binding.md`
 
+### JX-I21 The process shim makes an ordinary instance for a handle
+
+Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+
+- *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
+- *Deliverables:*
+  - Code: an instance for a handle has no `parentInstanceId`, is found by `find` and `acquire`, and is restarted and reconfigured as any other; the `release` command runs when it stops; a stop, restart or reconfigure of the component that returned it stops no instance
+  - Unit tests: the tests of children and of `EO-D28` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Manual: `manual/process-binding.md` says who stops a handle instance and no longer says "child"
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+  - nothing in the shim or its page names a child or `parentInstanceId`
+- *Implementation Item Dependencies:* `JH-I73`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D35` | `JX-I21` | `eo_d35_*` |
+| `EO-D36` | `JX-I21` | `eo_d36_*` |
+| `JH-D49` | `JX-I21` | `jh_d49_*` |
 | `EX-D18` | `JX-I19` | `ex_d18_*` |
 | `EO-D33` | `JX-I17` | `eo_d33_*` |
 | `EX-D15` | `JX-I17` | `ex_d15_*` |

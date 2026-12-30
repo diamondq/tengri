@@ -288,6 +288,17 @@
      it, with no reference across documents. The Java type is still one, and the wire format does not change. The
      Protobuf package is the namespace and the lower-case contract name.
 
+- **ES-D36** *(approved; modifies EO-D15)* **A config entry may be a component reference.**
+  This adds a type of config entry to `EO-D15` point 4 (`P-C26`):
+  1. `ConfigEntryKind` has the value `instance`, and `ConfigEntryDescription` has `contractId: text?`, which an entry of
+     kind `instance` must give: the contract of the instance that it takes.
+  2. The value is the `instanceId` of an instance, as text. The host checks that it names a running instance of that
+     contract (`JH-D18`), and the shim hands the component its proxy (`EO-D34`). A value that names none is
+     `ConfigInvalid`, which names the entry.
+  3. A capability value cannot be a component reference (`ES-D5`), so the filter (`ES-D11`) stays on data.
+  4. The reference is not counted. When the instance stops, the config that names it stays as it is, and the next call
+     through the proxy raises the error of an instance that is gone (`EO-D34` point 4).
+
 ## Questions
 
 - **ES-Q1** *(deferred)* **Versioning of contract libraries.**

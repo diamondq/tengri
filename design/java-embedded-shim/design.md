@@ -41,7 +41,7 @@ available, but it loads only embedded components, so it cannot have new shims ad
   4. A component with `autoStart` is started with an empty config, as `JT-D5` says: when `configShim` succeeds, and when
      it is registered later. The instance is in `running()`, and a failure is a logged warning.
 
-- **JE-D4** *(approved; modified by JH-D43)* **The embedded shim wraps returning components and asks for capabilities.**
+- **JE-D4** *(approved; modified by JH-D43, JH-D49)* **The embedded shim wraps returning components and asks for capabilities.**
   The embedded shim implements `EO-D23`, `EO-D25` and `EO-D26` for an embedded component (`P-C13` requests 4 and 6):
   1. For a contract that carries `@ReturnsInstance` (`JH-D31`), it puts the proxy of the core API around the instance. Another contract gets the real object, as before (`JE-D3`).
   2. When a marked method returns an object that the host knows (`Tengri.instanceOf`), it returns that instance

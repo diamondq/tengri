@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -157,10 +157,28 @@ Summary: JE-I10 Status: done Blocked By: Desc: Nothing was left to code: `JE-I9`
 - *Evidence:* `JE-D5` approved by the user on 2026-12-29. No code: `JE-I9` did it. The tests `eo_d33_a_method_named_capabilities_is_not_called` and `jh_d43_null_from_the_reporter_keeps_the_described_values` of `JE-I9` pass in the embedded shim build.
 - *Manual:* `manual/embedded-components.md`
 
+### JE-I11 The embedded shim has no child instance
+
+Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+
+- *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
+- *Deliverables:*
+  - Code: the shim no longer makes a child of a returned object or links it to a parent, `restart` and `reconfigure` stop no other instance, and a created instance is listed by `running()` and found by `find` and `acquire` like any other
+  - Unit tests: the tests of children and of `EO-D28` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Manual: `manual/embedded-components.md` says that a result is data or a component, that a creator owns what it made, and no longer says "child"
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+  - nothing in the shim or its page names a child or `parentInstanceId`
+- *Implementation Item Dependencies:* `JH-I73`
+- *Manual:* `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D35` | `JE-I11` | `eo_d35_*` |
+| `EO-D36` | `JE-I11` | `eo_d36_*` |
+| `JH-D49` | `JE-I11` | `jh_d49_*` |
 | `EO-D33` | `JE-I9` | `eo_d33_*` |
 | `JH-D43` | `JE-I9` | `jh_d43_*` |
 | `JE-D5` | `JE-I10` | `eo_d33_*` |

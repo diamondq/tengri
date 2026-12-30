@@ -223,7 +223,7 @@
      `List<B>`.
   4. The embedded shim and the JAR shim need nothing, because the instance implements the contract.
 
-- **JH-D31** *(approved; modified by JH-D34, JH-D36, JH-D40, JH-D41)* **A returned instance in Java, and what the core API gives the shims.**
+- **JH-D31** *(approved; modified by JH-D34, JH-D36, JH-D40, JH-D41, JH-D49)* **A returned instance in Java, and what the core API gives the shims.**
   This is the Java side of `ES-D20`, `EO-D25` and `EO-D26` (`P-C13` request 6):
   1. The generated method returns the contract itself, and `Optional<Contract>` with `optional` and an `instance(Name)?`
      result. A generated interface that has such a method carries the annotation `@ReturnsInstance` of the core API.
@@ -251,7 +251,7 @@
      given them, and then `>=` and `<=` are false on an enum capability. With no types it compares text as before. The
      finder of a contract gives its types.
 
-- **JH-D34** *(approved; modifies JH-D31)* **The host closes, and what the core API gives beyond instanceOf.**
+- **JH-D34** *(approved; modifies JH-D31; modified by JH-D49)* **The host closes, and what the core API gives beyond instanceOf.**
   This settles `P-C14`:
   1. `Tengri` implements `AutoCloseable`. `close()` stops every running instance of every shim, the children of an
      instance before it (`EO-D25` point 4), then closes each shim that is `AutoCloseable`. An instance that fails to
@@ -273,7 +273,7 @@
   3. A record nested in another keeps its `any` fields as the pair `{type, value}` in the rules of the outer record
      (`JH-D25` point 4).
 
-- **JH-D36** *(approved; modifies JH-D31; modified by JH-D43; settles JH-Q5; revised 2026-12-29)* **The core API asks an instance for its capabilities.**
+- **JH-D36** *(approved; modifies JH-D31; modified by JH-D43, JH-D49; settles JH-Q5; revised 2026-12-29)* **The core API asks an instance for its capabilities.**
   This adds to what the core API gives the shims (`JH-D31`), for `EO-D23`:
   1. The core API has one helper that asks an instance for the capabilities of its instance. It finds the
      `capabilities` method that takes the typed record of `JH-D43`, passes the values (the described ones, or those of
@@ -333,9 +333,20 @@
   3. The contract ids change to the full id (`com.diamondq.tengri.shim.Shim`) in the descriptors, in the manifest
      headers of the Tengri JAR shim, in `@Contract`, in the host, the shims and the tests, with no alias (`EO-D22`).
 
+- **JH-D49** *(approved; modifies JH-D31, JH-D34, JH-D36, JH-D42, JE-D4, JT-D8, JP-D17, JX-D11)* **The Java host has no child instance.**
+  This is the Java side of `EO-D34`, `EO-D35` and `EO-D36` (`P-C26`):
+  1. The proxy of `JH-D41` converts, at each call, an argument or a result that the host knows (`Tengri.knownInstance`),
+     `this` included, into its proxy. A result of a component type that the host does not know raises `ComponentFailed`,
+     and no shim registers it. This replaces `JH-D31` point 3, `JE-D4` point 2 and `JT-D8` point 2.
+  2. No instance stops because another one stops or restarts: `JH-D31` point 4, the stopping of children in `JH-D42`
+     points 2 to 4, and the values of a parent in `JH-D36` point 1 no longer apply. `JH-D34` point 1 stops every
+     instance when the host closes, with the failures collected as before. `InstanceRef` has no `parentInstanceId`.
+  3. `JP-D17` and `JX-D11` make an instance for a handle as `EO-D36` point 3 says, with no `parentInstanceId`.
+  4. `@ReturnsInstance` and `instanceOf` stay.
+
 ## Questions
 
-- **JH-Q1** *(done; by EO-D28)* **Restart of a parent component and its children.**
+- **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**
   When a component that returned instances is restarted or reconfigured, its existing children keep running. Should they be
   stopped, restarted with it, or left, and does the answer differ for a parent that is itself a child? Found during
   `JE-I4` and `JT-I4` (`P-C13`); `EO-D25` does not say.
@@ -417,7 +428,7 @@
   6. A call on a stopped proxy (a child too) or on an instance with no object (`JH-D42` point 4) raises
      `IllegalStateException` at once (`EO-D25` point 4).
 
-- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30)* **A reconfigure may be in place, and a restart closes first.**
+- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30; modified by JH-D49)* **A reconfigure may be in place, and a restart closes first.**
   This is the Java side of `P-C25`, for the jar and embedded shims. It modifies `JT-D7`, `JE-D3`, `EO-D14` and `EO-D30`:
   1. The core API has `TengriReconfigurable` with `void reconfigure(ComponentConfig config) throws Exception`, which a
      instance may implement.

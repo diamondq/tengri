@@ -67,7 +67,7 @@
   8. The operation that delegates to another shim (`handOver`, `ES-D12`) is dropped: a shim asks the
      `ComponentFinder` for the other shim and calls it in the normal way.
 
-- **EO-D15** *(approved; modifies EO-D10; modified by JH-D18, EO-D19)* **Discovery and configuration of the shim and of a component.**
+- **EO-D15** *(approved; modifies EO-D10; modified by JH-D18, EO-D19, ES-D36)* **Discovery and configuration of the shim and of a component.**
   The shim contract (`EO-D10`) also has these operations (`P-C5`):
   1. `describeShim()` returns the config entries that the shim needs, and `configShim(config)` sets them. Every other
      operation raises `ShimNotConfigured` until `configShim` has been called. A later `configShim` replaces the shim
@@ -178,22 +178,9 @@
   3. The descriptor values are a first filter that says what a component may offer, and the answer of the instance is the
      truth. A mismatch is not remembered, because an answer can change with the config.
 
-- **EO-D25** *(approved; modifies EO-D14; modified by EO-D27, EO-D28, EO-D33)* **A component that a method returns is a child instance.**
-  A method whose result is a component (`ES-D20`) makes an instance of its own (`P-C13` request 6):
-  1. The instance is ordinary: it has its own `instanceId`, and `stop` works on it. Its `ComponentRef` has the component id
-     `<parentComponentId>/<method>`, with the schema name of the method, and the contract of its parent.
-  2. `InstanceRef` has an optional `parentInstanceId`, the instance that made it.
-  3. Its capability values start as the current values of its parent, except `componentId`. With `instanceCapabilities`
-     (`ES-D18`), the shim calls `capabilities(described)` on it with those values, and the answer replaces them.
-  4. The caller owns it. The caller stops it, or it ends with its parent: the stop of a parent stops its children
-     first, and closing the host stops everything. A call on a stopped instance raises the error of the language for an
-     instance that is gone.
-  5. It is private: `running()` lists it with `parentInstanceId` set, but `find` and `acquire` skip it.
-  6. `restart` and `reconfigure` of it raise `NotRestartable`, a declared error of the shim contract, because
-     the shim cannot rebuild it from a config.
-  7. A binding that does not map the method makes it unavailable, which is the invalid-call error.
+- **EO-D25** *(superseded; by EO-D35)* **A component that a method returns is a child instance.** Archived: see archive.md.
 
-- **EO-D26** *(approved)* **A returned instance that is already an instance is returned as it is.**
+- **EO-D26** *(approved; modified by EO-D36)* **A returned instance that is already an instance is returned as it is.**
   When the component that a method returns is an instance that the host already knows (it returned itself, or an instance
   it got from the finder), no child is made (`P-C13` request 6):
   1. The result is that instance. It has no `parentInstanceId`, it stays public, whoever started it still owns it, and
@@ -205,12 +192,7 @@
   The declared error `NotRestartable` of the shim contract (`EO-D25` point 6) is checked, as `ES-D4` lets each
   declared error say. Whether a declared error is checked stays the choice of its schema, with no general rule.
 
-- **EO-D28** *(approved; modifies EO-D25; settles JH-Q1)* **A restart or a reconfigure stops the children of the instance.**
-  When `restart` or `reconfigure` of an instance succeeds, the shim stops the children of that instance first, the
-  deepest first, as the stop of an instance does (`EO-D25` point 4), before the new object serves a call. A call on a
-  stopped child raises the error of the language for an instance that is gone, and the caller makes a new child by
-  calling the method again. A `restart` or `reconfigure` that fails leaves the old object, its config and its children
-  as they were (`EO-D14` point 4). A child is not restarted or reconfigured itself (`EO-D25` point 6).
+- **EO-D28** *(superseded; by EO-D35)* **A restart or a reconfigure stops the children of the instance.** Archived: see archive.md.
 
 - **EO-D29** *(approved; modifies EO-D24; settles JH-Q4)* **The finder describes one candidate at a time.**
   This completes `EO-D24` point 2 (`P-C16`):
@@ -231,11 +213,7 @@
   3. The described values do not stand in place of a failed answer. They stand only when there is no answer (`EO-D23`
      point 2).
 
-- **EO-D31** *(approved)* **The release of a child goes to the transport that issued its handle.**
-  When a successful `restart` or `reconfigure` stops the children of an instance (`EO-D28`), the `release` request of
-  each child goes to the transport that issued its handle, which is the old transport of the parent, also when
-  `reconfigure` changes its address. The old transport closes after the children are stopped. A failed `restart` or
-  `reconfigure` stops no child (`EO-D28`, `EO-D30` point 2). (`P-C16`, the answer to the question on `JP-I11`.)
+- **EO-D31** *(superseded; by EO-D35)* **The release of a child goes to the transport that issued its handle.** Archived: see archive.md.
 
 - **EO-D32** *(approved)* **The core vocabulary: component, contract and instance.**
   This renames words in the design, the schema and the code, and changes no rule (`P-C27`):
@@ -255,7 +233,7 @@
      decision reads in the new words with the same rule. A bare "instance" in old prose keeps its meaning of a
      started component.
 
-- **EO-D33** *(approved; modifies EO-D23, EO-D25)* **An instance reports its capabilities through its language or its binding.**
+- **EO-D33** *(approved; modifies EO-D23, EO-D25; modified by EO-D36)* **An instance reports its capabilities through its language or its binding.**
   This changes how an instance says that it reports (`P-C28`). `EO-D23` and `EO-D25` otherwise stand:
   1. A shim asks an instance for its reported values when the instance has a way to answer: for a Java object, the
      interface `TengriCapabilityReporter` (`JH-D43`); for an HTTP or a process component, the `report` entry of its
@@ -266,5 +244,42 @@
   3. `EO-D23` point 5 is dropped: no host asks an instance for a live answer. A host reads `InstanceRef.capabilities`,
      which is as fresh as the last `start`, `restart` or `reconfigure`.
   4. The contract of a component has no method for the report. A language that adds a way to report follows point 2.
+
+- **EO-D34** *(approved)* **Every reference to a component is a proxy.**
+  This holds in every shim and every language (`P-C26`):
+  1. What a caller holds for a component, a contract-typed parameter or result, and a component given in a config entry
+     (`ES-D36`) is a proxy: an object of the language that implements the contract. The embedded shim makes the same
+     proxy, with no network behind it.
+  2. One instance has one proxy, made at its `start` and never replaced, so references to the instance compare equal.
+     `restart` and `reconfigure` change what is behind it (`JH-D41`).
+  3. When an argument or a result crosses a shim boundary, a reference to an instance that is not its proxy (such as
+     `this`) is replaced by the proxy of its instance. The shim finds the instance of an object that it made.
+  4. A call on the proxy of a stopped instance raises the error of the language for an instance that is gone.
+
+- **EO-D35** *(approved; supersedes EO-D25, EO-D28, EO-D31)* **A component made by another component is independent.**
+  Its creator owns it. This supersedes `EO-D25`, `EO-D28` and `EO-D31`, and drops the child instance (`P-C26`):
+  1. A component is made only by a shim, at a `start`: the host starts it, or another component asks the finder for it
+     (`acquire` with `StartPolicy.ALWAYS`). Code does not make one by hand, and a shim does not make an instance of a
+     plain object that a method returns (`EO-D36`).
+  2. A component that another component made is an ordinary instance: its own `instanceId` and `ComponentRef`, listed
+     by `running()`, found by `find` and `acquire`, and restarted and reconfigured from its config. `InstanceRef` has no
+     `parentInstanceId`, and its capability values start from its own described values.
+  3. The creator owns it and stops it (`stop` of the finder, `EO-D18` point 4). Only that stop, or the close of the
+     host, which stops every instance, ends it. The stop, `restart` and `reconfigure` of the creator do not. A shim that
+     makes a component for its own instance stops it when that instance stops (`JP-D13` point 4).
+  4. There is no reference counting. The proxy leaves room for a later `retain` and `release`, with the holders
+     recorded by the host.
+
+- **EO-D36** *(approved; modifies EO-D26, EO-D33)* **A result is data or a component reference.**
+  This holds in every shim, the embedded shim included, so that a component behaves the same everywhere (`P-C26`):
+  1. The result of a method is a value of the types of the schema, or a component (`ES-D20`). A component result is the
+     proxy of an instance that the host knows (`EO-D34`): one that the component made through the finder, or itself.
+  2. Any other object is not a component, and the call raises `ComponentFailed`. The shim never makes an instance of it.
+  3. `EO-D26` point 2 is replaced: until a remote component can ask the finder (`P-C23`), the HTTP and process shims
+     make an instance for a handle (`EH-D8`, `EX-D11`). It is ordinary and independent (`EO-D35` point 2), is not
+     stopped with the component that returned it, and is stopped by whoever received its proxy. The same handle twice
+     gives two instances, and the stop sends `release`.
+  4. `EO-D33` point 2 changes: an instance that another component made is asked with its own described values, and not
+     with those of its creator.
 
 ## Questions

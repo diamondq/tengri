@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -141,10 +141,28 @@ Summary: JT-I9 Status: done Blocked By: Desc: The Tengri JAR shim asks an instan
 - *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the generated test classes implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called` (a `CapApi` object with a method of that name that answers other values keeps the described values) and the reworked `eo_d23_*`, `jt_d8_*`, `eo_d25_*`, `es_d25_*` and `es_d26_*` tests. The jar shim tests all pass (66 tests, 0 failures: `JarShimCapabilitiesTest` 9, `JarShimChildrenTest` 15, `JarShimRulesTest` 5, `JarShimTest` 33, `JarShimAnyTest` 4). The plain `./mvnw.cmd -q install` passes for the whole reactor, with no failing test and no compile error.
 - *Manual:* `manual/jar-components.md`
 
+### JT-I11 The Tengri JAR shim has no child instance
+
+Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+
+- *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
+- *Deliverables:*
+  - Code: the shim no longer makes a child of a returned object or links it to a parent, `restart` and `reconfigure` stop no other instance, and a created instance is listed by `running()` and found by `find` and `acquire` like any other
+  - Unit tests: the tests of children and of `EO-D28` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Manual: `manual/jar-components.md` says that a result is data or a component, that a creator owns what it made, and no longer says "child"
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+  - nothing in the shim or its page names a child or `parentInstanceId`
+- *Implementation Item Dependencies:* `JH-I73`
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D35` | `JT-I11` | `eo_d35_*` |
+| `EO-D36` | `JT-I11` | `eo_d36_*` |
+| `JH-D49` | `JT-I11` | `jh_d49_*` |
 | `EO-D33` | `JT-I9` | `eo_d33_*` |
 | `JH-D43` | `JT-I9` | `jh_d43_*` |
 | `JT-D1` | `JT-I1` | `jt_d1_*` |

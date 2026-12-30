@@ -270,10 +270,28 @@ Summary: JP-I18 Status: blocked Blocked By: JH-I65 Desc: The HTTP shim reads a n
 - *Implementation Item Dependencies:* `JH-I65`
 - *Manual:* `manual/http-binding.md`
 
+### JP-I20 The HTTP shim makes an ordinary instance for a handle
+
+Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+
+- *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
+- *Deliverables:*
+  - Code: an instance for a handle has no `parentInstanceId`, is found by `find` and `acquire`, and is restarted and reconfigured as any other; `release` is sent when it stops; a stop, restart or reconfigure of the component that returned it stops no instance, and the old transport is no longer kept for its release (`EO-D31` goes)
+  - Unit tests: the tests of children and of `EO-D28` and `EO-D31` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Manual: `manual/http-binding.md` says who stops a handle instance and no longer says "child"
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+  - nothing in the shim or its page names a child or `parentInstanceId`
+- *Implementation Item Dependencies:* `JH-I73`
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D35` | `JP-I20` | `eo_d35_*` |
+| `EO-D36` | `JP-I20` | `eo_d36_*` |
+| `JH-D49` | `JP-I20` | `jh_d49_*` |
 | `EH-D11` | `JP-I18` | `eh_d11_*` |
 | `JH-D45` | `JP-I18` | `jh_d45_*` |
 | `EO-D33` | `JP-I17` | `eo_d33_*` |
