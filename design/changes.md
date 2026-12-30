@@ -6,14 +6,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (7)
+### open (6)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-component-ecosystem-concepts.md) | Component ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C18](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | Test support, config forms, a list of available components and a host restart | project | 2026-12-28 |  |  |
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  |  |
-| [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  |  |
 | [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  |  |
 | [P-C35](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | A remote host joins as one distributable system | project | 2026-12-30 |  |  |
 | [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  |  |
@@ -56,3 +55,9 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C32](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | Overloads of two imported types that have one simple name | project | 2026-12-29 |  | `JH-I71` |
 | [P-C33](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | The HTTP and process shims find a family error outside the packages they search | project | 2026-12-29 |  | `EH-D12`, `EX-D19`, `JP-I19`, `JX-I20` |
 | [P-C34](changes/2026/P-C34-open-points-from-the-instance-handle-work.md) | Open points from the work on instances without children | project | 2026-12-30 |  | `EO-D37`, `EX-D20`, `JT-D9`, `JT-I12`, `JX-I22`, `JP-I21` |
+
+### blocked (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  | `JE-D6`, `JE-D7`, `JE-I12`, `JE-I13` |

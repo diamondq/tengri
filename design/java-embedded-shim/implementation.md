@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -173,6 +173,36 @@ Summary: JE-I11 Status: done Blocked By: Desc: The embedded shim stops registeri
 - *Evidence:* `EmbeddedShim` no longer uses `InstanceChildren` (gone), makes no child and sets no `parentInstanceId`; `wrap` calls `TengriProxy.wrap(..., TengriProxy.known(...))`, so a known instance is handed out as its proxy and another object raises `ComponentFailed`. `EmbeddedShimChildrenTest` is replaced by `EmbeddedShimResultTest` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`). With the `JarShim` still on the old API, `./mvnw.cmd -q install -pl java/shims/tengri-java-shim-embedded` runs 66 tests: 57 pass, and 9 that build a `Tengri` through the builder fail with `NoClassDefFoundError: InstanceChildren` in `JarShim`; they pass once the jar shim item is done.
 - *Manual:* `manual/embedded-components.md`
 
+### JE-I12 An object is exported in one call
+
+Summary: JE-I12 Status: blocked Blocked By: JH-I74, JH-I77, JH-I80 Desc: `export` on the builder and the Tengri object, in both forms, as an embedded component with the defaults of `JE-D6`.
+
+- *Covers:* `JE-D6`
+- *Deliverables:*
+  - Code: `export(Class, Object)` with the optional name and capability map, and `export(Class, Function, List)`, on the builder and on the Tengri object in the core API, made on `EmbeddedComponent.of`
+  - Unit tests: in `tengri-java-integration-test`, rows of the matrix of `P-C23`, with an exported host object as the provider, for an embedded and a JAR consumer, each by a declared entry and by `acquire`: find and call; two exports of one contract (the first by the order of the shim, `EO-D39`); an `ALWAYS` acquire that shares one object; the factory form; a shared contract `Class` between the host and a JAR consumer (`je_d6_*`)
+  - Manual: `manual/embedded-components.md` has a section on exporting an object
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor, with the rows above
+- *Implementation Item Dependencies:* `JH-I74`, `JH-I77`, `JH-I80`
+- *Builds On:* `P-C24`, `JE-I2`
+- *Manual:* `manual/embedded-components.md`
+
+### JE-I13 An export checks its object and can be withdrawn
+
+Summary: JE-I13 Status: blocked Blocked By: JE-I12, JH-I78 Desc: The checks of `export` at the call, the `TengriExport` that it returns, and the manual note on the close order.
+
+- *Covers:* `JE-D7`
+- *Deliverables:*
+  - Code: the checks of `JE-D7` point 1, and `TengriExport` with `componentId()` and `close()` over `removeEmbeddedComponent`
+  - Unit tests: a missing `@Contract`, an object that is not an instance, and a duplicate id each raise `TengriInvalidCallException`; a withdrawal while a consumer holds the proxy gives the "gone" error and does not close the object; a consumer cannot stop an export; a consumer's `close()` calls an export when the host closes the Tengri object first (`je_d7_*`)
+  - Manual: `manual/embedded-components.md` says to close the Tengri object before the resources that were exported
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JE-I12`, `JH-I78`
+- *Builds On:* `P-C24`
+- *Manual:* `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -183,6 +213,8 @@ Summary: JE-I11 Status: done Blocked By: Desc: The embedded shim stops registeri
 | `EO-D33` | `JE-I9` | `eo_d33_*` |
 | `JH-D43` | `JE-I9` | `jh_d43_*` |
 | `JE-D5` | `JE-I10` | `eo_d33_*` |
+| `JE-D6` | `JE-I12` | `je_d6_*` |
+| `JE-D7` | `JE-I13` | `je_d7_*` |
 | `JE-D1` | `JE-I2` | `je_d1_*` |
 | `JE-D2` | `JE-I1`, `JE-I2` | `je_d2_*` |
 | `JE-D3` | `JE-I1`, `JE-I2` | `je_d3_*` |
