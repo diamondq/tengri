@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -175,7 +175,7 @@ Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKin
 
 ### JT-I12 The JAR shim reads the contract id of an instance config entry
 
-Summary: JT-I12 Status: todo Blocked By: Desc: The Tengri JAR shim reads `Tengri-Component-<id>-Config-<n>-ContractId` for a config entry of kind `instance` and sets the `contractId` of the entry description.
+Summary: JT-I12 Status: done Blocked By: Desc: The Tengri JAR shim reads `Tengri-Component-<id>-Config-<n>-ContractId` for a config entry of kind `instance` and sets the `contractId` of the entry description.
 
 - *Covers:* `JT-D9`
 - *Deliverables:*
@@ -185,7 +185,7 @@ Summary: JT-I12 Status: todo Blocked By: Desc: The Tengri JAR shim reads `Tengri
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the Tengri JAR shim
 - *Implementation Item Dependencies:* `JT-I11`
-- *Evidence:*
+- *Evidence:* `parseEntries` in `JarShim` reads `Config-<n>-ContractId` for the kind `instance` (required, a missing one skips the component with the logged warning) and passes it as the `contractId` of the `ConfigEntryDescription`, ignoring it for another kind; `JarShimTest.jt_d9_an_instance_entry_has_a_contract_id`; the table of `manual/jar-components.md` names the header and the kind `instance`; `./mvnw.cmd -q install` passes
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 

@@ -419,6 +419,23 @@ class JarShimTest {
   }
 
   @Test
+  void jt_d9_an_instance_entry_has_a_contract_id() throws Exception {
+    Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
+    jar("i.jar", classes, cat(components("with,without,other"),
+      greeterHeaders("with", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d",
+        "Config-x-ContractId", " com.acme.Store "),
+      greeterHeaders("without", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d"),
+      greeterHeaders("other", "A", "Config", "x", "Config-x-Kind", "text", "Config-x-Description", "d",
+        "Config-x-ContractId", "com.acme.Store")));
+    shim();
+    assertEquals(List.of("other", "with"), ids(mShim.discover(null)).stream().sorted().toList());
+    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.instance, false, false, null,
+      "com.acme.Store")), mShim.describe(greeterRef("with")).entries());
+    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null)),
+      mShim.describe(greeterRef("other")).entries());
+  }
+
+  @Test
   void jh_d45_an_unknown_config_entry_kind_is_refused_with_the_invalid_call_error() throws Exception {
     Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
     jar("m.jar", classes, cat(components("ok,badkind"),

@@ -379,7 +379,14 @@ public final class JarShim
       boolean required = bool(main.getValue(p + "Required"), name, "Required");
       boolean secret = bool(main.getValue(p + "Secret"), name, "Secret");
       String def = main.getValue(p + "Default");
-      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def, null));
+      // JT-D9: the ContractId header is required for the kind instance and ignored for any other kind
+      String entryContractId = null;
+      if (kind == ConfigEntryKind.instance) {
+        entryContractId = trimmed(main.getValue(p + "ContractId"));
+        if (entryContractId == null)
+          throw new IllegalArgumentException("the config entry '" + name + "' is of kind instance and has no ContractId");
+      }
+      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def, entryContractId));
     }
     return result;
   }
