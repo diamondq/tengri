@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ES-D24, EO-D35: the changes of the shim contract in tengri-schemas: the rule of CapabilityValue, the
- * optional parentInstanceId of InstanceRef, and the error NotRestartable.
+ * ES-D24, EO-D35, ES-D36: the changes of the shim contract in tengri-schemas: the rule of CapabilityValue, the
+ * InstanceRef with no parent, the error NotRestartable and the config entry kind instance.
  */
 class ShimChangesTest {
 
@@ -105,11 +105,21 @@ class ShimChangesTest {
   }
 
   @Test
-  void eo_d35_a_instance_has_an_optional_parent_instance_id() throws IOException {
+  void eo_d35_an_instance_has_no_parent_instance_id() throws IOException {
     RecordDecl instance = record(read(), "InstanceRef");
-    FieldDecl parent = instance.fields().get(instance.fields().size() - 1);
-    assertEquals("parentInstanceId", parent.name());
-    assertEquals("text?", parent.type());
+    assertEquals(List.of("instanceId", "component", "capabilities"),
+      instance.fields().stream().map(FieldDecl::name).toList());
+  }
+
+  @Test
+  void es_d36_a_config_entry_may_be_a_component_reference() throws Exception {
+    Schema common = TengriSchemas.read("Common");
+    com.diamondq.tengri.schema.generator.model.EnumDecl kind = (com.diamondq.tengri.schema.generator.model.EnumDecl) common
+      .types().stream().filter(t -> t.name().equals("ConfigEntryKind")).findFirst().orElseThrow();
+    assertEquals(List.of("flag", "number", "text", "texts", "instance"), kind.values());
+    FieldDecl contract = record(common, "ConfigEntryDescription").fields().stream()
+      .filter(f -> f.name().equals("contractId")).findFirst().orElseThrow();
+    assertEquals("text?", contract.type());
   }
 
   @Test
@@ -127,6 +137,6 @@ class ShimChangesTest {
     ClassLoader loader = compile(out);
     Class<?> type = loader.loadClass(PACKAGE + ".NotRestartableException");
     assertTrue(Exception.class.isAssignableFrom(type));
-    assertTrue(loader.loadClass(PACKAGE + ".InstanceRef").getRecordComponents().length == 4);
+    assertTrue(loader.loadClass(PACKAGE + ".InstanceRef").getRecordComponents().length == 3);
   }
 }

@@ -159,7 +159,7 @@ Summary: JE-I10 Status: done Blocked By: Desc: Nothing was left to code: `JE-I9`
 
 ### JE-I11 The embedded shim has no child instance
 
-Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+Summary: JE-I11 Status: todo Blocked By: Desc: The embedded shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*

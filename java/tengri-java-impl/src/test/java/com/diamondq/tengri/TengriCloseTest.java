@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.ComponentReturnHostTest.ChildShim;
+import com.diamondq.tengri.ComponentReturnHostTest.ProxyShim;
 import com.diamondq.tengri.ComponentReturnHostTest.Medialy;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ShimConfig;
@@ -21,7 +21,7 @@ class TengriCloseTest {
 
   /** A shim that counts its closes and fails to stop the instances it is told to. */
   static class CloseShim
-    extends ChildShim {
+    extends ProxyShim {
 
     final Set<String> failing = new HashSet<>();
 
@@ -51,19 +51,19 @@ class TengriCloseTest {
   }
 
   @Test
-  void jh_d34_close_stops_a_parent_with_its_children_and_the_children_first() {
+  void jh_d49_close_stops_every_instance_the_creator_and_the_created_one() {
     CloseShim shim = new CloseShim();
     Tengri tengri = host(shim);
-    InstanceEntry<Medialy> parent = start(tengri);
-    Medialy child = parent.instance().withModel("child");
-    Medialy grandchild = child.withModel("grandchild");
+    InstanceEntry<Medialy> creator = start(tengri);
+    Medialy created = creator.instance().create();
+    Medialy second = creator.instance().create();
     tengri.close();
     assertEquals(3, shim.events.size());
-    assertTrue(shim.events.indexOf("close grandchild") < shim.events.indexOf("close child"));
-    assertTrue(shim.events.indexOf("close child") < shim.events.indexOf("close parent1"));
+    assertTrue(shim.events.containsAll(java.util.List.of("close m1", "close m2", "close m3")));
     assertTrue(shim.running().isEmpty());
-    assertThrows(IllegalStateException.class, grandchild::name);
-    assertThrows(IllegalStateException.class, child::name);
+    assertThrows(IllegalStateException.class, created::name);
+    assertThrows(IllegalStateException.class, second::name);
+    assertThrows(IllegalStateException.class, () -> creator.instance().name());
   }
 
   @Test
@@ -78,7 +78,7 @@ class TengriCloseTest {
     TengriException e = assertThrows(TengriException.class, tengri::close);
     assertInstanceOf(IllegalStateException.class, e.getCause().getCause());
     assertEquals(1, e.getSuppressed().length);
-    assertTrue(shim.events.contains("close parent3"));
+    assertTrue(shim.events.contains("close m3"));
     assertEquals(third.ref().instanceId(), "fake:i3");
     // the shim is closed all the same
     assertEquals(1, shim.closes);
@@ -108,11 +108,15 @@ class TengriCloseTest {
     CloseShim shim = new CloseShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
-    Medialy child = parent.instance().withModel("child");
-    assertTrue(tengri.knownInstance(child).isPresent());
+    Medialy created = parent.instance().create();
+    assertTrue(tengri.knownInstance(created).isPresent());
     tengri.finder(Medialy.class).stop(parent);
-    assertThrows(IllegalStateException.class, child::name);
     assertThrows(IllegalStateException.class, () -> parent.instance().name());
-    assertTrue(tengri.knownInstance(child).isEmpty());
+    // the created instance is independent and still runs (EO-D35 point 3)
+    assertEquals("m2", created.name());
+    assertTrue(tengri.knownInstance(parent.instance()).isEmpty());
+    tengri.finder(Medialy.class).stop(tengri.finder(Medialy.class).instanceOf(created).orElseThrow());
+    assertThrows(IllegalStateException.class, created::name);
+    assertTrue(tengri.knownInstance(created).isEmpty());
   }
 }

@@ -68,9 +68,9 @@ class ShimTest {
     }
 
     private static final ConfigEntryDescription NAME =
-      new ConfigEntryDescription("name", "The name to greet", ConfigEntryKind.text, true, false, null);
+      new ConfigEntryDescription("name", "The name to greet", ConfigEntryKind.text, true, false, null, null);
     private static final ConfigEntryDescription COUNT =
-      new ConfigEntryDescription("count", "How many times", ConfigEntryKind.number, false, false, "1");
+      new ConfigEntryDescription("count", "How many times", ConfigEntryKind.number, false, false, "1", null);
 
     /** The values of an instance: those of the descriptor, with the tier adjusted from the config (EO-D17). */
     private static Map<String, CapabilityValue> values(ComponentConfig config) {
@@ -95,7 +95,7 @@ class ShimTest {
     @Override
     public ShimConfigDescription describeShim() {
       return new ShimConfigDescription(
-        List.of(new ConfigEntryDescription("root", "The folder to scan", ConfigEntryKind.text, true, false, null)));
+        List.of(new ConfigEntryDescription("root", "The folder to scan", ConfigEntryKind.text, true, false, null, null)));
     }
 
     @Override
@@ -141,7 +141,7 @@ class ShimTest {
       check(config);
       if (instances.isEmpty())
         shimStarts++;
-      InstanceRef made = new InstanceRef("i" + (++counter), component, values(config), null);
+      InstanceRef made = new InstanceRef("i" + (++counter), component, values(config));
       instances.put(made.instanceId(), made);
       configs.put(made.instanceId(), config);
       calls.add("start");
@@ -174,7 +174,7 @@ class ShimTest {
       instance(instance);
       check(config);
       configs.put(instance.instanceId(), config);
-      instances.put(instance.instanceId(), new InstanceRef(instance.instanceId(), instance.component(), values(config), null));
+      instances.put(instance.instanceId(), new InstanceRef(instance.instanceId(), instance.component(), values(config)));
       calls.add("reconfigure");
     }
 
@@ -236,7 +236,7 @@ class ShimTest {
   @Test
   void eo_d12_authenticationFailureOnAnInstance() throws Exception {
     FakeShim shim = configured("locked");
-    InstanceRef instance = new InstanceRef("i9", ref("locked"), Map.of(), null);
+    InstanceRef instance = new InstanceRef("i9", ref("locked"), Map.of());
     shim.instances.put("i9", instance);
     assertThrows(AuthenticationFailedException.class, () -> shim.restart(instance));
     assertThrows(AuthenticationFailedException.class, () -> shim.reconfigure(instance, config("a")));
@@ -280,14 +280,14 @@ class ShimTest {
     InstanceRef instance = shim.start(ref("p1"), config("a"));
     shim.stop(instance);
     shim.stop(instance);
-    shim.stop(new InstanceRef("never", ref("p1"), Map.of(), null));
+    shim.stop(new InstanceRef("never", ref("p1"), Map.of()));
     assertTrue(shim.running().isEmpty());
   }
 
   @Test
   void eo_d14_restartOrReconfigureOfAGoneInstanceIsNotFound() throws Exception {
     FakeShim shim = configured("p1");
-    InstanceRef gone = new InstanceRef("gone", ref("p1"), Map.of(), null);
+    InstanceRef gone = new InstanceRef("gone", ref("p1"), Map.of());
     InstanceNotFoundException error = assertThrows(InstanceNotFoundException.class, () -> shim.restart(gone));
     assertEquals("gone", error.instanceId());
     assertThrows(InstanceNotFoundException.class, () -> shim.reconfigure(gone, config("a")));
@@ -305,7 +305,7 @@ class ShimTest {
   @Test
   void eo_d14_runningIncludesInstancesTheShimStartedItself() throws Exception {
     FakeShim shim = configured("p1");
-    InstanceRef own = new InstanceRef("own", ref("p1"), Map.of(), null);
+    InstanceRef own = new InstanceRef("own", ref("p1"), Map.of());
     shim.instances.put("own", own);
     InstanceRef made = shim.start(ref("p1"), config("a"));
     assertEquals(List.of(own, made), shim.running());
@@ -381,7 +381,7 @@ class ShimTest {
   void eo_d17_anOperationIgnoresTheValuesThatACallerPasses() throws Exception {
     FakeShim shim = configured("p1");
     InstanceRef gold = shim.start(ref("p1"), tiered("a", "gold"));
-    InstanceRef forged = new InstanceRef(gold.instanceId(), gold.component(), Map.of("tier", text("fake")), null);
+    InstanceRef forged = new InstanceRef(gold.instanceId(), gold.component(), Map.of("tier", text("fake")));
     shim.restart(forged);
     shim.stop(forged);
     assertTrue(shim.running().isEmpty());
@@ -391,7 +391,7 @@ class ShimTest {
   void eo_d15_everyOperationButTheTwoRaisesShimNotConfigured() {
     FakeShim shim = new FakeShim(Set.of());
     shim.components.put("p1", ref("p1"));
-    InstanceRef instance = new InstanceRef("i", ref("p1"), Map.of(), null);
+    InstanceRef instance = new InstanceRef("i", ref("p1"), Map.of());
     assertEquals(1, shim.describeShim().entries().size());
     assertThrows(ShimNotConfiguredException.class, () -> shim.discover(null));
     assertThrows(ShimNotConfiguredException.class, () -> shim.describe(ref("p1")));

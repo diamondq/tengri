@@ -57,7 +57,7 @@ class JavaShimTest {
 
     @Override
     public InstanceRef start(ComponentRef component, ComponentConfig config) {
-      InstanceRef made = new InstanceRef("i" + (++counter), component, Map.of(), null);
+      InstanceRef made = new InstanceRef("i" + (++counter), component, Map.of());
       objects.put(made.instanceId(), new Greeter(config.settings().get("name")));
       return made;
     }
@@ -128,7 +128,7 @@ class JavaShimTest {
       assertThrows(InstanceNotFoundException.class, () -> shim.resolve(instance));
     assertEquals(instance.instanceId(), stopped.instanceId());
     InstanceNotFoundException never = assertThrows(InstanceNotFoundException.class,
-      () -> shim.resolve(new InstanceRef("never", PLUGIN, Map.of(), null)));
+      () -> shim.resolve(new InstanceRef("never", PLUGIN, Map.of())));
     assertEquals("never", never.instanceId());
   }
 }

@@ -143,7 +143,7 @@ Summary: JT-I9 Status: done Blocked By: Desc: The Tengri JAR shim asks an instan
 
 ### JT-I11 The Tengri JAR shim has no child instance
 
-Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+Summary: JT-I11 Status: todo Blocked By: Desc: The Tengri JAR shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*

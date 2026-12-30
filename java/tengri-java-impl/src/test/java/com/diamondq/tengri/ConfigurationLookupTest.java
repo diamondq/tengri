@@ -70,7 +70,7 @@ class ConfigurationLookupTest {
   private static ConfigEntryDescription entry(String name, boolean required,
     boolean secret, String defaultValue) {
     return new ConfigEntryDescription(name, name, ConfigEntryKind.text, required, secret,
-      defaultValue);
+      defaultValue, null);
   }
 
   private static FakeShim greeterShim() {

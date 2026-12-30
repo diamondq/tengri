@@ -50,9 +50,6 @@ types:
       # gives the current ones. An operation names an instance by its instanceId alone, so it ignores the values in a
       # InstanceRef that a caller passes.
       capabilities: "{text: CapabilityValue}"
-      # The instance that made this one, set only for a child instance: an instance that a method of its parent returned
-      # (EO-D35 point 2). It is absent for an instance that start made.
-      parentInstanceId: "text?"
 
   # The values for the config entries of a component, given to start and reconfigure (EO-D15 point 4). Which entries a
   # component has is told by describe. It is required, because no shim is assumed to keep long-term storage (EO-D14 point
@@ -149,7 +146,8 @@ errors:
     message: "The shim could not authenticate to the component"
     fields:
       componentId: text
-  # restart or reconfigure of a child instance (EO-D35 point 2): the shim cannot rebuild it from a config.
+  # restart or reconfigure of an instance that the shim cannot rebuild from a config (EO-D27). An instance that another
+  # component made is an ordinary instance and is not refused for that reason (EO-D35 point 2).
   NotRestartable:
     checked: true
     message: "The instance cannot be restarted or reconfigured"

@@ -55,7 +55,7 @@ public interface ComponentFinder<T> {
   Optional<InstanceEntry<T>> acquire(String filter, StartPolicy policy, ComponentConfig config);
 
   /**
-   * Stops an instance through the shim that made it, the children of the instance first (EO-D18 point 4, JH-D40
+   * Stops an instance through the shim that made it, and no other instance with it (EO-D18 point 4, JH-D40
    * point 1, JH-D19 point 3, EO-D35 point 3). An instance that is gone, or whose shim is not known, raises no error
    * (EO-D14 point 4). Only the {@link InstanceRef} of the entry is used.
    *
@@ -81,7 +81,7 @@ public interface ComponentFinder<T> {
   void reconfigure(InstanceEntry<T> instance, ComponentConfig config);
 
   /**
-   * Gives the instance of an instance of this contract that the host knows, a child included (JH-D40 point 4,
+   * Gives the instance of an instance of this contract that the host knows (JH-D40 point 4,
    * JH-D31 point 2). It is {@link Tengri#instanceOf(Object)} limited to this contract.
    *
    * @param component an instance, or null

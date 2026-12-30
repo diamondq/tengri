@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.ComponentReturnHostTest.ChildShim;
+import com.diamondq.tengri.ComponentReturnHostTest.ProxyShim;
 import com.diamondq.tengri.shim.ShimConfig;
 import java.io.IOException;
 import java.net.URL;
@@ -88,7 +88,7 @@ class TengriFactoryTest {
   void jh_d37_each_build_makes_a_new_object() {
     TengriImpl.Builder builder =
       (TengriImpl.Builder) Tengri.builder().configurationLookup(false);
-    builder.shimForTest("fake", new ChildShim(), new ShimConfig(Map.of()));
+    builder.shimForTest("fake", new ProxyShim(), new ShimConfig(Map.of()));
     Tengri first = builder.build();
     Tengri second = builder.build();
     assertNotSame(first, second);

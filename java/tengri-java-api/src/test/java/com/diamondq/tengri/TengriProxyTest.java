@@ -3,15 +3,16 @@ package com.diamondq.tengri;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.shim.ComponentConfig;
-import com.diamondq.tengri.shim.InstanceRef;
-import com.diamondq.tengri.shim.ComponentRef;
+import com.diamondq.tengri.shim.ComponentFailedException;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -32,12 +33,21 @@ class TengriProxyTest {
     String slow(CountDownLatch started, CountDownLatch release) throws InterruptedException;
   }
 
-  /** A marked contract. */
+  /** A marked contract that returns and takes components. */
   @ReturnsInstance
+  @Contract("test.Node")
   interface Node {
     String name();
 
     Node self();
+
+    Node pass(Node other);
+
+    Optional<Node> maybe();
+
+    Node made() throws ComponentFailedException;
+
+    Node madeUndeclared();
   }
 
   private record PlainImpl(String name) implements Plain {
@@ -53,6 +63,12 @@ class TengriProxyTest {
     implements Node {
     private final String name;
 
+    /** What the last call of pass was given. */
+    Node received;
+
+    /** What made and maybe return: an object that the host may or may not know. */
+    Node next;
+
     NodeImpl(String name) {
       this.name = name;
     }
@@ -66,10 +82,31 @@ class TengriProxyTest {
     public Node self() {
       return this;
     }
+
+    @Override
+    public Node pass(Node other) {
+      received = other;
+      return other;
+    }
+
+    @Override
+    public Optional<Node> maybe() {
+      return Optional.ofNullable(next);
+    }
+
+    @Override
+    public Node made() {
+      return next;
+    }
+
+    @Override
+    public Node madeUndeclared() {
+      return next;
+    }
   }
 
   private static Plain proxy(Plain target) {
-    return TengriProxy.wrap(Plain.class, target, () -> true, (m, p) -> p);
+    return TengriProxy.wrap(Plain.class, target, () -> true, o -> Optional.empty());
   }
 
   @Test
@@ -213,35 +250,100 @@ class TengriProxyTest {
     }
   }
 
-  @Test
-  void jh_d41_a_component_that_returns_itself_after_a_swap_is_not_made_a_child() {
-    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "com.diamondq.tengri.test.Node"), Map.of(), null) };
-    InstanceChildren children = new InstanceChildren(() -> null, () -> "child");
-    Node first = new NodeImpl("a");
-    Node proxy = children.wrap(Node.class, first, () -> instance[0]);
-    assertSame(proxy, proxy.self());
-    Node second = new NodeImpl("b");
-    TengriProxy.handle(proxy).orElseThrow().swap(second);
-    assertEquals("b", proxy.name());
-    assertSame(proxy, proxy.self());
-    assertTrue(children.running().isEmpty());
+  /** The hosts that know the objects of a table, which holds the proxy of each. */
+  private static TengriProxy.Known knows(Map<Object, Object> table) {
+    return o -> Optional.ofNullable(table.get(o));
+  }
+
+  private static Node node(NodeImpl real, boolean[] alive, TengriProxy.Known known) {
+    return TengriProxy.wrap(Node.class, real, () -> alive[0], known);
   }
 
   @Test
-  void jh_d41_a_stopped_instance_raises_illegal_state() {
-    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "com.diamondq.tengri.test.Node"), Map.of(), null) };
-    InstanceChildren children = new InstanceChildren(() -> null, () -> "child");
-    Node proxy = children.wrap(Node.class, new NodeImpl("a"), () -> instance[0]);
+  void eo_d34_this_is_converted_to_the_one_proxy_of_its_instance_also_after_a_swap() {
+    Node proxy = node(new NodeImpl("a"), new boolean[] { true }, o -> Optional.empty());
+    assertSame(proxy, proxy.self());
+    assertSame(proxy.self(), proxy.self());
+    assertEquals(proxy, proxy.self());
+    TengriProxy.handle(proxy).orElseThrow().swap(new NodeImpl("b"));
+    assertEquals("b", proxy.name());
+    assertSame(proxy, proxy.self());
+  }
+
+  @Test
+  void jh_d49_a_known_result_is_converted_into_its_proxy() {
+    NodeImpl otherReal = new NodeImpl("other");
+    Node otherProxy = node(otherReal, new boolean[] { true }, o -> Optional.empty());
+    Map<Object, Object> table = new java.util.IdentityHashMap<>();
+    table.put(otherReal, otherProxy);
+    table.put(otherProxy, otherProxy);
+    NodeImpl real = new NodeImpl("a");
+    real.next = otherReal;
+    Node proxy = node(real, new boolean[] { true }, knows(table));
+    assertSame(otherProxy, proxy.pass(otherReal));
+    assertSame(otherProxy, real.received, "the component got the proxy of the instance as its argument");
+    assertSame(otherProxy, proxy.madeUndeclared());
+    assertSame(otherProxy, proxy.maybe().orElseThrow());
+  }
+
+  @Test
+  void jh_d49_a_known_proxy_that_is_already_the_proxy_stays() {
+    NodeImpl otherReal = new NodeImpl("other");
+    Node otherProxy = node(otherReal, new boolean[] { true }, o -> Optional.empty());
+    Map<Object, Object> table = new java.util.IdentityHashMap<>();
+    table.put(otherReal, otherProxy);
+    table.put(otherProxy, otherProxy);
+    Node proxy = node(new NodeImpl("a"), new boolean[] { true }, knows(table));
+    assertSame(otherProxy, proxy.pass(otherProxy));
+  }
+
+  @Test
+  void jh_d49_an_unknown_argument_goes_through_as_it_is() {
+    NodeImpl real = new NodeImpl("a");
+    Node stranger = new NodeImpl("stranger");
+    Node proxy = node(real, new boolean[] { true }, o -> Optional.empty());
+    // the unknown object comes back as the result of the call, and a result must be known (EO-D36 point 2)
+    assertThrows(java.lang.reflect.UndeclaredThrowableException.class, () -> proxy.pass(stranger));
+    assertSame(stranger, real.received);
+  }
+
+  @Test
+  void eo_d36_an_unknown_component_result_raises_component_failed() {
+    NodeImpl real = new NodeImpl("a");
+    real.next = new NodeImpl("stranger");
+    Node proxy = node(real, new boolean[] { true }, o -> Optional.empty());
+    ComponentFailedException error = assertThrows(ComponentFailedException.class, proxy::made);
+    assertTrue(error.reason().contains("made"), error.reason());
+    // a method that does not declare the error gets it wrapped by the language
+    var wrapped = assertThrows(java.lang.reflect.UndeclaredThrowableException.class, proxy::madeUndeclared);
+    assertTrue(wrapped.getCause() instanceof ComponentFailedException);
+    assertThrows(java.lang.reflect.UndeclaredThrowableException.class, proxy::maybe);
+  }
+
+  @Test
+  void eo_d36_an_empty_result_and_a_data_result_are_not_converted() throws Exception {
+    NodeImpl real = new NodeImpl("a");
+    Node proxy = node(real, new boolean[] { true }, o -> Optional.empty());
     assertEquals("a", proxy.name());
-    instance[0] = null;
+    assertTrue(proxy.maybe().isEmpty());
+    assertNull(proxy.made());
+  }
+
+  @Test
+  void eo_d34_a_call_on_the_proxy_of_a_stopped_instance_raises_illegal_state() {
+    boolean[] alive = { true };
+    Node proxy = node(new NodeImpl("a"), alive, o -> Optional.empty());
+    assertEquals("a", proxy.name());
+    alive[0] = false;
     assertThrows(IllegalStateException.class, proxy::name);
   }
 
   @Test
   void jh_d41_a_class_that_is_not_an_contract_is_refused() {
     assertThrows(TengriInvalidCallException.class,
-      () -> TengriProxy.wrap(PlainImpl.class, new PlainImpl("a"), () -> true, (m, p) -> p));
-    assertThrows(TengriInvalidCallException.class, () -> TengriProxy.wrap(Plain.class, null, () -> true, (m, p) -> p));
+      () -> TengriProxy.wrap(PlainImpl.class, new PlainImpl("a"), () -> true, o -> Optional.empty()));
+    assertThrows(TengriInvalidCallException.class,
+      () -> TengriProxy.wrap(Plain.class, null, () -> true, o -> Optional.empty()));
   }
 
   /** An instance that takes a config in place. */

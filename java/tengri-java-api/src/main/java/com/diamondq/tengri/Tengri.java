@@ -59,8 +59,7 @@ public interface Tengri
   <T> ComponentFinder<T> finder(Class<T> componentContract);
 
   /**
-   * Closes the host (JH-D34 point 1): stops every running instance of every shim, the children of an instance before it
-   * (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
+   * Closes the host (JH-D34 point 1): stops every running instance of every shim (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
    * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
    * (the first failure is its cause, the others are suppressed). A second call does nothing.
    *
@@ -71,8 +70,8 @@ public interface Tengri
 
   /**
    * Gives the instance of an instance that the host knows (JH-D31 point 2): the object that a finder or a shim
-   * handed out, the real object behind it, or a child. It decides whether a component that a method returned is an
-   * instance already (EO-D26), and it gives a caller the instance to stop, as a child has no other way to be found.
+   * handed out, or the real object behind it. It decides whether a component that crosses a proxy is an instance that the
+   * host knows (EO-D34 point 3, EO-D36 point 1), and it gives a caller the instance to stop.
    *
    * @param component an instance, or null
    * @return its instance, with the instance id of this object (JH-D19 point 3), or empty when the host does not know it
@@ -81,14 +80,25 @@ public interface Tengri
 
   /**
    * Like {@link #instanceOf(Object)}, with the instance that the host hands out for the instance, which is the
-   * proxy of a component that returns instances (JH-D31 point 3). It is public (JH-D34 point 2), because the shims in other
-   * modules use it to give a caller the instance itself when a method returns one that is known (EO-D26). A call on the
+   * proxy of the instance (EO-D34 point 2). It is public (JH-D34 point 2), because the shims in other
+   * modules use it to hand over the proxy of a known instance (EO-D34 point 3, JH-D49 point 1). A call on the
    * instance of an instance that has stopped raises an {@link IllegalStateException} (JH-D34 point 3).
    *
    * @param component an instance, or null
    * @return the instance and its instance, or empty when the host does not know the object
    */
   Optional<InstanceEntry<Object>> knownInstance(Object component);
+
+  /**
+   * Gives a running instance by its instance id, the id of the host (JH-D19 point 3): the instance and its proxy
+   * (EO-D34 point 1). A shim uses it to hand a component the proxy of an instance that a config entry of kind
+   * {@code instance} names (ES-D36 point 2); the host has already checked that the entry names a running instance
+   * (JH-D18).
+   *
+   * @param instanceId the instance id, as {@code InstanceRef.instanceId()} of a finder result gives it, or null
+   * @return the instance and its proxy, or empty when no running instance has that id
+   */
+  Optional<InstanceEntry<Object>> instanceById(String instanceId);
 
   /**
    * The builder of a {@link Tengri} object.

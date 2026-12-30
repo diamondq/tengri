@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70, JH-I73, EO-D34, EO-D36, ES-D36, JH-D49 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -317,25 +317,33 @@ methods:
   `java.util.Optional<Speech>` with the optional style and `instance(Name)?` (a `@Nullable Speech` with the null style).
   The generated interface carries `@com.diamondq.tengri.ReturnsInstance`, which marks it for the proxy of the core
   API.
-- **What the host does (EO-D35, EO-D26, JH-D31).** The in-JVM shims put `TengriProxy` around the instance of a
-  marked contract (`InstanceChildren.wrap` does it). Every contract gets the proxy, marked or not (JH-D41): an unmarked contract no
-longer gets the real object, and its proxy only holds the swappable target. A component
-  that a marked method returns becomes a child instance: it has its own instance id, the component id
-  `<parentComponentId>/<method>` with the schema name of the method, the contract of its parent, the capability values that
-  its parent has, and `parentInstanceId`. It is private: `running()` of the shim lists it, but `find` and `acquire` of the
-  finder skip it. `Tengri.instanceOf(Object)` gives the instance of an instance that the host knows, which is how
-  a caller finds the instance of a child to stop. A component that returns itself, or an instance that it got from the
-  finder, makes no child: the caller gets that instance, which is still owned by whoever started it. The caller owns a
-  child, and it ends with its parent: `ComponentFinder.stop` stops the children of an instance first, and a shim stops them when
-  it closes. A call on an object whose instance has stopped raises `IllegalStateException`, and `restart` and
-  `reconfigure` of a child raise `NotRestartable` (the host wraps it in a `TengriException`).
+- **What the host does (EO-D34, EO-D35, EO-D36, JH-D49).** The in-JVM shims put `TengriProxy` around the instance of every
+  contract, marked or not (JH-D41): a caller holds the proxy, never the real object, and one instance has one proxy.
+  At each call the proxy converts an argument or a result of a component type (a contract that carries `@Contract`, or
+  an `Optional` of one as a result) that the host knows (`Tengri.knownInstance`) into the proxy of its instance,
+  `this` included. A result of a component type that the host does not know raises `ComponentFailed`, and no shim
+  makes an instance of it: a method returns data, or a component that the host already runs. A component that another
+  component made, by asking the finder for it (`acquire` with `StartPolicy.ALWAYS`), is an ordinary instance: its own
+  instance id and `ComponentRef`, listed by `running()`, found by `find` and `acquire`, and restarted and reconfigured
+  from its config. Its creator owns it and stops it with `ComponentFinder.stop`; the stop, `restart` and `reconfigure`
+  of the creator do not stop it, and there is no reference counting. `Tengri.instanceOf(Object)` gives the instance of
+  an object that the host knows. A call on an object whose instance has stopped raises `IllegalStateException`.
+- **A config entry that is a component (ES-D36, EO-D34).** A config entry of kind `instance` takes the instance id of a
+  running instance, as text, and gives the contract of that instance in its `contractId` (an entry of this kind with no
+  `contractId` is `ConfigInvalid`). Before it calls a shim, the host checks that the value, or the default of the
+  entry, names a running instance of that contract (JH-D18), and raises `ConfigInvalid` that names the entry when it
+  does not. The shim then hands the component the proxy of the instance, which it gets with `Tengri.instanceById`.
+  The reference is not counted: when the instance stops, the config that names it stays as it is, and the next call
+  through the proxy raises `IllegalStateException`. A capability value cannot be a component reference, so the filter
+  stays on data.
 - **The close of the host (JH-D34, JH-I45).** `Tengri` implements `AutoCloseable`. `close()` stops every running instance
-  of every shim, the children of an instance before it, and then closes each shim that is `AutoCloseable`. An instance
+  of every shim, and then closes each shim that is `AutoCloseable`. An instance
   that fails to stop does not prevent the others from stopping: the failures are collected and raised at the end as one
   `TengriException` (the first is its cause, the others are suppressed). A second `close()` does nothing. A call on an
   object whose instance has stopped raises `IllegalStateException`, the Java error for an instance that is gone.
   `Tengri.knownInstance(Object)` is public, next to `instanceOf`: it gives the instance and the instance that the
-  host hands out for it, which the shims in other modules use to give a caller a known instance (EO-D26).
+  host hands out for it, which the shims in other modules use to hand over the proxy of a known instance (EO-D34).
+  `Tengri.instanceById(String)` gives a running instance by the instance id of the host.
 
 ## Rules on a record
 
@@ -489,12 +497,12 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 
 | Type | OpenAPI | Protobuf |
 |---|---|---|
-| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; }` |
+| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts`, `instance` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; instance = 5; }` |
 | `ComponentRef` (`componentId`, `contractId`, both `text`) | object, both properties `string` and required | `message ComponentRef { string componentId = 1; string contractId = 2; }` |
-| `InstanceRef` (`instanceId` `text`, `component` `ComponentRef`, `capabilities` `{text: CapabilityValue}`, EO-D17; `parentInstanceId` `text?`, EO-D35) | object, `instanceId` a `string`, `component` a `$ref` to `ComponentRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its component; `parentInstanceId` a `string`, not required, set only for a child instance | `message InstanceRef { string instanceId = 1; ComponentRef component = 2; map<string, CapabilityValue> capabilities = 3; optional string parentInstanceId = 4; }` |
+| `InstanceRef` (`instanceId` `text`, `component` `ComponentRef`, `capabilities` `{text: CapabilityValue}`, EO-D17) | object, `instanceId` a `string`, `component` a `$ref` to `ComponentRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its component | `message InstanceRef { string instanceId = 1; ComponentRef component = 2; map<string, CapabilityValue> capabilities = 3; }` |
 | `ComponentConfig` (`settings`, `{text: text}`) | object, `settings` an object with `additionalProperties` of `string`, required | `message ComponentConfig { map<string, string> settings = 1; }` |
 | `ShimConfig` (`settings`, `{text: text}`) | the same as `ComponentConfig` | `message ShimConfig { map<string, string> settings = 1; }` |
-| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue`) | object, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, `defaultValue` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; }` |
+| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue`, `contractId`) | object, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, `defaultValue` and `contractId` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; optional string contractId = 7; }` |
 | `ShimConfigDescription` (`entries`, `[ConfigEntryDescription]`) | object, `entries` an `array` of `$ref` `ConfigEntryDescription`, required | `message ShimConfigDescription { repeated ConfigEntryDescription entries = 1; }` |
 | `CapabilityValue` (`flag`, `number`, `text`, `texts`, all optional, exactly one set, ES-D13) | object with four properties (`boolean`, `integer`, `string`, `array` of `string`), none required, and `minProperties: 1`, `maxProperties: 1` to state that one is set | `message CapabilityValue { optional bool flag = 1; optional int64 number = 2; optional string text = 3; optional TextList texts = 4; }` with `message TextList { repeated string values = 1; }`, because an `optional` list is not possible in proto3; a `oneof` is not used so that the wire form stays the same as the schema |
 | `ComponentDescription` (`component`, `entries`, `capabilities`) | object, `component` a `$ref` to `ComponentRef`, `entries` an `array` of `$ref` `ConfigEntryDescription`, `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required | `message ComponentDescription { ComponentRef component = 1; repeated ConfigEntryDescription entries = 2; map<string, CapabilityValue> capabilities = 3; }` |
@@ -510,7 +518,7 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 | `describe` | `POST /Shim/describe`, body `{component}` a `ComponentRef`, response `200` with `{result}` a `ComponentDescription` | `rpc Describe(DescribeRequest) returns (DescribeResponse)`, the request is `ComponentRef component = 1;`, the response is `ComponentDescription result = 1;` |
 | `start` | `POST /Shim/start`, body `{component, config}` a `ComponentRef` and a `ComponentConfig`, both required, response `200` with `{result}` an `InstanceRef` | `rpc Start(StartRequest) returns (StartResponse)`, the request is `ComponentRef component = 1; ComponentConfig config = 2;`, the response is `InstanceRef result = 1;` |
 | `stop` | `POST /Shim/stop`, body `{instance}` an `InstanceRef`, response `204`, also for an instance that is gone | `rpc Stop(StopRequest) returns (StopResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
-| `restart` | `POST /Shim/restart`, body `{instance}`, response `204`, or `NotRestartable` for a child instance | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
+| `restart` | `POST /Shim/restart`, body `{instance}`, response `204`, or `NotRestartable` for an instance that the shim cannot rebuild from a config (EO-D27) | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
 | `reconfigure` | `POST /Shim/reconfigure`, body `{instance, config}`, response `204` | `rpc Reconfigure(ReconfigureRequest) returns (ReconfigureResponse)`, the request is `InstanceRef instance = 1; ComponentConfig config = 2;`, the response is empty |
 | `running` | `POST /Shim/running`, no body properties, response `200` with `{result}` an `array` of `$ref` `InstanceRef` | `rpc Running(RunningRequest) returns (RunningResponse)`, the request is empty, the response is `repeated InstanceRef result = 1;` |
 
@@ -527,7 +535,7 @@ The name in each row is the short name; on the wire the error has its full id, `
 |---|---|---|---|---|
 | `ComponentNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `componentId` | `message ComponentNotFound { string componentId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `InstanceNotFound` | yes | `restart`, `reconfigure` (not `stop`) | status 409, `Error` with the field `instanceId` | `message InstanceNotFound { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `NotRestartable` | yes | `restart`, `reconfigure` of a child instance (EO-D35) | status 409, `Error` with the field `instanceId` | `message NotRestartable { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `NotRestartable` | yes | `restart`, `reconfigure` of an instance that the shim cannot rebuild from a config (EO-D27) | status 409, `Error` with the field `instanceId` | `message NotRestartable { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `ComponentFailed` | yes | `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `componentId` and `reason` | `message ComponentFailed { string componentId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `AuthenticationFailed` | no | every method but `describeShim` and `configShim` | status 401, `Error` with the field `componentId` | `message AuthenticationFailed { string componentId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
 | `ShimNotConfigured` | no | every method but `describeShim` and `configShim` | status 409, `Error` with no field | `message ShimNotConfigured {}` in the `details` of a `Status` with `FAILED_PRECONDITION` |
@@ -555,8 +563,8 @@ is `lookup`. The Java package of the contract is `com.diamondq.tengri.configsour
 |---|---|---|
 | `RequesterKind` | `type: string` with the `enum` `shim`, `component` | `enum RequesterKind { REQUESTER_KIND_UNSPECIFIED = 0; shim = 1; component = 2; }` |
 | `Requester` (`kind` `RequesterKind`, `id` `text`) | object, `kind` a `$ref` to `RequesterKind` and `id` a `string`, both required | `message Requester { RequesterKind kind = 1; string id = 2; }` |
-| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; }` |
-| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue` `text?`) | object, `name` and `description` a `string`, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, all required, and `defaultValue` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; }` |
+| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts`, `instance` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; instance = 5; }` |
+| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue` `text?`, `contractId` `text?`) | object, `name` and `description` a `string`, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, all required, and `defaultValue` and `contractId` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; optional string contractId = 7; }` |
 
 ### Methods
 

@@ -37,7 +37,7 @@ class ProviderRecheckTest {
       if (own == null) {
         return made;
       }
-      InstanceRef changed = new InstanceRef(made.instanceId(), made.component(), own, null);
+      InstanceRef changed = new InstanceRef(made.instanceId(), made.component(), own);
       instances.put(changed.instanceId(), changed);
       return changed;
     }

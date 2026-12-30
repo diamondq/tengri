@@ -57,7 +57,7 @@ class FirstVersionProofTest {
     List<String> methods = schema.methods().stream().map(MethodDecl::name).toList();
     assertTrue(!methods.contains("handOver") && !methods.contains("isReady"), methods.toString());
     assertEquals(List.of("componentId", "contractId"), fields(schema, "ComponentRef"));
-    assertEquals(List.of("instanceId", "component", "capabilities", "parentInstanceId"), fields(schema, "InstanceRef"));
+    assertEquals(List.of("instanceId", "component", "capabilities"), fields(schema, "InstanceRef"));
     MethodDecl start = method(schema, "start");
     assertEquals(List.of("component", "config"), start.parameters().stream().map(p -> p.name()).toList());
     assertTrue(start.parameters().stream().noneMatch(p -> p.optional()), "the config of start is required");
@@ -73,7 +73,7 @@ class FirstVersionProofTest {
   @Test
   void eo_d17_an_instance_has_its_own_capability_values() throws IOException {
     Schema schema = read("Shim");
-    assertEquals(List.of("instanceId", "component", "capabilities", "parentInstanceId"), fields(schema, "InstanceRef"));
+    assertEquals(List.of("instanceId", "component", "capabilities"), fields(schema, "InstanceRef"));
     for (TypeDecl t : schema.types())
       if (t.name().equals("InstanceRef"))
         assertEquals("{text: CapabilityValue}",
@@ -85,7 +85,7 @@ class FirstVersionProofTest {
     Schema schema = read("Shim");
     assertEquals(List.of("seed", "components", "removed", "full"), fields(schema, "DiscoverResult"));
     // JH-D46: the entry type is one of the Common contract, which the shim imports and does not declare.
-    assertEquals(List.of("name", "description", "kind", "required", "secret", "defaultValue"),
+    assertEquals(List.of("name", "description", "kind", "required", "secret", "defaultValue", "contractId"),
       fields(read("Common"), "ConfigEntryDescription"));
     assertTrue(schema.types().stream().noneMatch(t -> t.name().equals("ConfigEntryDescription")
       || t.name().equals("ConfigEntryKind")));

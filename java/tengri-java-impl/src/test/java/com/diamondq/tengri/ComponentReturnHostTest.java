@@ -2,53 +2,61 @@ package com.diamondq.tengri;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.TengriHostApiTest.FakeShim;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.DiscoverResult;
-import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentDescription;
-import com.diamondq.tengri.shim.InstanceRef;
-import com.diamondq.tengri.shim.InstanceNotFoundException;
+import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.ComponentRef;
+import com.diamondq.tengri.shim.DiscoverResult;
+import com.diamondq.tengri.shim.InstanceNotFoundException;
+import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ShimConfig;
 import com.diamondq.tengri.shim.ShimConfigDescription;
+import java.lang.reflect.UndeclaredThrowableException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 /**
- * ES-D20, EO-D35, EO-D26 and JH-D31: a method that returns an instance, with the proxy, the child instances and the stop
- * of children of the core API, run with a fake in-JVM shim that is built on {@link InstanceChildren} as the real shims
- * are.
+ * EO-D34, EO-D35, EO-D36 and JH-D49: a component that is a proxy, a component that another component made, and a
+ * result that is data or a component, run with a fake in-JVM shim that puts the {@link TengriProxy} around its objects as
+ * the real shims do.
  */
 class ComponentReturnHostTest {
 
-  /** A medialy-style contract: a method that returns an instance of the contract itself. */
+  /** A medialy-style contract: methods that return and take components of the contract itself. */
   @Contract("com.diamondq.tengri.test.Medialy")
   @ReturnsInstance
   interface Medialy {
 
     String name();
 
-    @ContractMethod("withModel")
-    Medialy withModel(String model);
+    @ContractMethod("create")
+    Medialy create();
 
     @ContractMethod("self")
     Medialy self();
 
     @ContractMethod("given")
     Medialy given();
+
+    @ContractMethod("pass")
+    Medialy pass(Medialy other);
+
+    @ContractMethod("withModel")
+    Medialy withModel(String model) throws ComponentFailedException;
 
     @ContractMethod("maybe")
     Optional<Medialy> maybe(String name);
@@ -65,12 +73,18 @@ class ComponentReturnHostTest {
 
     final List<String> events;
 
+    final Supplier<Tengri> tengri;
+
     /** What {@code given()} returns, set by a test. */
     Medialy given;
 
-    Impl(String name, List<String> events) {
+    /** What the last {@code pass} was given. */
+    Medialy received;
+
+    Impl(String name, List<String> events, Supplier<Tengri> tengri) {
       this.name = name;
       this.events = events;
+      this.tengri = tengri;
     }
 
     @Override
@@ -79,8 +93,9 @@ class ComponentReturnHostTest {
     }
 
     @Override
-    public Medialy withModel(String model) {
-      return new Impl(model, events);
+    public Medialy create() {
+      // EO-D35 point 1: a component is made through the finder, with a start that the shim does
+      return tengri.get().finder(Medialy.class).acquire("(x=true)", StartPolicy.ALWAYS).orElseThrow().instance();
     }
 
     @Override
@@ -94,8 +109,20 @@ class ComponentReturnHostTest {
     }
 
     @Override
+    public Medialy pass(Medialy other) {
+      received = other;
+      return other;
+    }
+
+    @Override
+    public Medialy withModel(String model) {
+      // a plain object that the host does not know (EO-D36 point 2)
+      return new Impl(model, events, tengri);
+    }
+
+    @Override
     public Optional<Medialy> maybe(String n) {
-      return n.isEmpty() ? Optional.empty() : Optional.of(new Impl(n, events));
+      return n.isEmpty() ? Optional.empty() : Optional.of(new Impl(n, events, tengri));
     }
 
     @Override
@@ -115,33 +142,36 @@ class ComponentReturnHostTest {
     return new CapabilityValue(value, null, null, null);
   }
 
-  /** A fake in-JVM shim with one component, built on InstanceChildren. */
-  static class ChildShim
+  /** A fake in-JVM shim with one component, which puts the proxy of the core API around its objects. */
+  static class ProxyShim
     implements JavaShim, TengriAware, AutoCloseable {
 
-    record Own(InstanceRef instance, Impl impl, Object proxy) {
+    /** An instance of the shim: the object behind its proxy is replaced by a restart. */
+    static final class Own {
+      final InstanceRef instance;
+
+      Impl impl;
+
+      final Object proxy;
+
+      Own(InstanceRef instance, Impl impl, Object proxy) {
+        this.instance = instance;
+        this.impl = impl;
+        this.proxy = proxy;
+      }
     }
 
     final List<String> events = new ArrayList<>();
 
     final Map<String, Own> own = new LinkedHashMap<>();
 
+    final List<ConfigEntryDescription> entries = new ArrayList<>();
+
+    final List<ComponentConfig> starts = new ArrayList<>();
+
     volatile Tengri tengri;
 
     int counter;
-
-    int childCounter;
-
-    final InstanceChildren children;
-
-    ChildShim() {
-      this(null);
-    }
-
-    ChildShim(java.util.function.BiFunction<Object, Map<String, CapabilityValue>, Map<String, CapabilityValue>> caps) {
-      children = caps == null ? new InstanceChildren(() -> tengri, () -> "c" + (++childCounter))
-        : new InstanceChildren(() -> tengri, () -> "c" + (++childCounter), caps);
-    }
 
     @Override
     public void attach(Tengri attached) {
@@ -164,230 +194,284 @@ class ComponentReturnHostTest {
 
     @Override
     public ComponentDescription describe(ComponentRef component) {
-      return new ComponentDescription(component, List.of(), Map.of("x", flag(true)));
+      return new ComponentDescription(component, entries, Map.of("x", flag(true)));
     }
 
     @Override
     public InstanceRef start(ComponentRef component, ComponentConfig config) {
+      starts.add(config);
       String id = "i" + (++counter);
-      InstanceRef instance = new InstanceRef(id, REF, Map.of("x", flag(true)), null);
-      Impl impl = new Impl("parent" + counter, events);
-      Object proxy = children.wrap(Medialy.class, impl, () -> own.containsKey(id) ? own.get(id).instance() : null);
+      InstanceRef instance = new InstanceRef(id, REF, Map.of("x", flag(true)));
+      Impl impl = new Impl("m" + counter, events, () -> tengri);
+      Object proxy = TengriProxy.wrap(Medialy.class, impl, () -> own.containsKey(id), TengriProxy.known(() -> tengri));
       own.put(id, new Own(instance, impl, proxy));
       return instance;
     }
 
     @Override
     public void stop(InstanceRef instance) {
-      children.stopChildrenOf(instance.instanceId());
-      if (children.stop(instance.instanceId())) {
-        return;
-      }
       Own removed = own.remove(instance.instanceId());
       if (removed != null) {
-        removed.impl().close();
+        removed.impl.close();
       }
     }
 
     @Override
-    public void restart(InstanceRef instance) throws NotRestartableException {
-      children.requireRestartable(instance.instanceId());
+    public void restart(InstanceRef instance) {
+      Own o = own.get(instance.instanceId());
+      Impl replacement = new Impl(o.impl.name + "r", events, () -> tengri);
+      Impl old = o.impl;
+      TengriProxy.handle(o.proxy).orElseThrow().swap(replacement);
+      o.impl = replacement;
+      old.close();
     }
 
     @Override
-    public void reconfigure(InstanceRef instance, ComponentConfig config) throws NotRestartableException {
-      children.requireRestartable(instance.instanceId());
+    public void reconfigure(InstanceRef instance, ComponentConfig config) {
+      events.add("reconfigure " + instance.instanceId());
     }
 
     @Override
     public List<InstanceRef> running() {
       List<InstanceRef> result = new ArrayList<>();
       for (Own o : own.values()) {
-        result.add(o.instance());
+        result.add(o.instance);
       }
-      result.addAll(children.running());
       return result;
     }
 
     @Override
     public Object resolve(InstanceRef instance) throws InstanceNotFoundException {
-      Optional<Object> child = children.resolve(instance.instanceId());
-      if (child.isPresent()) {
-        return child.get();
-      }
       Own o = own.get(instance.instanceId());
       if (o == null) {
         throw new InstanceNotFoundException(instance.instanceId());
       }
-      return o.proxy();
+      return o.proxy;
     }
 
     @Override
     public void close() {
-      children.closeAll();
       for (Own o : new ArrayList<>(own.values())) {
-        own.remove(o.instance().instanceId());
-        o.impl().close();
+        own.remove(o.instance.instanceId());
+        o.impl.close();
       }
     }
   }
 
-  private static Tengri host(ChildShim shim) {
+  static Tengri host(ProxyShim shim) {
     return TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
   }
 
-  private static InstanceEntry<Medialy> start(Tengri tengri) {
+  static InstanceEntry<Medialy> start(Tengri tengri) {
     return tengri.finder(Medialy.class).acquire("(x=true)", StartPolicy.ALWAYS).orElseThrow();
   }
 
   @Test
-  void jh_d31_a_medialy_style_with_model_returns_a_stoppable_child_that_find_does_not_list() {
-    ChildShim shim = new ChildShim();
+  void eo_d34_one_instance_has_one_proxy_that_the_host_hands_out_every_time() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    InstanceEntry<Medialy> parent = start(tengri);
-    Medialy child = parent.instance().withModel("model one");
-    assertEquals("model one", child.name());
-    InstanceRef instance = tengri.instanceOf(child).orElseThrow();
-    assertEquals(parent.ref().instanceId(), instance.parentInstanceId());
-    // find and get skip it (EO-D35 point 2), and the shim lists it
-    ComponentFinder<Medialy> finder = tengri.finder(Medialy.class);
-    assertEquals(1, finder.find("(x=true)").size());
-    assertEquals(parent.ref().instanceId(), finder.find("(x=true)").get(0).ref().instanceId());
-    assertEquals(parent.ref().instanceId(), finder.acquire("(x=true)", StartPolicy.NEVER).orElseThrow().ref().instanceId());
-    assertEquals(2, shim.running().size());
-    // the caller stops it, and it is gone
-    tengri.finder(Medialy.class).stop(new InstanceEntry<>(instance, null));
-    assertEquals(List.of("close model one"), shim.events);
+    InstanceEntry<Medialy> entry = start(tengri);
+    Medialy proxy = entry.instance();
+    assertNotSame(shim.own.get("i1").impl, proxy);
+    assertSame(proxy, tengri.finder(Medialy.class).find("(x=true)").get(0).instance());
+    assertSame(proxy, tengri.knownInstance(shim.own.get("i1").impl).orElseThrow().instance());
+    assertSame(proxy, tengri.knownInstance(proxy).orElseThrow().instance());
+    assertSame(proxy, tengri.instanceById(entry.ref().instanceId()).orElseThrow().instance());
+    assertEquals(entry.ref(), tengri.instanceById("fake:i1").orElseThrow().ref());
+  }
+
+  @Test
+  void eo_d34_this_is_converted_into_the_proxy_of_its_instance() {
+    ProxyShim shim = new ProxyShim();
+    InstanceEntry<Medialy> entry = start(host(shim));
+    assertSame(entry.instance(), entry.instance().self());
+    assertEquals(entry.instance(), entry.instance().self());
     assertEquals(1, shim.running().size());
-    assertTrue(tengri.instanceOf(child).isEmpty());
-    assertThrows(IllegalStateException.class, child::name);
   }
 
   @Test
-  void es_d20_a_returned_component_is_the_contract_itself() {
-    ChildShim shim = new ChildShim();
-    InstanceEntry<Medialy> parent = start(host(shim));
-    Medialy child = parent.instance().withModel("a");
-    assertInstanceOf(Medialy.class, child);
-    assertNotSame(parent.instance(), child);
-  }
-
-  @Test
-  void eo_d35_the_child_has_its_own_id_a_component_ref_and_the_values_of_its_parent() {
-    ChildShim shim = new ChildShim();
+  void eo_d34_the_proxy_stays_the_same_across_a_restart() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    InstanceEntry<Medialy> parent = start(tengri);
-    InstanceRef one = tengri.instanceOf(parent.instance().withModel("a")).orElseThrow();
-    InstanceRef two = tengri.instanceOf(parent.instance().withModel("b")).orElseThrow();
-    assertNotEquals(parent.ref().instanceId(), one.instanceId());
-    assertNotEquals(one.instanceId(), two.instanceId());
-    assertEquals("m/withModel", one.component().componentId());
-    assertEquals("com.diamondq.tengri.test.Medialy", one.component().contractId());
-    assertEquals(Map.of("x", flag(true)), one.capabilities());
-    assertEquals("fake:c1", one.instanceId());
-    assertEquals("fake:i1", one.parentInstanceId());
-    assertEquals("m/maybe", tengri.instanceOf(parent.instance().maybe("z").orElseThrow()).orElseThrow().component().componentId());
+    InstanceEntry<Medialy> entry = start(tengri);
+    shim.restart(new InstanceRef("i1", REF, Map.of()));
+    assertEquals("m1r", entry.instance().name());
+    assertSame(entry.instance(), entry.instance().self());
+    assertSame(entry.instance(), tengri.finder(Medialy.class).find("(x=true)").get(0).instance());
   }
 
   @Test
-  void eo_d35_the_values_of_a_child_can_be_replaced_by_the_shim() {
-    ChildShim shim = new ChildShim((object, values) -> {
-      Map<String, CapabilityValue> own = new LinkedHashMap<>(values);
-      own.put("name", new CapabilityValue(null, null, ((Medialy) object).name(), null));
-      return own;
-    });
+  void jh_d49_a_result_that_the_host_knows_is_its_proxy() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    InstanceRef child = tengri.instanceOf(start(tengri).instance().withModel("lion")).orElseThrow();
-    assertEquals("lion", child.capabilities().get("name").text());
-    assertEquals(flag(true), child.capabilities().get("x"));
+    InstanceEntry<Medialy> producer = start(tengri);
+    InstanceEntry<Medialy> other = start(tengri);
+    // the proxy that the host hands out, and the real object behind it, both give the one proxy
+    shim.own.get("i1").impl.given = other.instance();
+    assertSame(other.instance(), producer.instance().given());
+    shim.own.get("i1").impl.given = shim.own.get("i2").impl;
+    assertSame(other.instance(), producer.instance().given());
+    assertEquals(2, shim.running().size());
+    assertEquals(2, tengri.finder(Medialy.class).find("(x=true)").size());
   }
 
   @Test
-  void eo_d35_a_child_of_a_child_has_its_child_as_the_parent() {
-    ChildShim shim = new ChildShim();
+  void jh_d49_an_argument_that_the_host_knows_is_given_to_the_component_as_its_proxy() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    Medialy child = start(tengri).instance().withModel("a");
-    Medialy grandchild = child.withModel("b");
-    assertEquals(tengri.instanceOf(child).orElseThrow().instanceId(),
-      tengri.instanceOf(grandchild).orElseThrow().parentInstanceId());
-    assertEquals("m/withModel/withModel", tengri.instanceOf(grandchild).orElseThrow().component().componentId());
+    InstanceEntry<Medialy> first = start(tengri);
+    InstanceEntry<Medialy> second = start(tengri);
+    // the caller holds the real object of the second instance, and hands it over
+    Medialy result = first.instance().pass(shim.own.get("i2").impl);
+    assertSame(second.instance(), shim.own.get("i1").impl.received);
+    assertSame(second.instance(), result);
+    // the proxy itself, and an argument that is null, go through
+    assertSame(second.instance(), first.instance().pass(second.instance()));
+    assertNull(first.instance().pass(null));
   }
 
   @Test
-  void eo_d35_the_stop_of_a_parent_stops_its_children_first() {
-    ChildShim shim = new ChildShim();
+  void jh_d49_an_optional_result_that_the_host_knows_is_its_proxy() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    InstanceEntry<Medialy> parent = start(tengri);
-    Medialy child = parent.instance().withModel("child");
-    Medialy grandchild = child.withModel("grandchild");
-    Medialy sibling = parent.instance().withModel("sibling");
-    tengri.finder(Medialy.class).stop(parent);
-    assertEquals(3, shim.events.indexOf("close parent1"));
-    assertEquals(4, shim.events.size());
-    assertTrue(shim.events.indexOf("close grandchild") < shim.events.indexOf("close child"));
-    assertThrows(IllegalStateException.class, grandchild::name);
-    assertThrows(IllegalStateException.class, child::name);
-    assertThrows(IllegalStateException.class, sibling::name);
-    assertThrows(IllegalStateException.class, () -> parent.instance().name());
-    assertTrue(shim.running().isEmpty());
+    InstanceEntry<Medialy> producer = start(tengri);
+    assertTrue(producer.instance().maybe("").isEmpty());
+    // an unknown object in an optional is refused
+    assertThrows(UndeclaredThrowableException.class, () -> producer.instance().maybe("stranger"));
   }
 
   @Test
-  void eo_d35_the_stop_of_a_child_stops_its_own_children_and_not_its_parent() {
-    ChildShim shim = new ChildShim();
+  void eo_d36_a_result_that_the_host_does_not_know_raises_component_failed_and_registers_nothing() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    InstanceEntry<Medialy> parent = start(tengri);
-    Medialy child = parent.instance().withModel("child");
-    Medialy grandchild = child.withModel("grandchild");
-    tengri.finder(Medialy.class).stop(tengri.finder(Medialy.class).instanceOf(child).orElseThrow());
-    assertEquals(List.of("close grandchild", "close child"), shim.events);
-    assertThrows(IllegalStateException.class, grandchild::name);
-    assertEquals("parent1", parent.instance().name());
+    InstanceEntry<Medialy> producer = start(tengri);
+    ComponentFailedException e =
+      assertThrows(ComponentFailedException.class, () -> producer.instance().withModel("model"));
+    assertTrue(e.reason().contains("withModel"), e.reason());
+    assertEquals(Medialy.class.getName(), e.componentId());
+    assertEquals(1, shim.running().size());
+    assertEquals(1, tengri.finder(Medialy.class).find("(x=true)").size());
+    assertTrue(shim.events.isEmpty());
   }
 
   @Test
-  void jh_d40_a_child_is_found_by_the_finder_instance_of_and_stopped() {
-    ChildShim shim = new ChildShim();
+  void eo_d36_a_null_result_and_a_data_result_are_not_converted() {
+    ProxyShim shim = new ProxyShim();
+    InstanceEntry<Medialy> producer = start(host(shim));
+    assertNull(producer.instance().nothing());
+    assertNull(producer.instance().given());
+    assertEquals("m1", producer.instance().name());
+    assertEquals(1, shim.running().size());
+  }
+
+  @Test
+  void eo_d35_a_component_that_another_made_is_an_ordinary_instance() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    InstanceEntry<Medialy> parent = start(tengri);
-    Medialy child = parent.instance().withModel("child");
+    InstanceEntry<Medialy> creator = start(tengri);
+    Medialy created = creator.instance().create();
+    assertNotSame(creator.instance(), created);
+    InstanceRef instance = tengri.instanceOf(created).orElseThrow();
+    assertEquals("fake:i2", instance.instanceId());
+    assertNotEquals(creator.ref().instanceId(), instance.instanceId());
+    assertEquals(REF, instance.component());
+    // the values start from its own described values (EO-D35 point 2)
+    assertEquals(Map.of("x", flag(true)), instance.capabilities());
+    // listed by running, found by find and acquire
+    assertEquals(2, shim.running().size());
     ComponentFinder<Medialy> finder = tengri.finder(Medialy.class);
-    InstanceEntry<Medialy> entry = finder.instanceOf(child).orElseThrow();
-    assertEquals(parent.ref().instanceId(), entry.ref().parentInstanceId());
-    assertTrue(tengri.finder(TengriHostApiTest.Greeter.class).instanceOf(child).isEmpty());
-    finder.stop(entry);
-    assertEquals(List.of("close child"), shim.events);
-    assertTrue(finder.instanceOf(child).isEmpty());
+    assertEquals(List.of("fake:i1", "fake:i2"), finder.find("(x=true)").stream().map(e -> e.ref().instanceId()).toList());
+    assertSame(created, finder.find("(x=true)").get(1).instance());
+    assertSame(created, finder.instanceOf(created).orElseThrow().instance());
+    assertEquals("fake:i1", finder.acquire("(x=true)", StartPolicy.NEVER).orElseThrow().ref().instanceId());
   }
 
   @Test
-  void eo_d35_the_stop_of_a_child_twice_raises_no_error() {
-    ChildShim shim = new ChildShim();
+  void eo_d35_a_created_instance_is_returned_by_the_creator_as_its_proxy() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
-    Medialy child = start(tengri).instance().withModel("child");
-    InstanceRef instance = tengri.instanceOf(child).orElseThrow();
-    tengri.finder(Medialy.class).stop(new InstanceEntry<>(instance, null));
-    tengri.finder(Medialy.class).stop(new InstanceEntry<>(instance, null));
-    assertEquals(List.of("close child"), shim.events);
+    InstanceEntry<Medialy> creator = start(tengri);
+    Medialy created = creator.instance().create();
+    shim.own.get("i1").impl.given = shim.own.get("i2").impl;
+    assertSame(created, creator.instance().given());
+    assertEquals(2, shim.running().size());
   }
 
   @Test
-  void eo_d35_closing_the_shim_stops_every_child() {
-    ChildShim shim = new ChildShim();
-    InstanceEntry<Medialy> parent = start(host(shim));
-    Medialy child = parent.instance().withModel("child");
-    shim.close();
-    assertEquals(List.of("close child", "close parent1"), shim.events);
-    assertThrows(IllegalStateException.class, child::name);
+  void eo_d35_a_created_instance_is_restarted_and_reconfigured_like_any_other() {
+    ProxyShim shim = new ProxyShim();
+    Tengri tengri = host(shim);
+    Medialy created = start(tengri).instance().create();
+    InstanceEntry<Medialy> entry = tengri.finder(Medialy.class).instanceOf(created).orElseThrow();
+    tengri.finder(Medialy.class).reconfigure(entry, new ComponentConfig(Map.of()));
+    assertEquals(List.of("reconfigure i2"), shim.events);
   }
 
   @Test
-  void eo_d35_a_call_after_the_stop_raises_the_error_of_the_language_for_a_gone_object() {
-    ChildShim shim = new ChildShim();
+  void eo_d35_the_stop_of_the_creator_does_not_stop_the_created_instance() {
+    ProxyShim shim = new ProxyShim();
+    Tengri tengri = host(shim);
+    InstanceEntry<Medialy> creator = start(tengri);
+    Medialy created = creator.instance().create();
+    tengri.finder(Medialy.class).stop(creator);
+    assertEquals(List.of("close m1"), shim.events);
+    assertEquals("m2", created.name());
+    assertThrows(IllegalStateException.class, () -> creator.instance().name());
+    assertEquals(1, shim.running().size());
+    assertEquals(1, tengri.finder(Medialy.class).find("(x=true)").size());
+  }
+
+  @Test
+  void eo_d35_the_restart_and_the_reconfigure_of_the_creator_do_not_stop_the_created_instance() {
+    ProxyShim shim = new ProxyShim();
+    Tengri tengri = host(shim);
+    InstanceEntry<Medialy> creator = start(tengri);
+    Medialy created = creator.instance().create();
+    shim.restart(new InstanceRef("i1", REF, Map.of()));
+    tengri.finder(Medialy.class).reconfigure(creator, new ComponentConfig(Map.of()));
+    assertEquals(List.of("close m1", "reconfigure i1"), shim.events);
+    assertEquals("m2", created.name());
+    assertEquals(2, shim.running().size());
+  }
+
+  @Test
+  void eo_d35_only_the_stop_of_the_created_instance_ends_it() {
+    ProxyShim shim = new ProxyShim();
+    Tengri tengri = host(shim);
+    InstanceEntry<Medialy> creator = start(tengri);
+    Medialy created = creator.instance().create();
+    ComponentFinder<Medialy> finder = tengri.finder(Medialy.class);
+    finder.stop(finder.instanceOf(created).orElseThrow());
+    assertEquals(List.of("close m2"), shim.events);
+    // EO-D34 point 4: a call on the proxy of a stopped instance raises the error of the language
+    assertThrows(IllegalStateException.class, created::name);
+    assertTrue(tengri.instanceOf(created).isEmpty());
+    assertEquals("m1", creator.instance().name());
+    // a second stop raises no error
+    finder.stop(new InstanceEntry<>(tengri.instanceById("fake:i1").orElseThrow().ref(), null));
+    finder.stop(new InstanceEntry<>(new InstanceRef("fake:i2", REF, Map.of()), null));
+    assertEquals(List.of("close m2", "close m1"), shim.events);
+  }
+
+  @Test
+  void eo_d35_closing_the_host_stops_every_instance_with_no_order_between_them() {
+    ProxyShim shim = new ProxyShim();
+    Tengri tengri = host(shim);
+    Medialy created = start(tengri).instance().create();
+    tengri.close();
+    assertEquals(2, shim.events.size());
+    assertTrue(shim.events.containsAll(List.of("close m1", "close m2")));
+    assertTrue(shim.running().isEmpty());
+    assertThrows(IllegalStateException.class, created::name);
+  }
+
+  @Test
+  void eo_d34_a_call_after_the_stop_raises_the_error_of_the_language_for_a_gone_object() {
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
     tengri.finder(Medialy.class).stop(parent);
-    assertThrows(IllegalStateException.class, () -> parent.instance().withModel("late"));
+    assertThrows(IllegalStateException.class, () -> parent.instance().create());
     // the methods of Object still work on a stopped proxy
     assertEquals(parent.instance(), parent.instance());
     assertNotEquals(null, parent.instance().toString());
@@ -395,170 +479,36 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d35_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
-    ChildShim shim = new ChildShim();
-    Tengri tengri = host(shim);
-    Medialy child = start(tengri).instance().withModel("child");
-    InstanceRef instance = tengri.instanceOf(child).orElseThrow();
-    InstanceRef unqualified = new InstanceRef("c1", instance.component(), instance.capabilities(), "i1");
-    NotRestartableException restart = assertThrows(NotRestartableException.class, () -> shim.restart(unqualified));
-    assertEquals("c1", restart.instanceId());
-    assertThrows(NotRestartableException.class, () -> shim.reconfigure(unqualified, new ComponentConfig(Map.of())));
-    // the host raises it without describing a component id that no shim knows
-    TengriException host = assertThrows(TengriException.class,
-      () -> tengri.finder(Medialy.class).reconfigure(new InstanceEntry<>(instance, null), new ComponentConfig(Map.of())));
-    assertInstanceOf(NotRestartableException.class, host.getCause());
-    // the parent is not a child
-    shim.restart(new InstanceRef("i1", REF, Map.of(), null));
-    tengri.finder(Medialy.class).reconfigure(new InstanceEntry<>(new InstanceRef("fake:i1", REF, Map.of(), null), null), new ComponentConfig(Map.of()));
-  }
-
-  @Test
-  void eo_d26_a_component_that_returns_itself_makes_no_child() {
-    ChildShim shim = new ChildShim();
-    Tengri tengri = host(shim);
-    InstanceEntry<Medialy> parent = start(tengri);
-    Medialy result = parent.instance().self();
-    assertSame(parent.instance(), result);
-    assertEquals(1, shim.running().size());
-    InstanceRef instance = tengri.instanceOf(result).orElseThrow();
-    assertEquals(parent.ref().instanceId(), instance.instanceId());
-    assertNull(instance.parentInstanceId());
-    // it is public, and whoever started it still owns it
-    assertEquals(1, tengri.finder(Medialy.class).find("(x=true)").size());
-  }
-
-  private static void assertNull(Object value) {
-    org.junit.jupiter.api.Assertions.assertNull(value);
-  }
-
-  @Test
-  void eo_d26_a_component_that_returns_an_instance_from_the_provider_returns_it_as_it_is() {
-    ChildShim shim = new ChildShim();
-    Tengri tengri = host(shim);
-    InstanceEntry<Medialy> producer = start(tengri);
-    InstanceEntry<Medialy> other = start(tengri);
-    shim.own.get("i1").impl().given = other.instance();
-    Medialy result = producer.instance().given();
-    assertSame(other.instance(), result);
-    assertEquals(2, shim.running().size());
-    assertNull(tengri.instanceOf(result).orElseThrow().parentInstanceId());
-    assertEquals(2, tengri.finder(Medialy.class).find("(x=true)").size());
-    // the stop of the producer does not stop it
-    tengri.finder(Medialy.class).stop(producer);
-    assertEquals("parent2", other.instance().name());
-    assertEquals(List.of("close parent1"), shim.events);
-  }
-
-  @Test
-  void eo_d26_a_component_that_returns_the_real_object_of_a_known_instance_gives_the_instance() {
-    ChildShim shim = new ChildShim();
-    Tengri tengri = host(shim);
-    InstanceEntry<Medialy> producer = start(tengri);
-    InstanceEntry<Medialy> other = start(tengri);
-    // the real object, not the proxy that the host hands out
-    shim.own.get("i1").impl().given = shim.own.get("i2").impl();
-    Medialy result = producer.instance().given();
-    assertSame(other.instance(), result);
-    assertEquals(2, shim.running().size());
-  }
-
-  @Test
-  void eo_d26_a_component_that_returns_its_child_again_returns_the_same_child() {
-    ChildShim shim = new ChildShim();
-    Tengri tengri = host(shim);
-    InstanceEntry<Medialy> producer = start(tengri);
-    Medialy child = producer.instance().withModel("child");
-    shim.own.get("i1").impl().given = ((Impl) shim.children.child("c1").orElseThrow().target());
-    assertSame(child, producer.instance().given());
-    assertEquals(2, shim.running().size());
-  }
-
-  @Test
-  void jh_d31_a_null_or_an_empty_result_makes_no_child() {
-    ChildShim shim = new ChildShim();
-    InstanceEntry<Medialy> parent = start(host(shim));
-    assertNull(parent.instance().nothing());
-    assertNull(parent.instance().given());
-    assertTrue(parent.instance().maybe("").isEmpty());
-    assertEquals(1, shim.running().size());
-  }
-
-  @Test
-  void jh_d31_a_method_that_does_not_return_a_component_goes_through_to_the_real_object() {
-    ChildShim shim = new ChildShim();
-    InstanceEntry<Medialy> parent = start(host(shim));
-    assertEquals("parent1", parent.instance().name());
-  }
-
-  @Test
-  void jh_d41_an_contract_that_is_not_marked_gets_the_stable_proxy() {
-    InstanceChildren children = new InstanceChildren(() -> null, () -> "c1");
+  void jh_d41_a_contract_that_is_not_marked_gets_the_stable_proxy() {
     TengriHostApiTest.Greeter real = () -> "hi";
-    TengriHostApiTest.Greeter proxy = children.wrap(TengriHostApiTest.Greeter.class, real, () -> null);
+    TengriHostApiTest.Greeter proxy =
+      TengriProxy.wrap(TengriHostApiTest.Greeter.class, real, () -> true, o -> Optional.empty());
     assertNotSame(real, proxy);
     assertSame(real, TengriProxy.unwrap(proxy));
     assertFalse(TengriProxy.isMarked(TengriHostApiTest.Greeter.class));
     assertTrue(TengriProxy.isMarked(Medialy.class));
-    assertThrows(IllegalStateException.class, proxy::greet);
-    assertEquals("hi", TengriProxy.wrap(TengriHostApiTest.Greeter.class, real, () -> true, (m, p) -> p).greet());
+    assertEquals("hi", proxy.greet());
   }
 
   @Test
   void jh_d31_instance_of_an_unknown_object_or_null_is_empty() {
-    Tengri tengri = host(new ChildShim());
+    Tengri tengri = host(new ProxyShim());
     assertTrue(tengri.instanceOf(null).isEmpty());
-    assertTrue(tengri.instanceOf(new Impl("x", new ArrayList<>())).isEmpty());
+    assertTrue(tengri.instanceOf(new Impl("x", new ArrayList<>(), () -> tengri)).isEmpty());
     assertTrue(tengri.instanceOf("not a component").isEmpty());
+    assertTrue(tengri.instanceById(null).isEmpty());
+    assertTrue(tengri.instanceById("fake:nope").isEmpty());
+    assertTrue(tengri.instanceById("nocolon").isEmpty());
+    assertTrue(tengri.instanceById("other:i1").isEmpty());
   }
 
   @Test
   void jh_d31_instance_of_gives_the_instance_for_the_proxy_and_for_the_real_object() {
-    ChildShim shim = new ChildShim();
+    ProxyShim shim = new ProxyShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
     assertEquals(parent.ref(), tengri.instanceOf(parent.instance()).orElseThrow());
-    assertEquals(parent.ref(), tengri.instanceOf(shim.own.get("i1").impl()).orElseThrow());
-    assertSame(parent.instance(), tengri.knownInstance(shim.own.get("i1").impl()).orElseThrow().instance());
-  }
-
-  @Test
-  void jh_d31_the_host_stops_the_children_of_a_shim_that_does_not_do_it_itself() {
-    FakeShim shim = new FakeShim("a");
-    InstanceRef parent = shim.running("p", "com.diamondq.tengri.test.Greeter", Map.of(), "parent");
-    InstanceRef child = new InstanceRef("a2", new ComponentRef("p/with", "com.diamondq.tengri.test.Greeter"), Map.of(), parent.instanceId());
-    InstanceRef grandchild = new InstanceRef("a3", new ComponentRef("p/with/with", "com.diamondq.tengri.test.Greeter"), Map.of(), "a2");
-    shim.instances.put("a3", grandchild);
-    shim.instances.put("a2", child);
-    Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
-    tengri.finder(TengriHostApiTest.Greeter.class)
-      .stop(new InstanceEntry<>(new InstanceRef("fake:a1", parent.component(), Map.of(), null), null));
-    List<String> stops = new ArrayList<>();
-    for (String call : shim.calls) {
-      if (call.startsWith("stop")) {
-        stops.add(call);
-      }
-    }
-    assertEquals(List.of("stop a3", "stop a2", "stop a1"), stops);
-    assertTrue(shim.instances.isEmpty());
-  }
-
-  @Test
-  void eo_d35_a_listed_child_carries_its_parent_with_the_name_of_the_shim() {
-    FakeShim shim = new FakeShim("a");
-    InstanceRef parent = shim.running("p", "com.diamondq.tengri.test.Greeter", Map.of(), "parent");
-    shim.instances.put("a2", new InstanceRef("a2", new ComponentRef("p/with", "com.diamondq.tengri.test.Greeter"), Map.of(), parent.instanceId()));
-    shim.objects.put("a2", (TengriHostApiTest.Greeter) () -> "child");
-    Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
-    // find skips the child, which is private
-    List<InstanceEntry<TengriHostApiTest.Greeter>> found =
-      tengri.finder(TengriHostApiTest.Greeter.class).find("(!(componentId=none))");
-    assertEquals(1, found.size());
-    assertEquals("parent", found.get(0).instance().greet());
-    // instanceOf gives the child with the qualified ids
-    TengriHostApiTest.Greeter object = (TengriHostApiTest.Greeter) shim.objects.get("a2");
-    InstanceRef instance = tengri.instanceOf(object).orElseThrow();
-    assertEquals("fake:a2", instance.instanceId());
-    assertEquals("fake:a1", instance.parentInstanceId());
+    assertEquals(parent.ref(), tengri.instanceOf(shim.own.get("i1").impl).orElseThrow());
+    assertSame(parent.instance(), tengri.knownInstance(shim.own.get("i1").impl).orElseThrow().instance());
   }
 }

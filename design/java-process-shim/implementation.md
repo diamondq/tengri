@@ -308,7 +308,7 @@ Summary: JX-I20 Status: done Blocked By: Desc: A name in `exitCodes.errors` or i
 
 ### JX-I21 The process shim makes an ordinary instance for a handle
 
-Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+Summary: JX-I21 Status: todo Blocked By: Desc: The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
