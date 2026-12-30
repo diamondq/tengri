@@ -95,8 +95,8 @@ class JarShimAnyTest {
     String source = "package p; public class Echo implements " + api + " { public Echo(" + ComponentConfig.class.getName()
       + " c) { } public Object echo(Object v) { return \"bad\".equals(v) ? Integer.valueOf(7) : v; } public "
       + "java.util.List<Object> many(java.util.List<Object> v) { return v; } }";
-    JarShim shim = shim("Echo", api, "AnyApi", source);
-    return (AnyApi) shim.resolve(shim.start(new ComponentRef("a", "AnyApi"), new ComponentConfig(Map.of())));
+    JarShim shim = shim("Echo", api, "com.diamondq.tengri.test.AnyApi", source);
+    return (AnyApi) shim.resolve(shim.start(new ComponentRef("a", "com.diamondq.tengri.test.AnyApi"), new ComponentConfig(Map.of())));
   }
 
   @Test
@@ -127,8 +127,8 @@ class JarShimAnyTest {
   void jh_d41_a_component_with_no_any_gets_the_stable_proxy_which_checks_nothing() throws Exception {
     String source = "package p; public class Gr implements " + Greeter.class.getName() + " { public Gr("
       + ComponentConfig.class.getName() + " c) { } public String greet() { return \"hi\"; } }";
-    JarShim shim = shim("Gr", Greeter.class.getName(), "Greeter", source);
-    Object object = shim.resolve(shim.start(new ComponentRef("a", "Greeter"), new ComponentConfig(Map.of())));
+    JarShim shim = shim("Gr", Greeter.class.getName(), "com.diamondq.tengri.test.Greeter", source);
+    Object object = shim.resolve(shim.start(new ComponentRef("a", "com.diamondq.tengri.test.Greeter"), new ComponentConfig(Map.of())));
     assertTrue(Proxy.isProxyClass(object.getClass()));
     assertEquals(Greeter.class.getName(), TengriProxy.unwrap(object).getClass().getInterfaces()[0].getName());
     assertEquals("hi", ((Greeter) object).greet());

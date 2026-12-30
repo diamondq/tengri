@@ -74,7 +74,7 @@ class EmbeddedShimRulesTest {
     return new RuleApi.RuleApiCapabilities(lo, hi, label).toValues();
   }
 
-  private static final ComponentRef REF = new ComponentRef("a", "RuleApi");
+  private static final ComponentRef REF = new ComponentRef("a", "com.diamondq.tengri.test.RuleApi");
 
   @Test
   void es_d25_a_descriptor_that_breaks_a_rule_is_not_offered() throws Exception {

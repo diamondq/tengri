@@ -1,5 +1,5 @@
 componentId: tool-example
-contractId: Tool
+contractId: com.diamondq.tengri.test.Tool
 javaInterface: com.diamondq.tengri.shim.process.ToolApi
 binding:
   program: {name: java, config: java}

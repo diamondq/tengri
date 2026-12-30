@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 class ComponentReturnHostTest {
 
   /** A medialy-style contract: a method that returns an instance of the contract itself. */
-  @Contract("Medialy")
+  @Contract("com.diamondq.tengri.test.Medialy")
   @ReturnsInstance
   interface Medialy {
 
@@ -109,7 +109,7 @@ class ComponentReturnHostTest {
     }
   }
 
-  private static final ComponentRef REF = new ComponentRef("m", "Medialy");
+  private static final ComponentRef REF = new ComponentRef("m", "com.diamondq.tengri.test.Medialy");
 
   private static CapabilityValue flag(boolean value) {
     return new CapabilityValue(value, null, null, null);
@@ -282,7 +282,7 @@ class ComponentReturnHostTest {
     assertNotEquals(parent.ref().instanceId(), one.instanceId());
     assertNotEquals(one.instanceId(), two.instanceId());
     assertEquals("m/withModel", one.component().componentId());
-    assertEquals("Medialy", one.component().contractId());
+    assertEquals("com.diamondq.tengri.test.Medialy", one.component().contractId());
     assertEquals(Map.of("x", flag(true)), one.capabilities());
     assertEquals("fake:c1", one.instanceId());
     assertEquals("fake:i1", one.parentInstanceId());
@@ -525,9 +525,9 @@ class ComponentReturnHostTest {
   @Test
   void jh_d31_the_host_stops_the_children_of_a_shim_that_does_not_do_it_itself() {
     FakeShim shim = new FakeShim("a");
-    InstanceRef parent = shim.running("p", "Greeter", Map.of(), "parent");
-    InstanceRef child = new InstanceRef("a2", new ComponentRef("p/with", "Greeter"), Map.of(), parent.instanceId());
-    InstanceRef grandchild = new InstanceRef("a3", new ComponentRef("p/with/with", "Greeter"), Map.of(), "a2");
+    InstanceRef parent = shim.running("p", "com.diamondq.tengri.test.Greeter", Map.of(), "parent");
+    InstanceRef child = new InstanceRef("a2", new ComponentRef("p/with", "com.diamondq.tengri.test.Greeter"), Map.of(), parent.instanceId());
+    InstanceRef grandchild = new InstanceRef("a3", new ComponentRef("p/with/with", "com.diamondq.tengri.test.Greeter"), Map.of(), "a2");
     shim.instances.put("a3", grandchild);
     shim.instances.put("a2", child);
     Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
@@ -546,8 +546,8 @@ class ComponentReturnHostTest {
   @Test
   void eo_d25_a_listed_child_carries_its_parent_with_the_name_of_the_shim() {
     FakeShim shim = new FakeShim("a");
-    InstanceRef parent = shim.running("p", "Greeter", Map.of(), "parent");
-    shim.instances.put("a2", new InstanceRef("a2", new ComponentRef("p/with", "Greeter"), Map.of(), parent.instanceId()));
+    InstanceRef parent = shim.running("p", "com.diamondq.tengri.test.Greeter", Map.of(), "parent");
+    shim.instances.put("a2", new InstanceRef("a2", new ComponentRef("p/with", "com.diamondq.tengri.test.Greeter"), Map.of(), parent.instanceId()));
     shim.objects.put("a2", (TengriHostApiTest.Greeter) () -> "child");
     Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
     // find skips the child, which is private

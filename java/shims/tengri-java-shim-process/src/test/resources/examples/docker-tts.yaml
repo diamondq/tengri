@@ -1,5 +1,5 @@
 componentId: docker-tts
-contractId: TextToSpeech
+contractId: com.diamondq.tengri.test.TextToSpeech
 binding:
   program: {name: docker, config: docker}
   health: {args: [version, --format, "{{.Server.Version}}"], ok: [0]}

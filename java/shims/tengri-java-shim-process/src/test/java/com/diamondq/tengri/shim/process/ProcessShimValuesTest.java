@@ -92,13 +92,13 @@ class ProcessShimValuesTest {
 
   private void write(String id, Class<?> iface)
     throws Exception {
-    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: ModeApi\njavaInterface: " + iface
+    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.ModeApi\njavaInterface: " + iface
       .getName() + "\nbinding:\n  program: {name: java, config: java}\n  methods:\n" + METHODS, StandardCharsets.UTF_8);
   }
 
   private Object proxy(String id)
     throws Exception {
-    return mShim.resolve(mShim.start(new ComponentRef(id, "ModeApi"), new ComponentConfig(Map.of("java", JAVA, "cp", CP))));
+    return mShim.resolve(mShim.start(new ComponentRef(id, "com.diamondq.tengri.test.ModeApi"), new ComponentConfig(Map.of("java", JAVA, "cp", CP))));
   }
 
   private OptionalApi opt()
@@ -281,7 +281,7 @@ class ProcessShimValuesTest {
 
   @Test
   void jx_d9_a_method_with_no_binding_under_its_schema_name_is_refused() throws Exception {
-    Files.writeString(mTemp.resolve("opt.yaml"), "componentId: opt\ncontractId: ModeApi\njavaInterface: " + OptionalApi.class
+    Files.writeString(mTemp.resolve("opt.yaml"), "componentId: opt\ncontractId: com.diamondq.tengri.test.ModeApi\njavaInterface: " + OptionalApi.class
       .getName() + "\nbinding:\n  program: {name: java, config: java}\n  methods:\n" + METHODS.replace("    renderCount:",
         "    renderOther:"), StandardCharsets.UTF_8);
     OptionalApi api = opt();

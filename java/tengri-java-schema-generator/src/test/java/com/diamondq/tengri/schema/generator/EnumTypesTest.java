@@ -98,7 +98,7 @@ class EnumTypesTest {
   }
 
   private static Descriptor descriptor(Object repeat, Object kinds) {
-    return new Descriptor("p", "Voices", Map.of("repeatable", repeat, "kinds", kinds, "secure", true));
+    return new Descriptor("p", "com.acme.voices.Voices", Map.of("repeatable", repeat, "kinds", kinds, "secure", true));
   }
 
   @Test

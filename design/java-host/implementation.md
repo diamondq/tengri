@@ -1034,7 +1034,7 @@ Summary: JH-I67 Status: done Blocked By: Desc: `tengri-schemas` holds `Shim`, `C
 
 ### JH-I68 The contract ids are the full ids in the host, the shims and the tests
 
-Summary: JH-I68 Status: todo Blocked By: Desc: The id of every contract in a descriptor, a manifest header, an annotation, the host, the shims and the tests is the full id, with no alias.
+Summary: JH-I68 Status: done Blocked By: Desc: The id of every contract in a descriptor, a manifest header, an annotation, the host, the shims and the tests is the full id, with no alias.
 
 - *Covers:* `JH-D46`, `ES-D30`
 - *Deliverables:*
@@ -1045,6 +1045,7 @@ Summary: JH-I68 Status: todo Blocked By: Desc: The id of every contract in a des
   - `./mvnw.cmd -q install` passes for the whole reactor
   - no short contract id is left in the code, in a descriptor, in a test or in a manual page, but the test of its refusal
 - *Implementation Item Dependencies:* `JH-I67`
+- *Evidence:* `Descriptor.check` compares the contract id with `Schema.id()`, and `DescriptorTest.es_d30_*` refuses a short id. The process shim and the Tengri JAR shim refuse a short contract id (a file or a component with one is skipped with a logged warning), as the HTTP shim already did, and `ProcessShimTest.jh_d46_*` and `JarShimTest.jh_d46_*` check it. The HTTP shim checks the `requires` contract against `com.diamondq.tengri.service.Service`. The test contracts (`@Contract`), the descriptors, the manifest headers and the `ComponentRef`s of the tests of the embedded, JAR, HTTP and process shims, the host and the generator carry the full id (`com.diamondq.tengri.test.<Name>`, or `com.acme.<name>.<Name>` in the generator tests), and the three manual pages show it. `./mvnw.cmd -q install` passed for the whole reactor.
 - *Manual:* `manual/jar-components.md`, `manual/http-binding.md`, `manual/process-binding.md`
 
 ### JH-I69 The host uses the shared config entry types

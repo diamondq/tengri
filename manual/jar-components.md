@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -12,7 +12,7 @@ path.
 |---|---|
 | `Tengri-Components` | a comma-separated list of component ids (letters, digits, `.`, `_` and `-`) |
 | `Tengri-Component-<id>-Interface` | the fully qualified name of the Java contract |
-| `Tengri-Component-<id>-ContractId` | required: the id of the YAML contract that the component implements |
+| `Tengri-Component-<id>-ContractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a component with another form, such as a short name, is skipped with a logged warning |
 | `Tengri-Component-<id>-Class` | the entry class: it implements the contract and has a public constructor with one `ComponentConfig` parameter |
 | `Tengri-Component-<id>-Capabilities` | optional: a comma-separated list of `name=value` |
 | `Tengri-Component-<id>-Config` | optional: a comma-separated list of the names of the config entries of the component |
@@ -31,11 +31,11 @@ or different ones.
 ```
 Tengri-Components: fast,small
 Tengri-Component-fast-Interface: com.example.Greeter
-Tengri-Component-fast-ContractId: Greeter
+Tengri-Component-fast-ContractId: com.diamondq.tengri.test.Greeter
 Tengri-Component-fast-Class: com.example.FastGreeter
 Tengri-Component-fast-Capabilities: gpu=true,version=2
 Tengri-Component-small-Interface: com.example.Greeter
-Tengri-Component-small-ContractId: Greeter
+Tengri-Component-small-ContractId: com.diamondq.tengri.test.Greeter
 Tengri-Component-small-Class: com.example.SmallGreeter
 Tengri-Component-small-AutoStart: true
 ```

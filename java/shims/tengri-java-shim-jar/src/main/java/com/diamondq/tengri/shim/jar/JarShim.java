@@ -82,6 +82,10 @@ public final class JarShim
 
   private static final Pattern ID = Pattern.compile("[A-Za-z0-9._-]+");
 
+  /** The full id of a contract (ES-D30): a dotted lower-case namespace, a period and the contract name. */
+  private static final Pattern FULL_CONTRACT_ID = Pattern.compile(
+    "[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9]*");
+
   private static final String SEED_MAGIC = "tengri-jar-seed-1";
 
   private final Object mLock = new Object();
@@ -373,6 +377,8 @@ public final class JarShim
     if (ifaceName == null) throw new IllegalArgumentException("no Contract header");
     if (className == null) throw new IllegalArgumentException("no Class header");
     if (contractId == null) throw new IllegalArgumentException("no ContractId header");
+    if (!FULL_CONTRACT_ID.matcher(contractId).matches()) throw new IllegalArgumentException("the ContractId header '"
+      + contractId + "' is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, JH-D46)");
     Map<String, CapabilityValue> caps = parseCapabilities(main.getValue(prefix + "Capabilities"));
     List<ConfigEntryDescription> entries = parseEntries(main, prefix);
     boolean autoStart = "true".equals(trimmed(main.getValue(prefix + "AutoStart")));

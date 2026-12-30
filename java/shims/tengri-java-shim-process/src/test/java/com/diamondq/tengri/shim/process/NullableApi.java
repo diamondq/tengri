@@ -9,7 +9,7 @@ import java.util.Map;
  * The contract of the tests of JX-D9, as the schema generator writes it with {@code --optional=null} (JH-D26,
  * the default): the same contract as {@link OptionalApi}, with a null for an absent value.
  */
-@Contract("ModeApi")
+@Contract("com.diamondq.tengri.test.ModeApi")
 public interface NullableApi {
 
   /** An enum. */

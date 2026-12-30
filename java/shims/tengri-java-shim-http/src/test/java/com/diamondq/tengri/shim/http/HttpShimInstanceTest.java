@@ -493,6 +493,6 @@ class HttpShimInstanceTest {
   void jp_d2_instances_need_a_configured_shim() {
     HttpShim bare = new HttpShim();
     assertThrows(ShimNotConfiguredException.class, bare::running);
-    assertThrows(ShimNotConfiguredException.class, () -> bare.start(new ComponentRef("x", "y"), cfg()));
+    assertThrows(ShimNotConfiguredException.class, () -> bare.start(new ComponentRef("x", "com.diamondq.tengri.test.y"), cfg()));
   }
 }

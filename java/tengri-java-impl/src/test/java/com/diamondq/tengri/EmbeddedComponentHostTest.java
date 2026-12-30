@@ -71,7 +71,7 @@ class EmbeddedComponentHostTest {
   void je_d1_helper_fills_the_contract_id_from_the_annotation() {
     EmbeddedComponent made = EmbeddedComponent.of("p", Greeter.class, Map.of("a", new CapabilityValue(true, null, null, null)),
       null, true, true, config -> "x");
-    assertEquals("Greeter", made.contractId());
+    assertEquals("com.diamondq.tengri.test.Greeter", made.contractId());
     assertEquals("p", made.componentId());
     assertTrue(made.autoStart());
     assertTrue(made.ownsObject());
@@ -85,8 +85,8 @@ class EmbeddedComponentHostTest {
       () -> EmbeddedComponent.of("p", Runnable.class, null, null, false, false, config -> "x"));
     assertThrows(TengriInvalidCallException.class,
       () -> EmbeddedComponent.of("p", null, null, null, false, false, config -> "x"));
-    assertThrows(TengriInvalidCallException.class, () -> new EmbeddedComponent("", "G", null, null, false, false, c -> "x"));
-    assertThrows(TengriInvalidCallException.class, () -> new EmbeddedComponent("p", "G", null, null, false, false, null));
+    assertThrows(TengriInvalidCallException.class, () -> new EmbeddedComponent("", "com.diamondq.tengri.test.G", null, null, false, false, c -> "x"));
+    assertThrows(TengriInvalidCallException.class, () -> new EmbeddedComponent("p", "com.diamondq.tengri.test.G", null, null, false, false, null));
     assertThrows(TengriInvalidCallException.class, () -> TengriImpl.builder().embeddedComponent(null));
   }
 
@@ -136,9 +136,9 @@ class EmbeddedComponentHostTest {
   void je_d1_removal_stops_the_running_instances_of_that_component_first() {
     FakeEmbeddedShim shim = new FakeEmbeddedShim();
     Tengri tengri = builder(shim).embeddedComponent(instance("one")).embeddedComponent(instance("two")).build();
-    InstanceRef a = shim.running("one", "Greeter", Map.of(), "a");
-    InstanceRef b = shim.running("one", "Greeter", Map.of(), "b");
-    InstanceRef c = shim.running("two", "Greeter", Map.of(), "c");
+    InstanceRef a = shim.running("one", "com.diamondq.tengri.test.Greeter", Map.of(), "a");
+    InstanceRef b = shim.running("one", "com.diamondq.tengri.test.Greeter", Map.of(), "b");
+    InstanceRef c = shim.running("two", "com.diamondq.tengri.test.Greeter", Map.of(), "c");
     shim.events.clear();
     tengri.removeEmbeddedComponent("one");
     assertEquals(List.of("stop " + a.instanceId(), "stop " + b.instanceId(), "remove one"), shim.events);
@@ -175,8 +175,8 @@ class EmbeddedComponentHostTest {
     Tengri tengri = TengriImpl.builder().shimForTest("jar", jar, new ShimConfig(Map.of()))
       .shimForTest(TengriImpl.EMBEDDED_SHIM_NAME, embedded, new ShimConfig(Map.of())).build();
     Map<String, CapabilityValue> values = Map.of("a", new CapabilityValue(true, null, null, null));
-    jar.running("p", "Greeter", values, "from jar");
-    embedded.running("p", "Greeter", values, "from embedded");
+    jar.running("p", "com.diamondq.tengri.test.Greeter", values, "from jar");
+    embedded.running("p", "com.diamondq.tengri.test.Greeter", values, "from embedded");
     List<InstanceEntry<Greeter>> found = tengri.finder(Greeter.class).find("(a=true)");
     assertEquals(2, found.size());
     assertEquals("from embedded", found.get(0).instance().greet());
@@ -184,7 +184,7 @@ class EmbeddedComponentHostTest {
     assertEquals("from jar", found.get(1).instance().greet());
     assertTrue(found.get(1).ref().instanceId().startsWith("jar:"));
     assertFalse(found.get(0).ref().instanceId().equals(found.get(1).ref().instanceId()));
-    assertEquals(new ComponentRef("p", "Greeter"), found.get(0).ref().component());
+    assertEquals(new ComponentRef("p", "com.diamondq.tengri.test.Greeter"), found.get(0).ref().component());
   }
 
   /** A fake shim that is not an embedded shim. */

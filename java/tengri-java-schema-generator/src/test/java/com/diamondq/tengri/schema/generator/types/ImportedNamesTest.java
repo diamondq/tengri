@@ -357,16 +357,16 @@ class ImportedNamesTest {
     Schema schema = read(store("  com.acme.common.Common: [Color]\n",
       "capabilities:\n  kind: Color\n  kinds: \"[Common.Color]\"\n"));
     Map<String, Schema> imported = loaded(COMMON);
-    new Descriptor("p", "Store", Map.of("kind", "red", "kinds", List.of("green", "red"))).check(schema, imported);
+    new Descriptor("p", "com.acme.store.Store", Map.of("kind", "red", "kinds", List.of("green", "red"))).check(schema, imported);
     SchemaException one = assertThrows(SchemaException.class,
-      () -> new Descriptor("p", "Store", Map.of("kind", "blue", "kinds", List.of("red"))).check(schema, imported));
+      () -> new Descriptor("p", "com.acme.store.Store", Map.of("kind", "blue", "kinds", List.of("red"))).check(schema, imported));
     assertTrue(one.getMessage().contains("not a value of the enum 'Color'"), one.getMessage());
     SchemaException many = assertThrows(SchemaException.class,
-      () -> new Descriptor("p", "Store", Map.of("kind", "red", "kinds", List.of("pink"))).check(schema, imported));
+      () -> new Descriptor("p", "com.acme.store.Store", Map.of("kind", "red", "kinds", List.of("pink"))).check(schema, imported));
     assertTrue(many.getMessage().contains("pink"), many.getMessage());
     // Without the loaded contract the enum cannot be resolved.
     assertThrows(SchemaException.class,
-      () -> new Descriptor("p", "Store", Map.of("kind", "red", "kinds", List.of("red"))).check(schema));
+      () -> new Descriptor("p", "com.acme.store.Store", Map.of("kind", "red", "kinds", List.of("red"))).check(schema));
   }
 
   @Test

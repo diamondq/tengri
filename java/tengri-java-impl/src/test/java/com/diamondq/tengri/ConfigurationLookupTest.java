@@ -75,7 +75,7 @@ class ConfigurationLookupTest {
 
   private static FakeShim greeterShim() {
     FakeShim shim = new FakeShim("g");
-    shim.component("p", "Greeter", Map.of());
+    shim.component("p", "com.diamondq.tengri.test.Greeter", Map.of());
     return shim;
   }
 
@@ -208,7 +208,7 @@ class ConfigurationLookupTest {
     FakeShim shim = greeterShim();
     shim.componentEntries.add(entry("name", true, false, null));
     store(shim, new FakeStore().with("name", "fromStore"), null);
-    InstanceRef made = shim.running("p", "Greeter", Map.of(), "hi");
+    InstanceRef made = shim.running("p", "com.diamondq.tengri.test.Greeter", Map.of(), "hi");
     Tengri tengri = host(shim);
     InstanceEntry<Greeter> hosted = tengri.finder(Greeter.class).find(null).get(0);
     tengri.finder(Greeter.class).reconfigure(hosted, new ComponentConfig(Map.of()));

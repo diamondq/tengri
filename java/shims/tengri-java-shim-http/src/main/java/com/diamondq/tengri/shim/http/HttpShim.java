@@ -127,6 +127,9 @@ public final class HttpShim
   private static final Pattern FULL_CONTRACT_ID = Pattern.compile(
     "[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9]*");
 
+  /** The full id of the Service contract (EX-D4, ES-D30), which a required component implements. */
+  private static final String SERVICE_CONTRACT_ID = "com.diamondq.tengri.service.Service";
+
   private static final String SEED_MAGIC = "tengri-http-seed-1";
 
   private final Object mLock = new Object();
@@ -290,7 +293,7 @@ public final class HttpShim
    * @param value the YAML value, or null
    * @return the entries, empty for null
    * @throws IllegalArgumentException when it is malformed, or the class is not found, is not a contract or is not
-   *   annotated {@code @Contract("Service")}
+   *   annotated {@code @Contract("com.diamondq.tengri.service.Service")}
    */
   static List<Require> requires(Object value) {
     List<Require> result = new ArrayList<>();
@@ -317,8 +320,8 @@ public final class HttpShim
         throw new IllegalArgumentException("the class '" + name + "' of the required component '" + component
           + "' cannot be loaded");
       }
-      if (!c.isInterface() || !hasContractId(c, "Service")) throw new IllegalArgumentException("the class '" + name
-        + "' is not a contract annotated @Contract(\"Service\")");
+      if (!c.isInterface() || !hasContractId(c, SERVICE_CONTRACT_ID)) throw new IllegalArgumentException("the class '" + name
+        + "' is not a contract annotated @Contract(\"" + SERVICE_CONTRACT_ID + "\")");
       result.add(new Require(component, c, shared));
     }
     return result;

@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 
 /**
  * Gives a Java contract its YAML contract id (JH-D20, EO-D18, ES-D6), such as
- * {@code @Contract("Greeter")}. The id does not depend on the Java name or package of the contract. The schema
+ * {@code @Contract("com.diamondq.tengri.test.Greeter")}, the full id of ES-D30 (the namespace, the contract name in lower case and the name). The id does not depend on the Java name or package of the contract. The schema
  * generator writes it on each contract that it generates, and the host matches the contract id of a component to the
  * value of this annotation.
  */

@@ -102,7 +102,7 @@ class HttpShimTest {
   @Test
   void jp_d1_every_operation_but_the_config_needs_configShim() {
     assertThrows(ShimNotConfiguredException.class, () -> mShim.discover(null));
-    assertThrows(ShimNotConfiguredException.class, () -> mShim.describe(new ComponentRef("a", "B")));
+    assertThrows(ShimNotConfiguredException.class, () -> mShim.describe(new ComponentRef("a", "com.diamondq.tengri.test.B")));
     assertThrows(ShimNotConfiguredException.class, mShim::running);
   }
 

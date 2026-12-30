@@ -68,7 +68,7 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_a_start_that_matches_is_returned_with_no_stop() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     Optional<InstanceEntry<Greeter>> found =
       host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
     assertTrue(found.isPresent());
@@ -79,8 +79,8 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_a_start_that_does_not_match_is_stopped_and_the_next_candidate_is_tried() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
-    shim.component("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
     Optional<InstanceEntry<Greeter>> found =
       host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
@@ -94,8 +94,8 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_every_candidate_failing_gives_none_and_no_more_starts_than_candidates() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
-    shim.component("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
     shim.ownValues.put("p2", Map.of("x", flag(false)));
     Optional<InstanceEntry<Greeter>> found =
@@ -109,7 +109,7 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_no_candidate_starts_nothing() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(false)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(false)));
     assertFalse(host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS).isPresent());
     assertTrue(calls(shim, "start").isEmpty());
   }
@@ -117,7 +117,7 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_a_descriptor_that_matches_and_an_answer_that_does_not_with_if_none() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("kind", text("a")));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("kind", text("a")));
     shim.ownValues.put("p1", Map.of("kind", text("b")));
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     assertFalse(finder.acquire("(kind=a)", StartPolicy.IF_NONE).isPresent());
@@ -131,7 +131,7 @@ class ProviderRecheckTest {
   @Test
   void eo_d24_a_candidate_is_tried_at_most_once_in_a_call_even_when_an_answer_would_change() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
     assertFalse(host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS).isPresent());
     assertEquals(1, calls(shim, "start").size());
@@ -140,7 +140,7 @@ class ProviderRecheckTest {
   @Test
   void eo_d23_component_id_is_added_after_an_answer() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     // the answer has no componentId, and the filter still sees it
     shim.ownValues.put("p1", Map.of("x", flag(true)));
     assertTrue(host(shim).finder(Greeter.class).acquire("(&(x=true)(componentId=p1))", StartPolicy.ALWAYS).isPresent());
@@ -151,7 +151,7 @@ class ProviderRecheckTest {
   @Test
   void eo_d23_an_answer_cannot_set_the_component_id() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(true), "componentId", text("other")));
     assertTrue(host(shim).finder(Greeter.class).acquire("(componentId=p1)", StartPolicy.ALWAYS).isPresent());
   }

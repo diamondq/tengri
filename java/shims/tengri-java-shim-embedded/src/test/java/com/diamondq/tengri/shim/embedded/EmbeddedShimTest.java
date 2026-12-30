@@ -42,7 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class EmbeddedShimTest {
 
-  @Contract("Greeter")
+  @Contract("com.diamondq.tengri.test.Greeter")
   public interface Greeter {
 
     String greet();
@@ -84,7 +84,7 @@ class EmbeddedShimTest {
   }
 
   private static ComponentRef ref(String id) {
-    return new ComponentRef(id, "Greeter");
+    return new ComponentRef(id, "com.diamondq.tengri.test.Greeter");
   }
 
   private static ComponentConfig config(String key, String value) {
@@ -122,7 +122,7 @@ class EmbeddedShimTest {
     assertEquals(entries, description.entries());
     assertEquals(caps, description.capabilities());
     assertThrows(ComponentNotFoundException.class, () -> shim.describe(ref("missing")));
-    assertThrows(ComponentNotFoundException.class, () -> shim.describe(new ComponentRef("a", "Other")));
+    assertThrows(ComponentNotFoundException.class, () -> shim.describe(new ComponentRef("a", "com.diamondq.tengri.test.Other")));
   }
 
   // ---- JE-D2 point 3: discover and the seed ----

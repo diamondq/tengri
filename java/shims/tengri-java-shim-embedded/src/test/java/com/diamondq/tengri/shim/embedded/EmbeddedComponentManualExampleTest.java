@@ -28,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class EmbeddedComponentManualExampleTest {
 
-  @Contract("Greeter")
+  @Contract("com.diamondq.tengri.test.Greeter")
   public interface Greeter {
 
     String greet();

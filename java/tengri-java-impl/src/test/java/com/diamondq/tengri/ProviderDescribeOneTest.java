@@ -58,8 +58,8 @@ class ProviderDescribeOneTest {
   @Test
   void eo_d29_a_first_match_is_started_and_the_components_after_it_are_not_described() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
-    shim.component("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     Optional<InstanceEntry<Greeter>> found =
       host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
     assertEquals("p1", found.orElseThrow().ref().component().componentId());
@@ -70,8 +70,8 @@ class ProviderDescribeOneTest {
   @Test
   void eo_d29_a_component_that_does_not_match_is_skipped() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(false)));
-    shim.component("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(false)));
+    shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     Optional<InstanceEntry<Greeter>> found =
       host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
     assertEquals("p2", found.orElseThrow().ref().component().componentId());
@@ -82,8 +82,8 @@ class ProviderDescribeOneTest {
   @Test
   void eo_d29_every_component_is_described_at_most_once() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
-    shim.component("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
     shim.ownValues.put("p2", Map.of("x", flag(false)));
     assertFalse(host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS).isPresent());
@@ -94,9 +94,9 @@ class ProviderDescribeOneTest {
   @Test
   void eo_d29_a_start_that_does_not_match_goes_on_to_the_next_component_and_stops_there() {
     OwnValuesShim shim = new OwnValuesShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
-    shim.component("p2", "Greeter", Map.of("x", flag(true)));
-    shim.component("p3", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("p3", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     shim.ownValues.put("p1", Map.of("x", flag(false)));
     Optional<InstanceEntry<Greeter>> found =
       host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS);
@@ -108,8 +108,8 @@ class ProviderDescribeOneTest {
   @Test
   void eo_d29_a_component_that_cannot_be_described_fails_the_call() {
     FailingDescribeShim shim = new FailingDescribeShim("a");
-    shim.component("bad", "Greeter", Map.of("x", flag(true)));
-    shim.component("p2", "Greeter", Map.of("x", flag(true)));
+    shim.component("bad", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     assertThrows(TengriException.class, () -> finder.acquire("(x=true)", StartPolicy.ALWAYS));
     assertTrue(shim.calls.stream().noneMatch("start"::equals));
@@ -118,8 +118,8 @@ class ProviderDescribeOneTest {
   @Test
   void eo_d29_a_component_after_the_match_is_not_described_even_when_it_would_fail() {
     FailingDescribeShim shim = new FailingDescribeShim("a");
-    shim.component("p1", "Greeter", Map.of("x", flag(true)));
-    shim.component("bad", "Greeter", Map.of("x", flag(true)));
+    shim.component("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    shim.component("bad", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     List<String> ids = new ArrayList<>();
     ids.add(host(shim).finder(Greeter.class).acquire("(x=true)", StartPolicy.ALWAYS).orElseThrow().ref()
       .component().componentId());

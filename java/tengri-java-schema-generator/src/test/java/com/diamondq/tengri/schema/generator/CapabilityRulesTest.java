@@ -177,10 +177,10 @@ class CapabilityRulesTest {
     good.put("minAge", 1L);
     good.put("maxAge", 5L);
     good.put("tags", List.of());
-    new Descriptor("p", "Voice", good).check(schema);
+    new Descriptor("p", "com.acme.voice.Voice", good).check(schema);
     Map<String, Object> bad = new HashMap<>(good);
     bad.put("minAge", 9L);
-    SchemaException e = assertThrows(SchemaException.class, () -> new Descriptor("p", "Voice", bad).check(schema));
+    SchemaException e = assertThrows(SchemaException.class, () -> new Descriptor("p", "com.acme.voice.Voice", bad).check(schema));
     assertTrue(e.getMessage().contains("ordered"), e.getMessage());
   }
 
@@ -292,14 +292,14 @@ class CapabilityRulesTest {
     values.put("minAge", 1L);
     values.put("maxAge", 5L);
     values.put("tags", List.of());
-    new Descriptor("p", "Voice", values).check(schema);
+    new Descriptor("p", "com.acme.voice.Voice", values).check(schema);
     values.remove("maxAge");
-    assertThrows(SchemaException.class, () -> new Descriptor("p", "Voice", values).check(schema));
+    assertThrows(SchemaException.class, () -> new Descriptor("p", "com.acme.voice.Voice", values).check(schema));
     values.put("maxAge", 5L);
     values.put("limit", 3L);
     values.put("pronunciationType", "ipa");
-    new Descriptor("p", "Voice", values).check(schema);
+    new Descriptor("p", "com.acme.voice.Voice", values).check(schema);
     values.put("pronunciationType", "nope");
-    assertThrows(SchemaException.class, () -> new Descriptor("p", "Voice", values).check(schema));
+    assertThrows(SchemaException.class, () -> new Descriptor("p", "com.acme.voice.Voice", values).check(schema));
   }
 }

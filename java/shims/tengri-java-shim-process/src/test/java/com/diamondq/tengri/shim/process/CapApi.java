@@ -10,7 +10,7 @@ import java.util.Map;
  * A contract with capabilities that an instance reports, as a hand-written fixture of the typed record
  * with {@code toValues()} and {@code fromValues(...)}.
  */
-@Contract("CapApi")
+@Contract("com.diamondq.tengri.test.CapApi")
 public interface CapApi {
 
   /** The typed record of the capabilities. */

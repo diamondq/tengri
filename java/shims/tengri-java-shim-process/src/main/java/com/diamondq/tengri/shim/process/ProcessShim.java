@@ -120,6 +120,10 @@ public final class ProcessShim
 
   private static final Pattern ID = Pattern.compile("[A-Za-z0-9._-]+");
 
+  /** The full id of a contract (ES-D30): a dotted lower-case namespace, a period and the contract name. */
+  private static final Pattern FULL_CONTRACT_ID = Pattern.compile(
+    "[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9]*");
+
   private static final String SEED_MAGIC = "tengri-process-seed-1";
 
   private final Object mLock = new Object();
@@ -245,8 +249,8 @@ public final class ProcessShim
     String id = text(map, KEY_COMPONENT_ID);
     if (!ID.matcher(id).matches()) throw new IllegalArgumentException("the component id '" + id + "' is malformed");
     String contractId = text(map, KEY_CONTRACT_ID);
-    if (!ID.matcher(contractId).matches())
-      throw new IllegalArgumentException("the contract id '" + contractId + "' is malformed");
+    if (!FULL_CONTRACT_ID.matcher(contractId).matches()) throw new IllegalArgumentException("the contract id '"
+      + contractId + "' is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, JH-D46)");
     if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding))
       throw new IllegalArgumentException("there is no binding map");
     boolean hasMethods = binding.containsKey(KEY_METHODS);

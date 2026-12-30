@@ -1,5 +1,5 @@
 componentId: docker-kokoro-service
-contractId: Service
+contractId: com.diamondq.tengri.service.Service
 binding:
   program: {name: docker, config: docker}
   service:
