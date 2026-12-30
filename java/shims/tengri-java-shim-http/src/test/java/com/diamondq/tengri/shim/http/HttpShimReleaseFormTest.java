@@ -84,7 +84,7 @@ class HttpShimReleaseFormTest {
   }
 
   @Test
-  void eh_d9_a_handle_parameter_in_a_grandchild_is_skipped() throws Exception {
+  void eh_d9_a_handle_parameter_in_a_nested_handle_binding_is_skipped() throws Exception {
     write("deep", "com.diamondq.tengri.test.HandleParamApi", HandleParamApi.class, "          methods:\n            withModel:\n"
       + "              request: {verb: POST, path: /inner}\n              response:\n"
       + "                result: {encoding: handle, path: data.id}\n                binding:\n"

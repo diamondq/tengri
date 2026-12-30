@@ -378,7 +378,7 @@ class ProcessShimInstanceTest {
     InstanceRef a = mShim.start(ref, config("java", JAVA, "flag", "-version"));
     mShim.stop(a);
     mShim.stop(a);
-    mShim.stop(new InstanceRef("unknown", ref, Map.of(), null));
+    mShim.stop(new InstanceRef("unknown", ref, Map.of()));
     mShim.stop(null);
     assertTrue(mShim.running().isEmpty());
   }
@@ -449,7 +449,7 @@ class ProcessShimInstanceTest {
   @Test
   void jx_d2_an_unknown_instance_raises_instance_not_found() throws Exception {
     ComponentRef ref = javaComponent("nf");
-    InstanceRef ghost = new InstanceRef("ghost", ref, Map.of(), null);
+    InstanceRef ghost = new InstanceRef("ghost", ref, Map.of());
     assertThrows(InstanceNotFoundException.class, () -> mShim.restart(ghost));
     assertThrows(InstanceNotFoundException.class, () -> mShim.reconfigure(ghost, config()));
     assertThrows(InstanceNotFoundException.class, () -> mShim.resolve(ghost));
@@ -464,7 +464,7 @@ class ProcessShimInstanceTest {
     mShim.restart(a);
     assertEquals(a.capabilities(), mShim.running().get(0).capabilities());
     // a caller's own values in an InstanceRef are ignored: the instance id alone names it
-    InstanceRef other = new InstanceRef(a.instanceId(), ref, Map.of(), null);
+    InstanceRef other = new InstanceRef(a.instanceId(), ref, Map.of());
     mShim.reconfigure(other, config("java", JAVA, "flag", "-version"));
     assertEquals(a.capabilities(), mShim.running().get(0).capabilities());
   }

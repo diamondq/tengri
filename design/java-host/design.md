@@ -343,6 +343,16 @@
      instance when the host closes, with the failures collected as before. `InstanceRef` has no `parentInstanceId`.
   3. `JP-D17` and `JX-D11` make an instance for a handle as `EO-D36` point 3 says, with no `parentInstanceId`.
   4. `@ReturnsInstance` and `instanceOf` stay.
+
+- **JH-D50** *(approved)* **Tengri has instanceById for the handover of an instance entry.**
+  `ES-D36` makes a config entry of the kind `instance` name a running instance and hands over its proxy, and a shim has
+  to get that instance from the host (`P-C26`):
+  1. The core API `Tengri` has `Optional<InstanceEntry<Object>> instanceById(String instanceId)`, which returns the
+     reference and the proxy of the running instance with that id, and an empty `Optional` for a null, unknown or
+     malformed id.
+  2. The host uses it for the check of an `instance` entry (`ConfigInvalid` when it is empty or of another contract),
+     and a shim calls it to get the proxy of the instance that a config entry names.
+
 - **JH-D47** *(approved)* **The class of a generated error is never final.**
   `JH-D28` point 1 makes the class of an error `final` unless another error of the same contract extends it. Since
   `ES-D29` an error may extend an error of an imported contract, and the generator of the imported contract cannot know
@@ -447,12 +457,11 @@
   `hasValues`. Should it become a helper of the core API (so the shims share it), or stay in each shim? Found during
   `JE-I3` and `JT-I3` (`P-C13`).
 
-- **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19, JH-D38, JH-D39)* **The Java core is split into an API and an implementation.**
+- **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19, JH-D38, JH-D39; revised 2026-12-30)* **The Java core is split into an API and an implementation.**
   The artifact `tengri-java-core` ends. The Java tree has these changes (`P-C19`):
   1. `tengri-java-api` (`com.diamondq.tengri.java`, folder `java/tengri-java-api`) holds what a host, a component and a
      shim use: the contracts, records, annotations, errors, the `shim` and `configuration` packages, `RecordRules`,
-     `CapabilityFilter`, and the helpers `TengriProxy`, `TengriAny`, `AnyCallCheck`, `ComponentCapabilities` and
-     `InstanceChildren`. It declares no dependency on a shim or on the implementation.
+     `CapabilityFilter`, and the helpers `TengriProxy`, `TengriAny`, `AnyCallCheck` and `ComponentCapabilities`. It declares no dependency on a shim or on the implementation.
   2. `tengri-java-impl` (`com.diamondq.tengri.java`, folder `java/tengri-java-impl`) holds the implementation of
      `Tengri` and the tests that exist now in the core.
   3. `Tengri` is a contract. `Tengri.builder()` loads a `TengriFactory` (a contract of the API with

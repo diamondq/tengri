@@ -1113,22 +1113,23 @@ Summary: JH-I72 Status: done Blocked By: Desc: The test of `HttpShimErrorNamesTe
 
 ### JH-I73 The schema and the core API drop the child instance
 
-Summary: JH-I73 Status: todo Blocked By: Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
+Summary: JH-I73 Status: done Blocked By: Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
 
-- *Covers:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`
+- *Covers:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`, `JH-D50`
 - *Deliverables:*
-  - Code: `Shim.yaml` drops `parentInstanceId` from `InstanceRef` and the `NotRestartable` use for children, adds `instance` to `ConfigEntryKind` and `contractId: text?` to `ConfigEntryDescription`; `Tengri.fillSettings` checks that an `instance` entry names a running instance of its contract and hands over its proxy, with `ConfigInvalid` for none; the proxy of the core API converts, at each call, an argument or a result that `knownInstance` knows into its proxy and raises `ComponentFailed` for a component-typed result that it does not know; the host no longer keeps parent and child links, stops no instance for another one, and `close()` stops every instance
+  - Code: `Shim.yaml` drops `parentInstanceId` from `InstanceRef` and the `NotRestartable` use for children, adds `instance` to `ConfigEntryKind` and `contractId: text?` to `ConfigEntryDescription`; `Tengri.checkConfig` (`JH-D18`) checks that an `instance` entry names a running instance of its contract, with `ConfigInvalid` for none, and `Tengri.instanceById` (`JH-D50`) gives a shim the proxy to hand over; the proxy of the core API converts, at each call, an argument or a result that `knownInstance` knows into its proxy and raises `ComponentFailed` for a component-typed result that it does not know; the host no longer keeps parent and child links, stops no instance for another one, and `close()` stops every instance
   - Unit tests: the conversion of `this`, of an argument and of a result, one proxy per instance, an unknown result, a config entry reference and a bad one, a creator that stops or restarts while the created instance runs, `find` and `acquire` returning a created instance, and `close()` stopping all (`eo_d34_*`, `eo_d35_*`, `eo_d36_*`, `es_d36_*`, `jh_d49_*`)
   - Manual: `manual/contract-schema-mappings.md` names the `instance` kind and no longer names `parentInstanceId`
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the API, the implementation and the generator; the shim tests that use children fail until `JE-I11`, `JT-I11`, `JP-I20` and `JX-I21` change them, and the Evidence lists each
   - nothing in the core API names a child or a parent instance
 - *Implementation Item Dependencies:* `JH-I69`
+- *Evidence:* In `tengri-schemas`, `Shim.yaml` drops `parentInstanceId` from `InstanceRef` (the error `NotRestartable` stays, as `EO-D27` keeps it, and its comment no longer names a child), and `Common.yaml`, where `ConfigEntryKind` and `ConfigEntryDescription` are since `JH-D46`, gets the kind `instance` and `contractId: text?`; the generated sources in `tengri-java-api` equal the generator output (`CoreApiGeneratedTest`). In `tengri-java-api`, `InstanceChildren` is deleted, and `TengriProxy.wrap` takes a `TengriProxy.Known` (`TengriProxy.known(Supplier<Tengri>)` makes one from `Tengri.knownInstance`): at each call it converts an argument or a result of a component type (a contract with `@Contract`, or an `Optional` of one as a result) that the host knows, `this` included, into its proxy, and raises `ComponentFailedException` for a component result that the host does not know (the caller gets an `UndeclaredThrowableException` for a method that does not declare it); `Tengri.instanceById(String)` is new, so that a shim gets the proxy that a config entry names. In `tengri-java-impl`, `TengriImpl` keeps no parent link, `stop` stops only its instance, `close()` stops every instance, `find` and `acquire` list every instance, and `checkConfig` checks an `instance` entry (the value or the default names a running instance of `contractId`, and `contractId` is given), with `ConfigInvalid` that names the entry. Tests: `TengriProxyTest` (`eo_d34_*`, `jh_d49_*`, `eo_d36_*`), `ComponentReturnHostTest` (`eo_d34_*`, `jh_d49_*`, `eo_d36_*`, `eo_d35_*`, with a fake shim on `TengriProxy`), `InstanceReferenceConfigTest` (`es_d36_*`), `TengriCloseTest` (`jh_d49_*`), `ShimChangesTest` and `FirstVersionProofTest`. `./mvnw.cmd -q install` passes for `tengri-schemas`, `tengri-java-api`, `tengri-java-impl`, `tengri-java-schema-generator` and `tengri-java-test-support`. The shim modules do not build until their items change them: `tengri-java-shim-jar` and `tengri-java-shim-process` fail to compile (`JarShim` and `ProcessShim` use the deleted `InstanceChildren`, the 4-argument `InstanceRef` and the 6-argument `ConfigEntryDescription`), and `tengri-java-shim-embedded` and `tengri-java-shim-http` do the same by the same code (`EmbeddedShim`, `HttpShim`, `HttpProxy`, `ProcessProxy`, and the tests that use `parentInstanceId`), which `JE-I11`, `JT-I11`, `JP-I20` and `JX-I21` change.
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I74 The handle of a component
 
-Summary: JH-I74 Status: blocked Blocked By: JH-I73, JH-I80 Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
+Summary: JH-I74 Status: blocked Blocked By: JH-I80 Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
 
 - *Covers:* `EO-D41`, `JH-D51`
 - *Deliverables:*
@@ -1212,7 +1213,7 @@ Summary: JH-I79 Status: blocked Blocked By: JH-I80 Desc: The finder raises a `Te
 
 ### JH-I80 The cross-shim test module
 
-Summary: JH-I80 Status: blocked Blocked By: JH-I73 Desc: A module `tengri-java-integration-test` with the implementation and both shims, and a helper in the test-support module that compiles a component JAR from source strings and a manifest map.
+Summary: JH-I80 Status: todo Blocked By: Desc: A module `tengri-java-integration-test` with the implementation and both shims, and a helper in the test-support module that compiles a component JAR from source strings and a manifest map.
 
 - *Covers:* `JH-D56`
 - *Deliverables:*
@@ -1243,6 +1244,7 @@ Summary: JH-I80 Status: blocked Blocked By: JH-I73 Desc: A module `tengri-java-i
 | `EO-D36` | `JH-I73` | `eo_d36_*` |
 | `ES-D36` | `JH-I73` | `es_d36_*` |
 | `JH-D49` | `JH-I73` | `jh_d49_*` |
+| `JH-D50` | `JH-I73` | `jh_d50_*` |
 | `JH-D48` | `JH-I70` | `jh_d48_*` |
 | `ES-D29` | `JH-I63`, `JH-I64` | `es_d29_*` |
 | `ES-D30` | `JH-I62`, `JH-I65`, `JH-I68` | `es_d30_*` |

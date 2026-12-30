@@ -3,6 +3,7 @@ package com.diamondq.tengri;
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentConfig;
@@ -209,12 +210,6 @@ public final class TengriImpl
       throw new TengriException("The instance " + instance.instanceId() + " is not found");
     }
     try {
-      // EO-D35 point 2: a child has no config to rebuild it from, and its component id is not one that describe knows
-      for (InstanceRef running : located.shim.shim().running()) {
-        if (running.instanceId().equals(located.instance.instanceId()) && running.parentInstanceId() != null) {
-          throw new NotRestartableException(instance.instanceId());
-        }
-      }
       ComponentDescription description = located.shim.shim().describe(located.instance.component());
       ComponentConfig filled = fill(located.instance.component(), description.entries(), config);
       checkConfig(description.entries(), filled.settings());
@@ -247,13 +242,8 @@ public final class TengriImpl
       return;
     }
     try {
-      JavaShim shim = located.shim.shim();
-      // EO-D35 point 3, JH-D31 point 4: the children of an instance stop before it, the deepest first
-      List<InstanceRef> running = shim.running();
-      for (InstanceRef child : descendants(running, located.instance.instanceId())) {
-        shim.stop(child);
-      }
-      shim.stop(located.instance);
+      // EO-D35 point 3, JH-D49 point 2: no other instance stops with it
+      located.shim.shim().stop(located.instance);
     }
     catch (ShimNotConfiguredException | ComponentFailedException | AuthenticationFailedException e) {
       throw new TengriException("The instance " + instance.instanceId() + " was not stopped", e);
@@ -261,8 +251,7 @@ public final class TengriImpl
   }
 
   /**
-   * Closes the host (JH-D34 point 1): stops every running instance of every shim, the children of an instance before it
-   * (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
+   * Closes the host (JH-D34 point 1): stops every running instance of every shim (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
    * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
    * (the first failure is its cause, the others are suppressed). A second call does nothing.
    *
@@ -283,14 +272,7 @@ public final class TengriImpl
         failures.add(new TengriException("The shim " + shim.name() + " cannot list its instances", e));
         running = List.of();
       }
-      List<InstanceRef> order = new ArrayList<>();
-      for (InstanceRef candidate : running) {
-        if (candidate.parentInstanceId() == null) {
-          order.addAll(descendants(running, candidate.instanceId()));
-          order.add(candidate);
-        }
-      }
-      for (InstanceRef instance : order) {
+      for (InstanceRef instance : running) {
         try {
           shim.shim().stop(instance);
         }
@@ -318,22 +300,10 @@ public final class TengriImpl
     }
   }
 
-  /** The descendants of an instance among the running ones of its shim, the deepest first. */
-  private static List<InstanceRef> descendants(List<InstanceRef> running, String parentId) {
-    List<InstanceRef> result = new ArrayList<>();
-    for (InstanceRef candidate : running) {
-      if (parentId.equals(candidate.parentInstanceId())) {
-        result.addAll(descendants(running, candidate.instanceId()));
-        result.add(candidate);
-      }
-    }
-    return result;
-  }
-
   /**
    * Gives the instance of an instance that the host knows (JH-D31 point 2): the object that a finder or a shim
-   * handed out, the real object behind it, or a child. It decides whether a component that a method returned is an
-   * instance already (EO-D26), and it gives a caller the instance to stop, as a child has no other way to be found.
+   * handed out, or the real object behind it. It decides whether a component that crosses a proxy is an instance that the
+   * host knows (EO-D34 point 3, EO-D36 point 1), and it gives a caller the instance to stop.
    *
    * @param component an instance, or null
    * @return its instance, with the instance id of this object (JH-D19 point 3), or empty when the host does not know it
@@ -345,8 +315,8 @@ public final class TengriImpl
 
   /**
    * Like {@link #instanceOf(Object)}, with the instance that the host hands out for the instance, which is the
-   * proxy of a component that returns instances (JH-D31 point 3). It is public (JH-D34 point 2), because the shims in other
-   * modules use it to give a caller the instance itself when a method returns one that is known (EO-D26). A call on the
+   * proxy of the instance (EO-D34 point 2). It is public (JH-D34 point 2), because the shims in other
+   * modules use it to hand over the proxy of a known instance (EO-D34 point 3, JH-D49 point 1). A call on the
    * instance of an instance that has stopped raises an {@link IllegalStateException} (JH-D34 point 3).
    *
    * @param component an instance, or null
@@ -403,30 +373,83 @@ public final class TengriImpl
     if (shim == null) {
       return null;
     }
-    // an operation names an instance by its id alone (EO-D17 point 3), so the parent that a caller passes is ignored
-    return new Located(shim, new InstanceRef(id.substring(at + 1), instance.component(), instance.capabilities(), null));
+    // an operation names an instance by its id alone (EO-D17 point 3), so the values that a caller passes are ignored
+    return new Located(shim, new InstanceRef(id.substring(at + 1), instance.component(), instance.capabilities()));
   }
 
   private static InstanceRef qualify(Shim shim, InstanceRef made) {
-    String parent = made.parentInstanceId() == null ? null : shim.name() + NAME_SEPARATOR + made.parentInstanceId();
-    return new InstanceRef(shim.name() + NAME_SEPARATOR + made.instanceId(), made.component(), made.capabilities(),
-      parent);
+    return new InstanceRef(shim.name() + NAME_SEPARATOR + made.instanceId(), made.component(), made.capabilities());
+  }
+
+  /**
+   * Gives a running instance by its instance id, the id of the host (JH-D19 point 3): the instance and its proxy.
+   *
+   * @param instanceId the instance id, or null
+   * @return the instance and its proxy, or empty when no running instance has that id
+   */
+  @Override
+  public Optional<InstanceEntry<Object>> instanceById(String instanceId) {
+    if (instanceId == null) {
+      return Optional.empty();
+    }
+    Located located = locate(new InstanceRef(instanceId, null, Map.of()));
+    if (located == null) {
+      return Optional.empty();
+    }
+    try {
+      for (InstanceRef running : located.shim.shim().running()) {
+        if (running.instanceId().equals(located.instance.instanceId())) {
+          return Optional.of(new InstanceEntry<>(qualify(located.shim, running), located.shim.shim().resolve(running)));
+        }
+      }
+    }
+    catch (ShimNotConfiguredException | AuthenticationFailedException e) {
+      throw new TengriException("The shim " + located.shim.name() + " cannot list its instances", e);
+    }
+    catch (InstanceNotFoundException e) {
+      // the instance went away since running() was called: it is not running now
+    }
+    return Optional.empty();
   }
 
   /**
    * Checks a config against config entries (JH-D18 point 2): an entry that is required, has no default and has no
-   * value is an error.
+   * value is an error. An entry of kind {@code instance} that has a value (or a default) must name a running instance of
+   * its contract, and the entry must give the contract (ES-D36 points 1 and 2); the shim then hands the component the
+   * proxy of that instance (EO-D34 point 1).
    */
-  static void checkConfig(List<ConfigEntryDescription> entries, Map<String, String> settings)
-    throws ConfigInvalidException {
+  void checkConfig(List<ConfigEntryDescription> entries, Map<String, String> settings) throws ConfigInvalidException {
     if (entries == null) {
       return;
     }
     for (ConfigEntryDescription entry : entries) {
-      if (entry.required() && entry.defaultValue() == null
-        && (settings == null || settings.get(entry.name()) == null)) {
+      String value = settings == null ? null : settings.get(entry.name());
+      if (entry.required() && entry.defaultValue() == null && value == null) {
         throw new ConfigInvalidException(entry.name(), "The required entry " + entry.name() + " has no value");
       }
+      if (entry.kind() == ConfigEntryKind.instance) {
+        checkInstanceEntry(entry, value == null ? entry.defaultValue() : value);
+      }
+    }
+  }
+
+  /** ES-D36 points 1 and 2: the value of an entry of kind instance is the id of a running instance of its contract. */
+  private void checkInstanceEntry(ConfigEntryDescription entry, String value) throws ConfigInvalidException {
+    if (entry.contractId() == null || entry.contractId().isBlank()) {
+      throw new ConfigInvalidException(entry.name(), "The entry " + entry.name()
+        + " is of kind instance and does not give the contract id of the instance");
+    }
+    if (value == null) {
+      return;
+    }
+    Optional<InstanceEntry<Object>> found = instanceById(value);
+    if (found.isEmpty()) {
+      throw new ConfigInvalidException(entry.name(),
+        "The value " + value + " of the entry " + entry.name() + " is not a running instance");
+    }
+    if (found.get().ref().component() == null || !entry.contractId().equals(found.get().ref().component().contractId())) {
+      throw new ConfigInvalidException(entry.name(), "The instance " + value + " of the entry " + entry.name()
+        + " is not an instance of the contract " + entry.contractId());
     }
   }
 
@@ -516,8 +539,7 @@ public final class TengriImpl
         throw new TengriException("The shim " + shim.name() + " cannot list its instances", e);
       }
       for (InstanceRef instance : instances) {
-        if (instance.parentInstanceId() != null || instance.component() == null
-          || !CONFIGURATION_INTERFACE_ID.equals(instance.component().contractId())) {
+        if (instance.component() == null || !CONFIGURATION_INTERFACE_ID.equals(instance.component().contractId())) {
           continue;
         }
         CapabilityValue value = instance.capabilities() == null ? null : instance.capabilities().get("priority");
@@ -740,7 +762,7 @@ public final class TengriImpl
           Map<String, String> settings =
             tengri.fillSettings(new Requester(RequesterKind.shim, shim.name()), entries, config.settings());
           ShimConfig filled = settings == config.settings() ? config : new ShimConfig(settings);
-          checkConfig(entries, filled.settings());
+          tengri.checkConfig(entries, filled.settings());
           shim.shim().configShim(filled);
           tengri.configuredShims.add(shim.name());
         }
@@ -896,9 +918,7 @@ public final class TengriImpl
           throw new TengriException("The shim " + shim.name() + " cannot list its instances", e);
         }
         for (InstanceRef instance : instances) {
-          // EO-D35 point 2: a child is private, so find and get skip it
-          if (instance.parentInstanceId() != null || instance.component() == null
-            || !contractId.equals(instance.component().contractId())
+          if (instance.component() == null || !contractId.equals(instance.component().contractId())
             || !filter.matches(plain(instance.capabilities(), instance.component().componentId()), types)) {
             continue;
           }

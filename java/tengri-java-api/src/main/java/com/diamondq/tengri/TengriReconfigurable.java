@@ -9,7 +9,7 @@ import com.diamondq.tengri.shim.ComponentConfig;
  * An instance may implement this contract next to its contract. {@code reconfigure} of the instance then
  * checks and fills the config (JH-D18, EO-D19) and calls {@link #reconfigure(ComponentConfig)} on the object, with no swap
  * and no wait: the object handles its own concurrent calls, and stays consistent when the method throws (JH-D42 points 2
- * and 5). The shim asks {@code capabilities} and stops the children afterwards. An instance that does not implement
+ * and 5). The shim asks {@code capabilities} afterwards. An instance that does not implement
  * it is replaced by a new object that its constructor or factory makes with the new config (JH-D42 point 3).
  *
  * <p>

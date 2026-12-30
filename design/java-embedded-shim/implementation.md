@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -159,7 +159,7 @@ Summary: JE-I10 Status: done Blocked By: Desc: Nothing was left to code: `JE-I9`
 
 ### JE-I11 The embedded shim has no child instance
 
-Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+Summary: JE-I11 Status: done Blocked By: Desc: The embedded shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
@@ -170,6 +170,7 @@ Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops
   - `./mvnw.cmd -q install` passes for the embedded shim
   - nothing in the shim or its page names a child or `parentInstanceId`
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* `EmbeddedShim` no longer uses `InstanceChildren` (gone), makes no child and sets no `parentInstanceId`; `wrap` calls `TengriProxy.wrap(..., TengriProxy.known(...))`, so a known instance is handed out as its proxy and another object raises `ComponentFailed`. `EmbeddedShimChildrenTest` is replaced by `EmbeddedShimResultTest` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`). With the `JarShim` still on the old API, `./mvnw.cmd -q install -pl java/shims/tengri-java-shim-embedded` runs 66 tests: 57 pass, and 9 that build a `Tengri` through the builder fail with `NoClassDefFoundError: InstanceChildren` in `JarShim`; they pass once the jar shim item is done.
 - *Manual:* `manual/embedded-components.md`
 
 ## Coverage

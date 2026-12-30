@@ -1,10 +1,10 @@
 # P-C26 Revisit whether a returned instance is a child that is tied to its producer
 
-Summary: P-C26 Status: accepted Scope: EO Desc: Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept.
+Summary: P-C26 Status: done Scope: EO Desc: Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept.
 
 - *Created:* 2026-12-29
 - *Spawned:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`, `JH-I73`, `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21`
-- *Outcome:*
+- *Outcome:* A returned instance is an ordinary, independent instance, not a child: every reference to a component is a proxy (`EO-D34`), a returned or created instance is public and owned by whoever started it (`EO-D35`), a result is data or a component reference (`EO-D36`), a config entry may name an instance (`ES-D36`), and the Java host has no child (`JH-D49`, `JH-D50`); the schema, the core API, the host and the four shims were changed (`JH-I73`, `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21`).
 
 Source: the user, while `P-C25` was accepted: calling a returned instance a "child" and tying it to its producer may have been a conceptual mistake.
 

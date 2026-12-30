@@ -7,7 +7,8 @@ public enum ConfigEntryKind {
   flag,
   number,
   text,
-  texts;
+  texts,
+  instance;
 
   /**
    * Reads a value by its name, which is case sensitive (ES-D34).

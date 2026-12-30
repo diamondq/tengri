@@ -113,7 +113,7 @@ class EmbeddedShimTest {
   @Test
   void je_d3_describe_gives_the_entries_and_the_capability_values() throws Exception {
     List<ConfigEntryDescription> entries = List.of(new ConfigEntryDescription("name", "A name", ConfigEntryKind.text,
-      false, false, "x"));
+      false, false, "x", null));
     Map<String, CapabilityValue> caps = Map.of("gpu", new CapabilityValue(true, null, null, null));
     EmbeddedShim shim = configured(
       EmbeddedComponent.of("a", Greeter.class, caps, entries, false, false, c -> (Greeter) () -> "a"));
@@ -255,7 +255,7 @@ class EmbeddedShimTest {
   @Test
   void je_d3_start_checks_a_required_entry() throws Exception {
     List<ConfigEntryDescription> entries = List.of(new ConfigEntryDescription("name", "A name", ConfigEntryKind.text,
-      true, false, null));
+      true, false, null, null));
     EmbeddedShim shim = configured(
       EmbeddedComponent.of("a", Greeter.class, null, entries, false, false, c -> (Greeter) () -> "a"));
     ConfigInvalidException ex = assertThrows(ConfigInvalidException.class, () -> shim.start(ref("a"), null));
@@ -324,7 +324,7 @@ class EmbeddedShimTest {
   @Test
   void je_d3_restart_of_an_unknown_instance_is_an_error() throws Exception {
     EmbeddedShim shim = configured(greeter("a"));
-    InstanceRef missing = new InstanceRef("nope", ref("a"), Map.of(), null);
+    InstanceRef missing = new InstanceRef("nope", ref("a"), Map.of());
     assertThrows(InstanceNotFoundException.class, () -> shim.restart(missing));
     assertThrows(InstanceNotFoundException.class, () -> shim.reconfigure(missing, null));
   }

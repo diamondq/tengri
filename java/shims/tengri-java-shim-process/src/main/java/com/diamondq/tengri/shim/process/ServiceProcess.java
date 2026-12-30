@@ -428,7 +428,7 @@ final class ServiceProcess {
 
   // ---- the end of the process (EX-D8 points 3 and 5, JX-D4) ----
 
-  /** Remembers the descendants of the process: once the child exits they cannot be found any more. */
+  /** Remembers the descendants of the process: once the process exits they cannot be found any more. */
   private void refreshTree() {
     Process p = mProcess;
     if (p != null && p.isAlive()) p.descendants().forEach(mTree::add);

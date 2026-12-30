@@ -143,7 +143,7 @@ Summary: JT-I9 Status: done Blocked By: Desc: The Tengri JAR shim asks an instan
 
 ### JT-I11 The Tengri JAR shim has no child instance
 
-Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+Summary: JT-I11 Status: done Blocked By: Desc: The Tengri JAR shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
@@ -154,6 +154,8 @@ Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim sto
   - `./mvnw.cmd -q install` passes for the Tengri JAR shim
   - nothing in the shim or its page names a child or `parentInstanceId`
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* `JarShim` in `java/shims/tengri-java-shim-jar` no longer uses `InstanceChildren`: the stable proxy is made with `TengriProxy.wrap(..., TengriProxy.known(() -> mTengri), true)`, so a known instance that a method returns is handed out as its proxy and any other component result raises `ComponentFailed` with no instance made; `stop`, `restart`, `reconfigure` and `close` stop only their own instances; `InstanceRef` is made with no `parentInstanceId` and `ConfigEntryDescription` with a null `contractId`. `JarShimChildrenTest` is replaced by `JarShimResultTest` (`jt_d8_*`, `eo_d36_*`, `jh_d49_*`, `eo_d35_*`, 8 tests) and `JarShimTest` uses the new records; the section "A component that returns a component" of `manual/jar-components.md`. `./mvnw.cmd -q install -pl java/shims/tengri-java-shim-jar` passes; the whole reactor with `-fae` passes except `tengri-java-shim-process`, which waits for `JX-I21` (the embedded shim 66 tests and the HTTP shim 208 tests pass)
+- *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 
 ### JT-I10 The JAR shim reads a config entry kind by its generated name
@@ -199,10 +201,27 @@ Summary: JT-I14 Status: blocked Blocked By: JH-I77, JT-I13 Desc: The manifest of
 - *Implementation Item Dependencies:* `JH-I77`, `JT-I13`
 - *Manual:* none
 
+### JT-I12 The JAR shim reads the contract id of an instance config entry
+
+Summary: JT-I12 Status: done Blocked By: Desc: The Tengri JAR shim reads `Tengri-Component-<id>-Config-<n>-ContractId` for a config entry of kind `instance` and sets the `contractId` of the entry description.
+
+- *Covers:* `JT-D9`
+- *Deliverables:*
+  - Code: the manifest parser reads the header, requires it for the kind `instance`, skips a component whose `instance` entry has none with a logged warning, and passes the value as the `contractId` of the `ConfigEntryDescription`
+  - Unit tests: an `instance` entry with and without the header, and a header on another kind (`jt_d9_*`)
+  - Manual: `manual/jar-components.md` names the header
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I11`
+- *Evidence:* `parseEntries` in `JarShim` reads `Config-<n>-ContractId` for the kind `instance` (required, a missing one skips the component with the logged warning) and passes it as the `contractId` of the `ConfigEntryDescription`, ignoring it for another kind; `JarShimTest.jt_d9_an_instance_entry_has_a_contract_id`; the table of `manual/jar-components.md` names the header and the kind `instance`; `./mvnw.cmd -q install` passes
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JT-D9` | `JT-I12` | `jt_d9_*` |
 | `JT-D10` | `JT-I13` | `jt_d10_*` |
 | `JT-D11` | `JT-I14` | `jt_d11_*` |
 | `EO-D35` | `JT-I4`, `JT-I5`, `JT-I11` | `eo_d35_*` |

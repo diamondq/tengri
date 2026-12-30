@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -291,7 +291,7 @@ Summary: JP-I19 Status: done Blocked By: Desc: A name in `errors` that is not a 
 
 ### JP-I20 The HTTP shim makes an ordinary instance for a handle
 
-Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+Summary: JP-I20 Status: done Blocked By: Desc: The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
@@ -302,12 +302,30 @@ Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an 
   - `./mvnw.cmd -q install` passes for the HTTP shim
   - nothing in the shim or its page names a child or `parentInstanceId`
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* `HttpShim.newHandleInstance` in `java/shims/tengri-java-shim-http` makes an `Instance` for a handle (its own id, its own `HttpTransport` made from the config of the instance that returned the handle, the component id `<component>/<method>`, no `parentInstanceId`) that `HttpProxy` asks for through its `HandleMaker`; it is in `running()`, is wrapped by `TengriProxy.wrap` with `TengriProxy.known`, sends `release` to its current transport when it stops or the shim closes, and is restarted and reconfigured as any other; `InstanceChildren` is no longer used and the old issuer transport is gone. `HttpShimHandleTest` is rewritten (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`, `eh_d8_*`, `eh_d10_*`, with the test helper `com.diamondq.tengri.TestHost`); the section "A method that returns an instance" of `manual/http-binding.md`. 197 of the 208 tests of the module pass; the 11 of `HttpShimRequiresTest` fail only because the Tengri JAR shim, which `Tengri.builder()` loads, does not build until `JT-I11`
+- *Manual:* `manual/http-binding.md`
+
+### JP-I21 A handle instance of the HTTP shim has the lifecycle of any instance
+
+Summary: JP-I21 Status: done Blocked By: Desc: The HTTP shim restarts and reconfigures an instance made for a handle as any other instance, with the health check of its component.
+
+- *Covers:* `EO-D37`
+- *Deliverables:*
+  - Code: `restart` and `reconfigure` of a handle instance run the same steps as for any instance
+  - Unit tests: the restart and reconfigure of a handle instance with its health check (`eo_d37_*`)
+  - Manual: `manual/http-binding.md` states the rule
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+- *Implementation Item Dependencies:* `JP-I20`
+- *Evidence:* No code change was needed: `HttpShim.restart` and `HttpShim.reconfigure` already run `open` (the health request of the binding of the component) and `askCapabilities` through `switchTo` for an instance made for a handle, with no service steps; `JP-I20` had made the instance ordinary. `HttpShimHandleTest` has the new tests `eo_d37_*` (restart and reconfigure with the health request and the capabilities call, and the instance kept as it was when the health check or the capabilities call fails); the section "A method that returns an instance" of `manual/http-binding.md` states the rule. `./mvnw.cmd -q install` passes from the root.
+- *Known gaps:*
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D37` | `JP-I21` | `eo_d37_*` |
 | `EO-D35` | `JP-I10`, `JP-I11`, `JP-I20` | `eo_d35_*` |
 | `EO-D36` | `JP-I20` | `eo_d36_*` |
 | `JH-D49` | `JP-I20` | `jh_d49_*` |

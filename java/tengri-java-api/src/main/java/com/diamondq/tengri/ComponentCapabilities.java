@@ -24,12 +24,12 @@ public final class ComponentCapabilities {
    * record class is found from the contract that the instance implements (the class named {@code <Contract>Capabilities},
    * JH-D43); it is built from the passed values with {@code fromValues}, given to {@code reported}, and the answer is
    * converted with {@code toValues}. The answer replaces the whole set. With no answer (null), or when the instance does
-   * not implement the interface, the passed values stand. For the start of a child (EO-D36 point 4), the passed values
-   * are those of its parent.
+   * not implement the interface, the passed values stand. An instance that another component made is asked with its own
+   * described values (EO-D36 point 4).
    *
-   * @param componentId the component id, for an error (the class name for a child)
+   * @param componentId the component id, for an error 
    * @param object the real instance
-   * @param passed the values to pass: the described values, or the values of the parent of a child
+   * @param passed the values to pass: the described values
    * @return the values of the instance, in a new map
    * @throws ComponentFailedException when the passed values do not fit the typed record, or the call fails (EO-D30)
    */

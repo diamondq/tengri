@@ -394,10 +394,10 @@ class JarShimTest {
     shim();
     assertEquals(List.of(), mShim.describe(greeterRef("b")).entries());
     List<ConfigEntryDescription> e = mShim.describe(greeterRef("a")).entries();
-    assertEquals(List.of(new ConfigEntryDescription("host", "The host", ConfigEntryKind.text, true, false, "localhost"),
-      new ConfigEntryDescription("port", "The port", ConfigEntryKind.number, false, false, null),
-      new ConfigEntryDescription("debug", "Debug", ConfigEntryKind.flag, false, true, null),
-      new ConfigEntryDescription("tags", "Tags", ConfigEntryKind.texts, false, false, null)), e);
+    assertEquals(List.of(new ConfigEntryDescription("host", "The host", ConfigEntryKind.text, true, false, "localhost", null),
+      new ConfigEntryDescription("port", "The port", ConfigEntryKind.number, false, false, null, null),
+      new ConfigEntryDescription("debug", "Debug", ConfigEntryKind.flag, false, true, null, null),
+      new ConfigEntryDescription("tags", "Tags", ConfigEntryKind.texts, false, false, null, null)), e);
   }
 
   @Test
@@ -416,6 +416,23 @@ class JarShimTest {
       greeterHeaders("twice", "A", "Config", "x,x", "Config-x-Kind", "text", "Config-x-Description", "d")));
     shim();
     assertEquals(List.of("ok"), ids(mShim.discover(null)));
+  }
+
+  @Test
+  void jt_d9_an_instance_entry_has_a_contract_id() throws Exception {
+    Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
+    jar("i.jar", classes, cat(components("with,without,other"),
+      greeterHeaders("with", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d",
+        "Config-x-ContractId", " com.acme.Store "),
+      greeterHeaders("without", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d"),
+      greeterHeaders("other", "A", "Config", "x", "Config-x-Kind", "text", "Config-x-Description", "d",
+        "Config-x-ContractId", "com.acme.Store")));
+    shim();
+    assertEquals(List.of("other", "with"), ids(mShim.discover(null)).stream().sorted().toList());
+    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.instance, false, false, null,
+      "com.acme.Store")), mShim.describe(greeterRef("with")).entries());
+    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null)),
+      mShim.describe(greeterRef("other")).entries());
   }
 
   @Test
@@ -511,7 +528,7 @@ class JarShimTest {
     mShim = new JarShim();
     List<ConfigEntryDescription> entries = mShim.describeShim().entries();
     assertEquals(List.of(new ConfigEntryDescription("folder", entries.get(0).description(), ConfigEntryKind.text,
-      true, false, null)), entries);
+      true, false, null, null)), entries);
     assertThrows(ShimNotConfiguredException.class, () -> mShim.discover(null));
     assertThrows(ShimNotConfiguredException.class, () -> mShim.running());
     ConfigInvalidException missing = assertThrows(ConfigInvalidException.class,
@@ -617,7 +634,7 @@ class JarShimTest {
     assertEquals(List.of(two), mShim.running());
     assertThrows(InstanceNotFoundException.class, () -> mShim.resolve(one));
     mShim.stop(one);
-    mShim.stop(new InstanceRef("nothing", greeterRef("a"), Map.of(), null));
+    mShim.stop(new InstanceRef("nothing", greeterRef("a"), Map.of()));
     mShim.stop(two);
     assertEquals(0, mShim.openLoaders());
     assertTrue(mShim.running().isEmpty());
@@ -631,7 +648,7 @@ class JarShimTest {
     shim();
     assertThrows(ComponentNotFoundException.class, () -> mShim.start(greeterRef("zz"), settings()));
     assertThrows(ComponentNotFoundException.class, () -> mShim.describe(greeterRef("zz")));
-    InstanceRef ghost = new InstanceRef("ghost", greeterRef("zz"), Map.of(), null);
+    InstanceRef ghost = new InstanceRef("ghost", greeterRef("zz"), Map.of());
     assertThrows(InstanceNotFoundException.class, () -> mShim.restart(ghost));
     assertThrows(InstanceNotFoundException.class, () -> mShim.reconfigure(ghost, settings()));
     assertThrows(InstanceNotFoundException.class, () -> mShim.resolve(ghost));

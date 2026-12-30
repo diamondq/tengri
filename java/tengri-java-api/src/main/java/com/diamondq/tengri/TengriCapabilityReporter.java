@@ -6,7 +6,7 @@ package com.diamondq.tengri;
  * <p>
  * An instance may implement this interface next to its contract. A shim that runs the instance in the JVM then calls
  * {@link #reported(Object)} after {@code start} (before {@code start} returns), after {@code restart} and after
- * {@code reconfigure}, with the described values (those of the parent for a child). The answer replaces the whole set
+ * {@code reconfigure}, with the described values. The answer replaces the whole set
  * of the capabilities that the contract declares. A null answer leaves the described values, and a failure fails the
  * call with {@code ComponentFailed} (EO-D30). An instance that does not implement the interface has the described
  * values.

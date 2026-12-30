@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
 import java.lang.reflect.Type;
+import com.diamondq.tengri.shim.ComponentFailedException;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.locks.Condition;
@@ -13,16 +14,16 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
 
 /**
- * The stable proxy that the in-JVM shims put around the instance of every instance (JH-D41, JH-D31 point 3,
- * EO-D35).
+ * The stable proxy that the in-JVM shims put around the instance of every instance (JH-D41, EO-D34).
  *
  * <p>
- * The proxy implements the contract only, whether or not it carries {@link ReturnsInstance} (JH-D41 point 1).
- * It is never replaced: a {@link Handle} swaps the real object behind it, so the instance that a caller holds stays
- * the same after a {@code restart} or a {@code reconfigure} (JH-D41 point 2). It intercepts the marked methods: those that
- * return the instance contract itself, or an {@link Optional} of it. It hands what such a method returns to a
- * {@link Returned}, and gives the caller what that gives back, which is the instance of the child instance (EO-D35)
- * or of the instance that the host already knows (EO-D26). Every other method goes through to the real object.
+ * The proxy implements the contract only (JH-D41 point 1). It is never replaced: a {@link Handle} swaps the real object
+ * behind it, so the instance that a caller holds stays the same after a {@code restart} or a {@code reconfigure}
+ * (JH-D41 point 2). At each call it converts an argument or a result of a component type (an interface that carries
+ * {@link Contract}, or an {@link Optional} of one as a result) that the host knows, {@code this} included, into the proxy
+ * of its instance (EO-D34 point 3, JH-D49 point 1). A result of a component type that the host does not know raises a
+ * {@link ComponentFailedException} (EO-D36 point 2); when the method does not declare it, the caller gets it wrapped in an
+ * {@link java.lang.reflect.UndeclaredThrowableException}. The proxy makes no instance of a result (EO-D35 point 1).
  *
  * <p>
  * The proxy is running, swapping or stopped ({@link State}, JH-D41 point 3). A call that has begun when a swap starts
@@ -47,17 +48,31 @@ public final class TengriProxy {
   }
 
   /**
-   * What the shim does with a component that a marked method returned.
+   * How the proxy finds the proxy of an instance that the host knows (EO-D34 point 3, JH-D49 point 1).
    */
   @FunctionalInterface
-  public interface Returned {
+  public interface Known {
 
     /**
-     * @param method the name of the method in the schema (the value of {@link ContractMethod}, or the Java name)
-     * @param component the instance that the method returned, never null
-     * @return the instance object that the caller of the method gets
+     * @param component an object that crosses the proxy, never null
+     * @return the proxy of the instance of that object when the host knows it, or empty when the host does not know it
      */
-    Object returned(String method, Object component);
+    Optional<Object> proxyOf(Object component);
+  }
+
+  /**
+   * @param host gives the Tengri object that holds the shim, or null before the shim has been attached (then nothing
+   *        is known)
+   * @return a {@link Known} that asks {@link Tengri#knownInstance(Object)} of the object that the supplier gives
+   */
+  public static Known known(java.util.function.Supplier<Tengri> host) {
+    if (host == null) {
+      throw new TengriInvalidCallException("The host supplier is required");
+    }
+    return component -> {
+      Tengri tengri = host.get();
+      return tengri == null ? Optional.empty() : tengri.knownInstance(component).map(InstanceEntry::instance);
+    };
   }
 
   /**
@@ -303,12 +318,12 @@ public final class TengriProxy {
    * @param componentContract the contract
    * @param target the real instance
    * @param alive tells whether the instance still runs; a call raises an {@link IllegalStateException} when it does not
-   * @param handler what the shim does with a component that a marked method returns
+   * @param known finds the proxy of an instance that the host knows
    * @return the proxy, which implements the contract
    * @throws TengriInvalidCallException when an argument is null, or the class is not a contract
    */
-  public static <T> T wrap(Class<T> componentContract, T target, BooleanSupplier alive, Returned handler) {
-    return wrap(componentContract, target, alive, handler, false);
+  public static <T> T wrap(Class<T> componentContract, T target, BooleanSupplier alive, Known known) {
+    return wrap(componentContract, target, alive, known, false);
   }
 
   /**
@@ -320,20 +335,20 @@ public final class TengriProxy {
    * @param componentContract the contract
    * @param target the real instance
    * @param alive tells whether the instance still runs; a call raises an {@link IllegalStateException} when it does not
-   * @param handler what the shim does with a component that a marked method returns
+   * @param known finds the proxy of an instance that the host knows
    * @param checkAny whether a call checks the tag of its {@code any} arguments and result
    * @return the proxy, which implements the contract
    * @throws TengriInvalidCallException when an argument is null, or the class is not a contract
    */
-  public static <T> T wrap(Class<T> componentContract, T target, BooleanSupplier alive, Returned handler,
+  public static <T> T wrap(Class<T> componentContract, T target, BooleanSupplier alive, Known known,
     boolean checkAny) {
-    if (componentContract == null || target == null || alive == null || handler == null) {
-      throw new TengriInvalidCallException("The contract, the object, alive and the handler are required");
+    if (componentContract == null || target == null || alive == null || known == null) {
+      throw new TengriInvalidCallException("The contract, the object, alive and known are required");
     }
     if (!componentContract.isInterface()) {
       throw new TengriInvalidCallException(componentContract.getName() + " is not a contract");
     }
-    Handler invocation = new Handler(componentContract, new Handle(target), alive, handler, checkAny);
+    Handler invocation = new Handler(componentContract, new Handle(target), alive, known, checkAny);
     return componentContract.cast(Proxy.newProxyInstance(componentContract.getClassLoader(),
       new Class<?>[] { componentContract }, invocation));
   }
@@ -364,6 +379,24 @@ public final class TengriProxy {
     return object;
   }
 
+
+  /**
+   * @param type a declared type of a parameter or a result
+   * @return whether it is a component: a contract that carries {@link Contract}
+   */
+  private static boolean isComponentType(Type type) {
+    return type instanceof Class<?> type1 && type1.isInterface() && type1.isAnnotationPresent(Contract.class);
+  }
+
+  /**
+   * @param type a declared type of a result
+   * @return whether it is an {@link Optional} of a component
+   */
+  private static boolean isOptionalComponent(Type type) {
+    return type instanceof ParameterizedType parameterized && parameterized.getRawType() == Optional.class
+      && parameterized.getActualTypeArguments().length == 1 && isComponentType(parameterized.getActualTypeArguments()[0]);
+  }
+
   /** The invocation handler of one proxy. */
   private static final class Handler
     implements InvocationHandler {
@@ -374,21 +407,17 @@ public final class TengriProxy {
 
     private final BooleanSupplier alive;
 
-    private final Returned returned;
-
-    /** Whether the contract carries {@link ReturnsInstance}, so that a returned instance is handed over. */
-    private final boolean marked;
+    private final Known known;
 
     /** Whether a method of the contract has an any, so that a call is checked (JH-D35). */
     private final boolean checksAny;
 
-    Handler(Class<?> componentContract, Handle handle, BooleanSupplier alive, Returned returned, boolean checkAny) {
-      this.marked = isMarked(componentContract);
+    Handler(Class<?> componentContract, Handle handle, BooleanSupplier alive, Known known, boolean checkAny) {
       this.checksAny = checkAny && AnyCallCheck.hasAny(componentContract);
       this.componentContract = componentContract;
       this.handle = handle;
       this.alive = alive;
-      this.returned = returned;
+      this.known = known;
     }
 
     @Override
@@ -406,12 +435,13 @@ public final class TengriProxy {
       Object current = handle.enter(componentContract.getName());
       Object result;
       try {
+        Object[] converted = convertArguments(proxy, current, method, args);
         if (checksAny) {
           // JH-D35 point 2: the tag of an any is checked on a direct call, as a remote shim does it
-          AnyCallCheck.arguments(method, args);
+          AnyCallCheck.arguments(method, converted);
         }
         try {
-          result = method.invoke(current, args);
+          result = method.invoke(current, converted);
         }
         catch (InvocationTargetException e) {
           throw e.getCause();
@@ -419,36 +449,72 @@ public final class TengriProxy {
         if (checksAny) {
           AnyCallCheck.result(method, result);
         }
-        if (result == null || !marked) {
-          return result;
-        }
-        if (result == current) {
-          // it returned the object it was called on: the caller gets the stable proxy (EO-D26 point 1)
-          return proxy;
-        }
-        String name = methodName(method);
-        if (method.getReturnType() == componentContract) {
-          return returned.returned(name, result);
-        }
-        if (method.getReturnType() == Optional.class && returnsOptionalOfInterface(method)
-          && result instanceof Optional<?> optional && optional.isPresent()) {
-          return Optional.of(optional.get() == current ? proxy : returned.returned(name, optional.get()));
-        }
-        return result;
+        return convertResult(proxy, current, method, result);
       }
       finally {
         handle.leave();
       }
     }
 
-    private boolean returnsOptionalOfInterface(Method method) {
-      return method.getGenericReturnType() instanceof ParameterizedType parameterized
-        && parameterized.getActualTypeArguments().length == 1
-        && sameClass(parameterized.getActualTypeArguments()[0]);
+    /**
+     * EO-D34 point 3, JH-D49 point 1: an argument of a component type that the host knows, {@code this} included, is
+     * replaced by the proxy of its instance. One that the host does not know goes through as it is.
+     */
+    private Object[] convertArguments(Object proxy, Object current, Method method, Object[] args) {
+      if (args == null) {
+        return null;
+      }
+      Class<?>[] types = method.getParameterTypes();
+      Object[] result = args;
+      for (int i = 0; i < args.length; i++) {
+        if (args[i] == null || !isComponentType(types[i])) {
+          continue;
+        }
+        Object replaced = proxyOf(proxy, current, args[i]);
+        if (replaced != null && replaced != args[i]) {
+          if (result == args) {
+            result = args.clone();
+          }
+          result[i] = replaced;
+        }
+      }
+      return result;
     }
 
-    private boolean sameClass(Type type) {
-      return type == componentContract;
+    /**
+     * EO-D34 point 3, EO-D36, JH-D49 point 1: a result of a component type (or an {@link Optional} of one) is the proxy
+     * of an instance that the host knows, {@code this} included. Any other object raises {@link ComponentFailedException}.
+     */
+    private Object convertResult(Object proxy, Object current, Method method, Object result) throws Throwable {
+      if (result == null) {
+        return null;
+      }
+      Type type = method.getGenericReturnType();
+      if (isComponentType(type)) {
+        return componentResult(proxy, current, method, result);
+      }
+      if (isOptionalComponent(type) && result instanceof Optional<?> optional && optional.isPresent()) {
+        return Optional.of(componentResult(proxy, current, method, optional.get()));
+      }
+      return result;
+    }
+
+    private Object componentResult(Object proxy, Object current, Method method, Object result) throws Throwable {
+      Object replaced = proxyOf(proxy, current, result);
+      if (replaced != null) {
+        return replaced;
+      }
+      throw new ComponentFailedException(componentContract.getName(),
+        "The method " + methodName(method) + " returned an object of " + result.getClass().getName()
+          + ", which is not a component that the host knows");
+    }
+
+    /** The proxy of an instance that the host knows, or null when it does not know the object. */
+    private Object proxyOf(Object proxy, Object current, Object object) {
+      if (object == proxy || object == current) {
+        return proxy;
+      }
+      return known.proxyOf(object).orElse(null);
     }
 
     private static String methodName(Method method) {

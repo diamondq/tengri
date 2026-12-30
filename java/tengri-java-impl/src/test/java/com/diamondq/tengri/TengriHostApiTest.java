@@ -56,7 +56,7 @@ class TengriHostApiTest {
   }
 
   private static ConfigEntryDescription required(String name, String defaultValue) {
-    return new ConfigEntryDescription(name, name, ConfigEntryKind.text, true, false, defaultValue);
+    return new ConfigEntryDescription(name, name, ConfigEntryKind.text, true, false, defaultValue, null);
   }
 
   private static ComponentConfig config(String... pairs) {
@@ -96,7 +96,7 @@ class TengriHostApiTest {
     /** Makes an instance that the shim started on its own. */
     InstanceRef running(String componentId, String contractId, Map<String, CapabilityValue> values,
       String greeting) {
-      InstanceRef made = new InstanceRef(prefix + (++counter), new ComponentRef(componentId, contractId), values, null);
+      InstanceRef made = new InstanceRef(prefix + (++counter), new ComponentRef(componentId, contractId), values);
       instances.put(made.instanceId(), made);
       objects.put(made.instanceId(), (Greeter) () -> greeting);
       return made;
@@ -256,7 +256,7 @@ class TengriHostApiTest {
     Tengri tengri = host(shim);
     ComponentFinder<Greeter> finder = tengri.finder(Greeter.class);
     InstanceEntry<Greeter> found = finder.find("(x=true)").get(0);
-    InstanceRef otherRef = new InstanceRef(found.ref().instanceId(), new ComponentRef("p", "com.diamondq.tengri.test.Other"), Map.of(), null);
+    InstanceRef otherRef = new InstanceRef(found.ref().instanceId(), new ComponentRef("p", "com.diamondq.tengri.test.Other"), Map.of());
     InstanceEntry<Greeter> other = new InstanceEntry<>(otherRef, null);
     assertThrows(TengriInvalidCallException.class, () -> finder.stop(null));
     assertThrows(TengriInvalidCallException.class, () -> finder.stop(other));
@@ -377,7 +377,7 @@ class TengriHostApiTest {
   @Test
   void jh_d18_an_optional_entry_may_be_absent() {
     FakeShim shim = new FakeShim("a");
-    shim.shimEntries.add(new ConfigEntryDescription("x", "x", ConfigEntryKind.text, false, false, null));
+    shim.shimEntries.add(new ConfigEntryDescription("x", "x", ConfigEntryKind.text, false, false, null, null));
     TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
     assertTrue(shim.calls.contains("configShim"));
   }
@@ -453,11 +453,11 @@ class TengriHostApiTest {
     FakeShim shim = new FakeShim("a");
     Tengri tengri = host(shim);
     ComponentRef ref = new ComponentRef("p", "com.diamondq.tengri.test.Greeter");
-    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("fake:nope", ref, Map.of(), null), null));
-    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("nocolon", ref, Map.of(), null), null));
-    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("other:1", ref, Map.of(), null), null));
+    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("fake:nope", ref, Map.of()), null));
+    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("nocolon", ref, Map.of()), null));
+    tengri.finder(Greeter.class).stop(new InstanceEntry<>(new InstanceRef("other:1", ref, Map.of()), null));
     assertThrows(TengriException.class,
-      () -> tengri.finder(Greeter.class).reconfigure(new InstanceEntry<>(new InstanceRef("other:1", ref, Map.of(), null), null), config()));
+      () -> tengri.finder(Greeter.class).reconfigure(new InstanceEntry<>(new InstanceRef("other:1", ref, Map.of()), null), config()));
   }
 
   @Test
@@ -492,7 +492,7 @@ class TengriHostApiTest {
   void jh_d20_start_policy_and_tengri_instance_have_the_shape_of_the_design() {
     assertEquals(List.of("NEVER", "ALWAYS", "IF_NONE"),
       java.util.Arrays.stream(StartPolicy.values()).map(Enum::name).toList());
-    InstanceRef instance = new InstanceRef("i", new ComponentRef("p", "com.diamondq.tengri.test.Greeter"), Map.of(), null);
+    InstanceRef instance = new InstanceRef("i", new ComponentRef("p", "com.diamondq.tengri.test.Greeter"), Map.of());
     InstanceEntry<String> value = new InstanceEntry<>(instance, "x");
     assertSame(instance, value.ref());
     assertEquals("x", value.instance());

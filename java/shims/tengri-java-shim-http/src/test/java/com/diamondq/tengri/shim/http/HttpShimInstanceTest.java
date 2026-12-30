@@ -425,7 +425,7 @@ class HttpShimInstanceTest {
     assertEquals(before, mock.seen.size());
     assertEquals(List.of(b), mShim.running());
     mShim.stop(a);
-    mShim.stop(new InstanceRef("nope", mRef, Map.of(), null));
+    mShim.stop(new InstanceRef("nope", mRef, Map.of()));
     mShim.stop(null);
     assertEquals(List.of(b), mShim.running());
     assertThrows(InstanceNotFoundException.class, () -> mShim.restart(a));
@@ -482,7 +482,7 @@ class HttpShimInstanceTest {
   @Test
   void jp_d2_an_unknown_instance_is_not_found() throws Exception {
     mRef = instance("tts", simple("tts", ""));
-    InstanceRef ghost = new InstanceRef("ghost", mRef, Map.of(), null);
+    InstanceRef ghost = new InstanceRef("ghost", mRef, Map.of());
     assertThrows(InstanceNotFoundException.class, () -> mShim.restart(ghost));
     assertThrows(InstanceNotFoundException.class, () -> mShim.reconfigure(ghost, cfg("baseUrl",
       "http://localhost")));

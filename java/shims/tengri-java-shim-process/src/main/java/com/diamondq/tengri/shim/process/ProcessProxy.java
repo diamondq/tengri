@@ -62,13 +62,31 @@ final class ProcessProxy
 
   private final Supplier<ProcessShim.Effective> mState;
 
-  /** The handle of a child, which {@code {handle}} stands for in its commands (EX-D11), or null for a component. */
+  /** The handle of an instance made for a handle, which {@code {handle}} stands for in its commands (EX-D11), or null. */
   private final String mHandle;
 
-  /** The {@code release} command of a child (EX-D11 point 3), or null. */
+  /** The {@code release} command of an instance made for a handle (EX-D11 point 3), or null. */
   private final Map<?, ?> mRelease;
 
+  /** Makes the instance for a handle that a method returned (EO-D36 point 3). */
+  private final HandleMaker mMaker;
+
   private final AtomicBoolean mReleased = new AtomicBoolean();
+
+  /** Makes the ordinary, independent instance for a handle (EO-D36 point 3, JX-D11 point 1). */
+  @FunctionalInterface
+  interface HandleMaker {
+
+    /**
+     * @param name the schema name of the method that returned the handle
+     * @param iface the contract of the new instance
+     * @param nestedBinding the nested binding of the result
+     * @param handle the handle
+     * @param release the {@code release} of the nested binding, or null
+     * @return the object of the new instance, which the host knows
+     */
+    Object make(String name, Class<?> iface, Map<?, ?> nestedBinding, String handle, Map<?, ?> release);
+  }
 
   /**
    * @param componentId the component id
@@ -77,16 +95,15 @@ final class ProcessProxy
    * @param instanceId the instance id, for {@code {instanceId}}
    * @param state gives the effective config of the instance at the time of a call, and raises
    *   {@link ProcessShimFailureException} when the instance is stopped
+   * @param handle the handle of an instance made for a handle, or null for a component
+   * @param release the {@code release} of its nested binding, or null
+   * @param maker makes the instance for a handle that a method returns
    */
   ProcessProxy(String componentId, Class<?> iface, Map<?, ?> binding, String instanceId,
-    Supplier<ProcessShim.Effective> state) {
-    this(componentId, iface, binding, instanceId, state, null, null);
-  }
-
-  private ProcessProxy(String componentId, Class<?> iface, Map<?, ?> binding, String instanceId,
-    Supplier<ProcessShim.Effective> state, String handle, Map<?, ?> release) {
+    Supplier<ProcessShim.Effective> state, String handle, Map<?, ?> release, HandleMaker maker) {
     mHandle = handle;
     mRelease = release;
+    mMaker = maker;
     mComponentId = componentId;
     mInterface = iface;
     mChecksAny = AnyCallCheck.hasAny(iface);
@@ -97,7 +114,7 @@ final class ProcessProxy
   }
 
   /**
-   * @param binding a {@code binding} map, the nested binding of a child, or the binding of a service
+   * @param binding a {@code binding} map, the nested binding of a handle, or the binding of a service
    * @return whether the binding has a {@code report} entry (EX-D15), so that its proxy implements
    *   {@link TengriCapabilityReporter}
    */
@@ -110,19 +127,19 @@ final class ProcessProxy
    * Makes the proxy of a binding. It implements {@link TengriCapabilityReporter} when the binding has a {@code report}
    * (EX-D15 point 1), which is how the shim asks for the reported values (EO-D33).
    */
-  static Object newProxy(Class<?> iface, Map<?, ?> binding, InvocationHandler handler, boolean closeable) {
+  static Object newProxy(Class<?> iface, Map<?, ?> binding, InvocationHandler handler) {
     List<Class<?>> contracts = new ArrayList<>();
     contracts.add(iface);
-    if (closeable && !AutoCloseable.class.isAssignableFrom(iface)) contracts.add(AutoCloseable.class);
     if (hasReport(binding)) contracts.add(TengriCapabilityReporter.class);
     return Proxy.newProxyInstance(iface.getClassLoader(), contracts.toArray(new Class<?>[0]), handler);
   }
 
   /**
-   * Runs the {@code release} command of a child (EX-D11 point 3), once. A failure is logged, because the child is gone
-   * for the caller in any case. A component, which has no handle, and a binding with no {@code release} run nothing.
+   * Runs the {@code release} command of an instance made for a handle (EX-D11 point 3, EO-D36 point 3), once. A failure
+   * is logged, because the instance is gone in any case. A component, which has no handle, and a binding with no
+   * {@code release} run nothing.
    */
-  private void release() {
+  void release() {
     if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
     Path temp = null;
     try {
@@ -167,10 +184,6 @@ final class ProcessProxy
         default -> throw new UnsupportedOperationException(method.getName());
       };
     }
-    if (mHandle != null && method.getDeclaringClass() == AutoCloseable.class && method.getName().equals("close")) {
-      release();
-      return null;
-    }
     // EX-D15: the report entry is a command in the form of a method, with the parameter described
     boolean reporting = method.getDeclaringClass() == TengriCapabilityReporter.class;
     Map<?, ?> binding;
@@ -199,7 +212,7 @@ final class ProcessProxy
       params = parameters(method, args);
       resultType = method.getGenericReturnType();
     }
-    // EX-D11: {handle} is the handle of the child in its commands
+    // EX-D11: {handle} is the handle of the instance in its commands
     if (mHandle != null) params.put("handle", mHandle);
     ProcessShim.Effective state = mState.get();
     Path temp = null;
@@ -687,8 +700,9 @@ final class ProcessProxy
   }
 
   /**
-   * Reads the handle of a method whose result is a component (EX-D11 points 1 and 2) and makes the child that its commands
-   * run for. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D35).
+   * Reads the handle of a method whose result is a component (EX-D11 points 1 and 2) and has the shim make the instance
+   * that its commands run for (EO-D36 point 3). The proxy of the contract that wraps the creator turns it into the proxy
+   * of that instance (JH-D49 point 1).
    */
   private Object handle(Method method, Map<?, ?> resultBinding, CommandRunner.Output out) {
     String name = BindingCheck.schemaName(method);
@@ -734,9 +748,7 @@ final class ProcessProxy
     Map<String, Object> nestedBinding = new LinkedHashMap<>();
     nestedBinding.put("methods", nested == null ? Map.of() : nested);
     if (resultBinding.get("report") != null) nestedBinding.put("report", resultBinding.get("report"));
-    ProcessProxy child = new ProcessProxy(mComponentId + "/" + name, mInterface, nestedBinding, mInstanceId, mState,
-      handle, (Map<?, ?>) release);
-    Object object = newProxy(mInterface, nestedBinding, child, true);
+    Object object = mMaker.make(name, mInterface, nestedBinding, handle, (Map<?, ?>) release);
     return optional ? Optional.of(object) : object;
   }
 

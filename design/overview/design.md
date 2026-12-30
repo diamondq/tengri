@@ -270,7 +270,7 @@
   4. There is no reference counting. The proxy leaves room for a later `retain` and `release`, with the holders
      recorded by the host.
 
-- **EO-D36** *(approved; modifies EO-D26, EO-D33; revised 2026-12-30)* **A result is data or a component reference.**
+- **EO-D36** *(approved; modifies EO-D26, EO-D33; modified by EO-D37; revised 2026-12-30)* **A result is data or a component reference.**
   This holds in every shim, the embedded shim included, so that a component behaves the same everywhere (`P-C26`):
   1. The result of a method is a value of the types of the schema, or a component (`ES-D20`). A component result is the
      proxy of an instance that the host knows (`EO-D34`): one that the component made through the finder, or itself.
@@ -338,5 +338,13 @@
      start fails it with the failures of `EO-D39`. A dependency that makes a cycle is refused as `EO-D40` says.
   3. The host records the dependency as an edge from the component to its provider, for the order of the close
      (`JH-D53`). An entry with no `filter` and no value stays as `ES-D36` says.
+
+- **EO-D37** *(approved; modifies EO-D36)* **An instance for a handle has the lifecycle of any instance.**
+  This completes `EO-D36` point 3 (`P-C34`):
+  1. The instance that the HTTP or the process shim makes for a handle follows the same rules as an instance that
+     `start` made: `restart` and `reconfigure` do what they do for any instance of the component, the health check of
+     the component included, and the capabilities are asked at the same times (`EO-D23` point 1).
+  2. The only differences are the ones of `EO-D36` point 3: the instance comes from a handle, its stop sends `release`,
+     and whoever received its proxy stops it.
 
 ## Questions

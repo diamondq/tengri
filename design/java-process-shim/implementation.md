@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -308,7 +308,7 @@ Summary: JX-I20 Status: done Blocked By: Desc: A name in `exitCodes.errors` or i
 
 ### JX-I21 The process shim makes an ordinary instance for a handle
 
-Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+Summary: JX-I21 Status: done Blocked By: Desc: The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
@@ -319,12 +319,31 @@ Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes 
   - `./mvnw.cmd -q install` passes for the process shim
   - nothing in the shim or its page names a child or `parentInstanceId`
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* `ProcessShim.newHandleInstance` in `java/shims/tengri-java-shim-process` makes an `Instance` for a handle (its own instance id, the effective config of the instance that returned the handle, the component id `<component>/<method>`, no `parentInstanceId`) that `ProcessProxy` asks for through its `HandleMaker`; it is in `running()`, is wrapped by `TengriProxy.wrap` with `TengriProxy.known`, runs its `release` command when it stops (`stop`, or `close` of the shim), and is restarted and reconfigured as any other; `InstanceChildren` is no longer used, the proxy is no longer `AutoCloseable`, and a stop, restart or reconfigure of the creator stops no instance. `ProcessShimHandleTest` is rewritten (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`, `ex_d11_*`, `ex_d15_*`, with the test helper `com.diamondq.tengri.TestHost` and the test dependencies on the Tengri JAR shim, the embedded shim and the implementation); the section "A method that returns an instance" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
+- *Manual:* `manual/process-binding.md`
+
+### JX-I22 A handle instance of the process shim has its own id and the lifecycle of any instance
+
+Summary: JX-I22 Status: done Blocked By: Desc: In the commands of a handle, `{instanceId}` is the id of the handle instance, and the handle instance is restarted and reconfigured as any other, with the health check of its component.
+
+- *Covers:* `EO-D37`, `EX-D20`
+- *Deliverables:*
+  - Code: `{instanceId}` in the nested `methods` and the `release` of a handle is the id of the handle instance; `restart` and `reconfigure` of a handle instance run the same steps as for any instance
+  - Unit tests: the substituted `{instanceId}` in a handle command and in `release` (`ex_d20_*`), and the restart and reconfigure of a handle instance with its health check (`eo_d37_*`)
+  - Manual: `manual/process-binding.md` states both rules
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I21`
+- *Evidence:* No code change was needed: `JX-I21` already gave the handle instance its own id, which `ProcessShim.newHandleInstance` passes to the `ProcessProxy` of the nested methods and of the `release`, and `ProcessShim.restart` and `ProcessShim.reconfigure` already run the health command of the component and ask the capabilities for it through `replaceState`, with the old state put back on a failure. `ProcessShimHandleTest` has the new tests `ex_d20_*` (`{instanceId}` in a nested method and in `release` is the id of the handle instance and not that of its creator) and `eo_d37_*` (the health command runs on `restart` and `reconfigure` of a handle instance with its id, and a failing one fails the call and keeps the instance); the section on a returned instance in `manual/process-binding.md` states both rules. `./mvnw.cmd -q install` passes from the root.
+- *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D37` | `JX-I22` | `eo_d37_*` |
+| `EX-D20` | `JX-I22` | `ex_d20_*` |
 | `EO-D35` | `JX-I10`, `JX-I12`, `JX-I21` | `eo_d35_*` |
 | `EO-D36` | `JX-I21` | `eo_d36_*` |
 | `JH-D49` | `JX-I21` | `jh_d49_*` |

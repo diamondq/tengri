@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12 -->
+<!-- covers: JP-I21, EO-D37, JP-I20, EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12, EO-D36 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
@@ -181,17 +181,18 @@ binding:
 ```
 
 The shim sends the `report` request with the described values after `start` (before it returns), `restart` and
-`reconfigure`, and after the start of a child, and the answer replaces the capability values of the instance. The
+`reconfigure`, and after the start of an instance for a handle, and the answer replaces the capability values of the instance. The
 contract has no method for it, so the entry is not listed in `methods`. A binding with no `report` gives no answer, and
 the described values stand. When the call fails (an error status, a failed request, or an answer that does not fit the
 typed record of the contract), the call fails with `ComponentFailedException` (EO-D30): `start` releases the instance it
 made and returns none, and `restart` and `reconfigure` leave the instance with its old config, transport, capability
-values and children, so it still answers calls. The new transport and the services that the failed call started are
+values, so it still answers calls. The new transport and the services that the failed call started are
 closed.
 
 The top-level `capabilities` of the file stay the static values of the descriptor: they are the described values that the
 shim sends in `described`, and what a host reads until an answer replaces them. A nested binding of a returned instance
-(see below) may have its own `report`, which the shim asks with the values of the parent.
+(see below) may have its own `report`, which the shim asks with the described values of the contract, and not with the
+values that the instance that returned the handle reported (EO-D36 point 4).
 
 ### A method that returns an instance
 
@@ -213,31 +214,39 @@ withModel:
   handle is a text, or a number or a boolean that is taken as its text. A body that is not JSON, or has no value at the
   path, is an `HttpFailureException`; a method that returns `Optional` gets an empty one when the value at the path is
   null. The return type must be the contract itself (or an `Optional` of it).
-- `response.binding` is the binding of the child. Its `methods` are keyed by the schema names of the methods (the
-  `@ContractMethod` name, as for the parent), and the child does not reuse the methods of its parent: a method that the
-  child can call is written there. A method that returns an instance may do it again (the child of a child).
-- `{handle}` is a placeholder in the path, a query, a header or a body of the methods of the child and of its `release`,
-  and stands for the handle text. A method of the nested binding whose method in the contract has a parameter named
-  `handle` is refused (the file is skipped with a logged warning), so that no value is shadowed (EH-D9). It is percent-encoded in a path or a query, as any placeholder is. The child sends its
-  requests to the base URL and with the config of the instance that made it, so `{config.name}` works there.
-- `release` is optional and is a request that frees the handle when the child stops. The form of the page is the same as
-  `health`: `{request: {...}, ok: ...}`. `ok` is a status or a list of statuses; without it any 2xx status counts as
-  released. A bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`) is not allowed:
-  a file with one is skipped with a logged warning (EH-D9). The request is sent once, when the child is closed, when its parent is stopped (the children stop
-  first) or when the shim is closed; and a status that is not released, or a failure to send it, is logged and is no
-  error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of a
-  `release` is secret, as in any request.
-- A successful `restart` or `reconfigure` of a parent stops its children, deepest first and each with its `release`
-  request, once the new transport is made and the instance has answered `report`, and before it serves a call
-  (EO-D35 point 3). The `release` of a child goes to the transport that issued its handle, which is the old one when a
-  `reconfigure` changes the `baseUrl`. A call on a stopped child raises `IllegalStateException`, and the caller makes a
-  new child by calling the method again. A `restart` or `reconfigure` that fails, including one whose `report`
-  call fails (EO-D30), leaves the old transport, its config, its capability values and its children as they were. A
-  child is not restarted or reconfigured itself: both raise `NotRestartable`.
-- A server that gives the same handle twice makes two children, and each sends its own `release`; the server keeps the
+- `response.binding` is the binding of the instance that the shim makes for the handle. Its `methods` are keyed by the
+  schema names of the methods (the `@ContractMethod` name, as for the component), and the instance does not reuse the
+  methods of the component that returned the handle: a method that it can call is written there. A method that returns
+  an instance may do it again.
+- `{handle}` is a placeholder in the path, a query, a header or a body of the methods of the nested binding and of its
+  `release`, and stands for the handle text. A method of the nested binding whose method in the contract has a parameter
+  named `handle` is refused (the file is skipped with a logged warning), so that no value is shadowed (EH-D9). It is
+  percent-encoded in a path or a query, as any placeholder is. The instance sends its requests to the base URL and
+  with the config of the instance that returned the handle, so `{config.name}` works there.
+- `release` is optional and is a request that frees the handle when the instance for it stops. The form of the page is
+  the same as `health`: `{request: {...}, ok: ...}`. `ok` is a status or a list of statuses; without it any 2xx status
+  counts as released. A bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`) is not
+  allowed: a file with one is skipped with a logged warning (EH-D9). The request is sent once, when the instance stops,
+  to the transport that the instance has then; and a status that is not released, or a failure to send it, is logged and
+  is no error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of
+  a `release` is secret, as in any request.
+- The instance for a handle is an ordinary, independent instance (EO-D35 point 2, EO-D36 point 3): it has its own
+  instance id and its own `ComponentRef` (the component id of the component, a slash and the name of the method), it is
+  listed by `running()`, found by `find` and `acquire`, and restarted and reconfigured from its config as any other. It
+  has its own transport, made from the config of the instance that returned the handle, so the stop, `restart` and
+  `reconfigure` of that instance do not touch it: none of them stops it or sends its `release`. Whoever received its
+  proxy stops it, with the `stop` of the finder (`EO-D18`), which sends the `release` request; the close of the host
+  stops every instance. A call on a stopped instance raises `IllegalStateException`, and the caller gets a new instance by
+  calling the method again. Its capability values start from the described values of the contract.
+- `restart` and `reconfigure` of an instance for a handle do what they do for any instance of the component (EO-D37): the
+  health request of the component's binding is made with the config (the new one for `reconfigure`) before anything is
+  swapped, then the instance is asked for its capabilities through `report`. When either fails, the instance keeps its
+  old config, transport and capability values, and the call fails. A new instance for a handle makes no health request;
+  only a `restart` or a `reconfigure` does.
+- A server that gives the same handle twice makes two instances, and each sends its own `release`; the server keeps the
   thing until both are released.
-- When the call to `report` of a new child fails, the child is closed, which releases its handle, and the call that
-  returned it fails.
+- When the call to `report` of a new instance fails, the handle is released and the call that returned it fails; no
+  instance is made.
 
 ## Example
 
@@ -319,10 +328,11 @@ binding:
 ```
 
 A call `withModel("m1")` sends `POST /models` with `{"model":"m1"}`; when the server answers `{"data": {"id": "7"}}`, the
-result is a child whose `name()` sends `GET /models/7/name`, and whose stop sends `DELETE /models/7`. The child's own
-`withModel` makes a grandchild with `release` at `/inner/{handle}`. The children of `withModel` have their own `report`; the
-grandchildren and the children of `maybeModel` have none, so their values stand. `maybeModel` has no `release`, so its
-children free nothing, and it returns an empty `Optional` when `data.id` is null.
+result is the proxy of a new instance whose `name()` sends `GET /models/7/name`, and whose stop sends `DELETE /models/7`.
+Its own `withModel` makes another instance with `release` at `/inner/{handle}`. The instances for the handles of
+`withModel` have their own `report`; those of its inner `withModel` and of `maybeModel` have none, so the described values
+stand. `maybeModel` has no `release`, so its instances free nothing, and it returns an empty `Optional` when `data.id`
+is null.
 
 A server with an error that has a message, from the tests of the shim (`CLIP_BINDING` in `HttpShimCallTest`):
 
