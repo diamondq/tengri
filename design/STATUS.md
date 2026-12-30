@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | 1 | 21 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 174 | · | · | 5 | · | 126 | · | 4 | · | · | 97% |
+| **P: All of tengri** |  | 7 | 1 | 21 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 174 | · | · | 5 | · | 127 | · | 3 | · | · | 98% |
 | &nbsp;&nbsp;Project-scoped |  | 5 | 1 | 13 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 91 | · | · | 1 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 34 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 18 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 83 | · | · | 4 | · | 120 | · | 4 | · | · | 97% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 43 | · | · | 4 | · | 65 | · | 3 | · | · | 96% |
+| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 83 | · | · | 4 | · | 121 | · | 3 | · | · | 98% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 43 | · | · | 4 | · | 66 | · | 2 | · | · | 97% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | 10 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 9 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 18 | · | · | · | · | 100% |
@@ -27,7 +27,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Component ecosystem: concepts and direction](changes/2026/P-C1-component-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source component ecosystem that lets host languages use components written in any language, embedded, local or remote. |
 | [P-C18 Test support, config forms, a list of available components and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | open | project |  | Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
-| [P-C21 Share types between contract schemas with an import](changes/2026/P-C21-share-types-between-contract-schemas.md) | accepted | project | 17 done, `JH-I66`, `JH-I68`, `JH-I69`, `JX-I19` | Let a contract schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language. |
+| [P-C21 Share types between contract schemas with an import](changes/2026/P-C21-share-types-between-contract-schemas.md) | accepted | project | 18 done, `JH-I68`, `JH-I69`, `JX-I19` | Let a contract schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language. |
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | open | JH |  | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C23 One component finds and uses another component](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | open | project |  | Explore and verify, with a real test, that one component can find another component through the host and use it, for the Java components of the Tengri JAR shim and the embedded shim, and record what the design still lacks. |
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
@@ -52,7 +52,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 65 / 68 |
+| 1 | `JH` | nothing | 66 / 68 |
 | 2 | `JE` | `JH` | 10 / 10 |
 | 3 | `JP` | `JH` | 18 / 18 |
 | 4 | `JT` | `JH` | 9 / 9 |

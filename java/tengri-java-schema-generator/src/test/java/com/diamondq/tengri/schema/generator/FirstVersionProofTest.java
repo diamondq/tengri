@@ -240,6 +240,31 @@ class FirstVersionProofTest {
     }
   }
 
+  @Test
+  void es_d35_an_error_has_its_full_id_and_an_imported_type_is_written_into_each_document() throws IOException {
+    String manual = Files.readString(manualPage(), StandardCharsets.UTF_8);
+    Schema shim = read("Shim");
+    for (ErrorDecl error : shim.errors()) {
+      String id = shim.idOf(error.name());
+      assertEquals("com.diamondq.tengri.shim." + error.name(), id);
+    }
+    assertTrue(manual.contains(shim.idOf("ComponentNotFound")), "the manual gives the full id of an error");
+    Schema source = read("ConfigSource");
+    assertTrue(source.types().stream().noneMatch(t -> t.name().equals("ConfigEntryDescription")),
+      "ConfigSource imports ConfigEntryDescription");
+    assertTrue(source.imports().stream().anyMatch(i -> i.toString().contains("com.diamondq.tengri.common.Common")),
+      "ConfigSource imports Common");
+    String[] sections = manual.split("(?m)^## ");
+    String imported = null;
+    for (String candidate : sections)
+      if (candidate.startsWith("Imported types and the id of an error"))
+        imported = candidate;
+    assertTrue(imported != null, "the manual has a section on imported types");
+    assertTrue(imported.contains("written into the document of each contract"), imported);
+    assertTrue(imported.contains("package com.diamondq.tengri.configsource;"), "the Protobuf package");
+    assertTrue(imported.contains("`ConfigEntryDescription`") && imported.contains("`Common`"), imported);
+  }
+
   /** The manual page, found by walking up from the working directory of the test. */
   private static Path manualPage() {
     Path dir = Path.of("").toAbsolutePath();

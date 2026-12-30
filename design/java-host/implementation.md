@@ -1005,7 +1005,7 @@ Summary: JH-I65 Status: done Blocked By: Desc: The generator writes each contrac
 
 ### JH-I66 The manual writes the mappings for an imported type and the id of an error
 
-Summary: JH-I66 Status: todo Blocked By: Desc: The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
+Summary: JH-I66 Status: done Blocked By: Desc: The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
 
 - *Covers:* `ES-D35`
 - *Deliverables:*
@@ -1014,6 +1014,7 @@ Summary: JH-I66 Status: todo Blocked By: Desc: The mapping page says that an imp
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
 - *Implementation Item Dependencies:* `JH-I64`
+- *Evidence:* `FirstVersionProofTest.es_d35_*` checks the full id of each error of `Shim`, that `ConfigSource` imports `ConfigEntryDescription` from `Common`, and that the new manual section "Imported types and the id of an error" says that an imported type is written into the document of each contract, gives the Protobuf package and the example of `ConfigSource` and `Common`. The sections `Shim` and `ConfigSource` of the page now treat `ConfigEntryDescription` and `ConfigEntryKind` as imported. `./mvnw.cmd -q install` passed for the whole reactor.
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I67 The tengri schemas are in one namespace and share Common
