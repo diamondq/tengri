@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the

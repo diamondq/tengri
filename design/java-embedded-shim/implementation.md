@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -144,7 +144,7 @@ Summary: JE-I9 Status: done Blocked By: Desc: The embedded shim asks an instance
 
 ### JE-I10 The embedded shim asks through TengriCapabilityReporter, as JE-D5 says
 
-Summary: JE-I10 Status: blocked Blocked By: JE-D5 Desc: Nothing is left to code: `JE-I9` already makes the embedded shim ask through `TengriCapabilityReporter`, and this item waits for the user to approve `JE-D5`, which says so in the design.
+Summary: JE-I10 Status: done Blocked By: Desc: Nothing was left to code: `JE-I9` already makes the embedded shim ask through `TengriCapabilityReporter`, and `JE-D5` says so in the design.
 
 - *Covers:* `JE-D5`
 - *Deliverables:*
@@ -154,6 +154,7 @@ Summary: JE-I10 Status: blocked Blocked By: JE-D5 Desc: Nothing is left to code:
 - *Done when:*
   - `JE-D5` is approved, and the tests above pass
 - *Implementation Item Dependencies:* `JE-I9`
+- *Evidence:* `JE-D5` approved by the user on 2026-12-29. No code: `JE-I9` did it. The tests `eo_d33_a_method_named_capabilities_is_not_called` and `jh_d43_null_from_the_reporter_keeps_the_described_values` of `JE-I9` pass in the embedded shim build.
 - *Manual:* `manual/embedded-components.md`
 
 ## Coverage

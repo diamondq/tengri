@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 8 | · | 21 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 161 | 1 | · | 5 | · | 119 | · | · | 1 | · | 99% |
+| **P: All of tengri** |  | 8 | · | 21 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 162 | · | · | 5 | · | 120 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Project-scoped |  | 6 | · | 13 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 82 | · | · | 1 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,9 +14,9 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 27 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 17 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 79 | 1 | · | 4 | · | 113 | · | · | 1 | · | 99% |
+| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 80 | · | · | 4 | · | 114 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 40 | · | · | 4 | · | 60 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | 1 | · | · | · | 9 | · | · | 1 | · | 90% |
+| &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | 10 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 9 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 17 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 18 | · | · | · | · | 100% |
@@ -36,25 +36,15 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Blocked items
 
-<details><summary>Embedded Shim (<code>JE-</code>): 1 blocked</summary>
-
-- `JE-I10` waits on `JE-D5` (proposed decision): Nothing is left to code: `JE-I9` already makes the embedded shim ask through `TengriCapabilityReporter`, and this item waits for the user to approve `JE-D5`, which says so in the design.
-
-</details>
+Nothing is blocked.
 
 ## Waiting on a person
 
-<details><summary>Proposed decisions: Embedded Shim (<code>JE-</code>): 1</summary>
-
-- `JE-D5` (`design/java-embedded-shim/design.md:53`) The embedded shim asks through TengriCapabilityReporter.
-
-</details>
+Nothing is waiting on a person.
 
 ## Decide next: what blocks the most implementation items
 
-| Blocker | Kind | Blocks | Items | Defined at |
-|---|---|---:|---|---|
-| `JE-D5` | proposed decision | 1 | `JE-I10` | `design/java-embedded-shim/design.md:53` |
+Nothing blocked waits on a person.
 
 ## Build order
 
@@ -63,7 +53,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
 | 1 | `JH` | nothing | 60 / 60 |
-| 2 | `JE` | `JH` | 9 / 10 |
+| 2 | `JE` | `JH` | 10 / 10 |
 | 3 | `JP` | `JH` | 17 / 17 |
 | 4 | `JT` | `JH` | 9 / 9 |
 | 5 | `JX` | `JH` | 18 / 18 |
