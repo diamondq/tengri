@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.ComponentConfig;
@@ -190,7 +190,7 @@ class ProcessShimHandleTest {
   }
 
   private void write(String id, String content) throws Exception {
-    Files.writeString(mFolder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: HandleApi\njavaInterface: "
+    Files.writeString(mFolder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.HandleApi\njavaInterface: "
       + HandleApi.class.getName() + "\n" + content, StandardCharsets.UTF_8);
   }
 
@@ -219,7 +219,7 @@ class ProcessShimHandleTest {
   }
 
   private InstanceRef start(String id) throws Exception {
-    return mShim.start(new ComponentRef(id, "HandleApi"), config());
+    return mShim.start(new ComponentRef(id, "com.diamondq.tengri.test.HandleApi"), config());
   }
 
   private HandleApi object(InstanceRef instance) throws Exception {
@@ -282,7 +282,7 @@ class ProcessShimHandleTest {
     assertEquals(1, children.size());
     InstanceRef instance = children.get(0);
     assertEquals(started.instanceId(), instance.parentInstanceId());
-    assertEquals(new ComponentRef("handles/withModel", "HandleApi"), instance.component());
+    assertEquals(new ComponentRef("handles/withModel", "com.diamondq.tengri.test.HandleApi"), instance.component());
     assertNotEquals(started.instanceId(), instance.instanceId());
     assertEquals(values(false, 1), instance.capabilities());
     assertEquals(2, mShim.running().size());
@@ -477,7 +477,7 @@ class ProcessShimHandleTest {
   @Test
   void ex_d11_the_binding_check_finds_the_config_entries_of_the_nested_methods() throws Exception {
     Map<String, ConfigEntryDescription> entries = new LinkedHashMap<>();
-    for (ConfigEntryDescription e : mShim.describe(new ComponentRef("secret", "HandleApi")).entries())
+    for (ConfigEntryDescription e : mShim.describe(new ComponentRef("secret", "com.diamondq.tengri.test.HandleApi")).entries())
       entries.put(e.name(), e);
     assertTrue(entries.get("token").required());
     // used only in an env of a nested method, so it is secret
@@ -488,6 +488,6 @@ class ProcessShimHandleTest {
 
   @Test
   void ex_d11_a_nested_method_with_a_placeholder_that_is_no_parameter_skips_the_file() {
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("badnested", "HandleApi")));
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("badnested", "com.diamondq.tengri.test.HandleApi")));
   }
 }

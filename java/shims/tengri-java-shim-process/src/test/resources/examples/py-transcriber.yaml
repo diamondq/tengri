@@ -1,5 +1,5 @@
 componentId: py-transcriber
-contractId: Transcriber
+contractId: com.diamondq.tengri.test.Transcriber
 binding:
   program: {name: python, config: python}
   health:

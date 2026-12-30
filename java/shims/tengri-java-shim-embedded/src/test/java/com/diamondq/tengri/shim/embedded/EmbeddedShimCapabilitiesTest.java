@@ -96,20 +96,20 @@ class EmbeddedShimCapabilitiesTest {
   void eo_d23_an_answer_replaces_the_values_before_start_returns() throws Exception {
     List<CapApi.CapApiCapabilities> asked = new ArrayList<>();
     EmbeddedShim shim = shim(instance("a", c -> new Answering(asked, answerFor(c))));
-    InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), cfg(true, 5));
+    InstanceRef started = shim.start(new ComponentRef("a", "com.diamondq.tengri.test.CapApi"), cfg(true, 5));
     assertEquals(values(true, 5), started.capabilities());
     assertEquals(values(true, 5), shim.running().get(0).capabilities());
     // the call carried the described values of the component
     assertEquals(1, asked.size());
     assertEquals(new CapApi.CapApiCapabilities(false, 1), asked.get(0));
     // the values of the component stay those of its descriptor
-    assertEquals(values(false, 1), shim.describe(new ComponentRef("a", "CapApi")).capabilities());
+    assertEquals(values(false, 1), shim.describe(new ComponentRef("a", "com.diamondq.tengri.test.CapApi")).capabilities());
   }
 
   @Test
   void je_d4_a_component_that_does_not_implement_the_reporter_keeps_the_described_values() throws Exception {
     EmbeddedShim shim = shim(instance("a", c -> new Silent()));
-    InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of()));
+    InstanceRef started = shim.start(new ComponentRef("a", "com.diamondq.tengri.test.CapApi"), new ComponentConfig(Map.of()));
     assertEquals(values(false, 1), started.capabilities());
     assertEquals(values(false, 1), shim.running().get(0).capabilities());
   }
@@ -118,7 +118,7 @@ class EmbeddedShimCapabilitiesTest {
   void je_d4_an_contract_without_the_method_gets_no_call() throws Exception {
     EmbeddedShim shim = shim(EmbeddedComponent.of("g", EmbeddedShimTest.Greeter.class, Map.of("k", new CapabilityValue(true, null, null,
       null)), null, false, false, c -> (EmbeddedShimTest.Greeter) () -> "g"));
-    InstanceRef started = shim.start(new ComponentRef("g", "Greeter"), new ComponentConfig(Map.of()));
+    InstanceRef started = shim.start(new ComponentRef("g", "com.diamondq.tengri.test.Greeter"), new ComponentConfig(Map.of()));
     assertEquals(Map.of("k", new CapabilityValue(true, null, null, null)), started.capabilities());
   }
 
@@ -127,7 +127,7 @@ class EmbeddedShimCapabilitiesTest {
     // JH-D44 point 3: only the interface is asked, so an object with a method of that name keeps the described values
     MethodOnly object = new MethodOnly();
     EmbeddedShim shim = shim(instance("a", c -> object));
-    InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of()));
+    InstanceRef started = shim.start(new ComponentRef("a", "com.diamondq.tengri.test.CapApi"), new ComponentConfig(Map.of()));
     assertEquals(values(false, 1), started.capabilities());
     assertEquals(0, object.calls);
   }
@@ -135,7 +135,7 @@ class EmbeddedShimCapabilitiesTest {
   @Test
   void jh_d43_null_from_the_reporter_keeps_the_described_values() throws Exception {
     EmbeddedShim shim = shim(instance("a", c -> new Answering(new ArrayList<>(), null)));
-    InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of()));
+    InstanceRef started = shim.start(new ComponentRef("a", "com.diamondq.tengri.test.CapApi"), new ComponentConfig(Map.of()));
     assertEquals(values(false, 1), started.capabilities());
   }
 
@@ -158,7 +158,7 @@ class EmbeddedShimCapabilitiesTest {
   void eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again() throws Exception {
     List<CapApi.CapApiCapabilities> asked = new ArrayList<>();
     EmbeddedShim shim = shim(instance("a", c -> new Answering(asked, answerFor(c))));
-    InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), cfg(true, 5));
+    InstanceRef started = shim.start(new ComponentRef("a", "com.diamondq.tengri.test.CapApi"), cfg(true, 5));
     shim.reconfigure(started, cfg(false, 9));
     assertEquals(values(false, 9), shim.running().get(0).capabilities());
     shim.restart(started);
@@ -171,7 +171,7 @@ class EmbeddedShimCapabilitiesTest {
     boolean[] answer = {true};
     EmbeddedShim shim = shim(instance("a", c -> answer[0] ? new Answering(new ArrayList<>(),
       new CapApi.CapApiCapabilities(true, 5)) : new Silent()));
-    InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of()));
+    InstanceRef started = shim.start(new ComponentRef("a", "com.diamondq.tengri.test.CapApi"), new ComponentConfig(Map.of()));
     assertEquals(values(true, 5), started.capabilities());
     answer[0] = false;
     shim.restart(started);
@@ -194,7 +194,7 @@ class EmbeddedShimCapabilitiesTest {
     }
     CapApi failing = new Failing();
     EmbeddedShim shim = shim(instance("a", c -> failing));
-    assertThrows(ComponentFailedException.class, () -> shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of())));
+    assertThrows(ComponentFailedException.class, () -> shim.start(new ComponentRef("a", "com.diamondq.tengri.test.CapApi"), new ComponentConfig(Map.of())));
     assertTrue(shim.running().isEmpty());
   }
 

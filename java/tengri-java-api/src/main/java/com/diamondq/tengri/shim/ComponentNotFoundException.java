@@ -3,7 +3,7 @@ package com.diamondq.tengri.shim;
 /**
  * The checked error ComponentNotFound (ES-D4, ES-D16, ES-D17, JH-D7, JH-D28).
  */
-public final class ComponentNotFoundException extends java.lang.Exception {
+public class ComponentNotFoundException extends java.lang.Exception {
 
   private static final long serialVersionUID = 1L;
 

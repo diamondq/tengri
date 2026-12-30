@@ -12,7 +12,8 @@ import com.diamondq.tengri.schema.generator.reader.SchemaException;
  * atom  = name | "[" type "]" | "{" ( "text" | enum-name ) ":" type "}" | "component" "(" name ")"
  * </pre>
  *
- * A name is a primitive (<code>bool</code>, <code>int</code>, <code>float</code>, <code>text</code>,
+ * A name has at most one period, <code>Contract.Name</code>, which qualifies it with an imported contract (ES-D29
+ * point 2); the qualifier is kept and resolved by {@link TypeChecker}. A name is a primitive (<code>bool</code>, <code>int</code>, <code>float</code>, <code>text</code>,
  * <code>bytes</code>, <code>file</code> of ES-D8 and JH-D13) or the name of a declared enum or record, which is only checked later by {@link TypeChecker}.
  * Spaces between the tokens are ignored. A union and a generic are refused, and so is anything else that does not fit
  * the grammar, with a {@link SchemaException} at the position of the declaration and the character of the fault.
@@ -71,15 +72,16 @@ public final class TypeParser {
       index++;
       skip();
       int keyStart = index;
-      String key = name();
+      String[] parts = qualifiedName();
+      String key = parts[0] == null ? parts[1] : parts[0] + "." + parts[1];
       TypeExpr keyType;
-      if ("text".equals(key))
+      if (parts[0] == null && "text".equals(key))
         keyType = new TypeExpr.Primitive(TypeExpr.Kind.TEXT);
-      else if (TypeExpr.Kind.of(key) != null || !Character.isLetter(key.charAt(0))) {
+      else if ((parts[0] == null && TypeExpr.Kind.of(key) != null) || !Character.isLetter(key.charAt(0))) {
         index = keyStart;
         throw fault("the key of a map is text or the name of an enum, not '" + key + "'");
       } else
-        keyType = new TypeExpr.Reference(key);
+        keyType = new TypeExpr.Reference(parts[0], parts[1]);
       expect(':');
       TypeExpr value = type();
       expect('}');
@@ -87,11 +89,13 @@ public final class TypeParser {
     }
     if (isNameChar(c)) {
       int start = index;
-      String name = name();
+      String[] parts = qualifiedName();
+      String name = parts[1];
+      boolean qualified = parts[0] != null;
       skip();
       if (index < text.length() && text.charAt(index) == '<')
-        throw fault("the generic '" + name + "<...>' is not allowed", index);
-      if ("instance".equals(name) && index < text.length() && text.charAt(index) == '(') {
+        throw fault("the generic '" + (qualified ? parts[0] + "." : "") + name + "<...>' is not allowed", index);
+      if (!qualified && "instance".equals(name) && index < text.length() && text.charAt(index) == '(') {
         // ES-D20: instance(Name); where it may stand is checked by TypeChecker.
         index++;
         skip();
@@ -104,16 +108,37 @@ public final class TypeParser {
         expect(')');
         return new TypeExpr.Instance(contractName);
       }
-      TypeExpr.Kind kind = TypeExpr.Kind.of(name);
+      TypeExpr.Kind kind = qualified ? null : TypeExpr.Kind.of(name);
       if (kind != null)
         return new TypeExpr.Primitive(kind);
-      if (!Character.isLetter(name.charAt(0))) {
+      if (!Character.isLetter((qualified ? parts[0] : name).charAt(0)) || !Character.isLetter(name.charAt(0))) {
         index = start;
         throw fault("a type name starts with a letter");
       }
-      return new TypeExpr.Reference(name);
+      return new TypeExpr.Reference(parts[0], name);
     }
     throw unexpected();
+  }
+
+  /**
+   * Reads a name with at most one period (ES-D29 point 2): <code>Name</code> or <code>Qualifier.Name</code>. A period
+   * is part of the name only here, with no space around it.
+   *
+   * @return the qualifier, or null, and the name
+   */
+  private String[] qualifiedName() {
+    String first = name();
+    if (index < text.length() && text.charAt(index) == '.') {
+      index++;
+      if (index >= text.length() || !isNameChar(text.charAt(index)))
+        throw fault("a name is expected after the period in '" + first + ".'");
+      String second = name();
+      if (index < text.length() && text.charAt(index) == '.')
+        throw fault("a type name has at most one period, as in 'Contract.Name', and '" + first + "." + second
+          + ".' has more");
+      return new String[] {first, second};
+    }
+    return new String[] {null, first};
   }
 
   private void expect(char wanted) {

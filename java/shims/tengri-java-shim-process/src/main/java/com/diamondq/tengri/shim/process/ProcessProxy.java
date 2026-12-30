@@ -294,7 +294,7 @@ final class ProcessProxy
    */
   private Throwable declared(Method method, String name, String messagePath, CommandRunner.Output out) {
     ProcessShimFailureException cause = new ProcessShimFailureException(out.exitCode(), out.stderr());
-    String className = mInterface.getPackageName() + "." + name + "Exception";
+    String className = errorClassName(method, name);
     try {
       Class<?> c = Class.forName(className, true, mInterface.getClassLoader());
       if (!Throwable.class.isAssignableFrom(c)) throw new IllegalArgumentException(className + " is not an exception");
@@ -347,6 +347,25 @@ final class ProcessProxy
       return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex, out.exitCode(), out
         .stderrTail());
     }
+  }
+
+  /**
+   * The name of the class of an error named in {@code exitCodes.errors} or in a {@code stderr} pattern (EX-D19, JH-D45
+   * point 4). A bare name ({@code NotFound}) is an error that the contract declares or imports with a list: the
+   * generated method lists its class, which is found among the exception types of the method by its simple name
+   * {@code <Name>Exception}, and otherwise it is looked for in the package of the contract. Any other name is the full id
+   * of an error of an imported contract (ES-D30), such as a member of a family that the method does not list: the id is
+   * the package of the contract, a period and the name, so the class is {@code <id>Exception}. {@code Contract.Name} is
+   * not read.
+   *
+   * @return the class name; with no match, a name that cannot be loaded
+   */
+  private String errorClassName(Method method, String name) {
+    if (name.indexOf('.') >= 0) return name + "Exception";
+    String simple = name + "Exception";
+    for (Class<?> t : method.getExceptionTypes())
+      if (t.getSimpleName().equals(simple)) return t.getName();
+    return mInterface.getPackageName() + "." + simple;
   }
 
   /** The text at a dotted path of a JSON value, or null when the path does not lead to text (EX-D10 point 2). */

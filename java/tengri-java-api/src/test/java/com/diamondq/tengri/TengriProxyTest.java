@@ -215,7 +215,7 @@ class TengriProxyTest {
 
   @Test
   void jh_d41_a_component_that_returns_itself_after_a_swap_is_not_made_a_child() {
-    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "Node"), Map.of(), null) };
+    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "com.diamondq.tengri.test.Node"), Map.of(), null) };
     InstanceChildren children = new InstanceChildren(() -> null, () -> "child");
     Node first = new NodeImpl("a");
     Node proxy = children.wrap(Node.class, first, () -> instance[0]);
@@ -229,7 +229,7 @@ class TengriProxyTest {
 
   @Test
   void jh_d41_a_stopped_instance_raises_illegal_state() {
-    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "Node"), Map.of(), null) };
+    InstanceRef[] instance = { new InstanceRef("i1", new ComponentRef("p", "com.diamondq.tengri.test.Node"), Map.of(), null) };
     InstanceChildren children = new InstanceChildren(() -> null, () -> "child");
     Node proxy = children.wrap(Node.class, new NodeImpl("a"), () -> instance[0]);
     assertEquals("a", proxy.name());

@@ -10,7 +10,7 @@ import java.util.Optional;
  * The contract of the tests of JX-D9, as the schema generator writes it with {@code --optional=optional}
  * (JH-D26). {@link NullableApi} is the same contract written with a null.
  */
-@Contract("ModeApi")
+@Contract("com.diamondq.tengri.test.ModeApi")
 public interface OptionalApi {
 
   /** An enum. */

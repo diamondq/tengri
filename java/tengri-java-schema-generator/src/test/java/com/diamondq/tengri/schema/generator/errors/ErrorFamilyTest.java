@@ -39,6 +39,7 @@ class ErrorFamilyTest {
 
   /** The family of the speech engine errors of medialy: a base, a member and a member of that member. */
   private static final String FAMILY = """
+    namespace: com.acme
     contract: Speech
     errors:
       SpeechEngine:
@@ -104,42 +105,42 @@ class ErrorFamilyTest {
 
   @Test
   void es_d16_a_stated_checked_that_does_not_match_is_refused() {
-    String yaml = "contract: S\nerrors:\n  A: {checked: true, message: a}\n  B: {extends: A, checked: false, message: b}\n";
+    String yaml = "namespace: com.acme\ncontract: S\nerrors:\n  A: {checked: true, message: a}\n  B: {extends: A, checked: false, message: b}\n";
     SchemaException e = refused(yaml);
     assertTrue(e.getMessage().contains("ES-D16") && e.getMessage().contains("checked"), e.getMessage());
-    assertEquals(4, e.position().line());
+    assertEquals(5, e.position().line());
   }
 
   @Test
   void es_d16_a_mismatch_is_found_on_a_member_deeper_in_the_family() {
-    String yaml = "contract: S\nerrors:\n  A: {checked: false, message: a}\n  B: {extends: A, message: b}\n"
+    String yaml = "namespace: com.acme\ncontract: S\nerrors:\n  A: {checked: false, message: a}\n  B: {extends: A, message: b}\n"
       + "  C: {extends: B, checked: true, message: c}\n";
     assertTrue(refused(yaml).getMessage().contains("'C'"));
   }
 
   @Test
   void es_d16_a_cycle_is_refused() {
-    String yaml = "contract: S\nerrors:\n  A: {extends: B, message: a}\n  B: {extends: A, message: b}\n";
+    String yaml = "namespace: com.acme\ncontract: S\nerrors:\n  A: {extends: B, message: a}\n  B: {extends: A, message: b}\n";
     assertTrue(refused(yaml).getMessage().contains("cycle"));
-    assertTrue(refused("contract: S\nerrors:\n  A: {extends: A, message: a}\n").getMessage().contains("cycle"));
+    assertTrue(refused("namespace: com.acme\ncontract: S\nerrors:\n  A: {extends: A, message: a}\n").getMessage().contains("cycle"));
   }
 
   @Test
   void es_d16_a_base_must_be_a_declared_error() {
-    SchemaException e = refused("contract: S\nerrors:\n  A: {extends: Missing, checked: true, message: a}\n");
+    SchemaException e = refused("namespace: com.acme\ncontract: S\nerrors:\n  A: {extends: Missing, checked: true, message: a}\n");
     assertTrue(e.getMessage().contains("Missing") && e.getMessage().contains("ES-D16"), e.getMessage());
-    assertTrue(refused("contract: S\nerrors:\n  A: {extends: TengriError, checked: false, message: a}\n")
+    assertTrue(refused("namespace: com.acme\ncontract: S\nerrors:\n  A: {extends: TengriError, checked: false, message: a}\n")
       .getMessage().contains("TengriError"));
   }
 
   @Test
   void es_d16_a_base_with_no_checked_anywhere_is_refused() {
-    assertTrue(refused("contract: S\nerrors:\n  A: {message: a}\n").getMessage().contains("checked"));
+    assertTrue(refused("namespace: com.acme\ncontract: S\nerrors:\n  A: {message: a}\n").getMessage().contains("checked"));
   }
 
   @Test
   void es_d16_a_derived_error_does_not_repeat_a_field_of_its_base() {
-    String yaml = "contract: S\nerrors:\n  A: {checked: true, message: a, fields: {id: text}}\n"
+    String yaml = "namespace: com.acme\ncontract: S\nerrors:\n  A: {checked: true, message: a, fields: {id: text}}\n"
       + "  B: {extends: A, message: b, fields: {id: text}}\n";
     SchemaException e = refused(yaml);
     assertTrue(e.getMessage().contains("'id'") && e.getMessage().contains("base"), e.getMessage());
@@ -158,28 +159,28 @@ class ErrorFamilyTest {
 
   @Test
   void es_d17_a_field_named_message_is_refused() {
-    SchemaException e = refused("contract: S\nerrors:\n  A: {checked: true, message: a, fields: {message: text}}\n");
+    SchemaException e = refused("namespace: com.acme\ncontract: S\nerrors:\n  A: {checked: true, message: a, fields: {message: text}}\n");
     assertTrue(e.getMessage().contains("'message'"), e.getMessage());
   }
 
   @Test
   void jh_d28_a_field_named_cause_is_refused_by_the_reader() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: S\nerrors:\n  A: {checked: true, message: a, fields: {cause: text}}\n"));
+      () -> SchemaReader.read("namespace: com.acme\ncontract: S\nerrors:\n  A: {checked: true, message: a, fields: {cause: text}}\n"));
     assertTrue(e.getMessage().contains("'cause'"), e.getMessage());
-    assertEquals(3, e.position().line());
+    assertEquals(4, e.position().line());
   }
 
   @Test
   void jh_d28_the_names_of_throwable_and_object_methods_stay_refused() {
-    assertTrue(refused("contract: S\nerrors:\n  A: {checked: true, message: a, fields: {getMessage: text}}\n")
+    assertTrue(refused("namespace: com.acme\ncontract: S\nerrors:\n  A: {checked: true, message: a, fields: {getMessage: text}}\n")
       .getMessage().contains("Throwable"));
   }
 
   // ---- the generated classes ----
 
   @Test
-  void jh_d28_a_class_is_not_final_when_it_is_extended_and_extends_its_base(@TempDir Path out) throws Exception {
+  void jh_d47_a_generated_error_class_is_never_final_and_extends_its_base(@TempDir Path out) throws Exception {
     try (URLClassLoader loader = generated(FAMILY, out)) {
       Class<?> base = loader.loadClass("com.acme.speech.SpeechEngineException");
       Class<?> mid = loader.loadClass("com.acme.speech.VoiceNotFoundException");
@@ -190,9 +191,9 @@ class ErrorFamilyTest {
       assertEquals(base, mid.getSuperclass());
       assertFalse(Modifier.isFinal(mid.getModifiers()));
       assertEquals(mid, leaf.getSuperclass());
-      assertTrue(Modifier.isFinal(leaf.getModifiers()));
+      assertFalse(Modifier.isFinal(leaf.getModifiers()));
       assertEquals(RuntimeException.class, unrelated.getSuperclass());
-      assertTrue(Modifier.isFinal(unrelated.getModifiers()));
+      assertFalse(Modifier.isFinal(unrelated.getModifiers()));
     }
   }
 
@@ -301,7 +302,7 @@ class ErrorFamilyTest {
 
   @Test
   void jh_d28_a_fieldless_error_has_the_two_constructors_too(@TempDir Path out) throws Exception {
-    String yaml = "contract: S\nerrors:\n  Busy: {checked: false, message: busy}\n  VeryBusy: {extends: Busy, message: very}\n";
+    String yaml = "namespace: com.acme\ncontract: S\nerrors:\n  Busy: {checked: false, message: busy}\n  VeryBusy: {extends: Busy, message: very}\n";
     compile(JavaGenerator.generate(SchemaReader.read(yaml), "com.acme.speech"), out);
     try (URLClassLoader loader = new URLClassLoader(new URL[] {out.toUri().toURL()})) {
       Class<?> type = loader.loadClass("com.acme.speech.VeryBusyException");

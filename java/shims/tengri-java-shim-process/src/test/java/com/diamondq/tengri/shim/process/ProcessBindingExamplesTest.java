@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ComponentRef;
@@ -121,27 +121,27 @@ class ProcessBindingExamplesTest {
   @Test
   void ex_i1_the_script_example_has_the_config_entries_that_the_page_names() throws Exception {
     assertEquals(new TreeSet<>(List.of("python", "workDir", "programSearchPath", "inheritPath", "script", "modelDir")),
-      entryNames("py-transcriber", "Transcriber"));
-    for (ConfigEntryDescription e : mShim.describe(new ComponentRef("py-transcriber", "Transcriber")).entries())
+      entryNames("py-transcriber", "com.diamondq.tengri.test.Transcriber"));
+    for (ConfigEntryDescription e : mShim.describe(new ComponentRef("py-transcriber", "com.diamondq.tengri.test.Transcriber")).entries())
       assertEquals(e.name().equals("modelDir"), e.secret(), e.name());
   }
 
   @Test
   void ex_i1_the_docker_run_example_has_the_config_entries_that_the_page_names() throws Exception {
     assertEquals(new TreeSet<>(List.of("docker", "workDir", "programSearchPath", "inheritPath", "image")), entryNames(
-      "docker-tts", "TextToSpeech"));
+      "docker-tts", "com.diamondq.tengri.test.TextToSpeech"));
   }
 
   @Test
   void ex_i1_the_docker_service_example_has_the_shared_entry() throws Exception {
     assertEquals(new TreeSet<>(List.of("docker", "workDir", "programSearchPath", "inheritPath", "shared", "image")),
-      entryNames("docker-kokoro-service", "Service"));
+      entryNames("docker-kokoro-service", "com.diamondq.tengri.service.Service"));
   }
 
   // ---- the method example, run ----
 
   private ToolApi tool() throws Exception {
-    InstanceRef instance = mShim.start(new ComponentRef("tool-example", "Tool"), config("label", "L"));
+    InstanceRef instance = mShim.start(new ComponentRef("tool-example", "com.diamondq.tengri.test.Tool"), config("label", "L"));
     return (ToolApi) mShim.resolve(instance);
   }
 
@@ -187,7 +187,7 @@ class ProcessBindingExamplesTest {
 
   @Test
   void ex_i1_the_service_example_starts_a_server_and_instances_share_it_unless_shared_is_false() throws Exception {
-    ComponentRef ref = new ComponentRef("web-example", "Service");
+    ComponentRef ref = new ComponentRef("web-example", "com.diamondq.tengri.service.Service");
     InstanceRef first = mShim.start(ref, config());
     String base = ((ServiceApi) mShim.resolve(first)).endpoints().get("baseUrl");
     assertEquals(200, get(base + "/health"));

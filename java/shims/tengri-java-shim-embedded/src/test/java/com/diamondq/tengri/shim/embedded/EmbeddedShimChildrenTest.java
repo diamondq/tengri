@@ -110,7 +110,7 @@ class EmbeddedShimChildrenTest {
   }
 
   private static InstanceRef start(EmbeddedShim shim, String id) throws Exception {
-    return shim.start(new ComponentRef(id, "HandleApi"), new ComponentConfig(Map.of()));
+    return shim.start(new ComponentRef(id, "com.diamondq.tengri.test.HandleApi"), new ComponentConfig(Map.of()));
   }
 
   private static List<InstanceRef> children(EmbeddedShim shim) {
@@ -128,7 +128,7 @@ class EmbeddedShimChildrenTest {
     CapApi real = new EmbeddedShimCapabilitiesTest.Silent();
     EmbeddedShim plain = shim(EmbeddedComponent.of("c", CapApi.class, new CapApi.CapApiCapabilities(false, 1)
       .toValues(), null, false, false, c -> real));
-    Object plainObject = plain.resolve(plain.start(new ComponentRef("c", "CapApi"), new ComponentConfig(Map.of())));
+    Object plainObject = plain.resolve(plain.start(new ComponentRef("c", "com.diamondq.tengri.test.CapApi"), new ComponentConfig(Map.of())));
     assertTrue(Proxy.isProxyClass(plainObject.getClass()));
     assertSame(real, TengriProxy.unwrap(plainObject));
   }
@@ -143,7 +143,7 @@ class EmbeddedShimChildrenTest {
     assertEquals(1, children.size());
     InstanceRef instance = children.get(0);
     assertEquals(parent.instanceId(), instance.parentInstanceId());
-    assertEquals(new ComponentRef("p/withModel", "HandleApi"), instance.component());
+    assertEquals(new ComponentRef("p/withModel", "com.diamondq.tengri.test.HandleApi"), instance.component());
     assertNotEquals(parent.instanceId(), instance.instanceId());
     assertEquals(2, shim.running().size());
     assertSame(child, shim.resolve(instance));
@@ -184,7 +184,7 @@ class EmbeddedShimChildrenTest {
     assertEquals("p", parentObject.name());
     assertEquals(1, shim.running().size());
     // stop of a child that is gone raises no error
-    shim.stop(new InstanceRef("c-gone", new ComponentRef("p/withModel", "HandleApi"), Map.of(), null));
+    shim.stop(new InstanceRef("c-gone", new ComponentRef("p/withModel", "com.diamondq.tengri.test.HandleApi"), Map.of(), null));
   }
 
   @Test

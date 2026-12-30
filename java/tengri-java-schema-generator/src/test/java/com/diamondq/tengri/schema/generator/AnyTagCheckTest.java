@@ -28,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 class AnyTagCheckTest {
 
   private static final String YAML = """
+    namespace: com.acme
     contract: Tags
     types:
       Inner:

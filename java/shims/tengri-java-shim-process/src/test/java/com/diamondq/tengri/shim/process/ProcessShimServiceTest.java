@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.TengriException;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
@@ -45,7 +45,7 @@ class ProcessShimServiceTest {
 
   private static final String CP = classesDir();
 
-  private static final ComponentRef REF = new ComponentRef("web", "Service");
+  private static final ComponentRef REF = new ComponentRef("web", "com.diamondq.tengri.service.Service");
 
   @TempDir
   Path mTemp;
@@ -100,7 +100,7 @@ class ProcessShimServiceTest {
     + "intervalMillis: 50}";
 
   private static String file(String id, String javaInterface, String... serviceLines) {
-    StringBuilder sb = new StringBuilder("componentId: ").append(id).append("\ncontractId: Service\n");
+    StringBuilder sb = new StringBuilder("componentId: ").append(id).append("\ncontractId: com.diamondq.tengri.service.Service\n");
     if (javaInterface != null) sb.append("javaInterface: ").append(javaInterface).append('\n');
     sb.append("binding:\n  program: {name: java, config: java}\n  service:\n");
     for (String line : serviceLines)
@@ -436,8 +436,8 @@ class ProcessShimServiceTest {
     assertEquals(ConfigEntryKind.flag, shared.kind());
     assertFalse(shared.required());
     assertEquals("true", shared.defaultValue());
-    write("tool", "componentId: tool\ncontractId: Tool\nbinding:\n  program: {name: java, config: java}\n  methods: {}\n");
-    assertTrue(mShim.describe(new ComponentRef("tool", "Tool")).entries().stream().noneMatch(e -> e.name().equals(
+    write("tool", "componentId: tool\ncontractId: com.diamondq.tengri.test.Tool\nbinding:\n  program: {name: java, config: java}\n  methods: {}\n");
+    assertTrue(mShim.describe(new ComponentRef("tool", "com.diamondq.tengri.test.Tool")).entries().stream().noneMatch(e -> e.name().equals(
       "shared")));
   }
 
@@ -508,7 +508,7 @@ class ProcessShimServiceTest {
     InstanceRef instance = start();
     assertTrue(mShim.resolve(instance) instanceof ServiceApi);
     write("bare", file("bare", null, launch(), READY_HTTP, EXPORTS));
-    InstanceRef bare = mShim.start(new ComponentRef("bare", "Service"), config());
+    InstanceRef bare = mShim.start(new ComponentRef("bare", "com.diamondq.tengri.service.Service"), config());
     assertThrows(TengriException.class, () -> mShim.resolve(bare));
   }
 

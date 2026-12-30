@@ -23,7 +23,7 @@ class SchemaLanguageTest {
 
   @Test
   void es_d27_a_schema_starts_with_the_key_contract() {
-    assertEquals("Store", SchemaReader.read("contract: Store\n").name());
+    assertEquals("Store", SchemaReader.read("namespace: com.acme\ncontract: Store\n").name());
   }
 
   @Test
@@ -34,9 +34,9 @@ class SchemaLanguageTest {
 
   @Test
   void es_d27_a_descriptor_has_the_keys_component_and_contract() {
-    Descriptor d = DescriptorFile.read("component: p\ncontract: Store\ncapabilities: {}\n");
+    Descriptor d = DescriptorFile.read("component: p\ncontract: com.acme.store.Store\ncapabilities: {}\n");
     assertEquals("p", d.componentId());
-    assertEquals("Store", d.contractId());
+    assertEquals("com.acme.store.Store", d.contractId());
     String written = DescriptorFile.write(d);
     assertTrue(written.startsWith("component: "), written);
     assertTrue(written.contains("\ncontract: "), written);

@@ -258,7 +258,7 @@ Summary: JP-I17 Status: done Blocked By: Desc: The HTTP shim asks an instance th
 
 ### JP-I18 The HTTP shim resolves the error names of a binding against the contract
 
-Summary: JP-I18 Status: blocked Blocked By: JH-I65 Desc: The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+Summary: JP-I18 Status: done Blocked By: Desc: The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
 
 - *Covers:* `EH-D11`, `JH-D45`
 - *Deliverables:*
@@ -268,6 +268,25 @@ Summary: JP-I18 Status: blocked Blocked By: JH-I65 Desc: The HTTP shim reads a n
 - *Done when:*
   - an HTTP component whose binding maps a status to an error of an imported contract raises that error
 - *Implementation Item Dependencies:* `JH-I65`
+- *Evidence:* `HttpProxy.errorClassName` in `java/shims/tengri-java-shim-http` resolves a name of `errors` against the contract: the generator lists every error that a method raises, declared or imported, checked or not, in the `throws` of the Java method, each in the package of the contract that declares it, so the shim finds `<Name>Exception` among the exception types of the method, a qualified `Contract.Name` also by the last segment of the package (the contract name in lower case), and a member of a family that the method does not list in the package of each listed error and of the contract; no match is an `HttpFailureException`. `HttpShim.read` takes only a full contract id (`ES-D30`), and a file with another form is skipped with a logged warning. `HttpShimErrorNamesTest` (`eh_d11_*`, `jh_d45_*`, with `ImportedErrorsApi` and `lib.BoomException`) and the existing tests, whose contract ids are now full ids (`com.diamondq.tengri.test.*`); the section "The errors of a method" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
+### JP-I19 The HTTP shim reads an imported error that the method does not list by its full id
+
+Summary: JP-I19 Status: done Blocked By: Desc: A name in `errors` that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
+
+- *Covers:* `EH-D12`
+- *Deliverables:*
+  - Code: `HttpProxy.errorClassName` reads a bare name as before and any other name as a full id (`ES-D30`), finds the class of the error from it, and refuses `Contract.Name`; the search of the package of each listed error and of the contract for a family member is removed
+  - Unit tests: a family member of an imported contract that the method does not list, named by its full id, is raised; `Contract.Name` is refused; an unknown id gives the `HttpFailureException` (`eh_d12_*`)
+  - Manual: `manual/http-binding.md`, section "The errors of a method"
+- *Done when:*
+  - an HTTP component whose binding maps a status to a family member that the method does not list raises that error
+- *Implementation Item Dependencies:* `JP-I18`
+- *Evidence:* `HttpProxy.errorClassName` in `java/shims/tengri-java-shim-http` reads a bare name among the exception types of the Java method (otherwise in the package of the contract) and any other name as a full id (`ES-D30`), whose class is `<id>Exception`; the search of packages and the `Contract.Name` form are gone. `HttpShimErrorNamesTest` (`eh_d12_*`: a family member of an imported contract that the method does not list is raised by its full id, `Lib.Boom` is refused, an unknown id gives the `HttpFailureException`, with `lib.BoomChildException`); the section "The errors of a method" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
+- *Known gaps:*
+  - the shim finds the class of an error by its full id as a Java package and class name, so it does not find it when the generator option `packages` puts the contract in another package [accepted: `EH-D12` says the shim finds the class from the id, which is the generator default package]
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I20 The HTTP shim makes an ordinary instance for a handle
@@ -292,6 +311,7 @@ Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an 
 | `EO-D35` | `JP-I10`, `JP-I11`, `JP-I20` | `eo_d35_*` |
 | `EO-D36` | `JP-I20` | `eo_d36_*` |
 | `JH-D49` | `JP-I20` | `jh_d49_*` |
+| `EH-D12` | `JP-I19` | `eh_d12_*` |
 | `EH-D11` | `JP-I18` | `eh_d11_*` |
 | `JH-D45` | `JP-I18` | `jh_d45_*` |
 | `EO-D33` | `JP-I17` | `eo_d33_*` |

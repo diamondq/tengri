@@ -33,7 +33,7 @@ class ProcessShimHandleParameterTest {
   }
 
   private void write(String id, String methods) throws Exception {
-    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: HandleParamApi\n"
+    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.HandleParamApi\n"
       + "javaInterface: " + HandleParamApi.class.getName() + "\nbinding:\n  program: {name: tool}\n  methods:\n"
       + "    withModel:\n      args: [make, \"{model}\"]\n      result:\n        encoding: handle\n" + methods,
       StandardCharsets.UTF_8);
@@ -62,7 +62,7 @@ class ProcessShimHandleParameterTest {
 
   @Test
   void ex_d14_a_handle_parameter_of_a_method_of_the_component_itself_is_not_refused() throws Exception {
-    Files.writeString(mTemp.resolve("top.yaml"), "componentId: top\ncontractId: HandleParamApi\njavaInterface: "
+    Files.writeString(mTemp.resolve("top.yaml"), "componentId: top\ncontractId: com.diamondq.tengri.test.HandleParamApi\njavaInterface: "
       + HandleParamApi.class.getName() + "\nbinding:\n  program: {name: tool}\n  methods:\n    byHandle:\n"
       + "      args: [by, \"{handle}\"]\n      result: {encoding: text}\n", StandardCharsets.UTF_8);
     assertEquals(List.of("top"), loaded());

@@ -40,10 +40,7 @@ class ShimChangesTest {
   private static final String PACKAGE = "com.acme.shimchanges";
 
   private static Schema read() throws IOException {
-    try (InputStream in = ShimChangesTest.class.getResourceAsStream("/schemas/Shim.yaml")) {
-      assertTrue(in != null, "missing schema Shim in tengri-schemas (JH-D15)");
-      return SchemaReader.read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-    }
+    return TengriSchemas.read("Shim");
   }
 
   private static RecordDecl record(Schema schema, String name) {
@@ -51,7 +48,7 @@ class ShimChangesTest {
   }
 
   private static ClassLoader compile(Path out) throws Exception {
-    List<GeneratedFile> files = JavaGenerator.generate(read(), PACKAGE,
+    List<GeneratedFile> files = TengriSchemas.generate("Shim", PACKAGE,
       new GeneratorOptions(OptionalStyle.NULL, PackageInfo.AUTO));
     JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
     List<JavaFileObject> units = new ArrayList<>();

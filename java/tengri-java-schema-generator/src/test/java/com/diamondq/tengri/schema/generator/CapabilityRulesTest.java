@@ -38,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 class CapabilityRulesTest {
 
   private static final String YAML = """
+    namespace: com.acme
     contract: Voice
     types:
       Kind: {enum: [ipa, sampa]}
@@ -118,7 +119,7 @@ class CapabilityRulesTest {
   void es_d25_an_unknown_name_is_refused_with_its_position() {
     SchemaException e = refused(YAML.replace("minAge <= maxAge", "minAge <= nobody"));
     assertTrue(e.getMessage().contains("ES-D25") && e.getMessage().contains("ordered"), e.getMessage());
-    assertEquals(13, e.position().line());
+    assertEquals(14, e.position().line());
   }
 
   @Test
@@ -130,17 +131,17 @@ class CapabilityRulesTest {
   @Test
   void es_d25_the_key_without_capabilities_is_refused() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: A\ncapabilityRules:\n  - r: \"true\"\n"));
+      () -> SchemaReader.read("namespace: com.acme\ncontract: A\ncapabilityRules:\n  - r: \"true\"\n"));
     assertTrue(e.getMessage().contains("ES-D25"), e.getMessage());
-    assertEquals(3, e.position().line());
+    assertEquals(4, e.position().line());
   }
 
   @Test
   void es_d25_a_rule_name_used_twice_and_a_key_that_is_not_a_list_are_refused() {
     assertThrows(SchemaException.class, () -> SchemaReader.read(
-      "contract: A\ncapabilities:\n  a: bool\ncapabilityRules:\n  - r: \"a\"\n  - r: \"!a\"\n"));
+      "namespace: com.acme\ncontract: A\ncapabilities:\n  a: bool\ncapabilityRules:\n  - r: \"a\"\n  - r: \"!a\"\n"));
     assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: A\ncapabilities:\n  a: bool\ncapabilityRules: \"a\"\n"));
+      () -> SchemaReader.read("namespace: com.acme\ncontract: A\ncapabilities:\n  a: bool\ncapabilityRules: \"a\"\n"));
   }
 
   @Test
@@ -176,10 +177,10 @@ class CapabilityRulesTest {
     good.put("minAge", 1L);
     good.put("maxAge", 5L);
     good.put("tags", List.of());
-    new Descriptor("p", "Voice", good).check(schema);
+    new Descriptor("p", "com.acme.voice.Voice", good).check(schema);
     Map<String, Object> bad = new HashMap<>(good);
     bad.put("minAge", 9L);
-    SchemaException e = assertThrows(SchemaException.class, () -> new Descriptor("p", "Voice", bad).check(schema));
+    SchemaException e = assertThrows(SchemaException.class, () -> new Descriptor("p", "com.acme.voice.Voice", bad).check(schema));
     assertTrue(e.getMessage().contains("ordered"), e.getMessage());
   }
 
@@ -265,15 +266,15 @@ class CapabilityRulesTest {
   @Test
   void es_d26_an_optional_list_is_refused() {
     for (String type : List.of("\"[text]?\"", "\"[Kind]?\"")) {
-      SchemaException e = refused("contract: A\ntypes:\n  Kind: {enum: [a]}\ncapabilities:\n  tags: " + type + "\n");
+      SchemaException e = refused("namespace: com.acme\ncontract: A\ntypes:\n  Kind: {enum: [a]}\ncapabilities:\n  tags: " + type + "\n");
       assertTrue(e.getMessage().contains("ES-D26"), e.getMessage());
     }
-    refused("contract: A\ncapabilities:\n  a: \"text??\"\n");
+    refused("namespace: com.acme\ncontract: A\ncapabilities:\n  a: \"text??\"\n");
   }
 
   @Test
   void es_d26_an_optional_enum_must_be_an_enum_of_the_schema() {
-    refused("contract: A\ncapabilities:\n  a: \"Nope?\"\n");
+    refused("namespace: com.acme\ncontract: A\ncapabilities:\n  a: \"Nope?\"\n");
   }
 
   @Test
@@ -291,14 +292,14 @@ class CapabilityRulesTest {
     values.put("minAge", 1L);
     values.put("maxAge", 5L);
     values.put("tags", List.of());
-    new Descriptor("p", "Voice", values).check(schema);
+    new Descriptor("p", "com.acme.voice.Voice", values).check(schema);
     values.remove("maxAge");
-    assertThrows(SchemaException.class, () -> new Descriptor("p", "Voice", values).check(schema));
+    assertThrows(SchemaException.class, () -> new Descriptor("p", "com.acme.voice.Voice", values).check(schema));
     values.put("maxAge", 5L);
     values.put("limit", 3L);
     values.put("pronunciationType", "ipa");
-    new Descriptor("p", "Voice", values).check(schema);
+    new Descriptor("p", "com.acme.voice.Voice", values).check(schema);
     values.put("pronunciationType", "nope");
-    assertThrows(SchemaException.class, () -> new Descriptor("p", "Voice", values).check(schema));
+    assertThrows(SchemaException.class, () -> new Descriptor("p", "com.acme.voice.Voice", values).check(schema));
   }
 }

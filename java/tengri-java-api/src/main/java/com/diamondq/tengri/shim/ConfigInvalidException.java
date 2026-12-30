@@ -3,7 +3,7 @@ package com.diamondq.tengri.shim;
 /**
  * The checked error ConfigInvalid (ES-D4, ES-D16, ES-D17, JH-D7, JH-D28).
  */
-public final class ConfigInvalidException extends java.lang.Exception {
+public class ConfigInvalidException extends java.lang.Exception {
 
   private static final long serialVersionUID = 1L;
 

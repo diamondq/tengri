@@ -12,8 +12,8 @@ import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.ComponentFinder;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ShimConfig;
 import java.nio.file.Path;
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class EmbeddedComponentManualExampleTest {
 
-  @Contract("Greeter")
+  @Contract("com.diamondq.tengri.test.Greeter")
   public interface Greeter {
 
     String greet();

@@ -67,7 +67,7 @@ class HttpShimFolderRulesTest {
   private Path folder(String name, String componentId) throws Exception {
     Path folder = Files.createDirectory(mTemp.resolve(name));
     Files.writeString(folder.resolve(componentId + ".yaml"), "componentId: " + componentId
-      + "\ncontractId: Greeter\nbinding:\n  methods: {}\n", StandardCharsets.UTF_8);
+      + "\ncontractId: com.diamondq.tengri.test.Greeter\nbinding:\n  methods: {}\n", StandardCharsets.UTF_8);
     return folder;
   }
 
@@ -103,7 +103,7 @@ class HttpShimFolderRulesTest {
   @Test
   void eh_d5_a_file_with_no_binding_key_is_skipped_with_a_warning() throws Exception {
     Path folder = Files.createDirectory(mTemp.resolve("f"));
-    Files.writeString(folder.resolve("nokey.yaml"), "componentId: nokey\ncontractId: Greeter\n",
+    Files.writeString(folder.resolve("nokey.yaml"), "componentId: nokey\ncontractId: com.diamondq.tengri.test.Greeter\n",
       StandardCharsets.UTF_8);
     assertEquals(List.of(), ids(folder.toString()));
     assertTrue(mWarnings.stream().anyMatch(w -> w.contains("nokey.yaml") && w.contains("binding")),
@@ -113,9 +113,9 @@ class HttpShimFolderRulesTest {
   @Test
   void eh_d5_a_file_whose_binding_is_not_a_map_is_skipped_with_a_warning_and_the_others_stay() throws Exception {
     Path folder = folder("f", "good");
-    Files.writeString(folder.resolve("text.yaml"), "componentId: text\ncontractId: Greeter\nbinding: text\n",
+    Files.writeString(folder.resolve("text.yaml"), "componentId: text\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: text\n",
       StandardCharsets.UTF_8);
-    Files.writeString(folder.resolve("list.yaml"), "componentId: list\ncontractId: Greeter\nbinding: [a]\n",
+    Files.writeString(folder.resolve("list.yaml"), "componentId: list\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: [a]\n",
       StandardCharsets.UTF_8);
     assertEquals(List.of("good"), ids(folder.toString()));
     assertTrue(mWarnings.stream().anyMatch(w -> w.contains("text.yaml")), mWarnings.toString());
@@ -125,7 +125,7 @@ class HttpShimFolderRulesTest {
   @Test
   void eh_d5_an_empty_binding_map_is_still_a_component() throws Exception {
     Path folder = Files.createDirectory(mTemp.resolve("f"));
-    Files.writeString(folder.resolve("empty.yaml"), "componentId: empty\ncontractId: Greeter\nbinding: {}\n",
+    Files.writeString(folder.resolve("empty.yaml"), "componentId: empty\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: {}\n",
       StandardCharsets.UTF_8);
     assertEquals(List.of("empty"), ids(folder.toString()));
   }

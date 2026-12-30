@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.EmbeddedComponent;
 import com.diamondq.tengri.Tengri;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
@@ -129,10 +129,10 @@ class HttpShimRequiresTest {
 
   private ComponentRef instance(String requires)
     throws IOException {
-    String content = "componentId: tts\ncontractId: TextToSpeech\nrequires: " + requires
+    String content = "componentId: tts\ncontractId: com.diamondq.tengri.test.TextToSpeech\nrequires: " + requires
       + "\nbinding:\n  health: {request: {verb: GET, path: /health}}\n  methods: {}\n";
     Files.writeString(mTemp.resolve("http").resolve("tts.yaml"), content, StandardCharsets.UTF_8);
-    return new ComponentRef("tts", "TextToSpeech");
+    return new ComponentRef("tts", "com.diamondq.tengri.test.TextToSpeech");
   }
 
   private static String requires(String shared) {
@@ -187,10 +187,10 @@ class HttpShimRequiresTest {
   @Test
   void jp_d13_a_service_that_fails_to_start_fails_start() throws Exception {
     host(Map.of("baseUrl", "http://localhost:1"));
-    Files.writeString(mTemp.resolve("http").resolve("tts.yaml"), "componentId: tts\ncontractId: TextToSpeech\n"
+    Files.writeString(mTemp.resolve("http").resolve("tts.yaml"), "componentId: tts\ncontractId: com.diamondq.tengri.test.TextToSpeech\n"
       + "requires: [{component: missing, javaInterface: " + ServiceApi.class.getName() + "}]\nbinding:\n  methods: {}\n",
       StandardCharsets.UTF_8);
-    ComponentRef ref = new ComponentRef("tts", "TextToSpeech");
+    ComponentRef ref = new ComponentRef("tts", "com.diamondq.tengri.test.TextToSpeech");
     ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.start(ref, cfg()));
     assertTrue(ex.reason().contains("missing"), ex.reason());
   }

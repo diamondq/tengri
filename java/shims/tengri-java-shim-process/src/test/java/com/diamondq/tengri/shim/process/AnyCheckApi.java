@@ -9,7 +9,7 @@ import java.util.Optional;
  * The contract of the tests of JH-D35 in the process shim: an {@code any} in a parameter and in a result, also
  * in a list, a map, a record and an optional.
  */
-@Contract("AnyCheckApi")
+@Contract("com.diamondq.tengri.test.AnyCheckApi")
 public interface AnyCheckApi {
 
   /** An enum. */

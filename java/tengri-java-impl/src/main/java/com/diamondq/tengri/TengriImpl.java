@@ -2,7 +2,7 @@ package com.diamondq.tengri;
 
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentConfig;
@@ -15,9 +15,9 @@ import com.diamondq.tengri.shim.ComponentNotFoundException;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
-import com.diamondq.tengri.configuration.ConfigSource;
-import com.diamondq.tengri.configuration.Requester;
-import com.diamondq.tengri.configuration.RequesterKind;
+import com.diamondq.tengri.configsource.ConfigSource;
+import com.diamondq.tengri.configsource.Requester;
+import com.diamondq.tengri.configsource.RequesterKind;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -61,8 +61,8 @@ public final class TengriImpl
 
   private static final char NAME_SEPARATOR = ':';
 
-  /** The contract id of the ConfigSource stores (ES-D14). */
-  static final String CONFIGURATION_INTERFACE_ID = "ConfigSource";
+  /** The contract id of the ConfigSource stores (ES-D14), the full id of the contract (ES-D30, JH-D46). */
+  static final String CONFIGURATION_INTERFACE_ID = "com.diamondq.tengri.configsource.ConfigSource";
 
   /**
    * The log of the lookup. It names entries and stores, and never a value (EO-D19 point 3), so a secret cannot reach it.
@@ -456,12 +456,10 @@ public final class TengriImpl
     if (!configurationLookup || entries == null) {
       return settings;
     }
-    List<com.diamondq.tengri.configuration.ConfigEntryDescription> missing = new ArrayList<>();
+    List<ConfigEntryDescription> missing = new ArrayList<>();
     for (ConfigEntryDescription entry : entries) {
       if (settings == null || settings.get(entry.name()) == null) {
-        missing.add(new com.diamondq.tengri.configuration.ConfigEntryDescription(entry.name(), entry.description(),
-          com.diamondq.tengri.configuration.ConfigEntryKind.valueOf(entry.kind().name()), entry.required(),
-          entry.secret(), entry.defaultValue()));
+        missing.add(entry);
       }
     }
     if (missing.isEmpty()) {
@@ -480,7 +478,7 @@ public final class TengriImpl
       if (answer == null) {
         continue;
       }
-      for (com.diamondq.tengri.configuration.ConfigEntryDescription entry : missing) {
+      for (ConfigEntryDescription entry : missing) {
         String value = answer.get(entry.name());
         if (value != null) {
           merged.putIfAbsent(entry.name(), value);

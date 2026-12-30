@@ -115,10 +115,16 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
   3. A nested binding of a returned instance (`EH-D8`) may have its own `report`, which is asked with its own described
      values (`EO-D36` point 4).
 
-- **EH-D11** *(approved; modifies EH-D4, EH-D7)* **An error in a binding is named as in the contract.**
+- **EH-D11** *(approved; modifies EH-D4, EH-D7; modified by EH-D12)* **An error in a binding is named as in the contract.**
   This completes `EH-D4` point 2 and `EH-D7` point 1 with `ES-D29` and `ES-D30` (`P-C21`). A name in `errors` is written
   as the schema of the contract writes it: bare for an error that the contract declares or imports with a list, and
   `Contract.Name` for another error of an imported contract. The `contractId` of the file is the full id of the
   contract (`ES-D30`). The shim resolves the name against the contract and not against the file.
+
+- **EH-D12** *(approved; modifies EH-D11)* **An unlisted imported error is named by its full id.**
+  This replaces the `Contract.Name` form of `EH-D11` (`P-C33`), so that the shim needs no search of packages:
+  1. A name in `errors` that is bare is an error that the contract declares or imports with a list, as in `EH-D11`.
+  2. Any other error of an imported contract, such as a member of a family that the method does not list, is written
+     by its full id (`ES-D30`), and the shim finds its class from the id. `Contract.Name` is not read.
 
 ## Questions

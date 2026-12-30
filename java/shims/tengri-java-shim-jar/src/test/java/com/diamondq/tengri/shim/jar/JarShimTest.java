@@ -13,8 +13,8 @@ import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentConfig;
@@ -143,7 +143,7 @@ class JarShimTest {
 
   /** The headers of one Greeter component, with the extra headers (name/value pairs, names without the prefix). */
   private static String[] greeterHeaders(String id, String cls, String... extra) {
-    return componentHeaders(id, Greeter.class.getName(), "Greeter", cls, extra);
+    return componentHeaders(id, Greeter.class.getName(), "com.diamondq.tengri.test.Greeter", cls, extra);
   }
 
   private static String[] componentHeaders(String id, String iface, String contractId, String cls, String... extra) {
@@ -202,7 +202,7 @@ class JarShimTest {
   }
 
   private static ComponentRef greeterRef(String id) {
-    return new ComponentRef(id, "Greeter");
+    return new ComponentRef(id, "com.diamondq.tengri.test.Greeter");
   }
 
   private static List<String> ids(DiscoverResult r) {
@@ -230,7 +230,7 @@ class JarShimTest {
     shim();
     DiscoverResult found = mShim.discover(null);
     assertEquals(List.of("a"), ids(found));
-    assertEquals("Greeter", found.components().get(0).contractId());
+    assertEquals("com.diamondq.tengri.test.Greeter", found.components().get(0).contractId());
     Map<String, CapabilityValue> caps = mShim.describe(greeterRef("a")).capabilities();
     assertEquals(Boolean.TRUE, caps.get("gpu").flag());
     assertEquals(2L, caps.get("version").number());
@@ -251,11 +251,11 @@ class JarShimTest {
   @Test
   void jt_d1_implementations_of_different_contracts() throws Exception {
     jar("mix.jar", compile(sources("A", greeter("A", "hi"), "B", namer("B", "bob"))), cat(components("g,n"),
-      greeterHeaders("g", "A"), componentHeaders("n", Namer.class.getName(), "Namer", "B")));
+      greeterHeaders("g", "A"), componentHeaders("n", Namer.class.getName(), "com.diamondq.tengri.test.Namer", "B")));
     shim();
     DiscoverResult found = mShim.discover(null);
     assertEquals(List.of("g", "n"), ids(found));
-    InstanceRef n = mShim.start(new ComponentRef("n", "Namer"), settings());
+    InstanceRef n = mShim.start(new ComponentRef("n", "com.diamondq.tengri.test.Namer"), settings());
     assertEquals("bob", ((Namer) mShim.resolve(n)).name());
     assertEquals("hi", startAndGreet("g"));
   }
@@ -292,14 +292,23 @@ class JarShimTest {
   // ---- JT-D3 ----
 
   @Test
+  void jh_d46_a_component_with_a_short_contract_id_is_skipped() throws Exception {
+    Map<String, byte[]> classes = compile(sources("Good", greeter("Good", "good"), "Short", greeter("Short", "short")));
+    jar("s.jar", classes, cat(components("good,short"), greeterHeaders("good", "Good"),
+      componentHeaders("short", Greeter.class.getName(), "Greeter", "Short")));
+    shim();
+    assertEquals(List.of("good"), ids(mShim.discover(null)));
+  }
+
+  @Test
   void jt_d3_malformed_components_are_skipped_and_others_load() throws Exception {
     Map<String, byte[]> classes = compile(sources("Good", greeter("Good", "good"), "Bad",
       "package p; public class Bad { }", "Caps", greeter("Caps", "c")));
     jar("m.jar", classes, cat(components("good,noiface,noclass,unknown,notimpl,badcaps,bad id,good"),
       greeterHeaders("good", "Good"),
-      new String[] {"Tengri-Component-noiface-Class", "p.Good", "Tengri-Component-noiface-ContractId", "Greeter"},
+      new String[] {"Tengri-Component-noiface-Class", "p.Good", "Tengri-Component-noiface-ContractId", "com.diamondq.tengri.test.Greeter"},
       new String[] {"Tengri-Component-noclass-Interface", Greeter.class.getName(), "Tengri-Component-noclass-ContractId",
-        "Greeter"},
+        "com.diamondq.tengri.test.Greeter"},
       greeterHeaders("unknown", "Missing"), greeterHeaders("notimpl", "Bad"),
       greeterHeaders("badcaps", "Caps", "Capabilities", "gpu")));
     jar("zz.jar", compile(sources("B", greeter("B", "later"))), cat(components("b"), greeterHeaders("b", "B")));
@@ -363,13 +372,13 @@ class JarShimTest {
   @Test
   void jt_d4_the_contract_id_is_required_and_is_the_contract_of_the_component_ref() throws Exception {
     jar("a.jar", compile(sources("A", greeter("A", "a"), "B", greeter("B", "b"))), cat(components("withid,noid"),
-      componentHeaders("withid", Greeter.class.getName(), "my.Greeter.v2", "A"),
+      componentHeaders("withid", Greeter.class.getName(), "my.acme.GreeterV2", "A"),
       new String[] {"Tengri-Component-noid-Interface", Greeter.class.getName(), "Tengri-Component-noid-Class", "p.B"}));
     shim();
     DiscoverResult found = mShim.discover(null);
     assertEquals(List.of("withid"), ids(found));
-    assertEquals(new ComponentRef("withid", "my.Greeter.v2"), found.components().get(0));
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("withid", "Greeter")));
+    assertEquals(new ComponentRef("withid", "my.acme.GreeterV2"), found.components().get(0));
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("withid", "com.diamondq.tengri.test.Greeter")));
     assertThrows(ComponentNotFoundException.class, () -> mShim.describe(greeterRef("noid")));
   }
 
@@ -407,6 +416,41 @@ class JarShimTest {
       greeterHeaders("twice", "A", "Config", "x,x", "Config-x-Kind", "text", "Config-x-Description", "d")));
     shim();
     assertEquals(List.of("ok"), ids(mShim.discover(null)));
+  }
+
+  @Test
+  void jh_d45_an_unknown_config_entry_kind_is_refused_with_the_invalid_call_error() throws Exception {
+    Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
+    jar("m.jar", classes, cat(components("ok,badkind"),
+      greeterHeaders("ok", "A", "Config", "x", "Config-x-Kind", "texts", "Config-x-Description", "d"),
+      greeterHeaders("badkind", "A", "Config", "x", "Config-x-Kind", "Text", "Config-x-Description", "d")));
+    java.util.List<String> messages = new java.util.ArrayList<>();
+    java.util.logging.Handler handler = new java.util.logging.Handler() {
+
+      @Override
+      public void publish(java.util.logging.LogRecord record) {
+        messages.add(java.text.MessageFormat.format(record.getMessage(), record.getParameters()));
+      }
+
+      @Override
+      public void flush() {
+      }
+
+      @Override
+      public void close() {
+      }
+    };
+    java.util.logging.Logger logger = java.util.logging.Logger.getLogger(JarShim.class.getName());
+    logger.addHandler(handler);
+    try {
+      shim();
+      assertEquals(List.of("ok"), ids(mShim.discover(null)));
+    }
+    finally {
+      logger.removeHandler(handler);
+    }
+    assertTrue(messages.stream().anyMatch(m -> m.contains("component badkind")
+      && m.contains("The name 'Text' is not a value of the enum 'ConfigEntryKind'")), messages.toString());
   }
 
   // ---- JT-D5 ----

@@ -156,6 +156,21 @@ Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim sto
 - *Implementation Item Dependencies:* `JH-I73`
 - *Manual:* `manual/jar-components.md`
 
+### JT-I10 The JAR shim reads a config entry kind by its generated name
+
+Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKind` with the generated `fromName` and raises the unknown-enum error of `JH-D45` for an unknown name, and no other `valueOf` on a generated enum is left.
+
+- *Covers:* `JH-D45`
+- *Deliverables:*
+  - Code: `JarShim.java` replaces `ConfigEntryKind.valueOf` with `ConfigEntryKind.fromName`, and an unknown name raises the error that `JH-D45` point 5 describes
+  - Unit tests: a manifest entry with an unknown kind name is refused with that error, and a known one is read (`jh_d45_*`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JT-I2`
+- *Evidence:* `JarShimTest.jh_d45_an_unknown_config_entry_kind_is_refused_with_the_invalid_call_error`; `./mvnw.cmd -q install` passes for the whole reactor
+- *Known gaps:*
+- *Manual:* none
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -163,6 +178,7 @@ Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim sto
 | `EO-D35` | `JT-I4`, `JT-I5`, `JT-I11` | `eo_d35_*` |
 | `EO-D36` | `JT-I11` | `eo_d36_*` |
 | `JH-D49` | `JT-I11` | `jh_d49_*` |
+| `JH-D45` | `JT-I10` | `jh_d45_*` |
 | `EO-D33` | `JT-I9` | `eo_d33_*` |
 | `JH-D43` | `JT-I9` | `jh_d43_*` |
 | `JT-D1` | `JT-I1` | `jt_d1_*` |

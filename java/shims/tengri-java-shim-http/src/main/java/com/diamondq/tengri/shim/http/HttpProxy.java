@@ -325,6 +325,24 @@ final class HttpProxy
   }
 
   /**
+   * The name of the class of an error named in {@code errors} (EH-D12, JH-D45 point 4, JP-D10 point 1). A bare name
+   * ({@code NotFound}) is an error that the contract declares or imports with a list: the generated method lists its
+   * class, which is found among the exception types of the method by its simple name {@code <Name>Exception}, and
+   * otherwise it is looked for in the package of the contract. Any other name is the full id of an error of an imported
+   * contract (ES-D30), such as a member of a family that the method does not list: the id is the package of the
+   * contract, a period and the name, so the class is {@code <id>Exception}. {@code Contract.Name} is not read.
+   *
+   * @return the class name; with no match, a name that cannot be loaded
+   */
+  private String errorClassName(Method method, String name) {
+    if (name.indexOf('.') >= 0) return name + "Exception";
+    String simple = name + "Exception";
+    for (Class<?> t : method.getExceptionTypes())
+      if (t.getSimpleName().equals(simple)) return t.getName();
+    return mInterface.getPackageName() + "." + simple;
+  }
+
+  /**
    * Makes the declared error of a status (JP-D10 point 1, JP-D16): by the constructor whose last parameter is a
    * {@code Throwable}, with the fields from the body, the message (the body as text, or the text at the message path,
    * or the declared message) and the HTTP failure as the cause.
@@ -333,7 +351,7 @@ final class HttpProxy
    */
   private Throwable declared(Method method, String name, String messagePath, int status, String body) {
     HttpFailureException cause = new HttpFailureException(body, status, body);
-    String className = mInterface.getPackageName() + "." + name + "Exception";
+    String className = errorClassName(method, name);
     try {
       Class<?> c = Class.forName(className, true, mInterface.getClassLoader());
       if (!Throwable.class.isAssignableFrom(c)) throw new IllegalArgumentException(className + " is not an exception");

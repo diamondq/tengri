@@ -87,7 +87,7 @@ class ProcessShimCallTest {
   }
 
   private void write(String id, String contractName, String methods) throws Exception {
-    Files.writeString(mFolder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: Tool\n" + contractName
+    Files.writeString(mFolder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.Tool\n" + contractName
       + "binding:\n  program: {name: java, config: java}\n  methods:\n" + methods, StandardCharsets.UTF_8);
   }
 
@@ -102,7 +102,7 @@ class ProcessShimCallTest {
     config.put("cp", CP);
     for (int i = 0; i < configPairs.length; i += 2)
       config.put(configPairs[i], configPairs[i + 1]);
-    mInstance = mShim.start(new ComponentRef("tool", "Tool"), new ComponentConfig(config));
+    mInstance = mShim.start(new ComponentRef("tool", "com.diamondq.tengri.test.Tool"), new ComponentConfig(config));
     return (ToolApi) mShim.resolve(mInstance);
   }
 
@@ -182,7 +182,7 @@ class ProcessShimCallTest {
     for (String id : List.of("opt1", "opt2", "opt3", "opt4", "opt5"))
       assertFalse(loads(id), id);
     assertTrue(loads("good"));
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("opt1", "Tool")));
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("opt1", "com.diamondq.tengri.test.Tool")));
   }
 
   @Test
@@ -571,7 +571,7 @@ class ProcessShimCallTest {
     Map<String, String> config = new LinkedHashMap<>();
     config.put("java", JAVA);
     config.put("cp", CP);
-    InstanceRef instance = mShim.start(new ComponentRef("adapted", "Tool"), new ComponentConfig(config));
+    InstanceRef instance = mShim.start(new ComponentRef("adapted", "com.diamondq.tengri.test.Tool"), new ComponentConfig(config));
     Object object = mShim.resolve(instance);
     assertTrue(object instanceof SmallAdapter);
     assertEquals("v/" + null, ((SmallAdapter) object).ids("v"));
@@ -580,16 +580,16 @@ class ProcessShimCallTest {
   @Test
   void jx_d3_a_file_with_neither_an_contract_nor_an_adapter_has_no_object() throws Exception {
     write("plain", "", method("ids", args("args", "x")));
-    InstanceRef instance = mShim.start(new ComponentRef("plain", "Tool"), new ComponentConfig(Map.of("java", JAVA, "cp",
+    InstanceRef instance = mShim.start(new ComponentRef("plain", "com.diamondq.tengri.test.Tool"), new ComponentConfig(Map.of("java", JAVA, "cp",
       CP)));
     assertThrows(TengriException.class, () -> mShim.resolve(instance));
   }
 
   @Test
   void jx_d3_an_contract_with_another_contract_id_is_refused() throws Exception {
-    Files.writeString(mFolder.resolve("wrong.yaml"), "componentId: wrong\ncontractId: Other\n" + javaInterface()
+    Files.writeString(mFolder.resolve("wrong.yaml"), "componentId: wrong\ncontractId: com.diamondq.tengri.test.Other\n" + javaInterface()
       + "binding:\n  program: {name: java, config: java}\n  methods: {}\n", StandardCharsets.UTF_8);
-    InstanceRef instance = mShim.start(new ComponentRef("wrong", "Other"), new ComponentConfig(Map.of("java", JAVA)));
+    InstanceRef instance = mShim.start(new ComponentRef("wrong", "com.diamondq.tengri.test.Other"), new ComponentConfig(Map.of("java", JAVA)));
     assertThrows(TengriException.class, () -> mShim.resolve(instance));
   }
 }

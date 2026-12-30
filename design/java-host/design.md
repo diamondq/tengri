@@ -343,6 +343,20 @@
      instance when the host closes, with the failures collected as before. `InstanceRef` has no `parentInstanceId`.
   3. `JP-D17` and `JX-D11` make an instance for a handle as `EO-D36` point 3 says, with no `parentInstanceId`.
   4. `@ReturnsInstance` and `instanceOf` stay.
+- **JH-D47** *(approved)* **The class of a generated error is never final.**
+  `JH-D28` point 1 makes the class of an error `final` unless another error of the same contract extends it. Since
+  `ES-D29` an error may extend an error of an imported contract, and the generator of the imported contract cannot know
+  that, so a final class would make the extending class fail to compile (found in `JH-I65`):
+  1. The generated class of an error is not `final`, whether or not an error of its own contract extends it. The rest
+     of point 1 stays: it extends the class of its base, and an error with no base extends `Exception` or
+     `RuntimeException`.
+
+- **JH-D48** *(approved)* **The Java package of ConfigSource is the default package of its id.**
+  `JH-D46` gives `ConfigSource` the id `com.diamondq.tengri.configsource.ConfigSource`, and `ES-D30` point 2 says the id
+  is by default the Java fully qualified name (`P-C31`):
+  1. The generated and hand-kept Java of `ConfigSource` (`ConfigSource`, `ConfigSourceCapabilities`, `Requester`,
+     `RequesterKind`) is in `com.diamondq.tengri.configsource`, where it was in `com.diamondq.tengri.configuration`,
+     with no alias (`EO-D22`). The manual says the same.
 
 ## Questions
 

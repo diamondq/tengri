@@ -94,7 +94,7 @@ class JarShimRulesTest {
     mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
     mf.getMainAttributes().putValue("Tengri-Components", id);
     mf.getMainAttributes().putValue("Tengri-Component-" + id + "-Interface", RuleApi.class.getName());
-    mf.getMainAttributes().putValue("Tengri-Component-" + id + "-ContractId", "RuleApi");
+    mf.getMainAttributes().putValue("Tengri-Component-" + id + "-ContractId", "com.diamondq.tengri.test.RuleApi");
     mf.getMainAttributes().putValue("Tengri-Component-" + id + "-Class", "p." + cls);
     mf.getMainAttributes().putValue("Tengri-Component-" + id + "-Capabilities", caps);
     try (OutputStream os = Files.newOutputStream(mFolder.resolve(cls + ".jar"));
@@ -123,7 +123,7 @@ class JarShimRulesTest {
   }
 
   private static ComponentRef ref(String id) {
-    return new ComponentRef(id, "RuleApi");
+    return new ComponentRef(id, "com.diamondq.tengri.test.RuleApi");
   }
 
   @Test

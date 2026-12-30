@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -9,12 +9,135 @@ is not here: it is a host API that each language implements in its own way, with
 HTTP) and to Protobuf (for a shim that talks to a distributed component). The mappings are derived from the schema and do
 not define it, and no generator for them exists yet. The wire form of a shim is that shim's own choice (EO-D12).
 
+## The namespace and the id
+
+A schema starts with two keys, in this order, and the reader refuses a schema that leaves out the first or turns them
+round (ES-D30, JH-I62):
+
+```yaml
+namespace: com.diamondq.tengri
+contract: Shim
+```
+
+The namespace is required, with no default. It is dotted, in lower-case ASCII letters and digits, with a period between
+segments (`com.acme`, `org.example.speech2`). It is the one name that may have periods: a period in the name of a type, an
+error, a field or a method is still refused (ES-D3).
+
+The id of a declaration, a type, an error or the contract itself, is the namespace, a period, the contract name in lower
+case, a period and the name:
+
+| Declaration | Id |
+|---|---|
+| the contract `Shim` | `com.diamondq.tengri.shim.Shim` |
+| the type `ConfigEntryKind` of `Shim` | `com.diamondq.tengri.shim.ConfigEntryKind` |
+| the error `NotFound` of `Shim` | `com.diamondq.tengri.shim.NotFound` |
+
+The id does not change when the generator is given another Java package. The id of the contract is the id that a
+descriptor, `ComponentRef.contractId` and the key of an import carry.
+
+The file of a schema, in a folder or in a zip, is at the id with its periods as folders and `.yaml`:
+`com/diamondq/tengri/shim/Shim.yaml`. The reader checks that the path and the two lines agree. When the generator is
+given one file, the path of the file ends with that path. Two contracts of one namespace whose names differ only in
+case (`Store` and `STORE`) are refused, because they have one id form.
+
+## Imports and the search path
+
+A schema takes the types and errors of other contracts with a top-level `imports:` (ES-D29, ES-D31, JH-D45, JH-I63). It
+is a map from the id of a contract to a list of names, to `{as: Alias, names: [...]}`, or to nothing:
+
+```yaml
+namespace: com.acme
+contract: Store
+imports:
+  com.acme.common.Common: [Color, Point]
+  com.acme.geo.Geo: {as: G, names: [Point]}
+  com.acme.audit.Audit:
+```
+
+A contract appears once: a repeated key is an error. A contract may have only `types:` and `errors:`, with no `methods:`
+and no `capabilities:`; it is imported, and it cannot be the `contractId` of a component.
+
+The generator finds an imported contract by its id on a search path. The command line takes the path as the repeatable
+option `--import-path=<folder or .zip>`, and the entries are searched in the order given:
+
+```
+java -jar tengri-java-schema-generator-cli.jar --import-path=schemas --import-path=lib/common.zip \
+  schemas/com/acme/store/Store.yaml out com.acme.store
+```
+
+- A contract is the file at its id with the periods as folders and `.yaml`, such as
+  `com/acme/common/Common.yaml`, in a folder or in a zip.
+- A zip is read in memory. A zip with an entry whose path is absolute or has `..` is refused.
+- The same contract id on two entries is fine if the files are identical, and an error if they differ.
+- An imported contract is only read to check and link the schema. It is never generated again: its classes come from
+  the JAR of its library.
+- A contract that is not on the path, or a listed name that the contract does not declare, is an error that names both.
+- Types and errors are used by value, so a cycle of imports through them is an error. A cycle that goes only through
+  `instance(...)` results (an import with no names, used only there) is allowed. All declarations are loaded before
+  they are linked.
+
+### Writing an imported name: bare, qualified, aliased
+
+A listed name is written bare. Any name of an imported contract is written `Contract.Name`, where `Contract` is its
+short name (the contract name, the part of the id after the last period) or its alias, so the key alone is enough for
+that (ES-D29, JH-I64). A type name has at most one period.
+
+```yaml
+namespace: com.acme
+contract: Store
+imports:
+  com.acme.common.Common: [Color]                 # Color is bare; Common.Point is qualified
+  com.other.common.Common: {as: OtherCommon}      # a second Common, so it needs an alias
+types:
+  Pen: {record: {color: Color, same: Common.Color, at: Common.Point, theirs: OtherCommon.Money}}
+errors:
+  Lost: {extends: Common.Missing, message: lost}  # an imported error may be a base
+methods:
+  draw: {errors: [Common.Gone]}                   # and may be raised
+```
+
+- `OtherCommon.Money` and `Common.Money` are two different types, because the id of each is its own namespace, the
+  contract name in lower case and the name. The alias is the qualifier in this schema only and renames nothing in the
+  other contract.
+- Two bare names that clash (two imports that list one name, or an import that lists a name that the schema declares)
+  and two imports with one short name and no alias are an error at the import line. An alias that is the short name of
+  another import is the same clash.
+- A qualified name of a contract that is not imported is an error that names the missing import. Imports are not
+  transitive: a schema imports each name that it writes.
+- The key of a map may be an imported enum (`{Common.Color: int}`), and the type of a capability may be an imported enum
+  or a list of one (ES-D33); the value is checked against the values of that enum.
+- `instance(Name)` may name the contract of the schema, or an imported contract by its short name or alias (ES-D32). It
+  is still a method result only. An imported contract that has no methods cannot be returned.
+- A method may list an imported error in `errors`, and an error may `extends` an imported error. Its fields may not
+  repeat a field of the imported family, and a `checked:` that it states must be the one of the root of that family
+  (ES-D16).
+
 ## Java
 
 The generator makes one Java interface for the schema, with a method for each declared method. It writes the annotation
-`@Contract` of the core API (`com.diamondq.tengri`) on that contract, and the annotation holds the contract id
-(ES-D6) of the schema, such as `@Contract("Shim")`. The id does not depend on the Java name or package of
-the contract. The annotation is kept at run time, and the host matches the contract id of a component to it (JH-D20).
+`@Contract` of the core API (`com.diamondq.tengri`) on that contract, and the annotation holds the full contract id
+(ES-D6, ES-D30), such as `@Contract("com.diamondq.tengri.shim.Shim")`. The id does not depend on the Java name or package
+of the contract. The annotation is kept at run time, and the host matches the contract id of a component to it (JH-D20).
+A contract with no `methods:` gets its types and errors and no interface (ES-D31 point 3, JH-I65).
+
+### The Java package and the classes of an imported contract
+
+The Java package of a contract is its namespace, a period and the contract name in lower case (ES-D30, JH-D45 point 3,
+JH-I65): `com.diamondq.tengri.shim` for `Shim`, and `com.acme.common` for the `Common` of namespace `com.acme`. The
+generated files go in the folders of that package. The id of the contract does not change with the package.
+
+- The command line option `--package=<contract id>=<package>` maps one contract id to a package, and it is repeatable.
+  It sets the package of the contract that is generated, and it gives the package in which the classes of an imported
+  contract are found, so a project that imports a contract that was built with such an option gives the same option.
+  The third argument `<package>` of the command line stays and is the same as `--package=<id of the schema>=<package>`;
+  both for one id is an error, and with neither the package is the default one.
+- A type or an error of an imported contract is written as the class of the contract that declares it, in the package
+  of that contract, such as `com.acme.common.Color`, and no class is written for it (JH-D45 point 4). The class of an
+  error is `<package of the contract that declares it>.<name>Exception`, in a record, an error field, a parameter, a
+  result, a `throws` clause, the `extends` of an error and the enum of a capability. `instance(Common)` of an imported
+  contract is the interface of that contract in its package.
+- The generated source of a contract that imports `Common` compiles against the classes of `Common` only: the JAR of
+  the library of `Common` is on the class path, and the contract that imports it writes none of its classes.
 
 ### The Java type of an optional value
 
@@ -67,14 +190,15 @@ errors:
 - A derived error has the fields of its base before its own, and does not repeat them. Its `message:` is its own and
   replaces the message of the base.
 - A method that lists an error may raise that error or any error that extends it, so `errors: [SpeechEngine]` lets the
-  method throw a `VoiceNotFound`. A binding maps the concrete error: the wire carries its name and all its fields.
+  method throw a `VoiceNotFound`. A binding maps the concrete error: the wire carries its full id (see "Imported types
+  and the id of an error" below, ES-D35) and all its fields.
 - A field of an error may not be named `message` (ES-D17) or `cause` (JH-D28), nor like a method of `Throwable` or
   `Object`.
 
 The `message:` is the default. Whoever raises the error may give another message for that occurrence, and a cause.
 
 In Java (JH-D28) the class of an error extends the class of its base (an error with no base extends `Exception` or
-`RuntimeException`, as its `checked` says), and it is `final` unless another error extends it. `SpeechEngineException`
+`RuntimeException`, as its `checked` says), and it is never `final` (JH-D47), so that another contract may extend it. `SpeechEngineException`
 has these members (shown with `--optional=null`; the nullness annotations are `@Nullable` from JSpecify):
 
 | Member | Meaning |
@@ -110,7 +234,7 @@ These rules are the rules of the mapping, and a later contract follows them too.
 | `any` (ES-D23) | the schema `Any`, an object with the required properties `type` (`string`, the type in the schema notation) and `value` (any JSON value, encoded as that type is); `any?` is not in `required`; a list or a map of `any` is an `array` or an object of `Any` | the message `Any` with `string type = 1` and the field `value = 2`, the JSON text of the value encoded as that type is (`google.protobuf.Value` where the file imports it); a list or a map of `any` is `repeated Any` or `map<string, Any>` |
 | `instance(Name)` and `instance(Name)?`, as the result of a method only (ES-D20) | an opaque `handle`, a `string`; the property `result` is not in `required` for `instance(Name)?`, as for any `T?` | an opaque `handle`, a `string`; `optional string` for `instance(Name)?` |
 | `T?` | the property is not in `required`, and is `null` or absent when absent | `optional T`, so that absence is told from the default |
-| error | a response with status 409 for a declared error, and the schema `Error` with `name`, `message` and the fields of the error; `x-tengri-checked` holds the checked flag of ES-D4 | a `message` named for the error, sent in the `details` of a `google.rpc.Status` with the code `FAILED_PRECONDITION`; the checked flag is an option on the message |
+| error | a response with status 409 for a declared error, and the schema `Error` with `name` (the full id of the error, ES-D35), `message` and the fields of the error; `x-tengri-checked` holds the checked flag of ES-D4 | a `message` named for the error (its full id on the wire, ES-D35), sent in the `details` of a `google.rpc.Status` with the code `FAILED_PRECONDITION`; the checked flag is an option on the message |
 | the built-in error for an invalid call or an unknown method (ES-D4) | status 400 for an invalid call and 404 for an unknown method, with the schema `Error` named `InvalidCall` | the code `INVALID_ARGUMENT` for an invalid call and `UNIMPLEMENTED` for an unknown method |
 | a failure to authenticate (EO-D12) | status 401 | the code `UNAUTHENTICATED` |
 | capability | not part of the API: it is in the descriptor file (ES-D6), and an OpenAPI document may list the types of the capabilities in `x-tengri-capabilities`; the type of a capability may be an enum or a list of an enum (ES-D21), listed there as that schema or an `array` of it; an optional capability (`text?`, ES-D26) is not in `required` of that list, and the rules of `capabilityRules` (ES-D25) are in `x-tengri-capability-rules`, a list of `{name, expression}` | not part of the API: the same descriptor, and the types may be listed in a file option; the rules of `capabilityRules` may be listed in a file option as the `x-cel` list of a record |
@@ -134,6 +258,12 @@ text.
   names. In OpenAPI 3.1 the keys are `propertyNames` with the `enum` list, as the rules table says, and in Protobuf the
   map is `map<string, T>` with the name as the key; the receiver checks the key in both, and a key that is not a value
   of the enum is the invalid-call error on read.
+
+An unknown name is always the invalid-call error (ES-D34, JH-D45 point 5, JH-I65). Every generated Java enum has the
+static reader `fromName(String)`, which returns the value of that name (the name is case sensitive) and otherwise raises
+`TengriInvalidCallException` with a message that names the enum and the name, such as `The name 'blue' is not a value of
+the enum 'Color'`. The reader of a capability (`fromValues`) does the same for an enum capability, and for an imported
+enum too. Neither uses `valueOf` of the language, whose message is the language's own.
 
 ## The any type
 
@@ -303,11 +433,52 @@ capabilityRules:
   rules may be listed, for a reader of the document, as the extension named in the rules table, and the receiver
   enforces them whether the document lists them or not. These mappings are on paper, as the others of this page.
 
+## Imported types and the id of an error
+
+Two rules of ES-D35 apply to every contract that imports from another (ES-D29, JH-I63).
+
+**An error has its full id on the wire.** An error is named by its full id (ES-D30 point 2), the namespace, the
+lower-case contract name and the name, and a reader matches the full id. This replaces the bare name that ES-D4 and
+point 5 of ES-D16 spoke of. The `name` property of the OpenAPI schema `Error` and the name of the Protobuf message that is
+sent in the `details` of a `Status` hold it, so `ComponentNotFound` of `Shim` is
+`com.diamondq.tengri.shim.ComponentNotFound` on the wire. The built-in error of ES-D4 is `InvalidCall`, as before. An
+error that a contract imports keeps the id of the contract that declares it, so two contracts that use one imported error
+send one id. A tool and a reader still show the short name to people.
+
+**An imported type is written into each document.** In OpenAPI and in Protobuf a type that a contract imports is
+written into the document of each contract that uses it, with no reference across documents: an OpenAPI `$ref` points to
+`components/schemas` of the same document and a Protobuf type is in the same `.proto` file, so no `import` of another
+file is needed. The Java type is still one (JH-D45), the class of the contract that declares it, and the wire format does
+not change: a type has the same fields and numbers in each document that holds it.
+
+The Protobuf package is the namespace and the lower-case contract name, the same words as the Java package of a contract
+(`JH-I65`), so `ConfigSource` is `package com.diamondq.tengri.configsource;`. It is the package of the types that the
+document declares and of the copies of the imported ones.
+
+Example. `ConfigSource` imports `ConfigEntryDescription` from `Common` (`com.diamondq.tengri.common.Common`):
+
+```yaml
+namespace: com.diamondq.tengri
+contract: ConfigSource
+imports:
+  com.diamondq.tengri.common.Common: [ConfigEntryDescription]
+```
+
+| Where | What it holds |
+|---|---|
+| OpenAPI document of `ConfigSource` | `components/schemas` has `RequesterKind`, `Requester`, and the copies of `ConfigEntryDescription` and of its `ConfigEntryKind`, each written in full; `lookup` refers to them with `#/components/schemas/ConfigEntryDescription` |
+| Protobuf file of `ConfigSource` | `package com.diamondq.tengri.configsource;` with `enum RequesterKind`, `message Requester`, `message ConfigEntryDescription` and `enum ConfigEntryKind`, and no `import` of a file of `Common` |
+| OpenAPI and Protobuf of `Shim` | the same copies of `ConfigEntryDescription` and `ConfigEntryKind`, in `package com.diamondq.tengri.shim;`, with the same fields and numbers |
+| Java | one class `com.diamondq.tengri.common.ConfigEntryDescription` (the package of `Common`) that both `Shim` and `ConfigSource` use |
+
+`Common` has types and no methods (ES-D31 point 3), so it has no service, no `rpc` and no path of its own: it has no
+document, and its types appear only in the documents of the contracts that import them.
+
 ## Shim
 
-Schema: `Shim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ConfigEntryKind`, `ComponentRef`, `InstanceRef`,
-`ComponentConfig`, `ShimConfig`, `ConfigEntryDescription`, `ShimConfigDescription`, `CapabilityValue`,
-`ComponentDescription` and `DiscoverResult`. Its errors are `ComponentNotFound`, `InstanceNotFound`, `NotRestartable`,
+Schema: `Shim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ComponentRef`, `InstanceRef`, `ComponentConfig`,
+`ShimConfig`, `ShimConfigDescription`, `CapabilityValue`, `ComponentDescription` and `DiscoverResult`; it imports
+`ConfigEntryDescription` (with its `ConfigEntryKind`) from `Common`, which is written into its documents as above. Its errors are `ComponentNotFound`, `InstanceNotFound`, `NotRestartable`,
 `ComponentFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
 `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`.
 
@@ -349,6 +520,9 @@ HTTP request or the `rpc` stays open until then (EO-D14); asynchronous start is 
 
 ### Errors
 
+The name in each row is the short name; on the wire the error has its full id, `com.diamondq.tengri.shim.<name>`
+(ES-D35), so `ComponentNotFound` is `com.diamondq.tengri.shim.ComponentNotFound`.
+
 | Error | Checked | Raised by | OpenAPI | Protobuf |
 |---|---|---|---|---|
 | `ComponentNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `componentId` | `message ComponentNotFound { string componentId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
@@ -368,11 +542,12 @@ by the contract of the component and are written in its descriptor (ES-D6), not 
 ## ConfigSource
 
 Schema: `ConfigSource.yaml` (ES-D14, P-C8): a store that a host queries for the values of config entries (EO-D15). It is
-a contract like any other and not a host API (EO-D16). Its types are `RequesterKind`, `Requester`,
-`ConfigEntryKind` and `ConfigEntryDescription`; `ConfigEntryKind` and `ConfigEntryDescription` have the shape of the
-types of the same name in `Shim` and are mapped as there. It has no errors: an entry that the store does not know
+a contract like any other and not a host API (EO-D16). Its types are `RequesterKind` and `Requester`. It imports
+`ConfigEntryDescription` from `Common`, with its `ConfigEntryKind`, and each document of `ConfigSource` holds them in
+full (ES-D35, see "Imported types and the id of an error"); they are mapped as in `Shim`. The Protobuf package is
+`com.diamondq.tengri.configsource`. It has no errors: an entry that the store does not know
 is absent from the answer, which is not an error (ES-D14 point 3). Its one capability is `priority`, and its one method
-is `lookup`. The Java package of the contract is `com.diamondq.tengri.configuration`.
+is `lookup`. The Java package of the contract is `com.diamondq.tengri.configsource`.
 
 ### Types
 

@@ -78,7 +78,7 @@ class EnumFilterTest {
   }
 
   /** A fake contract with an enum capability and its generated typed form. */
-  @Contract("Moody")
+  @Contract("com.diamondq.tengri.test.Moody")
   interface Moody extends TengriHostApiTest.Greeter {
   }
 
@@ -90,7 +90,7 @@ class EnumFilterTest {
   @Test
   void jh_d33_the_provider_of_an_contract_gives_its_types() {
     FakeShim shim = new FakeShim("a");
-    InstanceRef made = shim.running("p", "Moody", Map.of("mode", new CapabilityValue(null, null, "FAST", null)),
+    InstanceRef made = shim.running("p", "com.diamondq.tengri.test.Moody", Map.of("mode", new CapabilityValue(null, null, "FAST", null)),
       "hi");
     shim.objects.put(made.instanceId(), (Moody) () -> "hi");
     Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();

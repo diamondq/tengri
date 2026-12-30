@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -17,7 +17,7 @@ wins. A file that breaks a rule of this page is not a component: the shim skips 
 | Key | Meaning |
 |---|---|
 | `componentId` | required: the component id (letters, digits, `.`, `_` and `-`) |
-| `contractId` | required: the id of the YAML contract that the component implements |
+| `contractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a file with another form, such as a short name, is skipped with a logged warning |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
 | `binding` | required: a map with `program`, optional `health` and `report`, and either `methods` or `service` |
@@ -227,7 +227,16 @@ stderr:
     - {match: "silent", error: Detailed, message: text}
 ```
 
-A declared error reaches the caller as the class `<package of the contract><name>Exception` of the Java interface. The
+A name in `exitCodes.errors` and in a pattern of `stderr` is bare (`BadInput`) for an error that the contract declares or
+imports with a list (`EX-D18`). Any other error of an imported contract, such as a member of a family that the method does
+not list, is written by its full id (`EX-D19`, `ES-D30`): `com.acme.lib.Boom`, the id of the contract's package and the
+name. The `Contract.Name` form (`Lib.Boom`) is not read. The shim resolves the name against the contract and not against
+the file: for a bare name the class is `<Name>Exception` among the exception types that the method lists (otherwise in the
+package of the contract), and for a full id it is `<id>Exception`, which the shim loads from the id and does not search
+for. A name that matches no class is a `ProcessShimFailureException` that says the error cannot be made. The `contractId` of the file is the full id
+of the contract (`ES-D30`), as in `com.diamondq.tengri.test.Tool`; a file with a short id is skipped with a logged warning.
+
+A declared error reaches the caller as the generated class `<Name>Exception` of the contract that declares it. The
 shim makes it with the public constructor that the schema generator writes: its fields, then a message and a cause. A
 class that has no such constructor, that does not exist, or that the method does not declare, is a
 `ProcessShimFailureException` (with the exit code) that says the error cannot be made.
@@ -315,7 +324,7 @@ and `HANDLES` in `ProcessShimHandleTest`, with the contract `HandleApi` of its t
 
 ```yaml
 componentId: models
-contractId: HandleApi
+contractId: com.diamondq.tengri.test.HandleApi
 javaInterface: com.diamondq.tengri.shim.process.HandleApi
 capabilities: {streaming: false, limit: 1}
 binding:
@@ -388,7 +397,7 @@ pattern. The tests of the module load it.
 
 ```yaml
 componentId: tool-example
-contractId: Tool
+contractId: com.diamondq.tengri.test.Tool
 javaInterface: com.diamondq.tengri.shim.process.ToolApi
 binding:
   program: {name: java, config: java}
@@ -454,7 +463,7 @@ not run Python.
 
 ```yaml
 componentId: py-transcriber
-contractId: Transcriber
+contractId: com.diamondq.tengri.test.Transcriber
 binding:
   program: {name: python, config: python}
   health:
@@ -488,7 +497,7 @@ the id of the call. A stderr that matches `unknown voice` is the declared error 
 
 ```yaml
 componentId: docker-tts
-contractId: TextToSpeech
+contractId: com.diamondq.tengri.test.TextToSpeech
 binding:
   program: {name: docker, config: docker}
   health: {args: [version, --format, "{{.Server.Version}}"], ok: [0]}
@@ -579,7 +588,7 @@ for `/health`; `stop` runs `docker stop` with the instance id; `exports` gives t
 
 ```yaml
 componentId: docker-kokoro-service
-contractId: Service
+contractId: com.diamondq.tengri.service.Service
 binding:
   program: {name: docker, config: docker}
   service:
@@ -611,7 +620,7 @@ it. It names its port with `ports`.
 
 ```yaml
 componentId: web-example
-contractId: Service
+contractId: com.diamondq.tengri.service.Service
 javaInterface: com.diamondq.tengri.shim.process.ServiceApi
 binding:
   program: {name: java, config: java}

@@ -50,8 +50,8 @@ class TengriAwareTest {
   @Test
   void jh_d24_the_host_adds_the_component_id_as_a_capability_of_a_running_instance() {
     TengriHostApiTest.FakeShim shim = new TengriHostApiTest.FakeShim("a");
-    shim.running("one", "Greeter", Map.of(), "hello");
-    shim.running("two", "Greeter", Map.of(), "world");
+    shim.running("one", "com.diamondq.tengri.test.Greeter", Map.of(), "hello");
+    shim.running("two", "com.diamondq.tengri.test.Greeter", Map.of(), "world");
     Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
     ComponentFinder<TengriHostApiTest.Greeter> finder = tengri.finder(TengriHostApiTest.Greeter.class);
     List<InstanceEntry<TengriHostApiTest.Greeter>> found = finder.find("(componentId=two)");
@@ -63,8 +63,8 @@ class TengriAwareTest {
   @Test
   void jh_d24_get_with_the_component_id_starts_that_component() {
     TengriHostApiTest.FakeShim shim = new TengriHostApiTest.FakeShim("a");
-    shim.component("one", "Greeter", Map.of());
-    shim.component("two", "Greeter", Map.of());
+    shim.component("one", "com.diamondq.tengri.test.Greeter", Map.of());
+    shim.component("two", "com.diamondq.tengri.test.Greeter", Map.of());
     Tengri tengri = TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
     ComponentFinder<TengriHostApiTest.Greeter> finder = tengri.finder(TengriHostApiTest.Greeter.class);
     assertEquals(true, finder.acquire("(componentId=two)", StartPolicy.ALWAYS).isPresent());

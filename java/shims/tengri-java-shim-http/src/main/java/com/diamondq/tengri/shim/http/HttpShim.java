@@ -12,8 +12,8 @@ import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.ComponentFinder;
 import com.diamondq.tengri.shim.AuthenticationFailedException;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.NotRestartableException;
@@ -122,6 +122,13 @@ public final class HttpShim
   private static final Logger LOG = Logger.getLogger(HttpShim.class.getName());
 
   private static final Pattern ID = Pattern.compile("[A-Za-z0-9._-]+");
+
+  /** The full id of a contract (ES-D30): a dotted lower-case namespace, a period and the contract name. */
+  private static final Pattern FULL_CONTRACT_ID = Pattern.compile(
+    "[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9]*");
+
+  /** The full id of the Service contract (EX-D4, ES-D30), which a required component implements. */
+  private static final String SERVICE_CONTRACT_ID = "com.diamondq.tengri.service.Service";
 
   private static final String SEED_MAGIC = "tengri-http-seed-1";
 
@@ -254,8 +261,8 @@ public final class HttpShim
     String id = text(map, KEY_COMPONENT_ID);
     if (!ID.matcher(id).matches()) throw new IllegalArgumentException("the component id '" + id + "' is malformed");
     String contractId = text(map, KEY_CONTRACT_ID);
-    if (!ID.matcher(contractId).matches())
-      throw new IllegalArgumentException("the contract id '" + contractId + "' is malformed");
+    if (!FULL_CONTRACT_ID.matcher(contractId).matches()) throw new IllegalArgumentException("the contract id '"
+      + contractId + "' is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, EH-D11)");
     if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
     String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
     Class<?> known = javaInterface == null ? null : knownInterface(javaInterface, contractId);
@@ -286,7 +293,7 @@ public final class HttpShim
    * @param value the YAML value, or null
    * @return the entries, empty for null
    * @throws IllegalArgumentException when it is malformed, or the class is not found, is not a contract or is not
-   *   annotated {@code @Contract("Service")}
+   *   annotated {@code @Contract("com.diamondq.tengri.service.Service")}
    */
   static List<Require> requires(Object value) {
     List<Require> result = new ArrayList<>();
@@ -313,8 +320,8 @@ public final class HttpShim
         throw new IllegalArgumentException("the class '" + name + "' of the required component '" + component
           + "' cannot be loaded");
       }
-      if (!c.isInterface() || !hasContractId(c, "Service")) throw new IllegalArgumentException("the class '" + name
-        + "' is not a contract annotated @Contract(\"Service\")");
+      if (!c.isInterface() || !hasContractId(c, SERVICE_CONTRACT_ID)) throw new IllegalArgumentException("the class '" + name
+        + "' is not a contract annotated @Contract(\"" + SERVICE_CONTRACT_ID + "\")");
       result.add(new Require(component, c, shared));
     }
     return result;

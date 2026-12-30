@@ -11,7 +11,7 @@ import java.util.Map;
  * {@code label} (ES-D26), as the schema generator writes it: the record checks the rule in its constructor, leaves an
  * absent value out of {@code toValues()} and reads it as absent in {@code fromValues(...)}.
  */
-@Contract("RuleApi")
+@Contract("com.diamondq.tengri.test.RuleApi")
 public interface RuleApi {
 
   /**

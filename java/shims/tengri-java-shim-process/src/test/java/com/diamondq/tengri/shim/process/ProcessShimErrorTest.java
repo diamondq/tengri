@@ -77,7 +77,7 @@ class ProcessShimErrorTest {
   }
 
   private void write(String id, String methods) throws Exception {
-    Files.writeString(mFolder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: Tool\njavaInterface: "
+    Files.writeString(mFolder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.Tool\njavaInterface: "
       + ToolApi.class.getName() + "\nbinding:\n  program: {name: java, config: java}\n  methods:\n" + methods,
       StandardCharsets.UTF_8);
   }
@@ -89,7 +89,7 @@ class ProcessShimErrorTest {
     config.put("cp", CP);
     for (int i = 0; i < configPairs.length; i += 2)
       config.put(configPairs[i], configPairs[i + 1]);
-    InstanceRef instance = mShim.start(new ComponentRef("tool", "Tool"), new ComponentConfig(config));
+    InstanceRef instance = mShim.start(new ComponentRef("tool", "com.diamondq.tengri.test.Tool"), new ComponentConfig(config));
     return (ToolApi) mShim.resolve(instance);
   }
 

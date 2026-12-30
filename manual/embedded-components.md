@@ -13,7 +13,7 @@ compile.
 | Part | Meaning |
 |---|---|
 | `componentId` | the id of the component, unique among the embedded components of one Tengri object |
-| `contractId` | the id of the YAML contract that the component implements |
+| `contractId` | the full id of the YAML contract that the component implements (`ES-D30`) |
 | `capabilities` | a map of capability names to `CapabilityValue` (a flag, a number, text or a list of texts); `null` means none |
 | `entries` | the `ConfigEntryDescription`s of the config the component takes; `null` means none |
 | `autoStart` | `true` starts one instance with an empty config (see below) |
@@ -96,7 +96,7 @@ of the JAR shim. A component id that is in both shims is no clash, because the i
 The contract and the component class of the author, which has one config entry and is closed when its instance stops:
 
 ```java
-@Contract("Greeter")
+@Contract("com.diamondq.tengri.test.Greeter")
 public interface Greeter {
   String greet();
 }

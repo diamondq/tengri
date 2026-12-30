@@ -49,6 +49,7 @@ Summary: EH-I3 Status: done Blocked By: Desc: The manual page of the HTTP bindin
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EH-D12` | `JP-I19` | `eh_d12_*` |
 | `EH-D11` | `JP-I18` | `eh_d11_*` |
 | `EH-D10` | `EH-I3` | `eh_d10_*` |
 | `EH-D1` | `EH-I1` | `eh_d1_*` |

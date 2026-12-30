@@ -40,10 +40,10 @@ class BlankFilterTest {
   @Test
   void eo_d21_find_with_a_null_or_blank_filter_lists_every_running_instance_and_starts_none() {
     FakeShim shim = new FakeShim("a");
-    shim.component("p0", "Greeter", Map.of());
-    shim.running("p1", "Greeter", Map.of("x", flag(true)), "one");
-    shim.running("p2", "Greeter", Map.of(), "two");
-    shim.running("other", "Other", Map.of(), "skipped");
+    shim.component("p0", "com.diamondq.tengri.test.Greeter", Map.of());
+    shim.running("p1", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)), "one");
+    shim.running("p2", "com.diamondq.tengri.test.Greeter", Map.of(), "two");
+    shim.running("other", "com.diamondq.tengri.test.Other", Map.of(), "skipped");
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     assertEquals(List.of("one", "two"), greetings(finder.find(null)));
     assertEquals(List.of("one", "two"), greetings(finder.find("  ")));
@@ -55,8 +55,8 @@ class BlankFilterTest {
   void eo_d21_find_lists_the_instances_in_the_order_of_the_shims() {
     FakeShim first = new FakeShim("a");
     FakeShim second = new FakeShim("b");
-    first.running("p", "Greeter", Map.of(), "first");
-    second.running("p", "Greeter", Map.of(), "second");
+    first.running("p", "com.diamondq.tengri.test.Greeter", Map.of(), "first");
+    second.running("p", "com.diamondq.tengri.test.Greeter", Map.of(), "second");
     Tengri tengri = TengriImpl.builder().shimForTest("one", first, new ShimConfig(Map.of()))
       .shimForTest("two", second, new ShimConfig(Map.of())).build();
     assertEquals(List.of("first", "second"), greetings(tengri.finder(Greeter.class).find(null)));
@@ -65,13 +65,13 @@ class BlankFilterTest {
   @Test
   void eo_d21_get_never_gives_the_first_running_instance_or_none() {
     FakeShim shim = new FakeShim("a");
-    shim.component("p0", "Greeter", Map.of());
+    shim.component("p0", "com.diamondq.tengri.test.Greeter", Map.of());
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     assertTrue(finder.acquire(null, StartPolicy.NEVER).isEmpty());
     assertTrue(finder.acquire(" ", StartPolicy.NEVER).isEmpty());
     assertEquals(0, starts(shim));
-    shim.running("p1", "Greeter", Map.of(), "one");
-    shim.running("p2", "Greeter", Map.of(), "two");
+    shim.running("p1", "com.diamondq.tengri.test.Greeter", Map.of(), "one");
+    shim.running("p2", "com.diamondq.tengri.test.Greeter", Map.of(), "two");
     assertEquals("one", finder.acquire(null, StartPolicy.NEVER).orElseThrow().instance().greet());
     assertEquals(0, starts(shim));
   }
@@ -79,8 +79,8 @@ class BlankFilterTest {
   @Test
   void eo_d21_get_if_none_gives_the_first_running_instance_or_starts_the_first_component() {
     FakeShim shim = new FakeShim("a");
-    shim.component("p0", "Greeter", Map.of());
-    shim.component("p9", "Greeter", Map.of());
+    shim.component("p0", "com.diamondq.tengri.test.Greeter", Map.of());
+    shim.component("p9", "com.diamondq.tengri.test.Greeter", Map.of());
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     Optional<InstanceEntry<Greeter>> started = finder.acquire(null, StartPolicy.IF_NONE);
     assertEquals("p0", started.orElseThrow().ref().component().componentId());
@@ -93,8 +93,8 @@ class BlankFilterTest {
   @Test
   void eo_d21_get_always_starts_the_first_component_even_when_instances_run() {
     FakeShim shim = new FakeShim("a");
-    shim.component("p0", "Greeter", Map.of());
-    shim.running("p0", "Greeter", Map.of(), "running");
+    shim.component("p0", "com.diamondq.tengri.test.Greeter", Map.of());
+    shim.running("p0", "com.diamondq.tengri.test.Greeter", Map.of(), "running");
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     Optional<InstanceEntry<Greeter>> started = finder.acquire(null, StartPolicy.ALWAYS);
     assertEquals("p0", started.orElseThrow().ref().component().componentId());

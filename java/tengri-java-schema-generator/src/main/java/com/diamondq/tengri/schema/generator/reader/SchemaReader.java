@@ -4,6 +4,7 @@ import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.ErrorDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
+import com.diamondq.tengri.schema.generator.model.ImportDecl;
 import com.diamondq.tengri.schema.generator.model.MethodDecl;
 import com.diamondq.tengri.schema.generator.model.MethodOutput;
 import com.diamondq.tengri.schema.generator.model.ParameterDecl;
@@ -45,6 +46,7 @@ import org.yaml.snakeyaml.nodes.Tag;
  * </p>
  *
  * <pre>
+ * namespace: com.acme
  * contract: Name
  * types:
  *   Color: {enum: [red, green]}
@@ -67,6 +69,9 @@ import org.yaml.snakeyaml.nodes.Tag;
  */
 public final class SchemaReader {
 
+  /** A namespace (ES-D30 point 1): dotted, lower-case ASCII letters and digits, a period between segments. */
+  private static final java.util.regex.Pattern NAMESPACE = java.util.regex.Pattern.compile("[a-z0-9]+(\\.[a-z0-9]+)*");
+
   private SchemaReader() {
   }
 
@@ -79,7 +84,28 @@ public final class SchemaReader {
    * @throws IOException the file cannot be read
    */
   public static Schema read(Path file) throws IOException {
-    return read(Files.readString(file, StandardCharsets.UTF_8));
+    Schema schema = read(Files.readString(file, StandardCharsets.UTF_8));
+    // ES-D30 point 4: the path ends with the id as folders. The folder that holds it is not known here.
+    String path = file.toAbsolutePath().normalize().toString().replace('\\', '/');
+    if (!path.endsWith("/" + schema.path())) {
+      throw new SchemaException(schema.position(), "The path '" + file + "' of the schema file does not agree with its"
+        + " namespace and contract: for the id '" + schema.id() + "' it ends with '" + schema.path() + "' (ES-D30)");
+    }
+    return schema;
+  }
+
+  /**
+   * Reads a schema from text and checks the path of its file (ES-D30 point 4).
+   *
+   * @param yaml the YAML text
+   * @param path the path of the file in its folder or zip, with <code>/</code> as the separator
+   * @return the schema
+   * @throws SchemaException the text is not YAML, breaks the shape, or the path does not agree with the id
+   */
+  public static Schema read(String yaml, String path) {
+    Schema schema = read(yaml);
+    checkPath(schema, path);
+    return schema;
   }
 
   /**
@@ -135,12 +161,30 @@ public final class SchemaReader {
   }
 
   private static Schema readSchema(Node root) {
-    Map<String, Node> keys = mapping(root, "the schema", Set.of("contract", "types", "errors", "capabilities", "capabilityRules", "methods"));
+    Map<String, Node> keys = mapping(root, "the schema",
+      Set.of("namespace", "contract", "imports", "types", "errors", "capabilities", "capabilityRules", "methods"));
+    // ES-D30 point 1: the namespace is required, with no default, and comes before the contract.
+    Node namespaceNode = keys.get("namespace");
+    if (namespaceNode == null) {
+      throw fault(root, "the schema has no 'namespace' (ES-D30): write 'namespace:' with a dotted name of lower-case"
+        + " letters and digits, before 'contract:'; there is no default");
+    }
     Node nameNode = keys.get("contract");
     if (nameNode == null) {
       throw fault(root, "the schema has no 'contract' (the name of the contract)");
     }
+    String namespace = scalar(namespaceNode, "'namespace'");
+    if (!NAMESPACE.matcher(namespace).matches()) {
+      throw fault(namespaceNode, "the namespace '" + namespace + "' is invalid (ES-D30): it is dotted, in lower-case"
+        + " ASCII letters and digits, with a period between segments");
+    }
+    if (position(namespaceNode).line() > position(nameNode).line()
+      || (position(namespaceNode).line() == position(nameNode).line()
+        && position(namespaceNode).column() > position(nameNode).column())) {
+      throw fault(namespaceNode, "'namespace' comes after 'contract', but it comes first (ES-D30)");
+    }
     String name = scalar(nameNode, "'contract'");
+    List<ImportDecl> imports = keys.containsKey("imports") ? readImports(keys.get("imports")) : List.of();
     List<TypeDecl> types = new ArrayList<>();
     List<RawError> rawErrors = new ArrayList<>();
     List<CapabilityDecl> capabilities = new ArrayList<>();
@@ -155,7 +199,7 @@ public final class SchemaReader {
         rawErrors.add(readError(entry.getKey(), entry.getValue()));
       }
     }
-    List<ErrorDecl> errors = resolveErrors(rawErrors);
+    List<ErrorDecl> errors = resolveErrors(rawErrors, imports);
     if (keys.containsKey("capabilities")) {
       for (Map.Entry<String, Node> entry : entries(keys.get("capabilities"), "'capabilities'").entrySet()) {
         capabilities.add(new CapabilityDecl(entry.getKey(), scalar(entry.getValue(), "the type of a capability"),
@@ -178,7 +222,90 @@ public final class SchemaReader {
         "in 'capabilityRules', and a rule name is used once in the list (ES-D25)", rules);
     }
     checkOverloads(methods);
-    return new Schema(name, types, errors, capabilities, methods, capabilityRules, position(root));
+    return new Schema(namespace, name, imports, types, errors, capabilities, methods, capabilityRules, position(root));
+  }
+
+  /** An id of a contract (ES-D30): periods between segments of letters, digits and underscores. */
+  private static final java.util.regex.Pattern CONTRACT_ID = java.util.regex.Pattern
+    .compile("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
+
+  /**
+   * The <code>imports:</code> map (ES-D29 point 1): a contract id to nothing, to a list of names or to
+   * <code>{as: Alias, names: [...]}</code>. A repeated key is refused by the mapping reader.
+   */
+  private static List<ImportDecl> readImports(Node node) {
+    List<ImportDecl> imports = new ArrayList<>();
+    for (Map.Entry<String, Node> entry : entries(node, "'imports'").entrySet()) {
+      String id = entry.getKey();
+      Node value = entry.getValue();
+      Node keyNode = mappingKey(node, id);
+      if (!CONTRACT_ID.matcher(id).matches()) {
+        throw fault(keyNode, "the key '" + id + "' of 'imports' is not the id of a contract: it is the namespace, a period,"
+          + " the contract name in lower case, a period and the contract name, such as 'com.acme.common.Common'"
+          + " (ES-D29, ES-D30)");
+      }
+      String alias = null;
+      Node namesNode = value;
+      if (value instanceof MappingNode) {
+        Map<String, Node> keys = mapping(value, "the import '" + id + "'", Set.of("as", "names"));
+        if (keys.containsKey("as")) {
+          alias = scalar(keys.get("as"), "'as' of the import '" + id + "'");
+          if (alias.isEmpty()) {
+            throw fault(keys.get("as"), "'as' of the import '" + id + "' is empty");
+          }
+        }
+        namesNode = keys.get("names");
+      }
+      List<String> names = new ArrayList<>();
+      if (namesNode instanceof SequenceNode sequence) {
+        for (Node item : sequence.getValue()) {
+          String name = scalar(item, "a name of the import '" + id + "'");
+          if (name.isEmpty() || names.contains(name)) {
+            throw fault(item, "the name '" + name + "' of the import '" + id + "' is empty or listed twice");
+          }
+          names.add(name);
+        }
+      }
+      else if (namesNode != null && !(namesNode instanceof ScalarNode s && s.getValue().isEmpty()
+        && Tag.NULL.equals(s.getTag()))) {
+        throw fault(namesNode, "the import '" + id + "' must be a list of names, '{as: Alias, names: [...]}' or nothing"
+          + " (ES-D29)");
+      }
+      imports.add(new ImportDecl(id, alias, names, position(keyNode)));
+    }
+    return imports;
+  }
+
+  /**
+   * Checks the path of a schema file against its id (ES-D30 point 4).
+   *
+   * @param schema the schema as read
+   * @param path the path that the file has in its folder or zip, with <code>/</code> as the separator
+   * @throws SchemaException the path is not the id of the contract with its periods as folders and <code>.yaml</code>
+   */
+  public static void checkPath(Schema schema, String path) {
+    if (!schema.path().equals(path)) {
+      throw new SchemaException(schema.position(), "The path '" + path + "' of the schema file does not agree with its"
+        + " namespace and contract: for the id '" + schema.id() + "' it is '" + schema.path() + "' (ES-D30)");
+    }
+  }
+
+  /**
+   * Checks that no two contracts of one namespace have names that differ only in case (ES-D30 point 5).
+   *
+   * @param schemas the contracts
+   * @throws SchemaException two contracts of one namespace differ only in the case of their names
+   */
+  public static void checkContracts(java.util.Collection<Schema> schemas) {
+    Map<String, Schema> seen = new LinkedHashMap<>();
+    for (Schema schema : schemas) {
+      String key = schema.namespace() + "." + schema.name().toLowerCase(java.util.Locale.ROOT);
+      Schema first = seen.putIfAbsent(key, schema);
+      if (first != null && !first.name().equals(schema.name())) {
+        throw new SchemaException(schema.position(), "The contracts '" + first.name() + "' and '" + schema.name()
+          + "' of the namespace '" + schema.namespace() + "' differ only in case, so they have one id form (ES-D30)");
+      }
+    }
   }
 
   private static TypeDecl readType(String name, Node node) {
@@ -277,7 +404,7 @@ public final class SchemaReader {
    * base. The names {@code message} and {@code cause}, and the names of methods of {@code Throwable} and
    * {@code Object}, are refused for a field (ES-D17 point 3, JH-D28 point 5).
    */
-  private static List<ErrorDecl> resolveErrors(List<RawError> raws) {
+  private static List<ErrorDecl> resolveErrors(List<RawError> raws, List<ImportDecl> imports) {
     Map<String, RawError> byName = new LinkedHashMap<>();
     for (RawError raw : raws) {
       // A repeated name is reported by the generator's check of the errors; the first one is the base.
@@ -302,9 +429,15 @@ public final class SchemaReader {
       chain.add(decl.name());
       RawError current = raw;
       Set<String> baseFields = new java.util.HashSet<>();
+      boolean external = false;
       while (current.decl().extendsName() != null) {
         String baseName = current.decl().extendsName();
         RawError base = byName.get(baseName);
+        if (base == null && isImportedName(baseName, imports)) {
+          // ES-D29: the base is an error of an imported contract; its family is resolved when the imports are linked.
+          external = true;
+          break;
+        }
         if (base == null) {
           throw fault(current.extendsNode(), "The error '" + current.decl().name() + "' extends '" + baseName
             + "', which the schema does not declare as an error (ES-D16)");
@@ -324,6 +457,12 @@ public final class SchemaReader {
             + "' repeats a field of a base error; a derived error does not repeat the fields of its base (ES-D16)");
         }
       }
+      if (external) {
+        // The root is in an imported contract: keep what this error states, and let the link check it (ES-D16, ES-D29).
+        result.add(new ErrorDecl(decl.name(), raw.checked() != null && raw.checked(), decl.message(), decl.fields(),
+          decl.position(), decl.extendsName(), raw.checked()));
+        continue;
+      }
       // current is the root of the family: its 'checked' is stated (the check above).
       boolean rootChecked = current.checked();
       // Every error in the chain must match the root where it states 'checked'.
@@ -339,6 +478,19 @@ public final class SchemaReader {
         decl.extendsName()));
     }
     return result;
+  }
+
+  /** A base error that the schema does not declare may name an error that an import lists, or <code>Contract.Name</code>. */
+  private static boolean isImportedName(String name, List<ImportDecl> imports) {
+    if (name.indexOf('.') >= 0) {
+      return true;
+    }
+    for (ImportDecl imp : imports) {
+      if (imp.names().contains(name)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static MethodDecl readMethod(String name, Node node) {

@@ -61,7 +61,7 @@ class ProcessShimCapabilitiesTest {
   }
 
   private static void write(Path folder, String id, String report, String methods) throws Exception {
-    Files.writeString(folder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: CapApi\njavaInterface: "
+    Files.writeString(folder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.CapApi\njavaInterface: "
       + CapApi.class.getName() + "\ncapabilities: {streaming: false, limit: 1}\nbinding:\n  program: {name: java, "
       + "config: java}\n" + report + "  methods:\n" + methods, StandardCharsets.UTF_8);
   }
@@ -85,7 +85,7 @@ class ProcessShimCapabilitiesTest {
   }
 
   private InstanceRef start(String id) throws Exception {
-    return mShim.start(new ComponentRef(id, "CapApi"), config());
+    return mShim.start(new ComponentRef(id, "com.diamondq.tengri.test.CapApi"), config());
   }
 
   private void reply(String json) throws Exception {

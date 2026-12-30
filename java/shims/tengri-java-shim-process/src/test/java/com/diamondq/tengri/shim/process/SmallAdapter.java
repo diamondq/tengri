@@ -6,7 +6,7 @@ import com.diamondq.tengri.shim.ComponentConfig;
 /**
  * An adapter class for the tests (JX-D3 point 2): a public constructor with the {@link ComponentConfig} of the instance.
  */
-@Contract("Tool")
+@Contract("com.diamondq.tengri.test.Tool")
 public class SmallAdapter {
 
   private final ComponentConfig mConfig;

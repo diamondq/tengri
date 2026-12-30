@@ -3,7 +3,7 @@ package com.diamondq.tengri.shim;
 /**
  * The unchecked error AuthenticationFailed (ES-D4, ES-D16, ES-D17, JH-D7, JH-D28).
  */
-public final class AuthenticationFailedException extends java.lang.RuntimeException {
+public class AuthenticationFailedException extends java.lang.RuntimeException {
 
   private static final long serialVersionUID = 1L;
 

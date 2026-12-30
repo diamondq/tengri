@@ -1,4 +1,4 @@
-package com.diamondq.tengri.configuration;
+package com.diamondq.tengri.configsource;
 
 /**
  * The capabilities of the contract ConfigSource (ES-D5).
@@ -54,13 +54,11 @@ public record ConfigSourceCapabilities(long priority) {
   }
 
   private static <E extends java.lang.Enum<E>> E tengri$enum(java.lang.Class<E> type, java.lang.String name, java.lang.String text) {
-    try {
-      return java.lang.Enum.valueOf(type, text);
-    }
-    catch (java.lang.IllegalArgumentException e) {
-      throw new com.diamondq.tengri.TengriInvalidCallException("The value '" + text + "' of the capability '" + name + "' is not a value of the enum '"
-        + type.getSimpleName() + "'");
-    }
+    for (E value : type.getEnumConstants())
+      if (value.name().equals(text))
+        return value;
+    throw new com.diamondq.tengri.TengriInvalidCallException("The value '" + text + "' of the capability '" + name + "' is not a value of the enum '"
+      + type.getSimpleName() + "'");
   }
 
   private static <E extends java.lang.Enum<E>> java.util.List<E> tengri$enums(java.lang.Class<E> type, java.lang.String name, java.util.List<java.lang.String> texts) {

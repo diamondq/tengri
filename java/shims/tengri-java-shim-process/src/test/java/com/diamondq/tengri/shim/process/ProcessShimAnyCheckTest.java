@@ -64,14 +64,14 @@ class ProcessShimAnyCheckTest {
   @BeforeEach
   void setUp() throws Exception {
     mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mTemp.toString())));
-    Files.writeString(mTemp.resolve("chk.yaml"), "componentId: chk\ncontractId: AnyCheckApi\njavaInterface: "
+    Files.writeString(mTemp.resolve("chk.yaml"), "componentId: chk\ncontractId: com.diamondq.tengri.test.AnyCheckApi\njavaInterface: "
       + AnyCheckApi.class.getName() + "\nbinding:\n  program: {name: java, config: java}\n  methods:\n" + METHODS,
       StandardCharsets.UTF_8);
   }
 
   private AnyCheckApi api()
     throws Exception {
-    return (AnyCheckApi) mShim.resolve(mShim.start(new ComponentRef("chk", "AnyCheckApi"), new ComponentConfig(Map.of("java",
+    return (AnyCheckApi) mShim.resolve(mShim.start(new ComponentRef("chk", "com.diamondq.tengri.test.AnyCheckApi"), new ComponentConfig(Map.of("java",
       JAVA, "cp", classesDir()))));
   }
 

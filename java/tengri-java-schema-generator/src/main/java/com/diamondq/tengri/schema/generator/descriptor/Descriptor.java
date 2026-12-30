@@ -7,6 +7,7 @@ import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
+import com.diamondq.tengri.schema.generator.types.TypeScope;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.Set;
  * {@link Boolean}, a {@link Long}, a {@link String} or a {@link List} of {@link String} (ES-D5).
  *
  * @param componentId the id of the component
- * @param contractId the id of the contract, which is the name of the contract in its schema
+ * @param contractId the full id of the contract (ES-D30), such as com.diamondq.tengri.shim.Shim
  * @param capabilities the capability values by name, in file order
  * @param position where the descriptor was read, or line 1, column 1 for one that was built
  */
@@ -43,7 +44,7 @@ public record Descriptor(String componentId, String contractId, Map<String, Obje
   }
 
   /**
-   * Checks the descriptor against the contract that it names (ES-D6): the contract id is the name of the schema, each
+   * Checks the descriptor against the contract that it names (ES-D6): the contract id is the full id of the schema (ES-D30), each
    * capability is declared by the contract and has a value of the declared type (ES-D5), and every declared capability
    * has a value.
    *
@@ -51,9 +52,22 @@ public record Descriptor(String componentId, String contractId, Map<String, Obje
    * @throws SchemaException for the first fault
    */
   public void check(Schema schema) {
-    if (!contractId.equals(schema.name()))
+    check(schema, Map.of());
+  }
+
+  /**
+   * Like {@link #check(Schema)}, for a contract whose capability may have an enum that it imports (ES-D33): the value
+   * is checked against the values of that enum.
+   *
+   * @param schema the schema of the contract, whose capabilities were checked
+   * @param imported the contracts that it imports, by id
+   * @throws SchemaException for the first fault
+   */
+  public void check(Schema schema, Map<String, Schema> imported) {
+    TypeScope scope = TypeScope.of(schema, imported);
+    if (!contractId.equals(schema.id()))
       throw new SchemaException(position, "The descriptor of the component '" + componentId + "' is for the contract '"
-        + contractId + "', not for '" + schema.name() + "' (ES-D6)");
+        + contractId + "', not for '" + schema.id() + "' (ES-D6, ES-D30)");
     Set<String> declared = new java.util.HashSet<>();
     for (CapabilityDecl decl : schema.capabilities()) {
       declared.add(decl.name());
@@ -67,10 +81,10 @@ public record Descriptor(String componentId, String contractId, Map<String, Obje
       Object value = capabilities.get(decl.name());
       if (type.isEnum()) {
         String enumName = CapabilityType.enumName(decl.type());
-        EnumDecl enumDecl = Capabilities.enumDecl(schema, enumName);
+        EnumDecl enumDecl = Capabilities.enumDecl(scope, enumName, decl.position());
         if (enumDecl == null)
           throw new SchemaException(position, "The capability '" + decl.name() + "' names '" + enumName
-            + "', which is not an enum that the schema declares (ES-D21)");
+            + "', which is not an enum that the schema declares or imports (ES-D21, ES-D33)");
         checkEnum(decl, type, enumDecl, value);
         continue;
       }

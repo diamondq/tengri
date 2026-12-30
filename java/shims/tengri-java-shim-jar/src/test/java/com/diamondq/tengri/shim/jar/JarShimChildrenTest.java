@@ -124,7 +124,7 @@ public class JarShimChildrenTest {
     mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
     mf.getMainAttributes().putValue("Tengri-Components", componentId);
     mf.getMainAttributes().putValue(h + "Interface", HAPI);
-    mf.getMainAttributes().putValue(h + "ContractId", "HandleApi");
+    mf.getMainAttributes().putValue(h + "ContractId", "com.diamondq.tengri.test.HandleApi");
     mf.getMainAttributes().putValue(h + "Class", "p." + cls);
     mf.getMainAttributes().putValue(h + "Capabilities", "streaming=false,limit=1");
     try (OutputStream os = Files.newOutputStream(mFolder.resolve(cls + ".jar"));
@@ -149,7 +149,7 @@ public class JarShimChildrenTest {
   }
 
   private InstanceRef start() throws Exception {
-    return mShim.start(new ComponentRef("a", "HandleApi"), new ComponentConfig(Map.of()));
+    return mShim.start(new ComponentRef("a", "com.diamondq.tengri.test.HandleApi"), new ComponentConfig(Map.of()));
   }
 
   private List<InstanceRef> children() {
@@ -166,7 +166,7 @@ public class JarShimChildrenTest {
     mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
     mf.getMainAttributes().putValue("Tengri-Components", "g");
     mf.getMainAttributes().putValue("Tengri-Component-g-Interface", Greeter.class.getName());
-    mf.getMainAttributes().putValue("Tengri-Component-g-ContractId", "Greeter");
+    mf.getMainAttributes().putValue("Tengri-Component-g-ContractId", "com.diamondq.tengri.test.Greeter");
     mf.getMainAttributes().putValue("Tengri-Component-g-Class", "p.Gr");
     String source = "package p; public class Gr implements com.diamondq.tengri.shim.jar.Greeter { public Gr("
       + "com.diamondq.tengri.shim.ComponentConfig c) { } public String greet() { return \"hi\"; } }";
@@ -181,7 +181,7 @@ public class JarShimChildrenTest {
     JarShim plain = new JarShim();
     try {
       plain.configShim(new ShimConfig(Map.of("folder", other.toString())));
-      Object object = plain.resolve(plain.start(new ComponentRef("g", "Greeter"), new ComponentConfig(Map.of())));
+      Object object = plain.resolve(plain.start(new ComponentRef("g", "com.diamondq.tengri.test.Greeter"), new ComponentConfig(Map.of())));
       assertTrue(Proxy.isProxyClass(object.getClass()));
       assertNotNull(TengriProxy.unwrap(object));
       assertEquals("hi", ((Greeter) object).greet());
@@ -201,7 +201,7 @@ public class JarShimChildrenTest {
     assertEquals(1, children.size());
     InstanceRef instance = children.get(0);
     assertEquals(parent.instanceId(), instance.parentInstanceId());
-    assertEquals(new ComponentRef("a/withModel", "HandleApi"), instance.component());
+    assertEquals(new ComponentRef("a/withModel", "com.diamondq.tengri.test.HandleApi"), instance.component());
     assertNotEquals(parent.instanceId(), instance.instanceId());
     assertEquals(2, mShim.running().size());
     assertSame(child, mShim.resolve(instance));
@@ -243,7 +243,7 @@ public class JarShimChildrenTest {
     // the class loader stays open for the parent
     assertEquals(1, mShim.openLoaders());
     // stop of a child that is gone raises no error
-    mShim.stop(new InstanceRef("c-gone", new ComponentRef("a/withModel", "HandleApi"), Map.of(), null));
+    mShim.stop(new InstanceRef("c-gone", new ComponentRef("a/withModel", "com.diamondq.tengri.test.HandleApi"), Map.of(), null));
   }
 
   @Test

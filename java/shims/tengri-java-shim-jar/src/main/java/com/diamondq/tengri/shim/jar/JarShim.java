@@ -6,13 +6,14 @@ import com.diamondq.tengri.InstanceChildren;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.TengriReconfigurable;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentConfig;
@@ -81,6 +82,10 @@ public final class JarShim
   private static final Logger LOG = Logger.getLogger(JarShim.class.getName());
 
   private static final Pattern ID = Pattern.compile("[A-Za-z0-9._-]+");
+
+  /** The full id of a contract (ES-D30): a dotted lower-case namespace, a period and the contract name. */
+  private static final Pattern FULL_CONTRACT_ID = Pattern.compile(
+    "[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z][A-Za-z0-9]*");
 
   private static final String SEED_MAGIC = "tengri-jar-seed-1";
 
@@ -316,7 +321,7 @@ public final class JarShim
         try {
           def = parseComponent(jar, main, id);
         }
-        catch (IllegalArgumentException ex) {
+        catch (IllegalArgumentException | TengriInvalidCallException ex) {
           warn(jar.path(), "component " + id + ": " + ex.getMessage());
           continue;
         }
@@ -373,6 +378,8 @@ public final class JarShim
     if (ifaceName == null) throw new IllegalArgumentException("no Contract header");
     if (className == null) throw new IllegalArgumentException("no Class header");
     if (contractId == null) throw new IllegalArgumentException("no ContractId header");
+    if (!FULL_CONTRACT_ID.matcher(contractId).matches()) throw new IllegalArgumentException("the ContractId header '"
+      + contractId + "' is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, JH-D46)");
     Map<String, CapabilityValue> caps = parseCapabilities(main.getValue(prefix + "Capabilities"));
     List<ConfigEntryDescription> entries = parseEntries(main, prefix);
     boolean autoStart = "true".equals(trimmed(main.getValue(prefix + "AutoStart")));
@@ -392,13 +399,8 @@ public final class JarShim
       String p = prefix + "Config-" + name + "-";
       String kindText = trimmed(main.getValue(p + "Kind"));
       if (kindText == null) throw new IllegalArgumentException("the config entry '" + name + "' has no Kind");
-      ConfigEntryKind kind;
-      try {
-        kind = ConfigEntryKind.valueOf(kindText);
-      }
-      catch (IllegalArgumentException ex) {
-        throw new IllegalArgumentException("the config entry '" + name + "' has an unknown Kind '" + kindText + "'");
-      }
+      // JH-D45 point 5: an unknown name raises the invalid-call error of ES-D34, never valueOf
+      ConfigEntryKind kind = ConfigEntryKind.fromName(kindText);
       String description = trimmed(main.getValue(p + "Description"));
       if (description == null)
         throw new IllegalArgumentException("the config entry '" + name + "' has no Description");

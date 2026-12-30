@@ -17,14 +17,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  |  |
 | [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  |  |
 
-### accepted (2)
+### accepted (1)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
-| [P-C21](changes/2026/P-C21-share-types-between-contract-schemas.md) | Share types between contract schemas with an import | project | 2026-12-28 |  | `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `EH-D11`, `EX-D18`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19` |
 | [P-C26](changes/2026/P-C26-revisit-returned-components-as-children.md) | Revisit whether a returned instance is a child that is tied to its producer | EO | 2026-12-29 |  | `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`, `JH-I73`, `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21` |
 
-### done (21)
+### done (26)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -46,6 +45,11 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C17](changes/2026/P-C17-rules-and-optional-on-capabilities.md) | Rules and optional values on a capabilities record | project | 2026-12-28 |  | `ES-D25`, `ES-D26`, `JH-I49`, `JH-I50`, `JH-I51` |
 | [P-C19](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | Split the Java core into tengri-java-api and tengri-java-impl | JH | 2026-12-28 |  | `JH-D37`, `JH-D38`, `JH-D39`, `JH-I52`, `JH-I53`, `JH-I54` |
 | [P-C20](changes/2026/P-C20-move-stop-and-reconfigure-to-the-finder.md) | Move the instance operations of Tengri to ComponentFinder | JH | 2026-12-28 |  | `JH-D40`, `JH-I55` |
+| [P-C21](changes/2026/P-C21-share-types-between-contract-schemas.md) | Share types between contract schemas with an import | project | 2026-12-28 |  | `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `JH-D47`, `EH-D11`, `EX-D18`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19` |
 | [P-C25](changes/2026/P-C25-keep-the-instance-stable-across-reconfigure.md) | Keep the instance of a Java instance stable across a reconfigure | JH | 2026-12-29 |  | `JH-D41`, `JH-D42`, `JH-I56`, `JT-I8`, `JE-I8` |
 | [P-C27](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | Rename plugin to component and settle the core vocabulary | project | 2026-12-29 |  | `EO-D32`, `ES-D27`, `JH-I57`, `JH-I58`, `JH-I59` |
 | [P-C28](changes/2026/P-C28-report-capabilities-through-an-optional-java-interface.md) | Report capabilities through an optional Java interface | project | 2026-12-29 |  | `ES-D28`, `EO-D33`, `JH-D43`, `EH-D10`, `EX-D15`, `JH-I60`, `JH-I61`, `JE-I9`, `JT-I9`, `JP-I17`, `JX-I17`, `EH-I3`, `EX-I3` |
+| [P-C30](changes/2026/P-C30-jar-shim-reads-config-entry-kind-by-generated-name.md) | The Tengri JAR shim reads a config entry kind by its generated name | project | 2026-12-29 |  | `JT-I10` |
+| [P-C31](changes/2026/P-C31-test-and-manual-nits-from-the-namespace-work.md) | Test name and manual package name left over from the namespace work | project | 2026-12-29 |  | `JH-D48`, `JH-I70`, `JH-I72` |
+| [P-C32](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | Overloads of two imported types that have one simple name | project | 2026-12-29 |  | `JH-I71` |
+| [P-C33](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | The HTTP and process shims find a family error outside the packages they search | project | 2026-12-29 |  | `EH-D12`, `EX-D19`, `JP-I19`, `JX-I20` |

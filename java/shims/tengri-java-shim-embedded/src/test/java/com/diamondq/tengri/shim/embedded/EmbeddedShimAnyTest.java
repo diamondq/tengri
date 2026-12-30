@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class EmbeddedShimAnyTest {
 
   /** A contract that is not marked with {@code @ReturnsInstance} and has an any. */
-  @Contract("AnyApi")
+  @Contract("com.diamondq.tengri.test.AnyApi")
   public interface AnyApi {
 
     Object echo(Object value);
@@ -32,7 +32,7 @@ class EmbeddedShimAnyTest {
   }
 
   /** A contract with no any. */
-  @Contract("NoAnyApi")
+  @Contract("com.diamondq.tengri.test.NoAnyApi")
   public interface NoAnyApi {
 
     String name(String value);
@@ -69,7 +69,7 @@ class EmbeddedShimAnyTest {
   void jh_d35_a_bad_any_argument_raises_the_invalid_call_error() throws Exception {
     EmbeddedShim shim = configured(EmbeddedComponent.of("a", AnyApi.class, null, null, false, false,
       c -> new Echo()));
-    AnyApi api = (AnyApi) resolve(shim, "a", "AnyApi");
+    AnyApi api = (AnyApi) resolve(shim, "a", "com.diamondq.tengri.test.AnyApi");
     assertTrue(Proxy.isProxyClass(api.getClass()));
     assertThrows(TengriInvalidCallException.class, () -> api.echo(new Object()));
     assertThrows(TengriInvalidCallException.class, () -> api.echo(Integer.valueOf(1)));
@@ -80,7 +80,7 @@ class EmbeddedShimAnyTest {
   void jh_d35_a_bad_any_result_raises_the_invalid_call_error() throws Exception {
     EmbeddedShim shim = configured(EmbeddedComponent.of("a", AnyApi.class, null, null, false, false,
       c -> new Echo()));
-    AnyApi api = (AnyApi) resolve(shim, "a", "AnyApi");
+    AnyApi api = (AnyApi) resolve(shim, "a", "com.diamondq.tengri.test.AnyApi");
     assertThrows(TengriInvalidCallException.class, () -> api.echo("bad"));
   }
 
@@ -88,7 +88,7 @@ class EmbeddedShimAnyTest {
   void jh_d35_a_good_any_goes_through() throws Exception {
     EmbeddedShim shim = configured(EmbeddedComponent.of("a", AnyApi.class, null, null, false, false,
       c -> new Echo()));
-    AnyApi api = (AnyApi) resolve(shim, "a", "AnyApi");
+    AnyApi api = (AnyApi) resolve(shim, "a", "com.diamondq.tengri.test.AnyApi");
     assertEquals(5L, api.echo(5L));
     assertEquals("x", api.echo("x"));
     assertDoesNotThrow(() -> api.many(List.of("a", 2L, List.of(true))));
@@ -100,7 +100,7 @@ class EmbeddedShimAnyTest {
     NoAnyApi real = value -> value;
     EmbeddedShim shim = configured(EmbeddedComponent.of("n", NoAnyApi.class, null, null, false, false,
       c -> real));
-    Object object = resolve(shim, "n", "NoAnyApi");
+    Object object = resolve(shim, "n", "com.diamondq.tengri.test.NoAnyApi");
     assertTrue(Proxy.isProxyClass(object.getClass()));
     assertSame(real, TengriProxy.unwrap(object));
     assertEquals("x", ((NoAnyApi) object).name("x"));

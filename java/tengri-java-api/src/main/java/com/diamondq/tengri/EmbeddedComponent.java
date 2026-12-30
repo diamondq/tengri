@@ -1,7 +1,7 @@
 package com.diamondq.tengri;
 
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ComponentConfig;
 import java.util.List;
 import java.util.Map;

@@ -6,20 +6,20 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 6 | 2 | 21 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 175 | · | · | 8 | · | 120 | · | 1 | 14 | · | 89% |
-| &nbsp;&nbsp;Project-scoped |  | 5 | 1 | 13 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | 1 | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 92 | · | · | 4 | · | 6 | · | · | · | · | 100% |
+| **P: All of tengri** |  | 6 | 1 | 26 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 179 | · | · | 8 | · | 136 | · | 1 | 4 | · | 96% |
+| &nbsp;&nbsp;Project-scoped |  | 5 | · | 18 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **E: Ecosystem** |  | · | 1 | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 94 | · | · | 4 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) ([archive](overview/archive.md)) | `EO-` | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 28 | · | · | 3 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 35 | · | · | 1 | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 3 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 18 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 83 | · | · | 4 | · | 114 | · | 1 | 14 | · | 88% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 43 | · | · | 4 | · | 60 | · | 1 | 8 | · | 87% |
+| &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 3 | · | · | · | · | 100% |
+| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 19 | · | · | · | · | 3 | · | · | · | · | 100% |
+| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 85 | · | · | 4 | · | 130 | · | 1 | 4 | · | 96% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 45 | · | · | 4 | · | 71 | · | 1 | · | · | 99% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | 10 | · | · | 1 | · | 91% |
-| &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 9 | · | · | 1 | · | 90% |
-| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 17 | · | · | 2 | · | 89% |
-| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 18 | · | · | 2 | · | 90% |
+| &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 10 | · | · | 1 | · | 91% |
+| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 19 | · | · | 1 | · | 95% |
+| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 20 | · | · | 1 | · | 95% |
 
 ## Changes: open and accepted
 
@@ -27,7 +27,6 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 |---|---|---|---|---|
 | [P-C1 Component ecosystem: concepts and direction](changes/2026/P-C1-component-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source component ecosystem that lets host languages use components written in any language, embedded, local or remote. |
 | [P-C18 Test support, config forms, a list of available components and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | open | project |  | Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
-| [P-C21 Share types between contract schemas with an import](changes/2026/P-C21-share-types-between-contract-schemas.md) | accepted | project | 11 done, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19` | Let a contract schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language. |
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | open | JH |  | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C23 One component finds and uses another component](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | open | project |  | Explore and verify, with a real test, that one component can find another component through the host and use it, for the components of the Tengri JAR shim, the embedded shim, the HTTP shim and the process shim, and record what the design still lacks. |
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
@@ -36,42 +35,27 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Blocked items
 
-<details><summary>Host (<code>JH-</code>): 8 blocked</summary>
-
-- `JH-I63` waits on `JH-I62` (item (todo)): The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
-- `JH-I64` waits on `JH-I63` (item (blocked)): A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
-- `JH-I65` waits on `JH-I64` (item (blocked)): The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
-- `JH-I66` waits on `JH-I64` (item (blocked)): The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
-- `JH-I67` waits on `JH-I65` (item (blocked)): `tengri-schemas` holds `Shim`, `ConfigSource`, `Service` and the new `Common` in the namespace `com.diamondq.tengri`, under the folders of their ids, and the core API is made again.
-- `JH-I68` waits on `JH-I67` (item (blocked)): The id of every contract in a descriptor, a manifest header, an annotation, the host, the shims and the tests is the full id, with no alias.
-- `JH-I69` waits on `JH-I67` (item (blocked)): `Tengri.fillSettings` and the code around it use the one `ConfigEntryDescription`, and the conversion between the `shim` and `configuration` copies is removed.
-- `JH-I73` waits on `JH-I69` (item (blocked)): `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
-
-</details>
-
 <details><summary>Embedded Shim (<code>JE-</code>): 1 blocked</summary>
 
-- `JE-I11` waits on `JH-I73` (item (blocked)): The embedded shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+- `JE-I11` waits on `JH-I73` (item (todo)): The embedded shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
 
 </details>
 
 <details><summary>Tengri JAR Shim (<code>JT-</code>): 1 blocked</summary>
 
-- `JT-I11` waits on `JH-I73` (item (blocked)): The Tengri JAR shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
+- `JT-I11` waits on `JH-I73` (item (todo)): The Tengri JAR shim stops registering what a method returns as a child, hands out the proxy of a known instance, raises `ComponentFailed` for an unknown component result, and stops no instance for another one.
 
 </details>
 
-<details><summary>HTTP Shim (<code>JP-</code>): 2 blocked</summary>
+<details><summary>HTTP Shim (<code>JP-</code>): 1 blocked</summary>
 
-- `JP-I18` waits on `JH-I65` (item (blocked)): The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
-- `JP-I20` waits on `JH-I73` (item (blocked)): The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+- `JP-I20` waits on `JH-I73` (item (todo)): The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 </details>
 
-<details><summary>Process Shim (<code>JX-</code>): 2 blocked</summary>
+<details><summary>Process Shim (<code>JX-</code>): 1 blocked</summary>
 
-- `JX-I19` waits on `JH-I65` (item (blocked)): The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
-- `JX-I21` waits on `JH-I73` (item (blocked)): The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+- `JX-I21` waits on `JH-I73` (item (todo)): The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 </details>
 
@@ -87,13 +71,7 @@ Nothing blocked waits on a person.
 
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
-| `JH-I73` | item (blocked) | 4 | `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21` |  |
-| `JH-I65` | item (blocked) | 3 | `JH-I67`, `JP-I18`, `JX-I19` |  |
-| `JH-I64` | item (blocked) | 2 | `JH-I65`, `JH-I66` |  |
-| `JH-I67` | item (blocked) | 2 | `JH-I68`, `JH-I69` |  |
-| `JH-I62` | item (todo) | 1 | `JH-I63` |  |
-| `JH-I63` | item (blocked) | 1 | `JH-I64` |  |
-| `JH-I69` | item (blocked) | 1 | `JH-I73` |  |
+| `JH-I73` | item (todo) | 4 | `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21` |  |
 
 ## Build order
 
@@ -101,13 +79,12 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` | nothing | 60 / 69 |
-| 2 | `JE` | `JH` | 10 / 11 |
-| 3 | `JP` | `JH` | 17 / 19 |
-| 4 | `JT` | `JH` | 9 / 10 |
-| 5 | `EH` | `JP` | 3 / 3 |
-| 6 | `JX` | `JH`, `JP` | 18 / 20 |
-| 7 | `EX` | `JX` | 3 / 3 |
+| 1 | `JH` + `JP` | nothing | 90 / 92 |
+| 2 | `EH` | `JP` | 3 / 3 |
+| 3 | `JE` | `JH` | 10 / 11 |
+| 4 | `JT` | `JH` | 10 / 11 |
+| 5 | `JX` | `JH`, `JP` | 20 / 21 |
+| 6 | `EX` | `JX` | 3 / 3 |
 
 ## Dependency view: completion by subsystem
 

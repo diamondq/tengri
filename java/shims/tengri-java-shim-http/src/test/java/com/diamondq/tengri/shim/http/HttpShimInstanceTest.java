@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.shim.AuthenticationFailedException;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
@@ -67,7 +67,7 @@ class HttpShimInstanceTest {
     }
   }
 
-  private static final String HEALTH_FILE = "componentId: tts\ncontractId: TextToSpeech\ncapabilities: {gpu: true}\n"
+  private static final String HEALTH_FILE = "componentId: tts\ncontractId: com.diamondq.tengri.test.TextToSpeech\ncapabilities: {gpu: true}\n"
     + "binding:\n  health: {request: {verb: GET, path: \"/health/{config.tenant}\", headers: {Authorization: \"Bearer "
     + "{config.token}\"}}}\n  methods:\n    speak:\n      request:\n        verb: POST\n        path: /speak/{voice}\n"
     + "        query: {key: \"{config.apiKey}\"}\n        headers: {X-Key: \"{config.apiKey}\", X-Plain: "
@@ -104,11 +104,11 @@ class HttpShimInstanceTest {
 
   private ComponentRef instance(String id, String content) throws IOException {
     Files.writeString(mTemp.resolve(id + ".yaml"), content, StandardCharsets.UTF_8);
-    return new ComponentRef(id, "TextToSpeech");
+    return new ComponentRef(id, "com.diamondq.tengri.test.TextToSpeech");
   }
 
   private static String simple(String id, String extra) {
-    return "componentId: " + id + "\ncontractId: TextToSpeech\ncapabilities: {gpu: true}\n" + extra
+    return "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.TextToSpeech\ncapabilities: {gpu: true}\n" + extra
       + "binding:\n  methods: {}\n";
   }
 
@@ -394,7 +394,7 @@ class HttpShimInstanceTest {
   @Test
   void jp_d2_an_unknown_component_is_not_found() {
     assertThrows(com.diamondq.tengri.shim.ComponentNotFoundException.class, () -> mShim.start(new ComponentRef("x",
-      "TextToSpeech"), cfg("baseUrl", "http://localhost")));
+      "com.diamondq.tengri.test.TextToSpeech"), cfg("baseUrl", "http://localhost")));
   }
 
   // ---- JP-D2: instances ----
@@ -493,6 +493,6 @@ class HttpShimInstanceTest {
   void jp_d2_instances_need_a_configured_shim() {
     HttpShim bare = new HttpShim();
     assertThrows(ShimNotConfiguredException.class, bare::running);
-    assertThrows(ShimNotConfiguredException.class, () -> bare.start(new ComponentRef("x", "y"), cfg()));
+    assertThrows(ShimNotConfiguredException.class, () -> bare.start(new ComponentRef("x", "com.diamondq.tengri.test.y"), cfg()));
   }
 }

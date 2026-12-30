@@ -89,9 +89,29 @@ public sealed interface TypeExpr
   }
 
   /**
-   * @param name the name of a declared enum or record
+   * A name of a declared or imported enum or record, bare (<code>Kind</code>) or qualified (<code>Common.Kind</code>,
+   * ES-D29 point 2).
+   *
+   * @param qualifier the short name or the alias of an imported contract, or null for a bare name
+   * @param name the name of the enum or record, with no period
    */
-  record Reference(String name) implements TypeExpr {
+  record Reference(String qualifier, String name) implements TypeExpr {
+
+    /**
+     * A bare name.
+     *
+     * @param name the name of a declared enum or record, or one that an import lists
+     */
+    public Reference(String name) {
+      this(null, name);
+    }
+
+    /**
+     * @return the name as written: <code>Name</code> or <code>Qualifier.Name</code>
+     */
+    public String written() {
+      return qualifier == null ? name : qualifier + "." + name;
+    }
   }
 
   /**

@@ -129,7 +129,7 @@ class JarShimCapabilitiesTest {
   }
 
   private void capJar(String cls) throws Exception {
-    jar(cls, answering(cls), CapApi.class.getName(), "CapApi", "streaming=false,limit=1");
+    jar(cls, answering(cls), CapApi.class.getName(), "com.diamondq.tengri.test.CapApi", "streaming=false,limit=1");
   }
 
   private JarShim shim() throws Exception {
@@ -147,7 +147,7 @@ class JarShimCapabilitiesTest {
   }
 
   private static ComponentRef ref() {
-    return new ComponentRef("a", "CapApi");
+    return new ComponentRef("a", "com.diamondq.tengri.test.CapApi");
   }
 
   @Test
@@ -175,15 +175,15 @@ class JarShimCapabilitiesTest {
 
   @Test
   void jt_d8_a_component_without_the_reporter_gets_no_call() throws Exception {
-    jar("Pl", plain("Pl"), Greeter.class.getName(), "Greeter", "k=true");
+    jar("Pl", plain("Pl"), Greeter.class.getName(), "com.diamondq.tengri.test.Greeter", "k=true");
     shim();
-    InstanceRef started = mShim.start(new ComponentRef("a", "Greeter"), new ComponentConfig(Map.of()));
+    InstanceRef started = mShim.start(new ComponentRef("a", "com.diamondq.tengri.test.Greeter"), new ComponentConfig(Map.of()));
     assertEquals(Map.of("k", new CapabilityValue(true, null, null, null)), started.capabilities());
   }
 
   @Test
   void eo_d33_a_method_named_capabilities_is_not_called() throws Exception {
-    jar("Opt", optional("Opt"), CapApi.class.getName(), "CapApi", "streaming=false,limit=1");
+    jar("Opt", optional("Opt"), CapApi.class.getName(), "com.diamondq.tengri.test.CapApi", "streaming=false,limit=1");
     shim();
     InstanceRef started = mShim.start(ref(), new ComponentConfig(Map.of()));
     assertEquals(values(false, 1), started.capabilities());

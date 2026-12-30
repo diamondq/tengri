@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  */
 class EmbeddedShimSwapTest {
 
-  @Contract("Greeter")
+  @Contract("com.diamondq.tengri.test.Greeter")
   public interface Greeter {
 
     String greet();
@@ -97,7 +97,7 @@ class EmbeddedShimSwapTest {
   }
 
   private static ComponentRef ref() {
-    return new ComponentRef("a", "Greeter");
+    return new ComponentRef("a", "com.diamondq.tengri.test.Greeter");
   }
 
   private static ComponentConfig config(String name) {

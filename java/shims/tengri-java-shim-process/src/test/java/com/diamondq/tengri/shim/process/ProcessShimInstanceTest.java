@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentDescription;
@@ -58,11 +58,11 @@ class ProcessShimInstanceTest {
 
   /** Writes a component file with the given lines after the descriptor. */
   private ComponentRef instance(String id, String... lines) throws IOException {
-    StringBuilder sb = new StringBuilder("componentId: " + id + "\ncontractId: Tool\ncapabilities: {fast: true}\n");
+    StringBuilder sb = new StringBuilder("componentId: " + id + "\ncontractId: com.diamondq.tengri.test.Tool\ncapabilities: {fast: true}\n");
     for (String line : lines)
       sb.append(line).append('\n');
     Files.writeString(mFolder.resolve(id + ".yaml"), sb.toString(), StandardCharsets.UTF_8);
-    return new ComponentRef(id, "Tool");
+    return new ComponentRef(id, "com.diamondq.tengri.test.Tool");
   }
 
   private static final String[] BINDING = {"binding:", "  program: {name: java, config: java}", "  health:",
@@ -265,9 +265,9 @@ class ProcessShimInstanceTest {
 
   @Test
   void jx_d2_start_of_an_unknown_component_or_before_the_config_fails() throws Exception {
-    assertThrows(ComponentNotFoundException.class, () -> mShim.start(new ComponentRef("none", "Tool"), config()));
+    assertThrows(ComponentNotFoundException.class, () -> mShim.start(new ComponentRef("none", "com.diamondq.tengri.test.Tool"), config()));
     ProcessShim fresh = new ProcessShim();
-    assertThrows(ShimNotConfiguredException.class, () -> fresh.start(new ComponentRef("x", "Tool"), config()));
+    assertThrows(ShimNotConfiguredException.class, () -> fresh.start(new ComponentRef("x", "com.diamondq.tengri.test.Tool"), config()));
     assertThrows(ShimNotConfiguredException.class, fresh::running);
   }
 

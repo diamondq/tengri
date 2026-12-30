@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentDescription;
@@ -102,30 +102,30 @@ class HttpShimTest {
   @Test
   void jp_d1_every_operation_but_the_config_needs_configShim() {
     assertThrows(ShimNotConfiguredException.class, () -> mShim.discover(null));
-    assertThrows(ShimNotConfiguredException.class, () -> mShim.describe(new ComponentRef("a", "B")));
+    assertThrows(ShimNotConfiguredException.class, () -> mShim.describe(new ComponentRef("a", "com.diamondq.tengri.test.B")));
     assertThrows(ShimNotConfiguredException.class, mShim::running);
   }
 
   @Test
   void jp_d1_a_failed_configShim_keeps_the_old_folders() throws Exception {
-    write(mOne, "a.yaml", file("a", "Greeter", null));
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     assertThrows(ConfigInvalidException.class,
       () -> mShim.configShim(new ShimConfig(Map.of("folders", mTemp.resolve("absent").toString()))));
-    assertEquals(List.of("a:Greeter"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
   }
 
   // ---- JP-D1: discovery ----
 
   @Test
   void jp_d1_one_file_is_one_component_with_its_capability_values() throws Exception {
-    write(mOne, "kokoro.yaml", file("kokoro", "TextToSpeech", "{streaming: false, quality: 3, voice: af, tags: [a, b]}"));
+    write(mOne, "kokoro.yaml", file("kokoro", "com.diamondq.tengri.test.TextToSpeech", "{streaming: false, quality: 3, voice: af, tags: [a, b]}"));
     config(mOne);
     DiscoverResult result = mShim.discover(null);
     assertTrue(result.full());
-    assertEquals(List.of("kokoro:TextToSpeech"), ids(result.components()));
+    assertEquals(List.of("kokoro:com.diamondq.tengri.test.TextToSpeech"), ids(result.components()));
     assertTrue(result.removed().isEmpty());
-    ComponentDescription d = mShim.describe(new ComponentRef("kokoro", "TextToSpeech"));
+    ComponentDescription d = mShim.describe(new ComponentRef("kokoro", "com.diamondq.tengri.test.TextToSpeech"));
     assertEquals(new CapabilityValue(Boolean.FALSE, null, null, null), d.capabilities().get("streaming"));
     assertEquals(new CapabilityValue(null, 3L, null, null), d.capabilities().get("quality"));
     assertEquals(new CapabilityValue(null, null, "af", null), d.capabilities().get("voice"));
@@ -135,66 +135,66 @@ class HttpShimTest {
 
   @Test
   void jp_d1_a_component_with_no_capabilities_has_none() throws Exception {
-    write(mOne, "a.yaml", file("a", "Greeter", null));
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
-    assertTrue(mShim.describe(new ComponentRef("a", "Greeter")).capabilities().isEmpty());
+    assertTrue(mShim.describe(new ComponentRef("a", "com.diamondq.tengri.test.Greeter")).capabilities().isEmpty());
   }
 
   @Test
   void jp_d1_several_files_in_several_folders() throws Exception {
-    write(mOne, "a.yaml", file("a", "Greeter", null));
-    write(mOne, "b.yaml", file("b", "Namer", null));
-    write(mTwo, "c.yaml", file("c", "Greeter", null));
-    write(mOne, "ignored.txt", file("x", "Greeter", null));
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
+    write(mOne, "b.yaml", file("b", "com.diamondq.tengri.test.Namer", null));
+    write(mTwo, "c.yaml", file("c", "com.diamondq.tengri.test.Greeter", null));
+    write(mOne, "ignored.txt", file("x", "com.diamondq.tengri.test.Greeter", null));
     Path sub = Files.createDirectory(mOne.resolve("sub"));
-    write(sub, "deep.yaml", file("deep", "Greeter", null));
+    write(sub, "deep.yaml", file("deep", "com.diamondq.tengri.test.Greeter", null));
     config(mOne, mTwo);
-    assertEquals(List.of("a:Greeter", "b:Namer", "c:Greeter"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter", "b:com.diamondq.tengri.test.Namer", "c:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
   }
 
   @Test
   void jp_d1_a_malformed_file_is_skipped_and_the_others_stay() throws Exception {
-    write(mOne, "good.yaml", file("good", "Greeter", null));
+    write(mOne, "good.yaml", file("good", "com.diamondq.tengri.test.Greeter", null));
     write(mOne, "notyaml.yaml", "a: [unclosed\n");
     write(mOne, "list.yaml", "- a\n- b\n");
-    write(mOne, "noid.yaml", "contractId: Greeter\nbinding: {}\n");
+    write(mOne, "noid.yaml", "contractId: com.diamondq.tengri.test.Greeter\nbinding: {}\n");
     write(mOne, "nointerface.yaml", "componentId: n\nbinding: {}\n");
-    write(mOne, "nobinding.yaml", "componentId: nb\ncontractId: Greeter\n");
-    write(mOne, "badid.yaml", file("bad id", "Greeter", null));
-    write(mOne, "badcap.yaml", file("badcap", "Greeter", "{ratio: 1.5}"));
-    write(mOne, "badlist.yaml", file("badlist", "Greeter", "{tags: [1, 2]}"));
-    write(mOne, "capsnotmap.yaml", file("capsnotmap", "Greeter", "[a]"));
-    write(mOne, "dup.yaml", "componentId: d\ncomponentId: e\ncontractId: Greeter\nbinding: {}\n");
+    write(mOne, "nobinding.yaml", "componentId: nb\ncontractId: com.diamondq.tengri.test.Greeter\n");
+    write(mOne, "badid.yaml", file("bad id", "com.diamondq.tengri.test.Greeter", null));
+    write(mOne, "badcap.yaml", file("badcap", "com.diamondq.tengri.test.Greeter", "{ratio: 1.5}"));
+    write(mOne, "badlist.yaml", file("badlist", "com.diamondq.tengri.test.Greeter", "{tags: [1, 2]}"));
+    write(mOne, "capsnotmap.yaml", file("capsnotmap", "com.diamondq.tengri.test.Greeter", "[a]"));
+    write(mOne, "dup.yaml", "componentId: d\ncomponentId: e\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: {}\n");
     write(mOne, "empty.yaml", "");
     config(mOne);
-    assertEquals(List.of("good:Greeter"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("good:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
   }
 
   @Test
   void jp_d1_two_files_with_one_id_the_first_folder_wins() throws Exception {
-    write(mOne, "a.yaml", file("same", "First", null));
-    write(mTwo, "a.yaml", file("same", "Second", null));
+    write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.First", null));
+    write(mTwo, "a.yaml", file("same", "com.diamondq.tengri.test.Second", null));
     config(mOne, mTwo);
-    assertEquals(List.of("same:First"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("same:com.diamondq.tengri.test.First"), ids(mShim.discover(null).components()));
     config(mTwo, mOne);
-    assertEquals(List.of("same:Second"), ids(mShim.discover(null).components()));
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("same", "First")));
+    assertEquals(List.of("same:com.diamondq.tengri.test.Second"), ids(mShim.discover(null).components()));
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")));
   }
 
   @Test
   void jp_d1_two_files_with_one_id_in_one_folder_the_first_file_name_wins() throws Exception {
-    write(mOne, "b.yaml", file("same", "FromB", null));
-    write(mOne, "a.yaml", file("same", "FromA", null));
+    write(mOne, "b.yaml", file("same", "com.diamondq.tengri.test.FromB", null));
+    write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.FromA", null));
     config(mOne);
-    assertEquals(List.of("same:FromA"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("same:com.diamondq.tengri.test.FromA"), ids(mShim.discover(null).components()));
   }
 
   @Test
   void jp_d1_describe_of_an_unknown_component_or_contract_fails() throws Exception {
-    write(mOne, "a.yaml", file("a", "Greeter", null));
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("zzz", "Greeter")));
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("a", "Other")));
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("zzz", "com.diamondq.tengri.test.Greeter")));
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("a", "com.diamondq.tengri.test.Other")));
     assertThrows(ComponentNotFoundException.class, () -> mShim.describe(null));
   }
 
@@ -202,8 +202,8 @@ class HttpShimTest {
 
   @Test
   void jp_d1_a_scan_with_a_seed_gives_only_the_changes() throws Exception {
-    Path a = write(mOne, "a.yaml", file("a", "Greeter", null));
-    write(mOne, "b.yaml", file("b", "Greeter", null));
+    Path a = write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
+    write(mOne, "b.yaml", file("b", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     DiscoverResult first = mShim.discover(null);
     DiscoverResult same = mShim.discover(first.seed());
@@ -216,21 +216,21 @@ class HttpShimTest {
 
   @Test
   void jp_d1_a_stale_or_unknown_seed_gives_a_full_result() throws Exception {
-    write(mOne, "a.yaml", file("a", "Greeter", null));
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     for (String seed : new String[] {"garbage", "tengri-http-seed-1\nX\tq", "tengri-http-seed-1\nP\ta\tb", "\n"}) {
       DiscoverResult r = mShim.discover(seed);
       assertTrue(r.full(), seed);
-      assertEquals(List.of("a:Greeter"), ids(r.components()));
+      assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(r.components()));
     }
     assertTrue(mShim.discover("").full());
   }
 
   @Test
   void jp_d1_a_changed_a_removed_and_an_added_file() throws Exception {
-    Path a = write(mOne, "a.yaml", file("a", "Greeter", "{v: 1}"));
-    Path b = write(mOne, "b.yaml", file("b", "Greeter", null));
-    write(mOne, "c.yaml", file("c", "Greeter", null));
+    Path a = write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", "{v: 1}"));
+    Path b = write(mOne, "b.yaml", file("b", "com.diamondq.tengri.test.Greeter", null));
+    write(mOne, "c.yaml", file("c", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     String seed = mShim.discover(null).seed();
 
@@ -239,12 +239,12 @@ class HttpShimTest {
     // removed
     Files.delete(b);
     // added
-    write(mOne, "d.yaml", file("d", "Greeter", null));
+    write(mOne, "d.yaml", file("d", "com.diamondq.tengri.test.Greeter", null));
 
     DiscoverResult r = mShim.discover(seed);
     assertFalse(r.full());
-    assertEquals(List.of("a:Greeter", "d:Greeter"), ids(r.components()));
-    assertEquals(List.of("b:Greeter"), ids(r.removed()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter", "d:com.diamondq.tengri.test.Greeter"), ids(r.components()));
+    assertEquals(List.of("b:com.diamondq.tengri.test.Greeter"), ids(r.removed()));
 
     // the next scan with the new seed has no more changes
     DiscoverResult next = mShim.discover(r.seed());
@@ -254,85 +254,85 @@ class HttpShimTest {
 
   @Test
   void jp_d1_a_changed_contract_id_removes_the_old_component_and_adds_the_new() throws Exception {
-    Path a = write(mOne, "a.yaml", file("a", "Greeter", null));
+    Path a = write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     String seed = mShim.discover(null).seed();
-    Files.writeString(a, file("a", "Namer", null));
+    Files.writeString(a, file("a", "com.diamondq.tengri.test.Namer", null));
     DiscoverResult r = mShim.discover(seed);
-    assertEquals(List.of("a:Namer"), ids(r.components()));
-    assertEquals(List.of("a:Greeter"), ids(r.removed()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Namer"), ids(r.components()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(r.removed()));
   }
 
   @Test
   void jp_d1_a_file_that_becomes_malformed_is_removed() throws Exception {
-    Path a = write(mOne, "a.yaml", file("a", "Greeter", null));
+    Path a = write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     String seed = mShim.discover(null).seed();
     Files.writeString(a, "not: [valid");
     DiscoverResult r = mShim.discover(seed);
     assertTrue(r.components().isEmpty());
-    assertEquals(List.of("a:Greeter"), ids(r.removed()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(r.removed()));
   }
 
   @Test
   void jp_d1_a_folder_added_and_removed_by_a_later_configShim() throws Exception {
-    write(mOne, "a.yaml", file("a", "Greeter", null));
-    write(mTwo, "c.yaml", file("c", "Greeter", null));
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
+    write(mTwo, "c.yaml", file("c", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     String seed = mShim.discover(null).seed();
 
     config(mOne, mTwo);
     DiscoverResult added = mShim.discover(seed);
     assertFalse(added.full());
-    assertEquals(List.of("c:Greeter"), ids(added.components()));
+    assertEquals(List.of("c:com.diamondq.tengri.test.Greeter"), ids(added.components()));
     assertTrue(added.removed().isEmpty());
 
     config(mTwo);
     DiscoverResult dropped = mShim.discover(added.seed());
     assertFalse(dropped.full());
     assertTrue(dropped.components().isEmpty());
-    assertEquals(List.of("a:Greeter"), ids(dropped.removed()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(dropped.removed()));
   }
 
   @Test
   void jp_d1_a_component_whose_winning_file_goes_away_is_taken_over_by_the_other_file() throws Exception {
-    Path first = write(mOne, "a.yaml", file("same", "Greeter", null));
-    write(mTwo, "a.yaml", file("same", "Greeter", "{from: two}"));
+    Path first = write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.Greeter", null));
+    write(mTwo, "a.yaml", file("same", "com.diamondq.tengri.test.Greeter", "{from: two}"));
     config(mOne, mTwo);
     String seed = mShim.discover(null).seed();
     Files.delete(first);
     DiscoverResult r = mShim.discover(seed);
-    assertEquals(List.of("same:Greeter"), ids(r.components()));
+    assertEquals(List.of("same:com.diamondq.tengri.test.Greeter"), ids(r.components()));
     assertTrue(r.removed().isEmpty());
     assertEquals(new CapabilityValue(null, null, "two", null),
-      mShim.describe(new ComponentRef("same", "Greeter")).capabilities().get("from"));
+      mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.Greeter")).capabilities().get("from"));
   }
 
   // ---- EH-D1: the component file ----
 
   @Test
   void eh_d1_the_file_holds_the_descriptor_and_the_binding() throws Exception {
-    write(mOne, "kokoro-tts.yaml", String.join("\n", "componentId: kokoro-tts", "contractId: TextToSpeech",
+    write(mOne, "kokoro-tts.yaml", String.join("\n", "componentId: kokoro-tts", "contractId: com.diamondq.tengri.test.TextToSpeech",
       "capabilities: {streaming: false}", "binding:", "  health: {request: {verb: GET, path: /health}}", "  methods:",
       "    synthesize:", "      request: {verb: POST, path: /v1/audio/speech}",
       "      response: {result: {encoding: bytes}}", ""));
     config(mOne);
-    ComponentDescription d = mShim.describe(new ComponentRef("kokoro-tts", "TextToSpeech"));
+    ComponentDescription d = mShim.describe(new ComponentRef("kokoro-tts", "com.diamondq.tengri.test.TextToSpeech"));
     assertEquals(new CapabilityValue(Boolean.FALSE, null, null, null), d.capabilities().get("streaming"));
   }
 
   @Test
   void eh_d1_a_file_without_the_binding_is_not_a_component() throws Exception {
-    write(mOne, "a.yaml", "componentId: a\ncontractId: Greeter\n");
-    write(mOne, "b.yaml", "componentId: b\ncontractId: Greeter\nbinding: text\n");
+    write(mOne, "a.yaml", "componentId: a\ncontractId: com.diamondq.tengri.test.Greeter\n");
+    write(mOne, "b.yaml", "componentId: b\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: text\n");
     config(mOne);
     assertTrue(mShim.discover(null).components().isEmpty());
   }
 
   @Test
   void eh_d1_the_component_id_is_the_one_in_the_file() throws Exception {
-    write(mOne, "other-name.yaml", file("the-id", "Greeter", null));
+    write(mOne, "other-name.yaml", file("the-id", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
-    assertEquals(List.of("the-id:Greeter"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("the-id:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
   }
 }

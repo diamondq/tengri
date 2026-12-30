@@ -20,15 +20,11 @@
 #
 # Every method may also raise the built-in error of ES-D4 for an invalid call or an unknown method.
 # Leasing of heavy resources and asynchronous start are not in this version (EO-D14 point 7).
+namespace: com.diamondq.tengri
 contract: Shim
+imports:
+  com.diamondq.tengri.common.Common: [ConfigEntryDescription]
 types:
-  # A kind of value that a config entry holds. These are the types of a capability (ES-D5): a boolean, an integer, text
-  # and a list of text. The settings of a config travel as text (see ComponentConfig), and the kind says how that text is
-  # read: flag is "true" or "false", number is a whole number, text is the text itself, and texts is a list of text
-  # that the shim reads from the text of the setting in the way it documents.
-  ConfigEntryKind:
-    enum: [flag, number, text, texts]
-
   # A component that a shim can run, which is not yet running (EO-D14 point 1). A component implements one contract; a shim
   # that finds an object with several contracts presents one ComponentRef for each.
   ComponentRef:
@@ -73,23 +69,6 @@ types:
     record:
       # The values by entry name, all as text, as in ComponentConfig.
       settings: "{text: text}"
-
-  # One config entry, of the shim or of a component (EO-D15 point 4).
-  ConfigEntryDescription:
-    record:
-      # The name of the entry, which is the key of its value in the settings. ConfigInvalid names it.
-      name: text
-      # What the entry is for, in words that a person can read in a form.
-      description: text
-      # How the text of the value is read.
-      kind: ConfigEntryKind
-      # True if the config must have a value for the entry, or the entry must have a default.
-      required: bool
-      # True if the value is a secret (a password or a token). A host shows it masked and does not log it.
-      secret: bool
-      # The value that is used when the config has none, as text. Absent if the entry has no default. The schema has no
-      # default values (ES-D7), so the default is data here.
-      defaultValue: text?
 
   # What the shim needs to be configured, the answer of describeShim (EO-D15 point 1).
   ShimConfigDescription:

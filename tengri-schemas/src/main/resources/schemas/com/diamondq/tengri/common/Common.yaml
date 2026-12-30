@@ -1,0 +1,32 @@
+# The Common contract (JH-D46): the types that more than one contract of tengri uses. It has only types and no methods
+# (ES-D31 point 3), so it cannot be the contractId of a component and the generator writes no interface for it. The
+# Shim and ConfigSource contracts import its two types (ES-D29), so that there is one ConfigEntryKind and one
+# ConfigEntryDescription.
+namespace: com.diamondq.tengri
+contract: Common
+types:
+  # A kind of value that a config entry holds. These are the types of a capability (ES-D5): a boolean, an integer, text
+  # and a list of text. The settings of a config travel as text (see ComponentConfig of the Shim contract), and the kind
+  # says how that text is read: flag is "true" or "false", number is a whole number, text is the text itself, and texts
+  # is a list of text that the reader gets from the text of the setting in the way it documents.
+  ConfigEntryKind:
+    enum: [flag, number, text, texts]
+
+  # One config entry, of a shim or of a component (EO-D15 point 4), as described by describeShim or describe.
+  ConfigEntryDescription:
+    record:
+      # The name of the entry, which is the key of its value in the settings and the last part of the key of its value in
+      # a store (ES-D14 point 2). ConfigInvalid names it.
+      name: text
+      # What the entry is for, in words that a person can read in a form.
+      description: text
+      # How the text of the value is read.
+      kind: ConfigEntryKind
+      # True if the config must have a value for the entry, or the entry must have a default.
+      required: bool
+      # True if the value is a secret (a password or a token). A host shows it masked and does not log it, and a store
+      # answers it as any other entry (ES-D14 point 3).
+      secret: bool
+      # The value that is used when the config has none, as text. Absent if the entry has no default. The schema has no
+      # default values (ES-D7), so the default is data here.
+      defaultValue: text?

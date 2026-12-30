@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 class SchemaReaderTest {
 
   private static final String VALID = """
+    namespace: com.acme
     contract: Store
     types:
       Color: {enum: [red, green]}
@@ -63,21 +64,21 @@ class SchemaReaderTest {
   @Test
   void es_d9_streaming_method_is_refused_with_its_position() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: A\nmethods:\n  watch:\n    returns: int\n    stream: int\n"));
+      () -> SchemaReader.read("namespace: com.acme\ncontract: A\nmethods:\n  watch:\n    returns: int\n    stream: int\n"));
     assertTrue(e.getMessage().contains("streaming is not in this version"), e.getMessage());
-    assertEquals(5, e.position().line());
+    assertEquals(6, e.position().line());
   }
 
   @Test
   void es_d9_plain_method_is_read_as_before() {
-    Schema schema = SchemaReader.read("contract: A\nmethods:\n  get: {returns: int}\n  ping: {}\n");
+    Schema schema = SchemaReader.read("namespace: com.acme\ncontract: A\nmethods:\n  get: {returns: int}\n  ping: {}\n");
     assertEquals(new MethodOutput.SingleOutput("int"), schema.methods().get(0).output());
     assertEquals(new MethodOutput.NoOutput(), schema.methods().get(1).output());
   }
 
   @Test
   void es_d1_text_that_is_not_yaml_is_refused_with_its_line() {
-    SchemaException e = assertThrows(SchemaException.class, () -> SchemaReader.read("contract: A\nmethods: [\n"));
+    SchemaException e = assertThrows(SchemaException.class, () -> SchemaReader.read("namespace: com.acme\ncontract: A\nmethods: [\n"));
     assertTrue(e.getMessage().contains("not valid YAML"), e.getMessage());
     assertTrue(e.position().line() >= 2, e.getMessage());
   }
@@ -85,34 +86,34 @@ class SchemaReaderTest {
   @Test
   void es_d1_unknown_key_is_refused_with_its_line() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: A\nmethods:\n  go:\n    bogus: 1\n"));
-    assertEquals(4, e.position().line());
+      () -> SchemaReader.read("namespace: com.acme\ncontract: A\nmethods:\n  go:\n    bogus: 1\n"));
+    assertEquals(5, e.position().line());
     assertTrue(e.getMessage().contains("unknown key 'bogus'"), e.getMessage());
   }
 
   @Test
   void es_d1_missing_contract_wrong_kind_and_empty_are_refused() {
-    assertTrue(assertThrows(SchemaException.class, () -> SchemaReader.read("types: {}\n")).getMessage()
+    assertTrue(assertThrows(SchemaException.class, () -> SchemaReader.read("namespace: com.acme\ntypes: {}\n")).getMessage()
       .contains("'contract'"));
-    SchemaException wrong = assertThrows(SchemaException.class, () -> SchemaReader.read("contract: A\ntypes: [x]\n"));
-    assertEquals(2, wrong.position().line());
+    SchemaException wrong = assertThrows(SchemaException.class, () -> SchemaReader.read("namespace: com.acme\ncontract: A\ntypes: [x]\n"));
+    assertEquals(3, wrong.position().line());
     assertTrue(assertThrows(SchemaException.class, () -> SchemaReader.read("")).getMessage().contains("empty"));
   }
 
   @Test
   void es_d1_type_needs_exactly_one_of_enum_and_record() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: A\ntypes:\n  T: {enum: [a], record: {x: int}}\n"));
-    assertEquals(3, e.position().line());
+      () -> SchemaReader.read("namespace: com.acme\ncontract: A\ntypes:\n  T: {enum: [a], record: {x: int}}\n"));
+    assertEquals(4, e.position().line());
   }
 
   @Test
   void es_d1_error_must_say_checked_and_duplicate_keys_are_refused() {
     SchemaException e = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: A\nerrors:\n  E: {message: m}\n"));
+      () -> SchemaReader.read("namespace: com.acme\ncontract: A\nerrors:\n  E: {message: m}\n"));
     assertTrue(e.getMessage().contains("checked"), e.getMessage());
     SchemaException dup = assertThrows(SchemaException.class,
-      () -> SchemaReader.read("contract: A\nmethods:\n  a: {}\n  a: {}\n"));
-    assertEquals(4, dup.position().line());
+      () -> SchemaReader.read("namespace: com.acme\ncontract: A\nmethods:\n  a: {}\n  a: {}\n"));
+    assertEquals(5, dup.position().line());
   }
 }

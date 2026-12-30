@@ -276,7 +276,7 @@ Summary: JX-I18 Status: done Blocked By: Desc: The process shim gives the descri
 
 ### JX-I19 The process shim resolves the error names of a binding against the contract
 
-Summary: JX-I19 Status: blocked Blocked By: JH-I65 Desc: The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+Summary: JX-I19 Status: done Blocked By: Desc: The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
 
 - *Covers:* `EX-D18`
 - *Deliverables:*
@@ -286,6 +286,24 @@ Summary: JX-I19 Status: blocked Blocked By: JH-I65 Desc: The process shim reads 
 - *Done when:*
   - a process component whose binding maps an exit code to an error of an imported contract raises that error
 - *Implementation Item Dependencies:* `JH-I65`, `JP-I18`
+- *Evidence:* `ProcessProxy.errorClassName` in `java/shims/tengri-java-shim-process` finds `<Name>Exception` among the exception types of the method by its simple name (a qualified `Contract.Name` also by the last package segment, in lower case), looks for a family member in the package of each listed error and of the contract, and gives the plain `ProcessShimFailureException` for an unknown name; `ProcessShim.read` already skipped a file with a short contract id with a logged warning (`JH-I68`). `ProcessShimErrorNamesTest` (`ex_d18_*`, with `ImportedErrorsApi` and `lib.BoomException`) passes with `./mvnw.cmd -q install`; the whole reactor passes
+- *Manual:* `manual/process-binding.md`
+
+### JX-I20 The process shim reads an imported error that the method does not list by its full id
+
+Summary: JX-I20 Status: done Blocked By: Desc: A name in `exitCodes.errors` or in a `stderr` pattern that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
+
+- *Covers:* `EX-D19`
+- *Deliverables:*
+  - Code: `ProcessProxy.errorClassName` reads a bare name as before and any other name as a full id (`ES-D30`), as the HTTP shim does (`JP-I19`), and refuses `Contract.Name`; the package search for a family member is removed
+  - Unit tests: a family member that the method does not list, named by its full id in an exit code and in a pattern, is raised; `Contract.Name` is refused; an unknown id gives `ProcessShimFailureException` (`ex_d19_*`)
+  - Manual: `manual/process-binding.md`
+- *Done when:*
+  - a process component whose binding maps an exit code to a family member that the method does not list raises that error
+- *Implementation Item Dependencies:* `JX-I19`, `JP-I19`
+- *Evidence:* `ProcessProxy.errorClassName` in `java/shims/tengri-java-shim-process` reads a bare name among the exception types of the Java method (otherwise in the package of the contract) and any other name as a full id (`ES-D30`), whose class is `<id>Exception`; the search of packages and the `Contract.Name` form are gone. `ProcessShimErrorNamesTest` (`ex_d19_*`: a family member of an imported contract that the method does not list is raised by its full id, in an exit code and in a pattern, `Lib.Boom` is refused, an unknown id gives the `ProcessShimFailureException`, with `lib.BoomChildException`); the section on error names of `manual/process-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
+- *Known gaps:*
+  - the shim finds the class of an error by its full id as a Java package and class name, so it does not find it when the generator option `packages` puts the contract in another package [accepted: `EX-D19` says the shim finds the class from the id, which is the generator default package]
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I21 The process shim makes an ordinary instance for a handle
@@ -310,6 +328,7 @@ Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes 
 | `EO-D35` | `JX-I10`, `JX-I12`, `JX-I21` | `eo_d35_*` |
 | `EO-D36` | `JX-I21` | `eo_d36_*` |
 | `JH-D49` | `JX-I21` | `jh_d49_*` |
+| `EX-D19` | `JX-I20` | `ex_d19_*` |
 | `EX-D18` | `JX-I19` | `ex_d18_*` |
 | `EO-D33` | `JX-I17` | `eo_d33_*` |
 | `EX-D15` | `JX-I17` | `ex_d15_*` |

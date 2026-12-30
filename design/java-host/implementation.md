@@ -202,7 +202,7 @@ Summary: JH-I12 Status: done Blocked By: Desc: The shim contract and the Compone
   - both contracts are generated from the files of `tengri-schemas`, and the written mappings to OpenAPI and Protobuf cover every method, type and error of both
 - *Implementation Item Dependencies:* `JH-I6`, `JH-I8`, `JH-I9`, `JH-I10`, `JH-I11`
 - *Builds On:* `P-C3`
-- *Evidence:* the module `tengri-schemas` (`tengri-schemas/pom.xml`, in the root `pom.xml` and in `tengri-bom`) with `src/main/resources/schemas/Shim.yaml` and `ComponentFinder.yaml`; `SchemasModuleTest` (`jh_d15_*`, 2 tests) and `FirstVersionProofTest` in `tengri-java-schema-generator` (`es_d10_*`, 4 tests, which generate both files from the class path and compile the Java, and check that the page covers every method, type, error and capability) passed with `./mvnw.cmd -q install`; the page `manual/contract-schema-mappings.md`; `FirstVersionProofTest` also has `es_d12_*` (1 test: no method is named `select` or `delegate`), and the schema names `find` and `handOver` follow the approved `ES-D12`
+- *Evidence:* the module `tengri-schemas` (`tengri-schemas/pom.xml`, in the root `pom.xml` and in `tengri-bom`) with `src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml` and `ComponentFinder.yaml`; `SchemasModuleTest` (`jh_d15_*`, 2 tests) and `FirstVersionProofTest` in `tengri-java-schema-generator` (`es_d10_*`, 4 tests, which generate both files from the class path and compile the Java, and check that the page covers every method, type, error and capability) passed with `./mvnw.cmd -q install`; the page `manual/contract-schema-mappings.md`; `FirstVersionProofTest` also has `es_d12_*` (1 test: no method is named `select` or `delegate`), and the schema names `find` and `handOver` follow the approved `ES-D12`
 
 ### JH-I13 The schema generator command line
 
@@ -258,7 +258,7 @@ Summary: JH-I16 Status: done Blocked By: Desc: The schema of the shim contract r
 
 - *Covers:* `EO-D14`, `EO-D15`, `ES-D13`
 - *Deliverables:*
-  - Code: `tengri-schemas/src/main/resources/schemas/Shim.yaml` rewritten with the methods `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`, no capabilities and no `handOver` or `isReady`; the types `ComponentRef`, `InstanceRef`, `ComponentConfig`, `ShimConfig`, `ConfigEntryDescription`, `ShimConfigDescription`, `ComponentDescription`, `CapabilityValue` and `DiscoverResult`; the errors `ComponentNotFound`, `InstanceNotFound`, `ComponentFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`
+  - Code: `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml` rewritten with the methods `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`, no capabilities and no `handOver` or `isReady`; the types `ComponentRef`, `InstanceRef`, `ComponentConfig`, `ShimConfig`, `ConfigEntryDescription`, `ShimConfigDescription`, `ComponentDescription`, `CapabilityValue` and `DiscoverResult`; the errors `ComponentNotFound`, `InstanceNotFound`, `ComponentFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`
   - Unit tests: the schema is read and generates compiling Java (`es_d10_*`, updated, with a contract of the test fixtures that has capabilities in place of the shim for the proof of generated capabilities), and the shim schema has the methods, types and errors above and no capabilities (`eo_d14_*`, `eo_d15_*`, `es_d13_*`)
   - Manual: `manual/contract-schema-mappings.md`, the shim part rewritten for the new methods, types and errors, to OpenAPI and to Protobuf
   - Comments: `Shim.yaml` has good comments on every piece (contract, types, fields, methods and errors), as it is the cornerstone contract of the project
@@ -266,7 +266,7 @@ Summary: JH-I16 Status: done Blocked By: Desc: The schema of the shim contract r
   - the new schema is generated from `tengri-schemas`, and the written mappings cover every method, type and error of it
 - *Implementation Item Dependencies:* `JH-I12`
 - *Builds On:* `P-C5`
-- *Evidence:* `tengri-schemas/src/main/resources/schemas/Shim.yaml` rewritten with the nine methods, ten types and six errors, no capabilities, and comments on every piece; `FirstVersionProofTest` in `java/tengri-java-schema-generator` (`es_d10_*` updated to use the fixture `src/test/resources/fixtures/CapabilityProbe.yaml` for generated capabilities, `eo_d14_*`, `eo_d15_*`, `es_d13_*`) passed with `./mvnw.cmd -q install`; the Shim part of `manual/contract-schema-mappings.md` rewritten for OpenAPI and Protobuf and checked by `es_d10_the_mappings_cover_every_method_type_and_error_of_both`
+- *Evidence:* `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml` rewritten with the nine methods, ten types and six errors, no capabilities, and comments on every piece; `FirstVersionProofTest` in `java/tengri-java-schema-generator` (`es_d10_*` updated to use the fixture `src/test/resources/fixtures/CapabilityProbe.yaml` for generated capabilities, `eo_d14_*`, `eo_d15_*`, `es_d13_*`) passed with `./mvnw.cmd -q install`; the Shim part of `manual/contract-schema-mappings.md` rewritten for OpenAPI and Protobuf and checked by `es_d10_the_mappings_cover_every_method_type_and_error_of_both`
 
 ### JH-I17 The reworked Java shim contract
 
@@ -326,7 +326,7 @@ Summary: JH-I21 Status: done Blocked By: Desc: `InstanceRef` of the shim schema 
   - two instances of one fake component report different capability values through `running`
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I17`, `JH-I18`
 - *Builds On:* `P-C6`
-- *Evidence:* `InstanceRef` in `tengri-schemas/src/main/resources/schemas/Shim.yaml` has `capabilities` (`{text: CapabilityValue}`) with a comment, and the header and `ComponentDescription` comments say that an instance has its own values; the package `com.diamondq.tengri.shim` in `java/tengri-java-api` generated again with the generator CLI (only `InstanceRef` changed); `FirstVersionProofTest` (`eo_d17_an_instance_has_its_own_capability_values`) and `ShimTest` (`eo_d17_*`: two instances of one fake component report different values through `running`, the component keeps the values of its descriptor, values kept across `restart`, current after `reconfigure`, caller-passed values ignored) passed with `./mvnw.cmd -q install`, and the fake shims of `ShimTest` and `JavaShimTest` are updated; the `InstanceRef` row of `manual/contract-schema-mappings.md` gives the OpenAPI and Protobuf forms
+- *Evidence:* `InstanceRef` in `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml` has `capabilities` (`{text: CapabilityValue}`) with a comment, and the header and `ComponentDescription` comments say that an instance has its own values; the package `com.diamondq.tengri.shim` in `java/tengri-java-api` generated again with the generator CLI (only `InstanceRef` changed); `FirstVersionProofTest` (`eo_d17_an_instance_has_its_own_capability_values`) and `ShimTest` (`eo_d17_*`: two instances of one fake component report different values through `running`, the component keeps the values of its descriptor, values kept across `restart`, current after `reconfigure`, caller-passed values ignored) passed with `./mvnw.cmd -q install`, and the fake shims of `ShimTest` and `JavaShimTest` are updated; the `InstanceRef` row of `manual/contract-schema-mappings.md` gives the OpenAPI and Protobuf forms
 
 ### JH-I22 The contract id annotation
 
@@ -371,7 +371,7 @@ Summary: JH-I23 Status: done Blocked By: Desc: The schema of the ConfigSource co
   - the Configuration schema generates Java that compiles, and the build passes
 - *Implementation Item Dependencies:* `JH-I16`, `JH-I22`
 - *Builds On:* `P-C8`
-- *Evidence:* `tengri-schemas/src/main/resources/schemas/ConfigSource.yaml` (contract `ConfigSource`, the types `RequesterKind`, `Requester`, `ConfigEntryKind` and `ConfigEntryDescription` (the last two declared again, because a schema file is read alone), the capability `priority` as `int`, the method `lookup(requester, entries)` that returns `{text: text}`, no errors), with comments; the package `com.diamondq.tengri.configuration` in `java/tengri-java-api` generated with the generator CLI and committed; `FirstVersionProofTest` (`es_d14_*`: the schema has the one method and the capability, and generates compiling Java; `es_d12_*`: no method is named `select` or `delegate`; the mappings test now covers `ConfigSource`) and `SchemasModuleTest` (`jh_d15_*`: the module holds the three schema files and no code) passed with `./mvnw.cmd -q install`; the `ConfigSource` part of `manual/contract-schema-mappings.md` for OpenAPI and Protobuf; `CLAUDE.md` names the contracts that the module holds
+- *Evidence:* `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/configsource/ConfigSource.yaml` (contract `ConfigSource`, the types `RequesterKind`, `Requester`, `ConfigEntryKind` and `ConfigEntryDescription` (the last two declared again, because a schema file is read alone), the capability `priority` as `int`, the method `lookup(requester, entries)` that returns `{text: text}`, no errors), with comments; the package `com.diamondq.tengri.configuration` in `java/tengri-java-api` generated with the generator CLI and committed; `FirstVersionProofTest` (`es_d14_*`: the schema has the one method and the capability, and generates compiling Java; `es_d12_*`: no method is named `select` or `delegate`; the mappings test now covers `ConfigSource`) and `SchemasModuleTest` (`jh_d15_*`: the module holds the three schema files and no code) passed with `./mvnw.cmd -q install`; the `ConfigSource` part of `manual/contract-schema-mappings.md` for OpenAPI and Protobuf; `CLAUDE.md` names the contracts that the module holds
 
 ### JH-I24 The host fills config from the stores
 
@@ -400,7 +400,7 @@ Summary: JH-I25 Status: done Blocked By: Desc: `restart` of the shim contract de
 - *Done when:*
   - `restart` declares `ConfigInvalid` and the HTTP shim raises it for a trust store that no longer opens
 - *Implementation Item Dependencies:* `JH-I17`
-- *Evidence:* `restart` in `tengri-schemas/src/main/resources/schemas/Shim.yaml` declares `ConfigInvalid`; `Shim.java` generated again with the generator CLI (only `restart` changed); `HttpShim.restart` raises it for a stored trust store that no longer opens (`eo_d20_*` in `HttpShimTrustTest`); passed with `./mvnw.cmd -q install`
+- *Evidence:* `restart` in `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml` declares `ConfigInvalid`; `Shim.java` generated again with the generator CLI (only `restart` changed); `HttpShim.restart` raises it for a stored trust store that no longer opens (`eo_d20_*` in `HttpShimTrustTest`); passed with `./mvnw.cmd -q install`
 - *Manual:* none: the contract is generated and the HTTP shim page `manual/http-binding.md` does not describe the shim contract errors
 
 ### JH-I26 The embedded components in the host
@@ -638,7 +638,7 @@ Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `InstanceRe
   - Manual: none: the shim contract is described in the design
 - *Done when:*
   - the build of `tengri-schemas` passes with the three changes
-- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-schemas/src/main/resources/schemas/Shim.yaml`; `ShimChangesTest` (`es_d24_*`, `eo_d35_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/contract-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `InstanceRef` for the core API and the shims, which `JH-I44` does.
+- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml`; `ShimChangesTest` (`es_d24_*`, `eo_d35_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/contract-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `InstanceRef` for the core API and the shims, which `JH-I44` does.
 - *Known gaps:*
   - `NotRestartable` is a checked error, which `EO-D27` now says [accepted: the schema was built as `EO-D27` decides]
 - *Implementation Item Dependencies:* `JH-I32`
@@ -942,7 +942,7 @@ Summary: JH-I61 Status: done Blocked By: Desc: The core API gets `TengriCapabili
 
 ### JH-I62 The reader takes the namespace and checks the ids and the path
 
-Summary: JH-I62 Status: todo Blocked By: Desc: The schema reader requires `namespace:`, builds the full id of the contract and of each declaration, and checks the path of the file and the two lines.
+Summary: JH-I62 Status: done Blocked By: Desc: The schema reader requires `namespace:`, builds the full id of the contract and of each declaration, and checks the path of the file and the two lines.
 
 - *Covers:* `ES-D30`
 - *Deliverables:*
@@ -952,11 +952,12 @@ Summary: JH-I62 Status: todo Blocked By: Desc: The schema reader requires `names
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
   - a schema with no namespace is refused with an error that says so
+- *Evidence:* `NamespaceTest` (`es_d30_*`) passes; `SchemaReader` requires `namespace` before `contract`, `Schema` has `id()`, `idOf(name)` and `path()`, `SchemaReader.read(Path)` and `read(String, String)` check the path, and `SchemaReader.checkContracts` refuses two contracts that differ only in case. `./mvnw.cmd -q install` passed for the whole reactor. The three YAML files of `tengri-schemas` and the test fixtures got `namespace:` in place (`JH-I67` moves the schemas to the folders of their ids).
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I63 The generator resolves imports from a search path
 
-Summary: JH-I63 Status: blocked Blocked By: JH-I62 Desc: The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
+Summary: JH-I63 Status: done Blocked By: Desc: The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
 
 - *Covers:* `ES-D29`, `ES-D31`, `JH-D45`
 - *Deliverables:*
@@ -966,12 +967,13 @@ Summary: JH-I63 Status: blocked Blocked By: JH-I62 Desc: The generator reads the
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
   - a schema that imports `Common` from a zip on the path loads its types
+- *Evidence:* `ImportsTest` (`es_d29_*`, `es_d31_*`, `jh_d45_*`) passes. `SchemaReader` reads `imports:` into `ImportDecl` (a list of names, `{as, names}` or a key alone; a repeated key is refused), `SearchPath` holds folders and zips (a zip is read in memory, an entry with an absolute path or `..` is refused, the same id on two entries must be identical), `ImportLoader` finds each imported contract by id, checks the listed names, loads all declarations before linking and refuses a cycle through names or qualified types, while an `instance(...)`-only import is no edge. `Main` takes the repeatable `--import-path=`. `./mvnw.cmd -q install` passed for the whole reactor, and the manual has the section "Imports and the search path".
 - *Implementation Item Dependencies:* `JH-I62`
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I64 The type checker takes qualified names, aliases and imported declarations
 
-Summary: JH-I64 Status: blocked Blocked By: JH-I63 Desc: A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
+Summary: JH-I64 Status: done Blocked By: Desc: A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
 
 - *Covers:* `ES-D29`, `ES-D32`, `ES-D33`
 - *Deliverables:*
@@ -981,14 +983,15 @@ Summary: JH-I64 Status: blocked Blocked By: JH-I63 Desc: A type expression may n
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
   - the example of the alias in `P-C21` loads and its two `Common` types are different
+- *Evidence:* `ImportedNamesTest` (`es_d29_*`, `es_d32_*`, `es_d33_*`) passes. `TypeParser` keeps the qualifier (`TypeExpr.Reference(qualifier, name)`, at most one period), the new `TypeScope` resolves a bare name (declared or listed), a qualified name (short name or alias) and `instance(...)`, and refuses the clashes and a qualifier that no import has; `TypeChecker`, `Capabilities` (imported enum, `CapabilityType` takes `Contract.Name`), `Descriptor.check(schema, imported)` (the values of the imported enum), `Rules` and `Errors` (`raises`, and the family of an imported base through `ErrorDecl.statedChecked`, `Errors.baseOf`, `allFields(scope, ...)` and `isChecked`) use it, `JavaGenerator.check(schema, imported)` runs them together, and `ImportLoader` finds the value uses by parsing the types and no longer by a text scan. The example of the alias loads from a folder and its two `Common.Color` have different ids. The generated code does not yet refer to an imported class (`JH-I65`). `./mvnw.cmd -q install` passed for the whole reactor.
 - *Implementation Item Dependencies:* `JH-I63`
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I65 The Java generator writes the namespace, the imports and the unknown-enum error
 
-Summary: JH-I65 Status: blocked Blocked By: JH-I64 Desc: The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
+Summary: JH-I65 Status: done Blocked By: Desc: The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
 
-- *Covers:* `ES-D30`, `ES-D31`, `ES-D34`, `JH-D45`
+- *Covers:* `ES-D30`, `ES-D31`, `ES-D34`, `JH-D45`, `JH-D47`
 - *Deliverables:*
   - Code: the package of a contract is the namespace, a period and the contract name in lower case, and the package option maps a contract id to a package; the generated code refers to the class of an imported type or error in the package of the contract that declares it and writes no class for it; `@Contract` carries the full contract id; a contract with no `methods:` gets its types and errors and no interface; the reader of every generated enum raises `TengriInvalidCallException` that names the enum and the name, and not `valueOf` of the language
   - Unit tests: the package of a contract and the option, a record that uses an imported enum, an error of an imported contract, a types-only contract, `@Contract` with the full id, an unknown enum name on read (`jh_d45_*`, `es_d30_*`, `es_d34_*`)
@@ -997,11 +1000,12 @@ Summary: JH-I65 Status: blocked Blocked By: JH-I64 Desc: The generator writes ea
   - `./mvnw.cmd -q install` passes for the generator module
   - the generated source of a contract that imports `Common` compiles against the classes of `Common` only
 - *Implementation Item Dependencies:* `JH-I64`
+- *Evidence:* `NamespacePackagesTest` (`jh_d45_*`, `jh_d47_*`, `es_d30_*`, `es_d31_*`, `es_d34_*`) and `ErrorFamilyTest` (`jh_d47_*`) pass. `JavaNames` gives the package of a contract and the class of an imported type or error, the package option maps a contract id, `@Contract` carries the full id, a contract with no methods gets no interface, and the reader of a generated enum raises `TengriInvalidCallException`. The generated class of an error is never final (`JH-D47`), so an error that extends an imported error compiles against the classes of its contract only. `./mvnw.cmd -q install` passed for the whole reactor.
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I66 The manual writes the mappings for an imported type and the id of an error
 
-Summary: JH-I66 Status: blocked Blocked By: JH-I64 Desc: The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
+Summary: JH-I66 Status: done Blocked By: Desc: The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
 
 - *Covers:* `ES-D35`
 - *Deliverables:*
@@ -1010,11 +1014,12 @@ Summary: JH-I66 Status: blocked Blocked By: JH-I64 Desc: The mapping page says t
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
 - *Implementation Item Dependencies:* `JH-I64`
+- *Evidence:* `FirstVersionProofTest.es_d35_*` checks the full id of each error of `Shim`, that `ConfigSource` imports `ConfigEntryDescription` from `Common`, and that the new manual section "Imported types and the id of an error" says that an imported type is written into the document of each contract, gives the Protobuf package and the example of `ConfigSource` and `Common`. The sections `Shim` and `ConfigSource` of the page now treat `ConfigEntryDescription` and `ConfigEntryKind` as imported. `./mvnw.cmd -q install` passed for the whole reactor.
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I67 The tengri schemas are in one namespace and share Common
 
-Summary: JH-I67 Status: blocked Blocked By: JH-I65 Desc: `tengri-schemas` holds `Shim`, `ConfigSource`, `Service` and the new `Common` in the namespace `com.diamondq.tengri`, under the folders of their ids, and the core API is made again.
+Summary: JH-I67 Status: done Blocked By: Desc: `tengri-schemas` holds `Shim`, `ConfigSource`, `Service` and the new `Common` in the namespace `com.diamondq.tengri`, under the folders of their ids, and the core API is made again.
 
 - *Covers:* `JH-D46`
 - *Deliverables:*
@@ -1024,11 +1029,12 @@ Summary: JH-I67 Status: blocked Blocked By: JH-I65 Desc: `tengri-schemas` holds 
   - `./mvnw.cmd -q install` passes for the whole reactor, with the host changed only as far as the move of the two types needs
   - the generated sources of the core API equal what the generator writes from the schemas
 - *Implementation Item Dependencies:* `JH-I65`
+- *Evidence:* The YAML of `tengri-schemas` is in `src/main/resources/schemas/com/diamondq/tengri/<name in lower case>/<Name>.yaml` (`common`, `configsource`, `service`, `shim`), all with `namespace: com.diamondq.tengri`; the new `Common.yaml` holds `ConfigEntryKind` and `ConfigEntryDescription`, and `Shim.yaml` and `ConfigSource.yaml` import `ConfigEntryDescription` from it and declare neither type. `SchemasModuleTest` and `SchemaZipTest` (`jh_d46_*`) check the namespace, the imports, the folders of the module and the folders of the `schemas` zip. The tests of the generator read the schemas through `TengriSchemas` from the new path, with the imports found on the folder of the module, and `CoreApiGeneratedTest` (`jh_d46_*`) checks that the generated files of `Common`, `Shim` and `ConfigSource` in the core API equal what the generator writes and that there is one `ConfigEntryKind` and one `ConfigEntryDescription` (in `com.diamondq.tengri.common`). The core API is generated again (`ConfigSource` keeps the package `com.diamondq.tengri.configuration` through the package argument), so `@Contract` carries the full ids and the readers of the enums raise the invalid-call error. The host changed only for the move of the two types: the imports of the shims and the tests, the copy of the entries in `TengriImpl.fillSettings` (now the same type, `JH-I69` removes what is left of it), the contract id of the stores in `TengriImpl`, and the two test fakes and `ContractTest` that name the id of a generated contract. `./mvnw.cmd -q install` passed for the whole reactor.
 - *Manual:* none: the pages of the shims are changed by `JH-I68`
 
 ### JH-I68 The contract ids are the full ids in the host, the shims and the tests
 
-Summary: JH-I68 Status: blocked Blocked By: JH-I67 Desc: The id of every contract in a descriptor, a manifest header, an annotation, the host, the shims and the tests is the full id, with no alias.
+Summary: JH-I68 Status: done Blocked By: Desc: The id of every contract in a descriptor, a manifest header, an annotation, the host, the shims and the tests is the full id, with no alias.
 
 - *Covers:* `JH-D46`, `ES-D30`
 - *Deliverables:*
@@ -1039,11 +1045,12 @@ Summary: JH-I68 Status: blocked Blocked By: JH-I67 Desc: The id of every contrac
   - `./mvnw.cmd -q install` passes for the whole reactor
   - no short contract id is left in the code, in a descriptor, in a test or in a manual page, but the test of its refusal
 - *Implementation Item Dependencies:* `JH-I67`
+- *Evidence:* `Descriptor.check` compares the contract id with `Schema.id()`, and `DescriptorTest.es_d30_*` refuses a short id. The process shim and the Tengri JAR shim refuse a short contract id (a file or a component with one is skipped with a logged warning), as the HTTP shim already did, and `ProcessShimTest.jh_d46_*` and `JarShimTest.jh_d46_*` check it. The HTTP shim checks the `requires` contract against `com.diamondq.tengri.service.Service`. The test contracts (`@Contract`), the descriptors, the manifest headers and the `ComponentRef`s of the tests of the embedded, JAR, HTTP and process shims, the host and the generator carry the full id (`com.diamondq.tengri.test.<Name>`, or `com.acme.<name>.<Name>` in the generator tests), and the three manual pages show it. `./mvnw.cmd -q install` passed for the whole reactor.
 - *Manual:* `manual/jar-components.md`, `manual/http-binding.md`, `manual/process-binding.md`
 
 ### JH-I69 The host uses the shared config entry types
 
-Summary: JH-I69 Status: blocked Blocked By: JH-I67 Desc: `Tengri.fillSettings` and the code around it use the one `ConfigEntryDescription`, and the conversion between the `shim` and `configuration` copies is removed.
+Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the code around it use the one `ConfigEntryDescription`, and the conversion between the `shim` and `configuration` copies is removed.
 
 - *Covers:* `JH-D46`
 - *Deliverables:*
@@ -1053,11 +1060,60 @@ Summary: JH-I69 Status: blocked Blocked By: JH-I67 Desc: `Tengri.fillSettings` a
   - `./mvnw.cmd -q install` passes for the whole reactor
   - no code copies one `ConfigEntryDescription` into another
 - *Implementation Item Dependencies:* `JH-I67`
+- *Evidence:* `JH-I67` had already removed the copy in `TengriImpl.fillSettings`: `fillSettings`, `fill`, `checkConfig` and the shim path in the builder all use `com.diamondq.tengri.common.ConfigEntryDescription`, and no code copies one into another (nothing was left to remove). `ConfigurationLookupTest` adds two tests (`jh_d46_*`): a store answers `lookup` for the entries of a component and for the entries of a shim, and gets the very object the shim described (`assertSame`), with no conversion.
+- *Manual:* none
+
+### JH-I70 The Java package of ConfigSource is configsource
+
+Summary: JH-I70 Status: done Blocked By: Desc: `ConfigSource`, `ConfigSourceCapabilities`, `Requester` and `RequesterKind` move from `com.diamondq.tengri.configuration` to `com.diamondq.tengri.configsource`, and the manual says so.
+
+- *Covers:* `JH-D48`
+- *Deliverables:*
+  - Code: the four classes and `package-info.java` of `tengri-java-api` move to `com.diamondq.tengri.configsource`, and the imports of the host, the shims and the tests follow; `@Contract` and the id constants already say `configsource`
+  - Unit tests: a test that the class of `ConfigSource` is in `com.diamondq.tengri.configsource` and carries `@Contract("com.diamondq.tengri.configsource.ConfigSource")` (`jh_d48_*`)
+  - Manual: `manual/contract-schema-mappings.md` names the package `com.diamondq.tengri.configuration`, and says `configsource`
+- *Done when:*
+  - no source, test or manual page names `com.diamondq.tengri.configuration`
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I69`
+- *Evidence:* The four classes and `package-info.java` are in `java/tengri-java-api/src/main/java/com/diamondq/tengri/configsource`; the host, the tests and `CoreApiGeneratedTest` import or generate that package; `manual/contract-schema-mappings.md` says `configsource`. `ConfigSourcePackageTest.jh_d48_*` checks the package and the `@Contract` id.
+- *Known gaps:*
+- *Manual:* none
+
+### JH-I71 The overload check names an imported type in full
+
+Summary: JH-I71 Status: done Blocked By: Desc: `Parameters.erasure` writes a reference or an instance by its full id, so that two imported types with one simple name are not taken for one in the overloads of `JH-D30`.
+
+- *Covers:* `JH-D30`
+- *Deliverables:*
+  - Code: `Parameters.erasure` uses the full id of a reference and of an instance type, and the error text of the refusal shows it; the `@ContractMethod` names and the Java method names that `JH-D30` gives do not change
+  - Unit tests: two overloads that differ only by two imported types with one simple name are accepted, and two that use the same imported type are refused (`jh_d30_*`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+  - no generated name of an existing test changes
+- *Implementation Item Dependencies:* `JH-I64`
+- *Evidence:* `Parameters.check(Schema, TypeScope)` (called by `JavaGenerator.check` with its scope) and `Parameters.erasure(ParameterDecl, TypeScope)` in `java/tengri-java-schema-generator` write a reference by the full id of the resolved declaration and an instance by the id of its contract, so the refusal text shows the id. `ImportedNamesTest` adds `jh_d30_overloads_of_two_imported_types_with_one_simple_name_are_accepted` and `jh_d30_overloads_of_one_imported_type_are_refused_and_the_message_shows_its_id`; `./mvnw.cmd -q install` passed for the whole reactor, with no existing test changed.
+- *Known gaps:*
+- *Manual:* none
+
+### JH-I72 The refusal test of the HTTP shim is named for the decision it checks
+
+Summary: JH-I72 Status: done Blocked By: Desc: The test of `HttpShimErrorNamesTest` that checks `JH-D46` and `ES-D30` carries those ids in its name and not `jh_d45_`.
+
+- *Covers:* `JH-D46`
+- *Deliverables:*
+  - Code: the `jh_d45_*` refusal test of `HttpShimErrorNamesTest` is renamed `jh_d46_*`
+  - Unit tests: the renamed test
+- *Done when:*
+  - the test passes with `./mvnw.cmd -q install`
+- *Implementation Item Dependencies:* `JP-I18`
+- *Evidence:* `HttpShimErrorNamesTest.jh_d46_a_file_with_a_short_contract_id_is_skipped` in `java/shims/tengri-java-shim-http`; `./mvnw.cmd -q install` passes for the whole reactor
+- *Known gaps:*
 - *Manual:* none
 
 ### JH-I73 The schema and the core API drop the child instance
 
-Summary: JH-I73 Status: blocked Blocked By: JH-I69 Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
+Summary: JH-I73 Status: todo Blocked By: Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
 
 - *Covers:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`
 - *Deliverables:*
@@ -1078,6 +1134,7 @@ Summary: JH-I73 Status: blocked Blocked By: JH-I69 Desc: `Shim.yaml` loses `pare
 | `EO-D36` | `JH-I73` | `eo_d36_*` |
 | `ES-D36` | `JH-I73` | `es_d36_*` |
 | `JH-D49` | `JH-I73` | `jh_d49_*` |
+| `JH-D48` | `JH-I70` | `jh_d48_*` |
 | `ES-D29` | `JH-I63`, `JH-I64` | `es_d29_*` |
 | `ES-D30` | `JH-I62`, `JH-I65`, `JH-I68` | `es_d30_*` |
 | `ES-D31` | `JH-I63`, `JH-I65` | `es_d31_*` |
@@ -1086,7 +1143,8 @@ Summary: JH-I73 Status: blocked Blocked By: JH-I69 Desc: `Shim.yaml` loses `pare
 | `ES-D34` | `JH-I65` | `es_d34_*` |
 | `ES-D35` | `JH-I66` | `es_d35_*` |
 | `JH-D45` | `JH-I63`, `JH-I65` | `jh_d45_*` |
-| `JH-D46` | `JH-I67`, `JH-I68`, `JH-I69` | `jh_d46_*` |
+| `JH-D46` | `JH-I67`, `JH-I68`, `JH-I69`, `JH-I72` | `jh_d46_*` |
+| `JH-D47` | `JH-I65` | `jh_d47_*` |
 | `EO-D33` | `JH-I61` | `eo_d33_*` |
 | `EO-D21` | `JH-I27` | `eo_d21_*` |
 | `EO-D32` | `JH-I57`, `JH-I58`, `JH-I59` | none |
@@ -1148,7 +1206,7 @@ Summary: JH-I73 Status: blocked Blocked By: JH-I69 Desc: `Shim.yaml` loses `pare
 | `ES-D17` | `JH-I36` | `es_d17_*` |
 | `JH-D28` | `JH-I36` | `jh_d28_*` |
 | `ES-D19` | `JH-I37` | `es_d19_*` |
-| `JH-D30` | `JH-I37` | `jh_d30_*` |
+| `JH-D30` | `JH-I37`, `JH-I71` | `jh_d30_*` |
 | `ES-D21` | `JH-I38`, `JH-I39` | `es_d21_*` |
 | `ES-D22` | `JH-I38` | `es_d22_*` |
 | `JH-D33` | `JH-I38`, `JH-I39` | `jh_d33_*` |
