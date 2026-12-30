@@ -270,13 +270,14 @@
   4. There is no reference counting. The proxy leaves room for a later `retain` and `release`, with the holders
      recorded by the host.
 
-- **EO-D36** *(approved; modifies EO-D26, EO-D33)* **A result is data or a component reference.**
+- **EO-D36** *(approved; modifies EO-D26, EO-D33; revised 2026-12-30)* **A result is data or a component reference.**
   This holds in every shim, the embedded shim included, so that a component behaves the same everywhere (`P-C26`):
   1. The result of a method is a value of the types of the schema, or a component (`ES-D20`). A component result is the
      proxy of an instance that the host knows (`EO-D34`): one that the component made through the finder, or itself.
   2. Any other object is not a component, and the call raises `ComponentFailed`. The shim never makes an instance of it.
-  3. `EO-D26` point 2 is replaced: until a remote component can ask the finder (`P-C23`), the HTTP and process shims
-     make an instance for a handle (`EH-D8`, `EX-D11`). It is ordinary and independent (`EO-D35` point 2), is not
+  3. `EO-D26` point 2 is replaced: the HTTP and process shims bind systems that are not Tengri aware and cannot ask
+     the finder (a remote Tengri host that can is `P-C35`), so they make an instance for a handle (`EH-D8`, `EX-D11`).
+     It is ordinary and independent (`EO-D35` point 2), is not
      stopped with the component that returned it, and is stopped by whoever received its proxy. The same handle twice
      gives two instances, and the stop sends `release`.
   4. `EO-D33` point 2 changes: an instance that another component made is asked with its own described values, and not

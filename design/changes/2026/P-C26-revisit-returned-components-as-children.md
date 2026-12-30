@@ -27,21 +27,21 @@ Said by the user while `P-C21` was discussed, and not recorded before: a compone
 
 - A component is only ever created through the lifecycle mechanism of a shim, and the shim that created it owns its lifecycle. Code cannot create a component by hand.
 - When component A asks Tengri to create component B (from any shim, also its own), B has a lifecycle of its own, independent of A. A may pass B back as a result. There is then no "child" and no tie to the producer, so `EO-D25` (as a creation rule) and `EO-D28` would go, and `EO-D26` becomes the only rule for a returned component.
-- Every reference that a consumer holds is a proxy (the user: "I think", so decided). A remote shim receives a Tengri proxy, asks it to create B, and gets a proxy back, so the remote handle of `EH-D8` and `EX-D11` becomes a Tengri reference.
+- Every reference that a consumer holds is a proxy (the user: "I think", so decided). The HTTP and process shims bind systems that are not Tengri aware, so they never ask Tengri to create B: when such a system returns a handle (`EH-D8`, `EX-D11`), the shim makes an instance for it and the caller holds its proxy. A component of a remote Tengri host (the bridge of `P-C35`) receives a Tengri proxy, asks it to create B, and gets a proxy back.
 - A component that passes `this` as an argument or result has it converted by the shim to the proxy of its instance, so the shim needs a map from the object to its instance, and the same instance always gives the same proxy.
 
-- The creator owns the component: when A asks Tengri to create B, A must eventually stop B. The stop of A does not stop B; only an explicit stop by A ends it, apart from the close of the host (and, if kept, the close of a remote transport, which ends what that remote created). The user decided this on 2026-12-30.
+- The creator owns the component: when A asks Tengri to create B, A must eventually stop B. The stop of A does not stop B; only an explicit stop by A ends it, apart from the close of the host (and, if kept, the close of the channel to a remote Tengri host, which ends what that host created; this is for `P-C35`). The user decided this on 2026-12-30.
 - No reference counting for now. A stop of B while a consumer holds its proxy gives that consumer the "instance gone" error. The proxy protocol should leave room for a later retain and release, with the host recording the holders, if leaks turn out to matter.
 
 - A method result is Tengri data or a component reference (a proxy), never a plain object: a call through a remote shim is serialized, so a result must be a type Tengri supports. The embedded shim enforces the same, so a component behaves the same in every shim. A result that is neither data nor a known instance is an error, and the shim never wraps a returned object into an instance. A session or a cursor is therefore a component made through Tengri. The user decided this on 2026-12-30.
 
 - A config entry can be a component reference (like an `InstanceRef`), so a component can be started with another component given to it. A capability value cannot be a component reference, so the filter of the finder stays on data. The user decided this on 2026-12-30.
 
-- A component in a process or behind HTTP creates components through the reverse channel to Tengri that `P-C23` records (the user: assume it is implemented, before or after this change). The remote cases (the channel, what happens to what a remote component created, a process that hosts several components) are in `P-C23`.
+- A component in a process or behind HTTP does not create components: those systems are not Tengri aware, and the HTTP and process shims only bind a method to a call (the user, 2026-12-30, when `P-C23` dropped them). The remote cases that remain (a reverse channel to Tengri, what happens to what a remote component created, a process that hosts several components) belong to a remote Tengri host that joins as a distributable system, which is `P-C35`.
 
 - A component that is created or returned is an ordinary instance: `find` and `acquire` can return it, so it is not private (this drops `EO-D25` point 5). It has no `parentInstanceId`: the creator has no effect on its lifecycle. The proxy of an instance stays valid across `restart` as well as `reconfigure`, so a reference that B holds to A keeps working when A is restarted. The finder gets no start by `ComponentRef` in this change; it can be added later. The user decided this on 2026-12-30.
 
-How a component asks Tengri to create B, and gets the finder to do it, is `P-C23`; the finder already has `acquire` and `stop`.
+How a component of a JAR or embedded shim asks Tengri to create B, and gets the finder to do it, is `P-C23`; the finder already has `acquire` and `stop`. How a component of a remote Tengri host does it is `P-C35`.
 
 Still open under this direction: whether a start by `ComponentRef` (no filter) is worth adding to the finder, which depends on how many components are created and how often.
 
