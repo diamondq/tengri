@@ -1,10 +1,10 @@
 # P-C32 Overloads of two imported types that have one simple name
 
-Summary: P-C32 Status: accepted Scope: project Desc: Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30.
+Summary: P-C32 Status: done Scope: project Desc: Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30.
 
 - *Created:* 2026-12-29
 - *Spawned:* `JH-I71`
-- *Outcome:*
+- *Outcome:* `JH-I71` made `Parameters.erasure` write a reference by the full id of its declaration and an instance by the id of its contract, so two imported types with one simple name are accepted as different overloads and the same type written two ways is refused with its id in the message.
 
 Source: an observation of the child run of `P-C21`, during `JH-I64`; the user asked for it to be recorded.
 

@@ -6,8 +6,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | 2 | 24 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 177 | · | · | 5 | · | 134 | · | 1 | 1 | · | 99% |
-| &nbsp;&nbsp;Project-scoped |  | 5 | 2 | 16 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **P: All of tengri** |  | 7 | 1 | 25 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 177 | · | · | 5 | · | 134 | · | 1 | 1 | · | 99% |
+| &nbsp;&nbsp;Project-scoped |  | 5 | 1 | 17 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 93 | · | · | 1 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 28 | · | · | · | · | · | · | · | · | · | no items |
@@ -32,7 +32,6 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
 | [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | open | EO |  | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
 | [P-C29 How a service reports capabilities that it only knows at run time](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | open | project |  | Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program. |
-| [P-C32 Overloads of two imported types that have one simple name](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | accepted | project | 1 done | Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30. |
 | [P-C33 The HTTP and process shims find a family error outside the packages they search](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | accepted | project | 2 done, `JP-I19`, `JX-I20` | The error lookup of the HTTP and process shims finds a family member that the method does not list only in the package of a listed error or of the contract. |
 
 ## Blocked items
