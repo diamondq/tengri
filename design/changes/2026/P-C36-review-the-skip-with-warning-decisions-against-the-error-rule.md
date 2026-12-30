@@ -1,6 +1,6 @@
 # P-C36 Review the skip-with-warning decisions against the error rule
 
-Summary: P-C36 Status: open Scope: project Desc: Review the fifteen approved decisions that skip or ignore a problem with a logged warning against the error rule of EO-D38 (a fault in the programming or the configuration is an exception, a transient problem warns and retries), and write the decisions that change.
+Summary: P-C36 Status: open Scope: project Desc: Review the sixteen approved decisions that skip or ignore a problem with a logged warning against the error rule of EO-D38 (a fault in the programming or the configuration is an exception, a transient problem warns and retries), and write the decisions that change.
 
 - *Created:* 2026-12-30
 - *Spawned:*
@@ -11,7 +11,7 @@ Source: the user's request of 2026-12-30, after the user gave the general rule t
 ## Why
 
 1. **A rule now says the opposite.** `EO-D38` (approved): a problem that shows a fault in the programming or the configuration is an exception, raised as early as it can be known, never a skip and never a warning in its place; only a problem that may be transient warns, retries and skips; a problem that cannot be told apart is a fault.
-2. **Fifteen approved decisions skip or ignore with a logged warning** (`dq-design search "logged warning"`, 2026-12-30). Most of them are about a malformed file or manifest, which is a fault. A few may be transient or deliberate.
+2. **Sixteen approved decisions skip or ignore with a logged warning** (`dq-design search "logged warning"`, 2026-12-30). Most of them are about a malformed file or manifest, which is a fault. A few may be transient or deliberate.
 3. **The first case is already settled for the Tengri JAR shim** in `P-C23` ("Direction on a broken component of a JAR"): a broken component that has a component id and a contract id stays listed and every start of it raises `ComponentFailed` with the cause; an error with no component to attach to is raised by `discover`; an unreadable JAR is reported and retried. That pattern is the starting point for the others, because a `discover` that raised for any bad file would fail every start through the shim.
 
 ## The decisions to review
@@ -23,6 +23,7 @@ Each line is the proposed first reading, to be confirmed one by one. "Fault" mea
 | `JT-D3` | JAR shim | a component with a missing or malformed header, an unknown class, a class that does not implement the contract, a malformed capability is skipped | fault; settled in `P-C23` |
 | `JT-D4` | JAR shim | a second JAR with the same component id, a component with no `ContractId`, a malformed config entry are skipped | fault; settled in `P-C23` |
 | `JT-D7` | JAR shim | a class with no constructor that takes the config is skipped | fault; as `JT-D3` |
+| `JT-D9` | JAR shim | a config entry of kind `instance` with no `-ContractId` header makes the component be skipped | fault; as `JT-D3` (added by the merge with `P-C34`, 2026-12-30) |
 | `JP-D1` | HTTP shim | a malformed file is skipped, and the second file with one component id is skipped | fault; a file with an id is a failing candidate, a file with none makes `discover` raise |
 | `JP-D5` | HTTP shim | a name in `defaults` that is no config entry is ignored | fault |
 | `EH-D5` | HTTP binding | a file with no `binding` map is skipped | fault |
