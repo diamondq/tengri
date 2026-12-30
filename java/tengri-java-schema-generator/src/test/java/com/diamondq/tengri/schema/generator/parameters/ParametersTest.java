@@ -30,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ParametersTest {
 
   private static final String YAML = """
+    namespace: com.acme
     contract: Store
     types:
       Point: {record: {x: int}}
@@ -93,7 +94,7 @@ class ParametersTest {
 
   @Test
   void es_d7_a_required_parameter_keeps_its_primitive_type() {
-    String yaml = "contract: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
+    String yaml = "namespace: com.acme\ncontract: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
       + "      - {name: b, type: bool}\n    returns: float\n";
     assertTrue(store(JavaGenerator.generate(SchemaReader.read(yaml), "com.acme.store"))
       .contains("double m(long a, boolean b);"));
@@ -101,28 +102,28 @@ class ParametersTest {
 
   @Test
   void es_d7_a_default_value_is_refused() {
-    SchemaException e = refused("contract: Store\nmethods:\n  m:\n    params:\n"
+    SchemaException e = refused("namespace: com.acme\ncontract: Store\nmethods:\n  m:\n    params:\n"
       + "      - {name: a, type: int, optional: true, default: 3}\n");
     assertTrue(e.getMessage().contains("ES-D7") && e.getMessage().contains("default"), e.getMessage());
-    assertEquals(5, e.position().line());
+    assertEquals(6, e.position().line());
   }
 
   @Test
   void es_d7_a_repeated_parameter_name_is_refused() {
-    SchemaException e = refused("contract: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
+    SchemaException e = refused("namespace: com.acme\ncontract: Store\nmethods:\n  m:\n    params:\n      - {name: a, type: int}\n"
       + "      - {name: a, type: text}\n");
     assertTrue(e.getMessage().contains("'a'") && e.getMessage().contains("ES-D7"), e.getMessage());
   }
 
   @Test
   void es_d7_a_method_named_like_a_method_of_object_is_refused() {
-    SchemaException e = refused("contract: Store\nmethods:\n  hashCode: {}\n");
+    SchemaException e = refused("namespace: com.acme\ncontract: Store\nmethods:\n  hashCode: {}\n");
     assertTrue(e.getMessage().contains("hashCode"), e.getMessage());
   }
 
   @Test
   void es_d7_a_type_named_like_the_contract_is_refused_when_it_has_methods() {
-    SchemaException e = refused("contract: Store\ntypes:\n  Store: {enum: [a]}\nmethods:\n  m: {}\n");
+    SchemaException e = refused("namespace: com.acme\ncontract: Store\ntypes:\n  Store: {enum: [a]}\nmethods:\n  m: {}\n");
     assertTrue(e.getMessage().contains("Store") && e.getMessage().contains("ES-D7"), e.getMessage());
   }
 
@@ -155,7 +156,7 @@ class ParametersTest {
 
   @Test
   void es_d7_no_contract_is_generated_without_methods() {
-    List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read("contract: Store\n"), "com.acme.store");
+    List<GeneratedFile> files = JavaGenerator.generate(SchemaReader.read("namespace: com.acme\ncontract: Store\n"), "com.acme.store");
     assertEquals(List.of("com/acme/store/package-info.java"), files.stream().map(GeneratedFile::path).toList());
   }
 }

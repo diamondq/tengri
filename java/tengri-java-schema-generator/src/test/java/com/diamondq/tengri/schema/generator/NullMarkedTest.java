@@ -35,6 +35,7 @@ class NullMarkedTest {
 
   /** A schema with an optional in every position, and a bytes and a reference among them. */
   private static final String SPEECH = """
+    namespace: com.acme
     contract: Speech
     types:
       Mode: {enum: [fast, slow]}
@@ -70,6 +71,7 @@ class NullMarkedTest {
     """;
 
   private static final String REGISTRY = """
+    namespace: com.acme
     contract: Registry
     types:
       Entry:
@@ -85,6 +87,7 @@ class NullMarkedTest {
     """;
 
   private static final String SETTINGS = """
+    namespace: com.acme
     contract: Settings
     types:
       Repeatability: {enum: [single, repeated]}
@@ -209,7 +212,8 @@ class NullMarkedTest {
 
   @Test
   void jh_d27_cli_writes_the_package_info_once_and_leaves_an_existing_one_alone(@TempDir Path dir) throws IOException {
-    Path schema = dir.resolve("settings.yaml");
+    Path schema = dir.resolve("com/acme/settings/Settings.yaml");
+    Files.createDirectories(schema.getParent());
     Files.writeString(schema, SETTINGS);
     Path root = dir.resolve("src");
     assertEquals(0, run(schema.toString(), root.toString(), "com.acme.store"));
@@ -222,7 +226,8 @@ class NullMarkedTest {
 
   @Test
   void jh_d27_cli_never_writes_no_package_info(@TempDir Path dir) throws IOException {
-    Path schema = dir.resolve("settings.yaml");
+    Path schema = dir.resolve("com/acme/settings/Settings.yaml");
+    Files.createDirectories(schema.getParent());
     Files.writeString(schema, SETTINGS);
     Path root = dir.resolve("src");
     assertEquals(0, run("--package-info=never", schema.toString(), root.toString(), "com.acme.store"));
@@ -233,9 +238,9 @@ class NullMarkedTest {
   @Test
   void jh_d27_three_schemas_in_one_package_compile_with_one_package_info(@TempDir Path dir) throws IOException {
     Path root = dir.resolve("src");
-    int n = 0;
     for (String yaml : List.of(SPEECH, REGISTRY, SETTINGS)) {
-      Path schema = dir.resolve("schema" + n++ + ".yaml");
+      Path schema = dir.resolve(SchemaReader.read(yaml).path());
+      Files.createDirectories(schema.getParent());
       Files.writeString(schema, yaml);
       assertEquals(0, run(schema.toString(), root.toString(), "com.acme.store"));
     }

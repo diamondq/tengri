@@ -942,7 +942,7 @@ Summary: JH-I61 Status: done Blocked By: Desc: The core API gets `TengriCapabili
 
 ### JH-I62 The reader takes the namespace and checks the ids and the path
 
-Summary: JH-I62 Status: todo Blocked By: Desc: The schema reader requires `namespace:`, builds the full id of the contract and of each declaration, and checks the path of the file and the two lines.
+Summary: JH-I62 Status: done Blocked By: Desc: The schema reader requires `namespace:`, builds the full id of the contract and of each declaration, and checks the path of the file and the two lines.
 
 - *Covers:* `ES-D30`
 - *Deliverables:*
@@ -952,11 +952,12 @@ Summary: JH-I62 Status: todo Blocked By: Desc: The schema reader requires `names
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
   - a schema with no namespace is refused with an error that says so
+- *Evidence:* `NamespaceTest` (`es_d30_*`) passes; `SchemaReader` requires `namespace` before `contract`, `Schema` has `id()`, `idOf(name)` and `path()`, `SchemaReader.read(Path)` and `read(String, String)` check the path, and `SchemaReader.checkContracts` refuses two contracts that differ only in case. `./mvnw.cmd -q install` passed for the whole reactor. The three YAML files of `tengri-schemas` and the test fixtures got `namespace:` in place (`JH-I67` moves the schemas to the folders of their ids).
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I63 The generator resolves imports from a search path
 
-Summary: JH-I63 Status: blocked Blocked By: JH-I62 Desc: The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
+Summary: JH-I63 Status: todo Blocked By: Desc: The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
 
 - *Covers:* `ES-D29`, `ES-D31`, `JH-D45`
 - *Deliverables:*

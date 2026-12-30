@@ -21,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DescriptorTest {
 
   private static final Schema SCHEMA = SchemaReader.read("""
+    namespace: com.acme
     contract: Store
     capabilities:
       secure: bool
@@ -121,7 +122,7 @@ class DescriptorTest {
 
   @Test
   void es_d6_no_capabilities() {
-    Schema none = SchemaReader.read("contract: Plain\n");
+    Schema none = SchemaReader.read("namespace: com.acme\ncontract: Plain\n");
     Descriptor d = DescriptorFile.read(DescriptorFile.write(new Descriptor("p", "Plain", Map.of())));
     d.check(none);
     assertTrue(d.capabilities().isEmpty());

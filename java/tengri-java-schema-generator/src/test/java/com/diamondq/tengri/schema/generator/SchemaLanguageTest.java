@@ -23,7 +23,7 @@ class SchemaLanguageTest {
 
   @Test
   void es_d27_a_schema_starts_with_the_key_contract() {
-    assertEquals("Store", SchemaReader.read("contract: Store\n").name());
+    assertEquals("Store", SchemaReader.read("namespace: com.acme\ncontract: Store\n").name());
   }
 
   @Test

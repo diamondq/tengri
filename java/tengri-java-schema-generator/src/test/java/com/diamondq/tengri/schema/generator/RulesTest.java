@@ -34,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
 class RulesTest {
 
   private static final String EMOTION = """
+    namespace: com.acme
     contract: Feelings
     types:
       Emotion:
@@ -44,6 +45,7 @@ class RulesTest {
     """;
 
   private static final String SPAN = """
+    namespace: com.acme
     contract: Spans
     types:
       Span:
@@ -101,7 +103,7 @@ class RulesTest {
 
   @Test
   void es_d15_a_record_with_no_rules_has_no_compact_constructor() {
-    String source = generate("contract: P\ntypes:\n  Point: {record: {x: int}}\n", OptionalStyle.NULL).get(0).content();
+    String source = generate("namespace: com.acme\ncontract: P\ntypes:\n  Point: {record: {x: int}}\n", OptionalStyle.NULL).get(0).content();
     assertTrue(!source.contains("TENGRI_RULES"), source);
   }
 
@@ -154,6 +156,7 @@ class RulesTest {
   @Test
   void es_d15_a_rule_that_names_an_unknown_field_is_refused_with_its_position() {
     SchemaException e = assertThrows(SchemaException.class, () -> generate("""
+      namespace: com.acme
       contract: F
       types:
         Emotion:
@@ -163,12 +166,13 @@ class RulesTest {
       """, OptionalStyle.NULL));
     assertTrue(e.getMessage().contains("bad"), e.getMessage());
     assertTrue(e.getMessage().contains("other"), e.getMessage());
-    assertEquals(6, e.position().line());
+    assertEquals(7, e.position().line());
   }
 
   @Test
   void es_d15_a_rule_that_is_not_boolean_is_refused() {
     SchemaException e = assertThrows(SchemaException.class, () -> generate("""
+      namespace: com.acme
       contract: F
       types:
         Emotion:
@@ -183,6 +187,7 @@ class RulesTest {
   @Test
   void es_d15_a_rule_that_does_not_parse_is_refused() {
     assertThrows(SchemaException.class, () -> generate("""
+      namespace: com.acme
       contract: F
       types:
         Emotion:
@@ -195,6 +200,7 @@ class RulesTest {
   @Test
   void es_d15_a_rule_name_is_used_once_in_a_record() {
     SchemaException e = assertThrows(SchemaException.class, () -> SchemaReader.read("""
+      namespace: com.acme
       contract: F
       types:
         Emotion:
@@ -209,6 +215,7 @@ class RulesTest {
   @Test
   void es_d15_only_a_record_has_rules_and_a_rule_is_one_name_and_one_expression() {
     assertThrows(SchemaException.class, () -> SchemaReader.read("""
+      namespace: com.acme
       contract: F
       types:
         Color:
@@ -217,6 +224,7 @@ class RulesTest {
             - x: "true"
       """));
     assertThrows(SchemaException.class, () -> SchemaReader.read("""
+      namespace: com.acme
       contract: F
       types:
         Emotion:
@@ -225,6 +233,7 @@ class RulesTest {
             - {a: "true", b: "true"}
       """));
     assertThrows(SchemaException.class, () -> SchemaReader.read("""
+      namespace: com.acme
       contract: F
       types:
         Emotion:
@@ -236,6 +245,7 @@ class RulesTest {
   @Test
   void es_d15_a_rule_sees_an_enum_as_its_name_and_a_list_and_a_map(@TempDir Path out) throws Exception {
     ClassLoader loader = compile(generate("""
+      namespace: com.acme
       contract: F
       types:
         Color: {enum: [red, green]}

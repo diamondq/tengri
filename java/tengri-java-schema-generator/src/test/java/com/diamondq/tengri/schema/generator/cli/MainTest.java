@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 class MainTest {
 
   private static final String SCHEMA = """
+    namespace: com.acme
     contract: Store
     types:
       Color: {enum: [red, green]}
@@ -44,7 +45,8 @@ class MainTest {
 
   @Test
   void jh_d11_generates_under_root_in_package_folders(@TempDir Path dir) throws IOException {
-    Path schema = dir.resolve("store.yaml");
+    Path schema = dir.resolve("com/acme/store/Store.yaml");
+    Files.createDirectories(schema.getParent());
     Files.writeString(schema, SCHEMA);
     Path root = dir.resolve("out/src");
     int code = run(schema.toString(), root.toString(), "com.acme.store");
@@ -84,7 +86,8 @@ class MainTest {
 
   @Test
   void jh_d11_bad_package_is_refused(@TempDir Path dir) throws IOException {
-    Path schema = dir.resolve("store.yaml");
+    Path schema = dir.resolve("com/acme/store/Store.yaml");
+    Files.createDirectories(schema.getParent());
     Files.writeString(schema, SCHEMA);
     int code = run(schema.toString(), dir.resolve("out").toString(), "not a package");
     assertEquals(Main.EXIT_USAGE, code);
@@ -94,12 +97,13 @@ class MainTest {
 
   @Test
   void jh_d11_refused_schema_gives_nonzero_exit_and_position(@TempDir Path dir) throws IOException {
-    Path schema = dir.resolve("bad.yaml");
-    Files.writeString(schema, "contract: Store\ntypes:\n  Point:\n    record:\n      x: Missing\n");
+    Path schema = dir.resolve("com/acme/store/Store.yaml");
+    Files.createDirectories(schema.getParent());
+    Files.writeString(schema, "namespace: com.acme\ncontract: Store\ntypes:\n  Point:\n    record:\n      x: Missing\n");
     int code = run(schema.toString(), dir.resolve("out").toString(), "com.acme");
     assertEquals(Main.EXIT_FAILED, code);
-    assertTrue(err().contains("bad.yaml"), err());
-    assertTrue(err().contains("line 5"), err());
+    assertTrue(err().contains("Store.yaml"), err());
+    assertTrue(err().contains("line 6"), err());
     assertTrue(err().contains("Missing"), err());
     assertFalse(Files.exists(dir.resolve("out")));
   }
@@ -107,7 +111,7 @@ class MainTest {
   @Test
   void jh_d11_schema_that_is_not_yaml_gives_nonzero_exit(@TempDir Path dir) throws IOException {
     Path schema = dir.resolve("bad.yaml");
-    Files.writeString(schema, "contract: [unclosed\n");
+    Files.writeString(schema, "namespace: com.acme\ncontract: [unclosed\n");
     int code = run(schema.toString(), dir.resolve("out").toString(), "com.acme");
     assertEquals(Main.EXIT_FAILED, code);
     assertTrue(err().contains("line"), err());

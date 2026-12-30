@@ -33,6 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
 class InstanceCapabilitiesTest {
 
   private static final String YAML = """
+    namespace: com.acme
     contract: Speech
     types:
       Repeatability: {enum: [none, once, always]}
@@ -75,14 +76,14 @@ class InstanceCapabilitiesTest {
       SchemaException e = assertThrows(SchemaException.class,
         () -> SchemaReader.read(YAML.replace("methods:", "instanceCapabilities: " + value + "\nmethods:")));
       assertTrue(e.getMessage().contains("instanceCapabilities"), e.getMessage());
-      assertEquals(12, e.position().line());
+      assertEquals(13, e.position().line());
     }
-    assertThrows(SchemaException.class, () -> SchemaReader.read("contract: A\ninstanceCapabilities: true\n"));
+    assertThrows(SchemaException.class, () -> SchemaReader.read("namespace: com.acme\ncontract: A\ninstanceCapabilities: true\n"));
   }
 
   @Test
   void es_d28_the_name_capabilities_is_not_reserved_for_a_method() {
-    String source = file(JavaGenerator.generate(SchemaReader.read("contract: A\nmethods:\n  capabilities: {}\n"),
+    String source = file(JavaGenerator.generate(SchemaReader.read("namespace: com.acme\ncontract: A\nmethods:\n  capabilities: {}\n"),
       "com.acme"), "A.java");
     assertTrue(source.contains("capabilities()"), source);
   }
@@ -99,7 +100,7 @@ class InstanceCapabilitiesTest {
   @Test
   void jh_d43_contract_with_capabilities_and_no_method_has_the_record_and_no_interface() {
     List<GeneratedFile> files = JavaGenerator.generate(SchemaReader
-      .read("contract: A\ncapabilities:\n  a: bool\n"), "com.acme");
+      .read("namespace: com.acme\ncontract: A\ncapabilities:\n  a: bool\n"), "com.acme");
     assertTrue(files.stream().anyMatch(f -> f.path().endsWith("/ACapabilities.java")));
     assertFalse(files.stream().anyMatch(f -> f.path().endsWith("/A.java")));
   }

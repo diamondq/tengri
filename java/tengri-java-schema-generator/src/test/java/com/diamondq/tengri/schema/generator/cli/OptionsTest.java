@@ -25,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 class OptionsTest {
 
   private static final String SCHEMA = """
+    namespace: com.acme
     contract: Store
     types:
       Point:
@@ -69,7 +70,8 @@ class OptionsTest {
 
   @Test
   void jh_d26_flags_are_accepted_before_the_positional_arguments(@TempDir Path dir) throws IOException {
-    Path schema = dir.resolve("store.yaml");
+    Path schema = dir.resolve("com/acme/store/Store.yaml");
+    Files.createDirectories(schema.getParent());
     Files.writeString(schema, SCHEMA);
     Path plain = dir.resolve("plain");
     Path flagged = dir.resolve("flagged");
@@ -87,7 +89,8 @@ class OptionsTest {
 
   @Test
   void jh_d26_wrong_value_is_refused(@TempDir Path dir) throws IOException {
-    Path schema = dir.resolve("store.yaml");
+    Path schema = dir.resolve("com/acme/store/Store.yaml");
+    Files.createDirectories(schema.getParent());
     Files.writeString(schema, SCHEMA);
     assertEquals(Main.EXIT_USAGE, run("--optional=maybe", schema.toString(), dir.toString(), "com.acme"));
     assertTrue(err().contains("'maybe' is not allowed for --optional"), err());

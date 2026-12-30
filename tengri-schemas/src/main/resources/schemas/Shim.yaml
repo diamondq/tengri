@@ -20,6 +20,7 @@
 #
 # Every method may also raise the built-in error of ES-D4 for an invalid call or an unknown method.
 # Leasing of heavy resources and asynchronous start are not in this version (EO-D14 point 7).
+namespace: com.diamondq.tengri
 contract: Shim
 types:
   # A kind of value that a config entry holds. These are the types of a capability (ES-D5): a boolean, an integer, text

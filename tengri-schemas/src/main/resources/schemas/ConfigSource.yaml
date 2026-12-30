@@ -12,6 +12,7 @@
 #
 # The types ConfigEntryKind and ConfigEntryDescription have the same shape as those of the Shim contract: a
 # schema file is read alone (ES-D10), so each contract declares the types it uses.
+namespace: com.diamondq.tengri
 contract: ConfigSource
 types:
   # Whether a question is for a shim or for a component (ES-D14 point 1).

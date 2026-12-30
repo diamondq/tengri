@@ -45,6 +45,7 @@ import org.yaml.snakeyaml.nodes.Tag;
  * </p>
  *
  * <pre>
+ * namespace: com.acme
  * contract: Name
  * types:
  *   Color: {enum: [red, green]}
@@ -67,6 +68,9 @@ import org.yaml.snakeyaml.nodes.Tag;
  */
 public final class SchemaReader {
 
+  /** A namespace (ES-D30 point 1): dotted, lower-case ASCII letters and digits, a period between segments. */
+  private static final java.util.regex.Pattern NAMESPACE = java.util.regex.Pattern.compile("[a-z0-9]+(\\.[a-z0-9]+)*");
+
   private SchemaReader() {
   }
 
@@ -79,7 +83,28 @@ public final class SchemaReader {
    * @throws IOException the file cannot be read
    */
   public static Schema read(Path file) throws IOException {
-    return read(Files.readString(file, StandardCharsets.UTF_8));
+    Schema schema = read(Files.readString(file, StandardCharsets.UTF_8));
+    // ES-D30 point 4: the path ends with the id as folders. The folder that holds it is not known here.
+    String path = file.toAbsolutePath().normalize().toString().replace('\\', '/');
+    if (!path.endsWith("/" + schema.path())) {
+      throw new SchemaException(schema.position(), "The path '" + file + "' of the schema file does not agree with its"
+        + " namespace and contract: for the id '" + schema.id() + "' it ends with '" + schema.path() + "' (ES-D30)");
+    }
+    return schema;
+  }
+
+  /**
+   * Reads a schema from text and checks the path of its file (ES-D30 point 4).
+   *
+   * @param yaml the YAML text
+   * @param path the path of the file in its folder or zip, with <code>/</code> as the separator
+   * @return the schema
+   * @throws SchemaException the text is not YAML, breaks the shape, or the path does not agree with the id
+   */
+  public static Schema read(String yaml, String path) {
+    Schema schema = read(yaml);
+    checkPath(schema, path);
+    return schema;
   }
 
   /**
@@ -135,10 +160,27 @@ public final class SchemaReader {
   }
 
   private static Schema readSchema(Node root) {
-    Map<String, Node> keys = mapping(root, "the schema", Set.of("contract", "types", "errors", "capabilities", "capabilityRules", "methods"));
+    Map<String, Node> keys = mapping(root, "the schema",
+      Set.of("namespace", "contract", "types", "errors", "capabilities", "capabilityRules", "methods"));
+    // ES-D30 point 1: the namespace is required, with no default, and comes before the contract.
+    Node namespaceNode = keys.get("namespace");
+    if (namespaceNode == null) {
+      throw fault(root, "the schema has no 'namespace' (ES-D30): write 'namespace:' with a dotted name of lower-case"
+        + " letters and digits, before 'contract:'; there is no default");
+    }
     Node nameNode = keys.get("contract");
     if (nameNode == null) {
       throw fault(root, "the schema has no 'contract' (the name of the contract)");
+    }
+    String namespace = scalar(namespaceNode, "'namespace'");
+    if (!NAMESPACE.matcher(namespace).matches()) {
+      throw fault(namespaceNode, "the namespace '" + namespace + "' is invalid (ES-D30): it is dotted, in lower-case"
+        + " ASCII letters and digits, with a period between segments");
+    }
+    if (position(namespaceNode).line() > position(nameNode).line()
+      || (position(namespaceNode).line() == position(nameNode).line()
+        && position(namespaceNode).column() > position(nameNode).column())) {
+      throw fault(namespaceNode, "'namespace' comes after 'contract', but it comes first (ES-D30)");
     }
     String name = scalar(nameNode, "'contract'");
     List<TypeDecl> types = new ArrayList<>();
@@ -178,7 +220,39 @@ public final class SchemaReader {
         "in 'capabilityRules', and a rule name is used once in the list (ES-D25)", rules);
     }
     checkOverloads(methods);
-    return new Schema(name, types, errors, capabilities, methods, capabilityRules, position(root));
+    return new Schema(namespace, name, types, errors, capabilities, methods, capabilityRules, position(root));
+  }
+
+  /**
+   * Checks the path of a schema file against its id (ES-D30 point 4).
+   *
+   * @param schema the schema as read
+   * @param path the path that the file has in its folder or zip, with <code>/</code> as the separator
+   * @throws SchemaException the path is not the id of the contract with its periods as folders and <code>.yaml</code>
+   */
+  public static void checkPath(Schema schema, String path) {
+    if (!schema.path().equals(path)) {
+      throw new SchemaException(schema.position(), "The path '" + path + "' of the schema file does not agree with its"
+        + " namespace and contract: for the id '" + schema.id() + "' it is '" + schema.path() + "' (ES-D30)");
+    }
+  }
+
+  /**
+   * Checks that no two contracts of one namespace have names that differ only in case (ES-D30 point 5).
+   *
+   * @param schemas the contracts
+   * @throws SchemaException two contracts of one namespace differ only in the case of their names
+   */
+  public static void checkContracts(java.util.Collection<Schema> schemas) {
+    Map<String, Schema> seen = new LinkedHashMap<>();
+    for (Schema schema : schemas) {
+      String key = schema.namespace() + "." + schema.name().toLowerCase(java.util.Locale.ROOT);
+      Schema first = seen.putIfAbsent(key, schema);
+      if (first != null && !first.name().equals(schema.name())) {
+        throw new SchemaException(schema.position(), "The contracts '" + first.name() + "' and '" + schema.name()
+          + "' of the namespace '" + schema.namespace() + "' differ only in case, so they have one id form (ES-D30)");
+      }
+    }
   }
 
   private static TypeDecl readType(String name, Node node) {

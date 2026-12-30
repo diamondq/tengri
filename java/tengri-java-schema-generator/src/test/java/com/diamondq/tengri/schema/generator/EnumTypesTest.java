@@ -37,6 +37,7 @@ class EnumTypesTest {
   private static final Position POS = new Position(3, 5);
 
   private static final String YAML = """
+    namespace: com.acme
     contract: Voices
     types:
       Repeatability: {enum: [none, once, always]}
@@ -89,10 +90,10 @@ class EnumTypesTest {
     for (String type : List.of("Point", "\"[Point]\"", "Missing", "\"[Missing]\"", "\"[[VoiceKind]]\"",
       "\"Missing?\"")) {
       SchemaException e = refused(
-        "contract: V\ntypes:\n  VoiceKind: {enum: [a]}\n  Point:\n    record:\n      x: int\ncapabilities:\n  kind: " + type
+        "namespace: com.acme\ncontract: V\ntypes:\n  VoiceKind: {enum: [a]}\n  Point:\n    record:\n      x: int\ncapabilities:\n  kind: " + type
           + "\n");
       assertTrue(e.getMessage().contains("ES-D"), type + ": " + e.getMessage());
-      assertEquals(8, e.position().line(), type);
+      assertEquals(9, e.position().line(), type);
     }
   }
 
@@ -144,13 +145,13 @@ class EnumTypesTest {
       assertThrows(SchemaException.class, () -> TypeParser.parse(bad, POS), bad);
     for (String key : List.of("Point", "Missing", "voiceKind")) {
       SchemaException e = refused(
-        "contract: V\ntypes:\n  VoiceKind: {enum: [a]}\n  Point:\n    record:\n      x: int\n      m: \"{" + key
+        "namespace: com.acme\ncontract: V\ntypes:\n  VoiceKind: {enum: [a]}\n  Point:\n    record:\n      x: int\n      m: \"{" + key
           + ": int}\"\n");
-      assertEquals(7, e.position().line(), key);
+      assertEquals(8, e.position().line(), key);
       assertTrue(e.getMessage().contains("ES-D22") || e.getMessage().contains("declares"), e.getMessage());
     }
     SchemaException e = refused(
-      "contract: V\ntypes:\n  Point:\n    record:\n      x: int\nmethods:\n  m:\n    params: [{name: a, type: \"{Point: int}\"}]\n");
+      "namespace: com.acme\ncontract: V\ntypes:\n  Point:\n    record:\n      x: int\nmethods:\n  m:\n    params: [{name: a, type: \"{Point: int}\"}]\n");
     assertTrue(e.getMessage().contains("ES-D22"), e.getMessage());
   }
 

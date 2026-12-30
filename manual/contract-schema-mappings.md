@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -8,6 +8,37 @@ is not here: it is a host API that each language implements in its own way, with
 (EO-D16). This page shows on paper that the shim contract also maps to OpenAPI (for a shim that talks
 HTTP) and to Protobuf (for a shim that talks to a distributed component). The mappings are derived from the schema and do
 not define it, and no generator for them exists yet. The wire form of a shim is that shim's own choice (EO-D12).
+
+## The namespace and the id
+
+A schema starts with two keys, in this order, and the reader refuses a schema that leaves out the first or turns them
+round (ES-D30, JH-I62):
+
+```yaml
+namespace: com.diamondq.tengri
+contract: Shim
+```
+
+The namespace is required, with no default. It is dotted, in lower-case ASCII letters and digits, with a period between
+segments (`com.acme`, `org.example.speech2`). It is the one name that may have periods: a period in the name of a type, an
+error, a field or a method is still refused (ES-D3).
+
+The id of a declaration, a type, an error or the contract itself, is the namespace, a period, the contract name in lower
+case, a period and the name:
+
+| Declaration | Id |
+|---|---|
+| the contract `Shim` | `com.diamondq.tengri.shim.Shim` |
+| the type `ConfigEntryKind` of `Shim` | `com.diamondq.tengri.shim.ConfigEntryKind` |
+| the error `NotFound` of `Shim` | `com.diamondq.tengri.shim.NotFound` |
+
+The id does not change when the generator is given another Java package. The id of the contract is the id that a
+descriptor, `ComponentRef.contractId` and the key of an import carry.
+
+The file of a schema, in a folder or in a zip, is at the id with its periods as folders and `.yaml`:
+`com/diamondq/tengri/shim/Shim.yaml`. The reader checks that the path and the two lines agree. When the generator is
+given one file, the path of the file ends with that path. Two contracts of one namespace whose names differ only in
+case (`Store` and `STORE`) are refused, because they have one id form.
 
 ## Java
 

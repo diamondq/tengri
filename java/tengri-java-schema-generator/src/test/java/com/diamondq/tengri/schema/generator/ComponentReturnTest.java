@@ -37,6 +37,7 @@ class ComponentReturnTest {
 
   /** A medialy-style contract: a method that returns an instance of the contract itself. */
   private static final String YAML = """
+    namespace: com.acme
     contract: Medialy
     types:
       Model: {record: {name: text}}
@@ -54,7 +55,7 @@ class ComponentReturnTest {
     """;
 
   private static String yamlWith(String method) {
-    return "contract: Medialy\ntypes:\n  Model: {record: {name: text}}\nmethods:\n" + method;
+    return "namespace: com.acme\ncontract: Medialy\ntypes:\n  Model: {record: {name: text}}\nmethods:\n" + method;
   }
 
   private static ClassLoader compile(List<GeneratedFile> files, Path out) throws Exception {
@@ -121,7 +122,7 @@ class ComponentReturnTest {
 
   @Test
   void es_d20_a_field_cannot_hold_a_instance() {
-    String yaml = "contract: Medialy\ntypes:\n  Holder: {record: {one: \"instance(Medialy)\"}}\nmethods:\n  m: {}\n";
+    String yaml = "namespace: com.acme\ncontract: Medialy\ntypes:\n  Holder: {record: {one: \"instance(Medialy)\"}}\nmethods:\n  m: {}\n";
     assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL));
   }
 
@@ -135,7 +136,7 @@ class ComponentReturnTest {
 
   @Test
   void es_d20_a_capability_cannot_be_a_instance() {
-    String yaml = "contract: Medialy\ncapabilities:\n  other: \"instance(Medialy)\"\nmethods:\n  m: {}\n";
+    String yaml = "namespace: com.acme\ncontract: Medialy\ncapabilities:\n  other: \"instance(Medialy)\"\nmethods:\n  m: {}\n";
     assertThrows(SchemaException.class, () -> generate(yaml, OptionalStyle.NULL));
   }
 
