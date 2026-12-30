@@ -1129,7 +1129,7 @@ Summary: JH-I73 Status: done Blocked By: Desc: `Shim.yaml` loses `parentInstance
 
 ### JH-I74 The handle of a component
 
-Summary: JH-I74 Status: blocked Blocked By: JH-I80 Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
+Summary: JH-I74 Status: todo Blocked By: Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
 
 - *Covers:* `EO-D41`, `JH-D51`
 - *Deliverables:*
@@ -1199,7 +1199,7 @@ Summary: JH-I78 Status: blocked Blocked By: JH-I77 Desc: `close()` stops consume
 
 ### JH-I79 A shared contract and the mismatch error
 
-Summary: JH-I79 Status: blocked Blocked By: JH-I80 Desc: The finder raises a `TengriException` that names the contract and the loaders when a result is not an instance of the caller's class, and no call changes the thread context class loader.
+Summary: JH-I79 Status: todo Blocked By: Desc: The finder raises a `TengriException` that names the contract and the loaders when a result is not an instance of the caller's class, and no call changes the thread context class loader.
 
 - *Covers:* `JH-D55`
 - *Deliverables:*
@@ -1213,7 +1213,7 @@ Summary: JH-I79 Status: blocked Blocked By: JH-I80 Desc: The finder raises a `Te
 
 ### JH-I80 The cross-shim test module
 
-Summary: JH-I80 Status: todo Blocked By: Desc: A module `tengri-java-integration-test` with the implementation and both shims, and a helper in the test-support module that compiles a component JAR from source strings and a manifest map.
+Summary: JH-I80 Status: done Blocked By: Desc: A module `tengri-java-integration-test` with the implementation and both shims, and a helper in the test-support module that compiles a component JAR from source strings and a manifest map.
 
 - *Covers:* `JH-D56`
 - *Deliverables:*
@@ -1223,6 +1223,7 @@ Summary: JH-I80 Status: todo Blocked By: Desc: A module `tengri-java-integration
 - *Done when:*
   - `./mvnw.cmd -q install` builds the module and its test passes
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* the module `java/tengri-java-integration-test` (in the root POM and the bom; the parent imports the bom) with `CrossShimTest` (`jh_d56_*`, 1 test: a component JAR built at test time and an embedded component run through one `Tengri` object), and `ComponentJars.build` in `java/tengri-java-test-support/src/main/java/com/diamondq/tengri/test/ComponentJars.java`; `./mvnw.cmd -q install` passed
 - *Manual:* none
 
 ## Coverage
