@@ -199,7 +199,7 @@ public final class SchemaReader {
         rawErrors.add(readError(entry.getKey(), entry.getValue()));
       }
     }
-    List<ErrorDecl> errors = resolveErrors(rawErrors);
+    List<ErrorDecl> errors = resolveErrors(rawErrors, imports);
     if (keys.containsKey("capabilities")) {
       for (Map.Entry<String, Node> entry : entries(keys.get("capabilities"), "'capabilities'").entrySet()) {
         capabilities.add(new CapabilityDecl(entry.getKey(), scalar(entry.getValue(), "the type of a capability"),
@@ -404,7 +404,7 @@ public final class SchemaReader {
    * base. The names {@code message} and {@code cause}, and the names of methods of {@code Throwable} and
    * {@code Object}, are refused for a field (ES-D17 point 3, JH-D28 point 5).
    */
-  private static List<ErrorDecl> resolveErrors(List<RawError> raws) {
+  private static List<ErrorDecl> resolveErrors(List<RawError> raws, List<ImportDecl> imports) {
     Map<String, RawError> byName = new LinkedHashMap<>();
     for (RawError raw : raws) {
       // A repeated name is reported by the generator's check of the errors; the first one is the base.
@@ -429,9 +429,15 @@ public final class SchemaReader {
       chain.add(decl.name());
       RawError current = raw;
       Set<String> baseFields = new java.util.HashSet<>();
+      boolean external = false;
       while (current.decl().extendsName() != null) {
         String baseName = current.decl().extendsName();
         RawError base = byName.get(baseName);
+        if (base == null && isImportedName(baseName, imports)) {
+          // ES-D29: the base is an error of an imported contract; its family is resolved when the imports are linked.
+          external = true;
+          break;
+        }
         if (base == null) {
           throw fault(current.extendsNode(), "The error '" + current.decl().name() + "' extends '" + baseName
             + "', which the schema does not declare as an error (ES-D16)");
@@ -451,6 +457,12 @@ public final class SchemaReader {
             + "' repeats a field of a base error; a derived error does not repeat the fields of its base (ES-D16)");
         }
       }
+      if (external) {
+        // The root is in an imported contract: keep what this error states, and let the link check it (ES-D16, ES-D29).
+        result.add(new ErrorDecl(decl.name(), raw.checked() != null && raw.checked(), decl.message(), decl.fields(),
+          decl.position(), decl.extendsName(), raw.checked()));
+        continue;
+      }
       // current is the root of the family: its 'checked' is stated (the check above).
       boolean rootChecked = current.checked();
       // Every error in the chain must match the root where it states 'checked'.
@@ -466,6 +478,19 @@ public final class SchemaReader {
         decl.extendsName()));
     }
     return result;
+  }
+
+  /** A base error that the schema does not declare may name an error that an import lists, or <code>Contract.Name</code>. */
+  private static boolean isImportedName(String name, List<ImportDecl> imports) {
+    if (name.indexOf('.') >= 0) {
+      return true;
+    }
+    for (ImportDecl imp : imports) {
+      if (imp.names().contains(name)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static MethodDecl readMethod(String name, Node node) {

@@ -79,12 +79,7 @@ public final class JavaGenerator {
     java.util.Objects.requireNonNull(options, "options");
     if (!SourceVersion.isName(javaPackage))
       throw new IllegalArgumentException("'" + javaPackage + "' is not a legal Java package name");
-    Names.check(schema);
-    Capabilities.check(schema);
-    TypeChecker.check(schema);
-    Rules.check(schema);
-    Errors.check(schema);
-    Parameters.check(schema);
+    check(schema, java.util.Map.of());
     List<GeneratedFile> files = new ArrayList<>();
     for (TypeDecl type : schema.types()) {
       String body = switch (type) {
@@ -108,6 +103,26 @@ public final class JavaGenerator {
           + "with <code>@Nullable</code> can be null.\n */\n@org.jspecify.annotations.NullMarked\npackage " + javaPackage
           + ";\n"));
     return files;
+  }
+
+  /**
+   * Checks a schema against the contracts that it imports: the names, the capabilities, the types (a bare name that an
+   * import lists, a qualified name, <code>instance(...)</code> of an imported contract), the rules, the errors and the
+   * methods (ES-D29, ES-D32, ES-D33). It writes nothing.
+   *
+   * @param schema the schema
+   * @param imported the contracts that it imports, by id, as loaded by <code>ImportLoader</code>
+   * @throws SchemaException for the first rule that the schema breaks
+   */
+  public static void check(Schema schema, java.util.Map<String, Schema> imported) {
+    com.diamondq.tengri.schema.generator.types.TypeScope scope =
+      com.diamondq.tengri.schema.generator.types.TypeScope.of(schema, imported);
+    Names.check(schema);
+    Capabilities.check(schema, scope);
+    TypeChecker.check(schema, scope);
+    Rules.check(schema, scope);
+    Errors.check(schema, scope);
+    Parameters.check(schema);
   }
 
   /**

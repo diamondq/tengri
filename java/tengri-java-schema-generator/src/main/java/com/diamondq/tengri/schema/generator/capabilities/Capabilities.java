@@ -6,13 +6,16 @@ import com.diamondq.tengri.schema.generator.JavaGenerator;
 import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.RuleDecl;
+import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.names.Names;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
+import com.diamondq.tengri.schema.generator.types.TypeScope;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -44,6 +47,18 @@ public final class Capabilities {
    * @throws SchemaException for the first capability that is not allowed
    */
   public static void check(Schema schema) {
+    check(schema, TypeScope.of(schema, Map.of()));
+  }
+
+  /**
+   * Like {@link #check(Schema)}, where the enum of a capability may also be imported (ES-D33): written bare when an
+   * import lists it, or as <code>Contract.Name</code>.
+   *
+   * @param schema the schema
+   * @param scope its scope, with the contracts that it imports
+   * @throws SchemaException for the first capability that is not allowed
+   */
+  public static void check(Schema schema, TypeScope scope) {
     Set<String> seen = new HashSet<>();
     String formName = schema.name() + SUFFIX;
     if (!schema.capabilities().isEmpty())
@@ -61,10 +76,10 @@ public final class Capabilities {
           "The capability '" + capability.name() + "' is declared more than once");
       if (typeOf(capability).isEnum()) {
         String enumName = CapabilityType.enumName(capability.type());
-        if (!(enumOf(schema, enumName) instanceof EnumDecl))
+        if (!(enumDecl(scope, enumName, capability.position()) instanceof EnumDecl))
           throw new SchemaException(capability.position(), "The type '" + capability.type() + "' of the capability '"
-            + capability.name() + "' names '" + enumName + "', which is not an enum that the schema declares: a "
-            + "capability may be an enum or a list of an enum, and not a record (ES-D5, ES-D21)");
+            + capability.name() + "' names '" + enumName + "', which is not an enum that the schema declares or"
+            + " imports: a capability may be an enum or a list of an enum, and not a record (ES-D5, ES-D21, ES-D33)");
       }
     }
   }
@@ -83,6 +98,19 @@ public final class Capabilities {
    */
   public static EnumDecl enumDecl(Schema schema, String name) {
     return enumOf(schema, name) instanceof EnumDecl e ? e : null;
+  }
+
+  /**
+   * @param scope the names that a schema can write
+   * @param name the name of an enum as a capability writes it, bare or <code>Contract.Name</code> (ES-D33)
+   * @param position where it was written
+   * @return the declaration of the enum, declared or imported, or null if the name is not an enum
+   * @throws SchemaException if the name is qualified with an import that the schema does not have
+   */
+  public static EnumDecl enumDecl(TypeScope scope, String name, Position position) {
+    String[] parts = TypeScope.split(name, position);
+    TypeScope.Resolved resolved = scope.resolve(parts[0], parts[1], position);
+    return resolved != null && resolved.decl() instanceof EnumDecl e ? e : null;
   }
 
   /**

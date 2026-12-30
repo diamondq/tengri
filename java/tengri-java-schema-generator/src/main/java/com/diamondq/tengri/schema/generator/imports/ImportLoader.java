@@ -10,6 +10,8 @@ import com.diamondq.tengri.schema.generator.model.ParameterDecl;
 import com.diamondq.tengri.schema.generator.model.RecordDecl;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
+import com.diamondq.tengri.schema.generator.model.TypeExpr;
+import com.diamondq.tengri.schema.generator.types.TypeParser;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import com.diamondq.tengri.schema.generator.reader.SchemaReader;
 import java.io.IOException;
@@ -23,8 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Loads the contracts that a schema imports from a search path (ES-D31, JH-D45).
@@ -52,10 +52,6 @@ public final class ImportLoader {
       imported = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(imported));
     }
   }
-
-  private static final Pattern QUALIFIED = Pattern.compile("([A-Za-z_][A-Za-z0-9_]*)\\.[A-Za-z_]");
-
-  private static final Pattern INSTANCE = Pattern.compile("instance\\([^)]*\\)");
 
   private ImportLoader() {
   }
@@ -177,14 +173,31 @@ public final class ImportLoader {
       return true;
     }
     for (String text : typeTexts(schema)) {
-      Matcher m = QUALIFIED.matcher(INSTANCE.matcher(text).replaceAll(""));
-      while (m.find()) {
-        if (imp.isQualifier(m.group(1))) {
-          return true;
-        }
+      TypeExpr expr;
+      try {
+        expr = TypeParser.parse(text, imp.position());
+      }
+      catch (SchemaException e) {
+        // A type that does not parse is reported by the type check, not by the loader.
+        continue;
+      }
+      if (qualifies(expr, imp)) {
+        return true;
       }
     }
     return false;
+  }
+
+  /** Whether a parsed type writes a name qualified with the import; an <code>instance(...)</code> holds no name. */
+  private static boolean qualifies(TypeExpr expr, ImportDecl imp) {
+    return switch (expr) {
+      case TypeExpr.Primitive p -> false;
+      case TypeExpr.Instance i -> false;
+      case TypeExpr.ListOf l -> qualifies(l.element(), imp);
+      case TypeExpr.Optional o -> qualifies(o.inner(), imp);
+      case TypeExpr.MapOf m -> qualifies(m.key(), imp) || qualifies(m.value(), imp);
+      case TypeExpr.Reference r -> r.qualifier() != null && imp.isQualifier(r.qualifier());
+    };
   }
 
   private static List<String> typeTexts(Schema schema) {

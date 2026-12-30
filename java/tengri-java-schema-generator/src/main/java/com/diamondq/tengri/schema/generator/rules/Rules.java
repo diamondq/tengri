@@ -13,6 +13,7 @@ import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.model.TypeExpr;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import com.diamondq.tengri.schema.generator.types.TypeParser;
+import com.diamondq.tengri.schema.generator.types.TypeScope;
 import dev.cel.common.types.CelType;
 import dev.cel.common.types.ListType;
 import dev.cel.common.types.MapType;
@@ -20,6 +21,7 @@ import dev.cel.common.types.NullableType;
 import dev.cel.common.types.SimpleType;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * The type check of the rules of every record of a schema (ES-D15 point 2, JH-D25 point 3). It uses the CEL engine of
@@ -43,9 +45,19 @@ public final class Rules {
    * @throws SchemaException for the first rule that is not valid
    */
   public static void check(Schema schema) {
-    Map<String, TypeDecl> declared = new LinkedHashMap<>();
-    for (TypeDecl type : schema.types())
-      declared.put(type.name(), type);
+    check(schema, TypeScope.of(schema, Map.of()));
+  }
+
+  /**
+   * @param schema the schema, whose types were checked
+   * @param scope its scope: a field may have an enum or a record that the schema imports (ES-D29)
+   * @throws SchemaException for the first rule that is not valid
+   */
+  public static void check(Schema schema, TypeScope scope) {
+    Function<TypeExpr.Reference, TypeDecl> declared = r -> {
+      TypeScope.Resolved resolved = scope.resolve(r.qualifier(), r.name(), null);
+      return resolved != null && resolved.decl() instanceof TypeDecl t ? t : null;
+    };
     checkCapabilityRules(schema);
     for (TypeDecl type : schema.types()) {
       if (!(type instanceof RecordDecl record) || record.rules().isEmpty())
@@ -89,7 +101,7 @@ public final class Rules {
     }
   }
 
-  private static CelType celType(TypeExpr expr, Map<String, TypeDecl> declared, boolean nested) {
+  private static CelType celType(TypeExpr expr, Function<TypeExpr.Reference, TypeDecl> declared, boolean nested) {
     return switch (expr) {
       case TypeExpr.Primitive p -> switch (p.kind()) {
         case BOOL -> SimpleType.BOOL;
@@ -106,7 +118,7 @@ public final class Rules {
         CelType inner = celType(o.inner(), declared, true);
         yield nested || !(o.inner() instanceof TypeExpr.Primitive p && p.kind() != TypeExpr.Kind.ANY) ? SimpleType.DYN : NullableType.create(inner);
       }
-      case TypeExpr.Reference r -> declared.get(r.name()) instanceof EnumDecl ? SimpleType.STRING
+      case TypeExpr.Reference r -> declared.apply(r) instanceof EnumDecl ? SimpleType.STRING
         : MapType.create(SimpleType.STRING, SimpleType.DYN);
       case TypeExpr.Instance p -> SimpleType.DYN;
     };

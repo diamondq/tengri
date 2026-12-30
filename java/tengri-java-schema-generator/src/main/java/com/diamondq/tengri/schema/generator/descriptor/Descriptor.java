@@ -7,6 +7,7 @@ import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
+import com.diamondq.tengri.schema.generator.types.TypeScope;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,6 +52,19 @@ public record Descriptor(String componentId, String contractId, Map<String, Obje
    * @throws SchemaException for the first fault
    */
   public void check(Schema schema) {
+    check(schema, Map.of());
+  }
+
+  /**
+   * Like {@link #check(Schema)}, for a contract whose capability may have an enum that it imports (ES-D33): the value
+   * is checked against the values of that enum.
+   *
+   * @param schema the schema of the contract, whose capabilities were checked
+   * @param imported the contracts that it imports, by id
+   * @throws SchemaException for the first fault
+   */
+  public void check(Schema schema, Map<String, Schema> imported) {
+    TypeScope scope = TypeScope.of(schema, imported);
     if (!contractId.equals(schema.name()))
       throw new SchemaException(position, "The descriptor of the component '" + componentId + "' is for the contract '"
         + contractId + "', not for '" + schema.name() + "' (ES-D6)");
@@ -67,10 +81,10 @@ public record Descriptor(String componentId, String contractId, Map<String, Obje
       Object value = capabilities.get(decl.name());
       if (type.isEnum()) {
         String enumName = CapabilityType.enumName(decl.type());
-        EnumDecl enumDecl = Capabilities.enumDecl(schema, enumName);
+        EnumDecl enumDecl = Capabilities.enumDecl(scope, enumName, decl.position());
         if (enumDecl == null)
           throw new SchemaException(position, "The capability '" + decl.name() + "' names '" + enumName
-            + "', which is not an enum that the schema declares (ES-D21)");
+            + "', which is not an enum that the schema declares or imports (ES-D21, ES-D33)");
         checkEnum(decl, type, enumDecl, value);
         continue;
       }

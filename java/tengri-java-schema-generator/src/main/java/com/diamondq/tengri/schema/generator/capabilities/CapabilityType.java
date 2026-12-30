@@ -20,7 +20,7 @@ public enum CapabilityType {
   /** A list of the names of values of an enum of the schema, written <code>[Enum]</code> (ES-D21). */
   ENUM_LIST("a list of an enum", "java.util.List<%s>");
 
-  private static final Pattern ENUM_NAME = Pattern.compile("[A-Z][A-Za-z0-9]*");
+  private static final Pattern ENUM_NAME = Pattern.compile("([A-Z][A-Za-z0-9]*\\.)?[A-Z][A-Za-z0-9]*");
 
   private final String written;
   private final String javaType;

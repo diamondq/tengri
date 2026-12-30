@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -75,6 +75,42 @@ java -jar tengri-java-schema-generator-cli.jar --import-path=schemas --import-pa
 - Types and errors are used by value, so a cycle of imports through them is an error. A cycle that goes only through
   `instance(...)` results (an import with no names, used only there) is allowed. All declarations are loaded before
   they are linked.
+
+### Writing an imported name: bare, qualified, aliased
+
+A listed name is written bare. Any name of an imported contract is written `Contract.Name`, where `Contract` is its
+short name (the contract name, the part of the id after the last period) or its alias, so the key alone is enough for
+that (ES-D29, JH-I64). A type name has at most one period.
+
+```yaml
+namespace: com.acme
+contract: Store
+imports:
+  com.acme.common.Common: [Color]                 # Color is bare; Common.Point is qualified
+  com.other.common.Common: {as: OtherCommon}      # a second Common, so it needs an alias
+types:
+  Pen: {record: {color: Color, same: Common.Color, at: Common.Point, theirs: OtherCommon.Money}}
+errors:
+  Lost: {extends: Common.Missing, message: lost}  # an imported error may be a base
+methods:
+  draw: {errors: [Common.Gone]}                   # and may be raised
+```
+
+- `OtherCommon.Money` and `Common.Money` are two different types, because the id of each is its own namespace, the
+  contract name in lower case and the name. The alias is the qualifier in this schema only and renames nothing in the
+  other contract.
+- Two bare names that clash (two imports that list one name, or an import that lists a name that the schema declares)
+  and two imports with one short name and no alias are an error at the import line. An alias that is the short name of
+  another import is the same clash.
+- A qualified name of a contract that is not imported is an error that names the missing import. Imports are not
+  transitive: a schema imports each name that it writes.
+- The key of a map may be an imported enum (`{Common.Color: int}`), and the type of a capability may be an imported enum
+  or a list of one (ES-D33); the value is checked against the values of that enum.
+- `instance(Name)` may name the contract of the schema, or an imported contract by its short name or alias (ES-D32). It
+  is still a method result only. An imported contract that has no methods cannot be returned.
+- A method may list an imported error in `errors`, and an error may `extends` an imported error. Its fields may not
+  repeat a field of the imported family, and a `checked:` that it states must be the one of the root of that family
+  (ES-D16).
 
 ## Java
 

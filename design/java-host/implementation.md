@@ -973,7 +973,7 @@ Summary: JH-I63 Status: done Blocked By: Desc: The generator reads the `imports:
 
 ### JH-I64 The type checker takes qualified names, aliases and imported declarations
 
-Summary: JH-I64 Status: todo Blocked By: Desc: A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
+Summary: JH-I64 Status: done Blocked By: Desc: A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
 
 - *Covers:* `ES-D29`, `ES-D32`, `ES-D33`
 - *Deliverables:*
@@ -983,12 +983,13 @@ Summary: JH-I64 Status: todo Blocked By: Desc: A type expression may name a list
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
   - the example of the alias in `P-C21` loads and its two `Common` types are different
+- *Evidence:* `ImportedNamesTest` (`es_d29_*`, `es_d32_*`, `es_d33_*`) passes. `TypeParser` keeps the qualifier (`TypeExpr.Reference(qualifier, name)`, at most one period), the new `TypeScope` resolves a bare name (declared or listed), a qualified name (short name or alias) and `instance(...)`, and refuses the clashes and a qualifier that no import has; `TypeChecker`, `Capabilities` (imported enum, `CapabilityType` takes `Contract.Name`), `Descriptor.check(schema, imported)` (the values of the imported enum), `Rules` and `Errors` (`raises`, and the family of an imported base through `ErrorDecl.statedChecked`, `Errors.baseOf`, `allFields(scope, ...)` and `isChecked`) use it, `JavaGenerator.check(schema, imported)` runs them together, and `ImportLoader` finds the value uses by parsing the types and no longer by a text scan. The example of the alias loads from a folder and its two `Common.Color` have different ids. The generated code does not yet refer to an imported class (`JH-I65`). `./mvnw.cmd -q install` passed for the whole reactor.
 - *Implementation Item Dependencies:* `JH-I63`
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I65 The Java generator writes the namespace, the imports and the unknown-enum error
 
-Summary: JH-I65 Status: blocked Blocked By: JH-I64 Desc: The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
+Summary: JH-I65 Status: todo Blocked By: Desc: The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
 
 - *Covers:* `ES-D30`, `ES-D31`, `ES-D34`, `JH-D45`
 - *Deliverables:*
@@ -1003,7 +1004,7 @@ Summary: JH-I65 Status: blocked Blocked By: JH-I64 Desc: The generator writes ea
 
 ### JH-I66 The manual writes the mappings for an imported type and the id of an error
 
-Summary: JH-I66 Status: blocked Blocked By: JH-I64 Desc: The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
+Summary: JH-I66 Status: todo Blocked By: Desc: The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
 
 - *Covers:* `ES-D35`
 - *Deliverables:*

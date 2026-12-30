@@ -10,9 +10,11 @@ import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.names.Names;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
+import com.diamondq.tengri.schema.generator.types.TypeScope;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -96,6 +98,18 @@ public final class Errors {
    * @throws SchemaException for the first error or listed error that is not allowed
    */
   public static void check(Schema schema) {
+    check(schema, TypeScope.of(schema, Map.of()));
+  }
+
+  /**
+   * Like {@link #check(Schema)}, where a method may list an imported error and an error may extend one (ES-D29): a name
+   * that an import lists, bare, or <code>Contract.Name</code>.
+   *
+   * @param schema the schema
+   * @param scope its scope, with the contracts that it imports
+   * @throws SchemaException for the first error or listed error that is not allowed
+   */
+  public static void check(Schema schema, TypeScope scope) {
     Set<String> typeNames = new HashSet<>();
     for (TypeDecl type : schema.types())
       typeNames.add(type.name());
@@ -122,17 +136,102 @@ public final class Errors {
             "The field '" + field.name() + "' is repeated in the error '" + error.name() + "'");
       }
     }
+    for (ErrorDecl error : schema.errors())
+      if (error.extendsName() != null)
+        checkImportedBase(scope, schema, error);
     for (MethodDecl method : schema.methods()) {
       Set<String> listed = new HashSet<>();
       for (String name : method.errors()) {
-        if (!name.equals(BUILT_IN) && !seen.contains(name))
-          throw new SchemaException(method.position(), "The method '" + method.name() + "' lists the error '" + name
-            + "', which the schema does not declare (ES-D4)");
-        if (!listed.add(name))
+        String id = name;
+        if (!name.equals(BUILT_IN)) {
+          TypeScope.Resolved resolved = scope.error(name, method.position());
+          if (resolved == null)
+            throw new SchemaException(method.position(), "The method '" + method.name() + "' lists the error '" + name
+              + "', which the schema does not declare and no import lists (ES-D4, ES-D29)");
+          id = resolved.id();
+        }
+        // ES-D29 point 4: a declaration reached by two spellings is one declaration.
+        if (!listed.add(id))
           throw new SchemaException(method.position(),
             "The method '" + method.name() + "' lists the error '" + name + "' more than once");
       }
     }
+  }
+
+  /**
+   * The base of an error that the schema does not declare must be an imported error (ES-D29). The family is then read
+   * through the imported contract: its fields may not be repeated, the base may not extend this error back (the cycle
+   * of the imports is refused by the loader), and a stated <code>checked</code> must be the one of the root.
+   */
+  private static void checkImportedBase(TypeScope scope, Schema schema, ErrorDecl error) {
+    // Walk up the errors of this schema to the one whose base is not declared here; the reader has refused a cycle.
+    ErrorDecl tail = error;
+    while (true) {
+      String baseName = tail.extendsName();
+      ErrorDecl next = baseName == null ? null
+        : schema.errors().stream().filter(e -> e.name().equals(baseName)).findFirst().orElse(null);
+      if (next == null)
+        break;
+      tail = next;
+    }
+    if (tail.extendsName() == null)
+      return;
+    TypeScope.Resolved base = scope.error(tail.extendsName(), tail.position());
+    if (base == null)
+      throw new SchemaException(tail.position(), "The error '" + tail.name() + "' extends '" + tail.extendsName()
+        + "', which the schema does not declare as an error and no import lists (ES-D16, ES-D29)");
+    Set<String> baseFields = new HashSet<>();
+    for (FieldDecl field : allFields(scope, base))
+      baseFields.add(field.name());
+    for (FieldDecl field : error.fields())
+      if (baseFields.contains(field.name()))
+        throw new SchemaException(field.position(), "The field '" + field.name() + "' of the error '" + error.name()
+          + "' repeats a field of a base error; a derived error does not repeat the fields of its base (ES-D16)");
+    if (error.statedChecked() != null && error.statedChecked() != isChecked(scope, base))
+      throw new SchemaException(error.position(), "The error '" + error.name() + "' says checked: "
+        + error.statedChecked() + ", but its base '" + error.extendsName() + "' has checked: " + isChecked(scope, base)
+        + " (ES-D16)");
+  }
+
+  /**
+   * @param scope the scope of a schema
+   * @param error an error that the scope resolved, declared or imported
+   * @return its fields as its constructor takes them, those of its bases first (ES-D16 point 3), reading the family
+   *         through the contracts that declare the bases
+   */
+  public static List<FieldDecl> allFields(TypeScope scope, TypeScope.Resolved error) {
+    List<FieldDecl> fields = new ArrayList<>();
+    ErrorDecl decl = (ErrorDecl) error.decl();
+    if (decl.extendsName() != null)
+      fields.addAll(allFields(scope, baseOf(scope, error)));
+    fields.addAll(decl.fields());
+    return fields;
+  }
+
+  /**
+   * @param scope the scope of a schema
+   * @param error an error that the scope resolved
+   * @return its base error, resolved in the contract that declares the error
+   */
+  public static TypeScope.Resolved baseOf(TypeScope scope, TypeScope.Resolved error) {
+    ErrorDecl decl = (ErrorDecl) error.decl();
+    TypeScope.Resolved base = scope.scopeOf(error.owner()).error(decl.extendsName(), decl.position());
+    if (base == null)
+      throw new SchemaException(decl.position(), "The error '" + decl.name() + "' extends '" + decl.extendsName()
+        + "', which '" + error.owner().id() + "' does not declare as an error and no import of it lists (ES-D16)");
+    return base;
+  }
+
+  /**
+   * @param scope the scope of a schema
+   * @param error an error that the scope resolved
+   * @return whether the family of the error is checked: the value of its root (ES-D16 point 2)
+   */
+  public static boolean isChecked(TypeScope scope, TypeScope.Resolved error) {
+    TypeScope.Resolved current = error;
+    while (((ErrorDecl) current.decl()).extendsName() != null)
+      current = baseOf(scope, current);
+    return ((ErrorDecl) current.decl()).checked();
   }
 
   /**
