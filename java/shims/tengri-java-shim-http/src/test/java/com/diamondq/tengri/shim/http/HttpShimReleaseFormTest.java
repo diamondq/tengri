@@ -52,40 +52,40 @@ class HttpShimReleaseFormTest {
 
   @Test
   void eh_d9_a_release_with_a_request_is_accepted_with_and_without_ok() throws Exception {
-    write("plain", "HandleApi", HandleApi.class, "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}}\n"
+    write("plain", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}}\n"
       + NAME);
-    write("one", "HandleApi", HandleApi.class, "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}, ok: 204}\n"
+    write("one", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}, ok: 204}\n"
       + NAME);
-    write("many", "HandleApi", HandleApi.class,
+    write("many", "com.diamondq.tengri.test.HandleApi", HandleApi.class,
       "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}, ok: [200, 404]}\n" + NAME);
     assertEquals(List.of("many", "one", "plain"), loaded());
   }
 
   @Test
   void eh_d9_a_bare_release_request_is_skipped() throws Exception {
-    write("bare", "HandleApi", HandleApi.class, "          release: {verb: DELETE, path: \"/m/{handle}\"}\n" + NAME);
-    write("good", "HandleApi", HandleApi.class, "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}}\n"
+    write("bare", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: {verb: DELETE, path: \"/m/{handle}\"}\n" + NAME);
+    write("good", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}}\n"
       + NAME);
     assertEquals(List.of("good"), loaded());
   }
 
   @Test
   void eh_d9_a_release_that_is_not_a_map_is_skipped() throws Exception {
-    write("text", "HandleApi", HandleApi.class, "          release: DELETE\n" + NAME);
+    write("text", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: DELETE\n" + NAME);
     assertEquals(List.of(), loaded());
   }
 
   @Test
   void eh_d9_a_nested_method_with_a_handle_parameter_is_skipped() throws Exception {
-    write("clash", "HandleParamApi", HandleParamApi.class,
+    write("clash", "com.diamondq.tengri.test.HandleParamApi", HandleParamApi.class,
       "          methods:\n            byHandle: {request: {verb: GET, path: \"/m/{handle}\"}}\n");
-    write("fine", "HandleParamApi", HandleParamApi.class, NAME);
+    write("fine", "com.diamondq.tengri.test.HandleParamApi", HandleParamApi.class, NAME);
     assertEquals(List.of("fine"), loaded());
   }
 
   @Test
   void eh_d9_a_handle_parameter_in_a_grandchild_is_skipped() throws Exception {
-    write("deep", "HandleParamApi", HandleParamApi.class, "          methods:\n            withModel:\n"
+    write("deep", "com.diamondq.tengri.test.HandleParamApi", HandleParamApi.class, "          methods:\n            withModel:\n"
       + "              request: {verb: POST, path: /inner}\n              response:\n"
       + "                result: {encoding: handle, path: data.id}\n                binding:\n"
       + "                  methods:\n                    byHandle: {request: {verb: GET, path: \"/i/{handle}\"}}\n");
@@ -94,7 +94,7 @@ class HttpShimReleaseFormTest {
 
   @Test
   void eh_d9_a_handle_parameter_of_a_method_of_the_component_itself_is_not_refused() throws Exception {
-    Files.writeString(mTemp.resolve("top.yaml"), "componentId: top\ncontractId: HandleParamApi\njavaInterface: "
+    Files.writeString(mTemp.resolve("top.yaml"), "componentId: top\ncontractId: com.diamondq.tengri.test.HandleParamApi\njavaInterface: "
       + HandleParamApi.class.getName() + "\nbinding:\n  methods:\n    byHandle: {request: {verb: GET, path: \"/x/{handle}\"}}\n",
       StandardCharsets.UTF_8);
     assertEquals(List.of("top"), loaded());

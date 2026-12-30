@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class HttpShimTrustTest {
 
-  private static final ComponentRef REF = new ComponentRef("tts", "TextToSpeech");
+  private static final ComponentRef REF = new ComponentRef("tts", "com.diamondq.tengri.test.TextToSpeech");
 
   @TempDir
   Path mTemp;
@@ -44,7 +44,7 @@ class HttpShimTrustTest {
   @BeforeEach
   void setUp() throws Exception {
     Path components = Files.createDirectory(mTemp.resolve("components"));
-    Files.writeString(components.resolve("tts.yaml"), "componentId: tts\ncontractId: TextToSpeech\ncapabilities: {gpu: "
+    Files.writeString(components.resolve("tts.yaml"), "componentId: tts\ncontractId: com.diamondq.tengri.test.TextToSpeech\ncapabilities: {gpu: "
       + "true}\nbinding:\n  health: {request: {verb: GET, path: /health}}\n  methods: {}\n", StandardCharsets.UTF_8);
     mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, components.toString())));
     mTls = CallApiSupport.tls(Files.createDirectory(mTemp.resolve("tls")));

@@ -99,7 +99,7 @@ class HttpShimCapabilitiesTest {
 
   private void write(String id, String content)
     throws IOException {
-    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: CapApi\njavaInterface: "
+    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.CapApi\njavaInterface: "
       + CapApi.class.getName() + "\n" + content, StandardCharsets.UTF_8);
   }
 
@@ -110,7 +110,7 @@ class HttpShimCapabilitiesTest {
 
   private InstanceRef start(String id)
     throws Exception {
-    return mShim.start(new ComponentRef(id, "CapApi"), config());
+    return mShim.start(new ComponentRef(id, "com.diamondq.tengri.test.CapApi"), config());
   }
 
   private static Map<String, CapabilityValue> values(boolean streaming, long limit) {

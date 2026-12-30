@@ -174,7 +174,7 @@ class HttpShimHandleTest {
 
   private void write(String id, String content)
     throws IOException {
-    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: HandleApi\njavaInterface: "
+    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.HandleApi\njavaInterface: "
       + HandleApi.class.getName() + "\n" + content, StandardCharsets.UTF_8);
   }
 
@@ -185,7 +185,7 @@ class HttpShimHandleTest {
 
   private InstanceRef start(String id)
     throws Exception {
-    return mShim.start(new ComponentRef(id, "HandleApi"), config());
+    return mShim.start(new ComponentRef(id, "com.diamondq.tengri.test.HandleApi"), config());
   }
 
   private HandleApi object(InstanceRef instance)
@@ -225,7 +225,7 @@ class HttpShimHandleTest {
     assertEquals(1, children.size());
     InstanceRef instance = children.get(0);
     assertEquals(started.instanceId(), instance.parentInstanceId());
-    assertEquals(new ComponentRef("handles/withModel", "HandleApi"), instance.component());
+    assertEquals(new ComponentRef("handles/withModel", "com.diamondq.tengri.test.HandleApi"), instance.component());
     assertNotEquals(started.instanceId(), instance.instanceId());
     assertEquals(values(false, 1), instance.capabilities());
     assertEquals(2, mShim.running().size());
@@ -463,7 +463,7 @@ class HttpShimHandleTest {
   @Test
   void eh_d8_the_binding_check_finds_the_config_entries_of_the_nested_binding() throws Exception {
     Map<String, ConfigEntryDescription> entries = new java.util.LinkedHashMap<>();
-    for (ConfigEntryDescription e : mShim.describe(new ComponentRef("secret", "HandleApi")).entries())
+    for (ConfigEntryDescription e : mShim.describe(new ComponentRef("secret", "com.diamondq.tengri.test.HandleApi")).entries())
       entries.put(e.name(), e);
     assertTrue(entries.get("token").required());
     // the request of a release is a request, so a header that names a config entry is secret

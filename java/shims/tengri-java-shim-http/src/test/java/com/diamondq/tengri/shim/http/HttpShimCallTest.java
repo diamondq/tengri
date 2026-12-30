@@ -122,7 +122,7 @@ class HttpShimCallTest {
 
   private static final String HEAD = """
     componentId: api
-    contractId: CallApi
+    contractId: com.diamondq.tengri.test.CallApi
     javaInterface: com.diamondq.tengri.shim.http.CallApi
     """;
 
@@ -133,7 +133,7 @@ class HttpShimCallTest {
 
   private final List<Mock> mMocks = new CopyOnWriteArrayList<>();
 
-  private static final ComponentRef REF = new ComponentRef("api", "CallApi");
+  private static final ComponentRef REF = new ComponentRef("api", "com.diamondq.tengri.test.CallApi");
 
   @BeforeEach
   void setUp() throws Exception {
@@ -194,7 +194,7 @@ class HttpShimCallTest {
     Mock m = mock();
     m.status = 200;
     m.reply = new byte[] {1, 2, 3};
-    InstanceRef instance = mShim.start(new ComponentRef("kokoro-tts", "TextToSpeech"), new ComponentConfig(Map.of(
+    InstanceRef instance = mShim.start(new ComponentRef("kokoro-tts", "com.diamondq.tengri.test.TextToSpeech"), new ComponentConfig(Map.of(
       HttpShim.ENTRY_BASE_URL, m.url(), "token", "s3cret")));
     TextToSpeech tts = (TextToSpeech) mShim.resolve(instance);
     assertArrayEquals(new byte[] {1, 2, 3}, tts.synthesize("hello", "af"));
@@ -210,7 +210,7 @@ class HttpShimCallTest {
   void eh_d2_the_example_binding_maps_a_400_to_the_declared_error() throws Exception {
     Files.copy(Path.of("src/test/resources/kokoro-tts.yaml"), mTemp.resolve("kokoro-tts.yaml"));
     Mock m = mock().reply(400, "no text");
-    InstanceRef instance = mShim.start(new ComponentRef("kokoro-tts", "TextToSpeech"), new ComponentConfig(Map.of(
+    InstanceRef instance = mShim.start(new ComponentRef("kokoro-tts", "com.diamondq.tengri.test.TextToSpeech"), new ComponentConfig(Map.of(
       HttpShim.ENTRY_BASE_URL, m.url(), "token", "s3cret")));
     TextToSpeech tts = (TextToSpeech) mShim.resolve(instance);
     InvalidTextException ex = assertThrows(InvalidTextException.class, () -> tts.synthesize("", "af"));
@@ -759,7 +759,7 @@ class HttpShimCallTest {
   @Test
   void jp_d4_a_component_with_an_adapter_gets_the_adapter_in_place_of_the_proxy() throws Exception {
     Mock m = mock();
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\nadapter: "
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\nadapter: "
       + DirectAdapter.class.getName() + "\nbinding: {}\n", StandardCharsets.UTF_8);
     InstanceRef instance = start(m, "extra", "ignored");
     Object object = mShim.resolve(instance);
@@ -776,7 +776,7 @@ class HttpShimCallTest {
     Mock m = mock();
     Files.writeString(mTemp.resolve("api.yaml"), """
       componentId: api
-      contractId: CallApi
+      contractId: com.diamondq.tengri.test.CallApi
       adapter: %s
       defaults: {tenant: t1}
       binding:
@@ -799,7 +799,7 @@ class HttpShimCallTest {
     Files.writeString(mTemp.resolve("api.yaml"), HEAD + "adapter: " + DirectAdapter.class.getName()
       + "\nbinding: {}\n", StandardCharsets.UTF_8);
     assertInstanceOf(DirectAdapter.class, mShim.resolve(start(m)));
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\njavaInterface: "
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\njavaInterface: "
       + CallApi.class.getName() + "\nadapter: java.util.ArrayList\nbinding: {}\n", StandardCharsets.UTF_8);
     TengriException ex = assertThrows(TengriException.class, () -> mShim.resolve(start(m)));
     assertTrue(ex.getMessage().contains("does not implement"), ex.getMessage());
@@ -808,23 +808,23 @@ class HttpShimCallTest {
   @Test
   void jp_d7_an_adapter_with_no_java_contract_must_implement_an_contract_with_the_contract_id() throws Exception {
     Mock m = mock();
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\nadapter: java.util.ArrayList\n"
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\nadapter: java.util.ArrayList\n"
       + "binding: {}\n", StandardCharsets.UTF_8);
     assertThrows(TengriException.class, () -> mShim.resolve(start(m)));
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: Other\nadapter: " + DirectAdapter.class
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.Other\nadapter: " + DirectAdapter.class
       .getName() + "\nbinding: {}\n", StandardCharsets.UTF_8);
-    assertThrows(TengriException.class, () -> mShim.resolve(mShim.start(new ComponentRef("api", "Other"),
+    assertThrows(TengriException.class, () -> mShim.resolve(mShim.start(new ComponentRef("api", "com.diamondq.tengri.test.Other"),
       new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, m.url())))));
   }
 
   @Test
   void jp_d7_an_adapter_that_cannot_be_made_raises_a_tengri_exception() throws Exception {
     Mock m = mock();
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\nadapter: "
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\nadapter: "
       + NoConfigAdapter.class.getName() + "\nbinding: {}\n", StandardCharsets.UTF_8);
     TengriException ex = assertThrows(TengriException.class, () -> mShim.resolve(start(m)));
     assertTrue(ex.getMessage().contains("ComponentConfig"), ex.getMessage());
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\nadapter: no.such.Adapter\n"
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\nadapter: no.such.Adapter\n"
       + "binding: {}\n", StandardCharsets.UTF_8);
     assertThrows(TengriException.class, () -> mShim.resolve(start(m)));
   }
@@ -832,7 +832,7 @@ class HttpShimCallTest {
   @Test
   void jp_d7_a_file_with_neither_key_has_no_java_object() throws Exception {
     Mock m = mock();
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\nbinding: {}\n",
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\nbinding: {}\n",
       StandardCharsets.UTF_8);
     TengriException ex = assertThrows(TengriException.class, () -> mShim.resolve(start(m)));
     assertTrue(ex.getMessage().contains("javaInterface"), ex.getMessage());
@@ -842,22 +842,22 @@ class HttpShimCallTest {
   void jp_d7_a_java_contract_must_exist_be_an_contract_and_carry_the_contract_id() throws Exception {
     Mock m = mock();
     String tail = "\nbinding: {}\n";
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\njavaInterface: no.such.Api"
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\njavaInterface: no.such.Api"
       + tail, StandardCharsets.UTF_8);
     assertThrows(TengriException.class, () -> mShim.resolve(start(m)));
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\njavaInterface: java.lang.String"
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\njavaInterface: java.lang.String"
       + tail, StandardCharsets.UTF_8);
     assertThrows(TengriException.class, () -> mShim.resolve(start(m)));
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: Different\njavaInterface: "
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.Different\njavaInterface: "
       + CallApi.class.getName() + tail, StandardCharsets.UTF_8);
     TengriException ex = assertThrows(TengriException.class, () -> mShim.resolve(mShim.start(new ComponentRef("api",
-      "Different"), new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, m.url())))));
-    assertTrue(ex.getMessage().contains("Different"), ex.getMessage());
+      "com.diamondq.tengri.test.Different"), new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, m.url())))));
+    assertTrue(ex.getMessage().contains("com.diamondq.tengri.test.Different"), ex.getMessage());
   }
 
   @Test
   void jp_d7_a_key_that_is_not_text_makes_the_file_skipped() throws Exception {
-    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: CallApi\nadapter: [a]\nbinding: {}\n",
+    Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\nadapter: [a]\nbinding: {}\n",
       StandardCharsets.UTF_8);
     assertTrue(mShim.discover(null).components().isEmpty());
   }

@@ -72,7 +72,7 @@ class HttpShimRulesTest {
 
   private void write(String id, String capabilities)
     throws Exception {
-    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: RuleApi\njavaInterface: "
+    Files.writeString(mTemp.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: com.diamondq.tengri.test.RuleApi\njavaInterface: "
       + RuleApi.class.getName() + "\ncapabilities: " + capabilities + "\n" + BODY, StandardCharsets.UTF_8);
   }
 
@@ -83,7 +83,7 @@ class HttpShimRulesTest {
 
   private InstanceRef start(String id)
     throws Exception {
-    return mShim.start(new ComponentRef(id, "RuleApi"), config());
+    return mShim.start(new ComponentRef(id, "com.diamondq.tengri.test.RuleApi"), config());
   }
 
   private static Map<String, CapabilityValue> values(long lo, long hi, String label) {
@@ -94,8 +94,8 @@ class HttpShimRulesTest {
   void es_d25_a_descriptor_that_breaks_a_rule_is_not_offered() throws Exception {
     assertEquals(1, mShim.discover(null).components().size());
     assertEquals("good", mShim.discover(null).components().get(0).componentId());
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("bad", "RuleApi")));
-    assertEquals(values(1, 5, null), mShim.describe(new ComponentRef("good", "RuleApi")).capabilities());
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("bad", "com.diamondq.tengri.test.RuleApi")));
+    assertEquals(values(1, 5, null), mShim.describe(new ComponentRef("good", "com.diamondq.tengri.test.RuleApi")).capabilities());
   }
 
   @Test

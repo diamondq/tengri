@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -258,7 +258,7 @@ Summary: JP-I17 Status: done Blocked By: Desc: The HTTP shim asks an instance th
 
 ### JP-I18 The HTTP shim resolves the error names of a binding against the contract
 
-Summary: JP-I18 Status: todo Blocked By: Desc: The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+Summary: JP-I18 Status: done Blocked By: Desc: The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
 
 - *Covers:* `EH-D11`, `JH-D45`
 - *Deliverables:*
@@ -268,6 +268,7 @@ Summary: JP-I18 Status: todo Blocked By: Desc: The HTTP shim reads a name in `er
 - *Done when:*
   - an HTTP component whose binding maps a status to an error of an imported contract raises that error
 - *Implementation Item Dependencies:* `JH-I65`
+- *Evidence:* `HttpProxy.errorClassName` in `java/shims/tengri-java-shim-http` resolves a name of `errors` against the contract: the generator lists every error that a method raises, declared or imported, checked or not, in the `throws` of the Java method, each in the package of the contract that declares it, so the shim finds `<Name>Exception` among the exception types of the method, a qualified `Contract.Name` also by the last segment of the package (the contract name in lower case), and a member of a family that the method does not list in the package of each listed error and of the contract; no match is an `HttpFailureException`. `HttpShim.read` takes only a full contract id (`ES-D30`), and a file with another form is skipped with a logged warning. `HttpShimErrorNamesTest` (`eh_d11_*`, `jh_d45_*`, with `ImportedErrorsApi` and `lib.BoomException`) and the existing tests, whose contract ids are now full ids (`com.diamondq.tengri.test.*`); the section "The errors of a method" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage

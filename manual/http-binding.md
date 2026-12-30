@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
@@ -11,7 +11,7 @@ file is declarative: it is data, not a script. A server that it cannot describe 
 | Key | Meaning |
 |---|---|
 | `componentId` | required: the component id (letters, digits, `.`, `_` and `-`) |
-| `contractId` | required: the id of the YAML contract that the component implements |
+| `contractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a file with another form, such as a short name, is skipped with a logged warning |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
 | `requires` | optional: the services that the server needs, see "A server that a service starts" |
@@ -134,7 +134,14 @@ errors:
   422: {error: ClipSilent, message: detail}     # an object: the name and the path of the message
 ```
 
-An `errors` status makes the declared error `<Name>Exception` of the contract's package, with the fields of a JSON body
+A name is written as the schema of the contract writes it (`EH-D11`): bare for an error that the contract declares or
+imports with a list (`InvalidText`), and `Contract.Name` for another error of an imported contract (`Lib.Boom`, where
+`Lib` is the short name or the alias of the import). The shim resolves the name against the contract and not against the
+file: the class is `<Name>Exception` in the package of the contract that declares the error (`JH-D45`), which it finds
+among the exception types that the Java method lists. An unknown name, or one that no class of the contract matches,
+cannot be made (see below).
+
+An `errors` status makes the declared error `<Name>Exception` of the package of the contract that declares it, with the fields of a JSON body
 (read by name, as a record is) and an `HttpFailureException` as its cause that holds the status and the body. The
 object form needs `error`; an object without it is a malformed binding, which the call refuses with a `TengriException`.
 
@@ -238,7 +245,7 @@ A text-to-speech contract and a Kokoro-like server. This is the file that the te
 
 ```yaml
 componentId: kokoro-tts
-contractId: TextToSpeech
+contractId: com.diamondq.tengri.test.TextToSpeech
 capabilities: {streaming: false}
 javaInterface: com.diamondq.tengri.shim.http.TextToSpeech
 binding:
@@ -272,7 +279,7 @@ A contract whose methods return an instance of the contract itself (marked `@Ret
 
 ```yaml
 componentId: models
-contractId: HandleApi
+contractId: com.diamondq.tengri.test.HandleApi
 javaInterface: com.example.HandleApi
 capabilities: {streaming: false, limit: 1}
 binding:

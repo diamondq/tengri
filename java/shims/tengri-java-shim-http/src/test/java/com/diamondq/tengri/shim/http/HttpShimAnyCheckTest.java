@@ -86,7 +86,7 @@ class HttpShimAnyCheckTest {
       ex.close();
     });
     mServer.start();
-    Files.writeString(mTemp.resolve("chk.yaml"), "componentId: chk\ncontractId: AnyCheckApi\njavaInterface: "
+    Files.writeString(mTemp.resolve("chk.yaml"), "componentId: chk\ncontractId: com.diamondq.tengri.test.AnyCheckApi\njavaInterface: "
       + AnyCheckApi.class.getName() + "\n" + METHODS, StandardCharsets.UTF_8);
   }
 
@@ -99,7 +99,7 @@ class HttpShimAnyCheckTest {
   private AnyCheckApi api()
     throws Exception {
     String url = "http://" + mServer.getAddress().getHostString() + ":" + mServer.getAddress().getPort();
-    return (AnyCheckApi) mShim.resolve(mShim.start(new ComponentRef("chk", "AnyCheckApi"), new ComponentConfig(Map.of(
+    return (AnyCheckApi) mShim.resolve(mShim.start(new ComponentRef("chk", "com.diamondq.tengri.test.AnyCheckApi"), new ComponentConfig(Map.of(
       HttpShim.ENTRY_BASE_URL, url))));
   }
 

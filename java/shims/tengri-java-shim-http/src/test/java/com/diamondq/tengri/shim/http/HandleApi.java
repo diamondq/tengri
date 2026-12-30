@@ -13,7 +13,7 @@ import java.util.Optional;
  * A contract whose methods return an instance of the contract itself (ES-D20, JH-D31), with capabilities that an instance
  * reports, as a hand-written fixture. It is the medialy-style {@code withModel}.
  */
-@Contract("HandleApi")
+@Contract("com.diamondq.tengri.test.HandleApi")
 @ReturnsInstance
 public interface HandleApi {
 

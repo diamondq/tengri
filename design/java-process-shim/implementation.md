@@ -276,7 +276,7 @@ Summary: JX-I18 Status: done Blocked By: Desc: The process shim gives the descri
 
 ### JX-I19 The process shim resolves the error names of a binding against the contract
 
-Summary: JX-I19 Status: blocked Blocked By: JP-I18 Desc: The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+Summary: JX-I19 Status: todo Blocked By: Desc: The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
 
 - *Covers:* `EX-D18`
 - *Deliverables:*

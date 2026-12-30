@@ -18,8 +18,10 @@ import java.lang.reflect.Type;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -325,6 +327,44 @@ final class HttpProxy
   }
 
   /**
+   * The name of the class of an error named in {@code errors}, resolved against the contract and not against the file
+   * (EH-D11, JH-D45 point 4, JP-D10 point 1). The name is bare ({@code NotFound}) or {@code Contract.Name}. The generated
+   * method lists the class of every error that it lists, each in the package of the contract that declares it, so the
+   * class is found among the exception types of the method by its simple name {@code <Name>Exception} (a qualified name
+   * also by the last segment of the package, which is the contract name in lower case). A member of the family of a listed
+   * error (ES-D16) is not listed, and is looked for in the package of each listed error and of the contract.
+   *
+   * @return the class name; with no match, the name in the package of the contract, which then cannot be loaded
+   */
+  private String errorClassName(Method method, String name) {
+    int dot = name.lastIndexOf('.');
+    String contract = dot < 0 ? null : name.substring(0, dot).toLowerCase(Locale.ROOT);
+    String simple = (dot < 0 ? name : name.substring(dot + 1)) + "Exception";
+    List<String> packages = new ArrayList<>();
+    for (Class<?> t : method.getExceptionTypes()) {
+      if (!matchesContract(t.getPackageName(), contract)) continue;
+      if (t.getSimpleName().equals(simple)) return t.getName();
+      packages.add(t.getPackageName());
+    }
+    if (contract == null || matchesContract(mInterface.getPackageName(), contract))
+      packages.add(mInterface.getPackageName());
+    for (String p : packages) {
+      try {
+        Class.forName(p + "." + simple, false, mInterface.getClassLoader());
+        return p + "." + simple;
+      }
+      catch (ClassNotFoundException | LinkageError ex) {
+        // not in this package
+      }
+    }
+    return mInterface.getPackageName() + "." + simple;
+  }
+
+  private static boolean matchesContract(String packageName, String contractLower) {
+    return contractLower == null || packageName.equals(contractLower) || packageName.endsWith("." + contractLower);
+  }
+
+  /**
    * Makes the declared error of a status (JP-D10 point 1, JP-D16): by the constructor whose last parameter is a
    * {@code Throwable}, with the fields from the body, the message (the body as text, or the text at the message path,
    * or the declared message) and the HTTP failure as the cause.
@@ -333,7 +373,7 @@ final class HttpProxy
    */
   private Throwable declared(Method method, String name, String messagePath, int status, String body) {
     HttpFailureException cause = new HttpFailureException(body, status, body);
-    String className = mInterface.getPackageName() + "." + name + "Exception";
+    String className = errorClassName(method, name);
     try {
       Class<?> c = Class.forName(className, true, mInterface.getClassLoader());
       if (!Throwable.class.isAssignableFrom(c)) throw new IllegalArgumentException(className + " is not an exception");
