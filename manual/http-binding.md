@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12, EO-D36 -->
+<!-- covers: JP-I20, EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12, EO-D36 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,

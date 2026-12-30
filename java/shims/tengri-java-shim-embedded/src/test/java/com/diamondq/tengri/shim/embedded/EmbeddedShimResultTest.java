@@ -150,7 +150,7 @@ class EmbeddedShimResultTest {
   }
 
   @Test
-  void eo_d36_a_component_that_returns_itself_gives_its_own_proxy() throws Exception {
+  void eo_d26_a_component_that_returns_itself_gives_its_own_proxy() throws Exception {
     EmbeddedShim shim = shim(instance("p", c -> new Node("p")));
     HandleApi object = (HandleApi) shim.resolve(start(shim, "p"));
     assertSame(object, object.withModel("self"));

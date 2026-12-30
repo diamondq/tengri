@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -291,7 +291,7 @@ Summary: JP-I19 Status: done Blocked By: Desc: A name in `errors` that is not a 
 
 ### JP-I20 The HTTP shim makes an ordinary instance for a handle
 
-Summary: JP-I20 Status: in progress Blocked By: Desc: The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+Summary: JP-I20 Status: done Blocked By: Desc: The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*

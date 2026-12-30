@@ -209,7 +209,7 @@ public class JarShimResultTest {
   }
 
   @Test
-  void eo_d36_a_component_that_returns_itself_gives_its_own_proxy() throws Exception {
+  void eo_d26_a_component_that_returns_itself_gives_its_own_proxy() throws Exception {
     shim("Pj");
     HandleApi object = (HandleApi) mShim.resolve(start());
     assertSame(object, object.withModel("self"));
