@@ -287,6 +287,8 @@ Summary: JX-I19 Status: done Blocked By: Desc: The process shim reads a name in 
   - a process component whose binding maps an exit code to an error of an imported contract raises that error
 - *Implementation Item Dependencies:* `JH-I65`, `JP-I18`
 - *Evidence:* `ProcessProxy.errorClassName` in `java/shims/tengri-java-shim-process` finds `<Name>Exception` among the exception types of the method by its simple name (a qualified `Contract.Name` also by the last package segment, in lower case), looks for a family member in the package of each listed error and of the contract, and gives the plain `ProcessShimFailureException` for an unknown name; `ProcessShim.read` already skipped a file with a short contract id with a logged warning (`JH-I68`). `ProcessShimErrorNamesTest` (`ex_d18_*`, with `ImportedErrorsApi` and `lib.BoomException`) passes with `./mvnw.cmd -q install`; the whole reactor passes
+- *Known gaps:*
+  - a family member that the method does not list is found only in the package of a listed error or of the contract [tracked: P-C33]
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage

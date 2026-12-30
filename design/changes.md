@@ -6,7 +6,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (7)
+### open (11)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -17,6 +17,10 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  |  |
 | [P-C26](changes/2026/P-C26-revisit-returned-components-as-children.md) | Revisit whether a returned instance is a child that is tied to its producer | EO | 2026-12-29 |  |  |
 | [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  |  |
+| [P-C30](changes/2026/P-C30-jar-shim-reads-config-entry-kind-by-generated-name.md) | The Tengri JAR shim reads a config entry kind by its generated name | project | 2026-12-29 |  |  |
+| [P-C31](changes/2026/P-C31-test-and-manual-nits-from-the-namespace-work.md) | Test name and manual package name left over from the namespace work | project | 2026-12-29 |  |  |
+| [P-C32](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | Overloads of two imported types that have one simple name | project | 2026-12-29 |  |  |
+| [P-C33](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | The HTTP and process shims find a family error outside the packages they search | project | 2026-12-29 |  |  |
 
 ### done (22)
 

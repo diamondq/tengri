@@ -6,8 +6,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | · | 22 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 174 | · | · | 5 | · | 130 | · | · | · | · | 100% |
-| &nbsp;&nbsp;Project-scoped |  | 5 | · | 14 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **P: All of tengri** |  | 11 | · | 22 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 174 | · | · | 5 | · | 130 | · | · | · | · | 100% |
+| &nbsp;&nbsp;Project-scoped |  | 9 | · | 14 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 91 | · | · | 1 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 28 | · | · | · | · | · | · | · | · | · | no items |
@@ -32,6 +32,10 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
 | [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | open | EO |  | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
 | [P-C29 How a service reports capabilities that it only knows at run time](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | open | project |  | Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program. |
+| [P-C30 The Tengri JAR shim reads a config entry kind by its generated name](changes/2026/P-C30-jar-shim-reads-config-entry-kind-by-generated-name.md) | open | project |  | JarShim.java still reads a ConfigEntryKind with valueOf, which breaks ES-D34 and JH-D45 point 5; use the generated fromName. |
+| [P-C31 Test name and manual package name left over from the namespace work](changes/2026/P-C31-test-and-manual-nits-from-the-namespace-work.md) | open | project |  | Rename the jh_d45_* refusal test in HttpShimErrorNamesTest that really checks JH-D46 and ES-D30, and settle the Java package the manual gives for ConfigSource. |
+| [P-C32 Overloads of two imported types that have one simple name](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | open | project |  | Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30. |
+| [P-C33 The HTTP and process shims find a family error outside the packages they search](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | open | project |  | The error lookup of the HTTP and process shims finds a family member that the method does not list only in the package of a listed error or of the contract. |
 
 ## Blocked items
 

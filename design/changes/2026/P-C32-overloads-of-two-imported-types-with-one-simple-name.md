@@ -1,0 +1,22 @@
+# P-C32 Overloads of two imported types that have one simple name
+
+Summary: P-C32 Status: open Scope: project Desc: Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30.
+
+- *Created:* 2026-12-29
+- *Spawned:*
+- *Outcome:*
+
+Source: an observation of the child run of `P-C21`, during `JH-I64`; the user asked for it to be recorded.
+
+## Why
+
+1. **The erasure drops the namespace.** `Parameters.erasure` builds the erased form of a parameter from the bare simple name. Since `ES-D29` two imported contracts can each declare a type with the same simple name, so two methods that differ only by such types could look alike when the overloads of `JH-D30` are checked or named.
+
+## What to explore
+
+1. Whether the erasure should use the qualified name, and what that does to the overload names that `JH-D30` already fixes.
+2. A test with two imported types of one simple name.
+
+## Questions to settle when accepted
+
+1. *(todo)* Does the qualified erasure change any name that `JH-D30` already gives?

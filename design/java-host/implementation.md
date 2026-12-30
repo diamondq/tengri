@@ -985,6 +985,8 @@ Summary: JH-I64 Status: done Blocked By: Desc: A type expression may name a list
   - the example of the alias in `P-C21` loads and its two `Common` types are different
 - *Evidence:* `ImportedNamesTest` (`es_d29_*`, `es_d32_*`, `es_d33_*`) passes. `TypeParser` keeps the qualifier (`TypeExpr.Reference(qualifier, name)`, at most one period), the new `TypeScope` resolves a bare name (declared or listed), a qualified name (short name or alias) and `instance(...)`, and refuses the clashes and a qualifier that no import has; `TypeChecker`, `Capabilities` (imported enum, `CapabilityType` takes `Contract.Name`), `Descriptor.check(schema, imported)` (the values of the imported enum), `Rules` and `Errors` (`raises`, and the family of an imported base through `ErrorDecl.statedChecked`, `Errors.baseOf`, `allFields(scope, ...)` and `isChecked`) use it, `JavaGenerator.check(schema, imported)` runs them together, and `ImportLoader` finds the value uses by parsing the types and no longer by a text scan. The example of the alias loads from a folder and its two `Common.Color` have different ids. The generated code does not yet refer to an imported class (`JH-I65`). `./mvnw.cmd -q install` passed for the whole reactor.
 - *Implementation Item Dependencies:* `JH-I63`
+- *Known gaps:*
+  - `Parameters.erasure` uses the bare simple name, so two imported types with one simple name could collide in overloads [tracked: P-C32]
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I65 The Java generator writes the namespace, the imports and the unknown-enum error
@@ -1061,6 +1063,8 @@ Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the cod
   - no code copies one `ConfigEntryDescription` into another
 - *Implementation Item Dependencies:* `JH-I67`
 - *Evidence:* `JH-I67` had already removed the copy in `TengriImpl.fillSettings`: `fillSettings`, `fill`, `checkConfig` and the shim path in the builder all use `com.diamondq.tengri.common.ConfigEntryDescription`, and no code copies one into another (nothing was left to remove). `ConfigurationLookupTest` adds two tests (`jh_d46_*`): a store answers `lookup` for the entries of a component and for the entries of a shim, and gets the very object the shim described (`assertSame`), with no conversion.
+- *Known gaps:*
+  - `JarShim.java` still reads a `ConfigEntryKind` with `valueOf` and not the generated `fromName` (`ES-D34`, `JH-D45` point 5) [tracked: P-C30]
 - *Manual:* none
 
 ## Coverage
