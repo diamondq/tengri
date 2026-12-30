@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
  */
 class CoreApiGeneratedTest {
 
-  /** The package of each contract in the core API: the default one, except ConfigSource (JH-D45 point 3). */
+  /** The package of each contract in the core API: the default one of each id (JH-D48). */
   private static final Map<String, String> PACKAGES = Map.of("Common", "com.diamondq.tengri.common", "Shim",
-    "com.diamondq.tengri.shim", "ConfigSource", "com.diamondq.tengri.configuration");
+    "com.diamondq.tengri.shim", "ConfigSource", "com.diamondq.tengri.configsource");
 
   private static Path apiSources() {
     Path dir = Path.of("").toAbsolutePath();

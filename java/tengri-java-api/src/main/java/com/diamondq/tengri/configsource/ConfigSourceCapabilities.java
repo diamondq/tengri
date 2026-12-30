@@ -1,4 +1,4 @@
-package com.diamondq.tengri.configuration;
+package com.diamondq.tengri.configsource;
 
 /**
  * The capabilities of the contract ConfigSource (ES-D5).

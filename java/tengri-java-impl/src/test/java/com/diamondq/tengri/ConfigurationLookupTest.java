@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.TengriHostApiTest.FakeShim;
 import com.diamondq.tengri.TengriHostApiTest.Greeter;
-import com.diamondq.tengri.configuration.ConfigSource;
+import com.diamondq.tengri.configsource.ConfigSource;
 import com.diamondq.tengri.common.ConfigEntryDescription;
-import com.diamondq.tengri.configuration.Requester;
-import com.diamondq.tengri.configuration.RequesterKind;
+import com.diamondq.tengri.configsource.Requester;
+import com.diamondq.tengri.configsource.RequesterKind;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;

@@ -1,4 +1,4 @@
-package com.diamondq.tengri.configuration;
+package com.diamondq.tengri.configsource;
 
 /**
  * The enum RequesterKind (ES-D2, JH-D12).

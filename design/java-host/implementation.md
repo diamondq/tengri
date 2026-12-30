@@ -1067,7 +1067,7 @@ Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the cod
 
 ### JH-I70 The Java package of ConfigSource is configsource
 
-Summary: JH-I70 Status: todo Blocked By: Desc: `ConfigSource`, `ConfigSourceCapabilities`, `Requester` and `RequesterKind` move from `com.diamondq.tengri.configuration` to `com.diamondq.tengri.configsource`, and the manual says so.
+Summary: JH-I70 Status: done Blocked By: Desc: `ConfigSource`, `ConfigSourceCapabilities`, `Requester` and `RequesterKind` move from `com.diamondq.tengri.configuration` to `com.diamondq.tengri.configsource`, and the manual says so.
 
 - *Covers:* `JH-D48`
 - *Deliverables:*
@@ -1078,7 +1078,7 @@ Summary: JH-I70 Status: todo Blocked By: Desc: `ConfigSource`, `ConfigSourceCapa
   - no source, test or manual page names `com.diamondq.tengri.configuration`
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I69`
-- *Evidence:*
+- *Evidence:* The four classes and `package-info.java` are in `java/tengri-java-api/src/main/java/com/diamondq/tengri/configsource`; the host, the tests and `CoreApiGeneratedTest` import or generate that package; `manual/contract-schema-mappings.md` says `configsource`. `ConfigSourcePackageTest.jh_d48_*` checks the package and the `@Contract` id.
 - *Known gaps:*
 - *Manual:* none
 

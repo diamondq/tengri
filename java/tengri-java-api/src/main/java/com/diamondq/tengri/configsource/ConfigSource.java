@@ -1,4 +1,4 @@
-package com.diamondq.tengri.configuration;
+package com.diamondq.tengri.configsource;
 
 /**
  * The contract ConfigSource (ES-D7).
