@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
+import com.diamondq.tengri.shim.process.lib.BoomChildException;
 import com.diamondq.tengri.shim.process.lib.BoomException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -19,8 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * EX-D18: the names in {@code exitCodes.errors} and in the patterns of {@code stderr} are resolved against the contract,
- * and the contract id of a file is the full id.
+ * EX-D18, EX-D19: the names in {@code exitCodes.errors} and in the patterns of {@code stderr} are resolved against the
+ * contract (a bare name) or read as a full id (any other name), and the contract id of a file is the full id.
  */
 class ProcessShimErrorNamesTest {
 
@@ -83,15 +84,24 @@ class ProcessShimErrorNamesTest {
   }
 
   @Test
-  void ex_d18_a_qualified_error_of_an_imported_contract_is_the_class_of_that_contract() throws Exception {
-    ImportedErrorsApi api = api("Lib.Boom", ID);
-    assertThrows(BoomException.class, api::qualified);
+  void ex_d19_a_family_member_that_the_method_does_not_list_is_raised_by_its_full_id() throws Exception {
+    ImportedErrorsApi api = api("com.diamondq.tengri.shim.process.lib.BoomChild", ID);
+    BoomChildException ex = assertThrows(BoomChildException.class, api::qualified);
+    assertInstanceOf(ProcessShimFailureException.class, ex.getCause());
   }
 
   @Test
-  void ex_d18_a_qualified_name_of_another_contract_does_not_match_a_class_of_the_wrong_package() throws Exception {
-    ImportedErrorsApi api = api("Other.Boom", ID);
-    assertThrows(ProcessShimFailureException.class, api::qualified);
+  void ex_d19_the_contract_name_form_is_refused() throws Exception {
+    ImportedErrorsApi api = api("Lib.Boom", ID);
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::qualified);
+    assertTrue(ex.getMessage().contains("Lib.Boom"), ex.getMessage());
+  }
+
+  @Test
+  void ex_d19_an_unknown_full_id_is_the_failure_of_the_shim() throws Exception {
+    ImportedErrorsApi api = api("com.diamondq.tengri.shim.process.lib.Nope", ID);
+    ProcessShimFailureException ex = assertThrows(ProcessShimFailureException.class, api::qualified);
+    assertTrue(ex.getMessage().contains("Nope"), ex.getMessage());
   }
 
   @Test
@@ -102,9 +112,9 @@ class ProcessShimErrorNamesTest {
   }
 
   @Test
-  void ex_d18_a_pattern_that_names_an_imported_error_raises_the_class_of_its_contract() throws Exception {
-    ImportedErrorsApi api = api("Lib.Boom", ID);
-    assertThrows(BoomException.class, api::pattern);
+  void ex_d19_a_pattern_that_names_a_family_member_by_its_full_id_raises_it() throws Exception {
+    ImportedErrorsApi api = api("com.diamondq.tengri.shim.process.lib.BoomChild", ID);
+    assertThrows(BoomChildException.class, api::pattern);
   }
 
   @Test

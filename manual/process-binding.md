@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -227,13 +227,13 @@ stderr:
     - {match: "silent", error: Detailed, message: text}
 ```
 
-A name in `exitCodes.errors` and in a pattern of `stderr` is written as the schema of the contract writes it (`EX-D18`):
-bare (`BadInput`) for an error that the contract declares or imports with a list, and `Contract.Name` (`Lib.Boom`) for
-another error of an imported contract. The shim resolves the name against the contract and not against the file: it finds
-`<Name>Exception` among the exception types of the method, which are in the package of the contract that declares each
-error, and a qualified name must also match the contract (the last segment of the package, in lower case). A member of the
-family of a listed error is looked for in the package of each listed error and of the contract. A name that matches no
-class is a `ProcessShimFailureException` that says the error cannot be made. The `contractId` of the file is the full id
+A name in `exitCodes.errors` and in a pattern of `stderr` is bare (`BadInput`) for an error that the contract declares or
+imports with a list (`EX-D18`). Any other error of an imported contract, such as a member of a family that the method does
+not list, is written by its full id (`EX-D19`, `ES-D30`): `com.acme.lib.Boom`, the id of the contract's package and the
+name. The `Contract.Name` form (`Lib.Boom`) is not read. The shim resolves the name against the contract and not against
+the file: for a bare name the class is `<Name>Exception` among the exception types that the method lists (otherwise in the
+package of the contract), and for a full id it is `<id>Exception`, which the shim loads from the id and does not search
+for. A name that matches no class is a `ProcessShimFailureException` that says the error cannot be made. The `contractId` of the file is the full id
 of the contract (`ES-D30`), as in `com.diamondq.tengri.test.Tool`; a file with a short id is skipped with a logged warning.
 
 A declared error reaches the caller as the generated class `<Name>Exception` of the contract that declares it. The
