@@ -429,6 +429,25 @@
      and embedded components are registered in code.
   3. Each implementation item of `P-C23` brings its rows of the matrix.
 
+- **JH-D57** *(approved)* **The builder sets the wait limit with `waitLimit(Duration)`.**
+  `JH-D52` point 3 says that the builder sets the wait, and `JH-D41` point 5 the limit of a swapping proxy, but no
+  decision names the method. This adds to the public API of `P-C23`:
+  1. `Tengri.Builder` has `Builder waitLimit(Duration limit)`. It is 5 seconds (`TengriProxy.DEFAULT_WAIT_LIMIT`) when
+     not called, and a null or negative limit raises `TengriInvalidCallException`.
+  2. One limit covers both waits: the wait of `IF_NONE` for the start of another caller (`EO-D40` point 3) and the wait
+     of a call on a swapping proxy (`JH-D41` point 5), which the host passes to the handle of each proxy that a shim
+     makes.
+
+- **JH-D58** *(proposed)* **A shim gets the handle of an instance from `Tengri.newHandle()`.**
+  `JH-D51` says that a shim calls `attach` with the handle of an instance, but not how a shim gets the handle. A shim
+  module sees only the core API, so this adds to the public API of `P-C23`:
+  1. `Tengri` has `TengriHandleControl newHandle()`. `TengriHandleControl` has `handle()`, which gives the
+     `TengriHandle` that the component sees, and `close()`, which ends it. `TengriHandle` has no `close`, so a
+     component cannot end its own handle.
+  2. A shim makes one control per instance, calls `attach` with `handle()` on the real object (`JH-D51` point 2) and
+     closes the control after the `close()` of the object returns (`JH-D51` point 4). A `restart` reuses the control.
+  3. A call on the handle or on its finders after `close()` raises `IllegalStateException`.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**
