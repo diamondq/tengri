@@ -989,9 +989,9 @@ Summary: JH-I64 Status: done Blocked By: Desc: A type expression may name a list
 
 ### JH-I65 The Java generator writes the namespace, the imports and the unknown-enum error
 
-Summary: JH-I65 Status: todo Blocked By: Desc: The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
+Summary: JH-I65 Status: done Blocked By: Desc: The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
 
-- *Covers:* `ES-D30`, `ES-D31`, `ES-D34`, `JH-D45`
+- *Covers:* `ES-D30`, `ES-D31`, `ES-D34`, `JH-D45`, `JH-D47`
 - *Deliverables:*
   - Code: the package of a contract is the namespace, a period and the contract name in lower case, and the package option maps a contract id to a package; the generated code refers to the class of an imported type or error in the package of the contract that declares it and writes no class for it; `@Contract` carries the full contract id; a contract with no `methods:` gets its types and errors and no interface; the reader of every generated enum raises `TengriInvalidCallException` that names the enum and the name, and not `valueOf` of the language
   - Unit tests: the package of a contract and the option, a record that uses an imported enum, an error of an imported contract, a types-only contract, `@Contract` with the full id, an unknown enum name on read (`jh_d45_*`, `es_d30_*`, `es_d34_*`)
@@ -1000,6 +1000,7 @@ Summary: JH-I65 Status: todo Blocked By: Desc: The generator writes each contrac
   - `./mvnw.cmd -q install` passes for the generator module
   - the generated source of a contract that imports `Common` compiles against the classes of `Common` only
 - *Implementation Item Dependencies:* `JH-I64`
+- *Evidence:* `NamespacePackagesTest` (`jh_d45_*`, `jh_d47_*`, `es_d30_*`, `es_d31_*`, `es_d34_*`) and `ErrorFamilyTest` (`jh_d47_*`) pass. `JavaNames` gives the package of a contract and the class of an imported type or error, the package option maps a contract id, `@Contract` carries the full id, a contract with no methods gets no interface, and the reader of a generated enum raises `TengriInvalidCallException`. The generated class of an error is never final (`JH-D47`), so an error that extends an imported error compiles against the classes of its contract only. `./mvnw.cmd -q install` passed for the whole reactor.
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I66 The manual writes the mappings for an imported type and the id of an error
@@ -1017,7 +1018,7 @@ Summary: JH-I66 Status: todo Blocked By: Desc: The mapping page says that an imp
 
 ### JH-I67 The tengri schemas are in one namespace and share Common
 
-Summary: JH-I67 Status: blocked Blocked By: JH-I65 Desc: `tengri-schemas` holds `Shim`, `ConfigSource`, `Service` and the new `Common` in the namespace `com.diamondq.tengri`, under the folders of their ids, and the core API is made again.
+Summary: JH-I67 Status: todo Blocked By: Desc: `tengri-schemas` holds `Shim`, `ConfigSource`, `Service` and the new `Common` in the namespace `com.diamondq.tengri`, under the folders of their ids, and the core API is made again.
 
 - *Covers:* `JH-D46`
 - *Deliverables:*
@@ -1071,6 +1072,7 @@ Summary: JH-I69 Status: blocked Blocked By: JH-I67 Desc: `Tengri.fillSettings` a
 | `ES-D35` | `JH-I66` | `es_d35_*` |
 | `JH-D45` | `JH-I63`, `JH-I65` | `jh_d45_*` |
 | `JH-D46` | `JH-I67`, `JH-I68`, `JH-I69` | `jh_d46_*` |
+| `JH-D47` | `JH-I65` | `jh_d47_*` |
 | `EO-D33` | `JH-I61` | `eo_d33_*` |
 | `EO-D21` | `JH-I27` | `eo_d21_*` |
 | `EO-D32` | `JH-I57`, `JH-I58`, `JH-I59` | none |

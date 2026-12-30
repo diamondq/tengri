@@ -258,7 +258,7 @@ Summary: JP-I17 Status: done Blocked By: Desc: The HTTP shim asks an instance th
 
 ### JP-I18 The HTTP shim resolves the error names of a binding against the contract
 
-Summary: JP-I18 Status: blocked Blocked By: JH-I65 Desc: The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+Summary: JP-I18 Status: todo Blocked By: Desc: The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
 
 - *Covers:* `EH-D11`, `JH-D45`
 - *Deliverables:*

@@ -333,6 +333,14 @@
   3. The contract ids change to the full id (`com.diamondq.tengri.shim.Shim`) in the descriptors, in the manifest
      headers of the Tengri JAR shim, in `@Contract`, in the host, the shims and the tests, with no alias (`EO-D22`).
 
+- **JH-D47** *(approved)* **The class of a generated error is never final.**
+  `JH-D28` point 1 makes the class of an error `final` unless another error of the same contract extends it. Since
+  `ES-D29` an error may extend an error of an imported contract, and the generator of the imported contract cannot know
+  that, so a final class would make the extending class fail to compile (found in `JH-I65`):
+  1. The generated class of an error is not `final`, whether or not an error of its own contract extends it. The rest
+     of point 1 stays: it extends the class of its base, and an error with no base extends `Exception` or
+     `RuntimeException`.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D28)* **Restart of a parent component and its children.**

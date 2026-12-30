@@ -1,8 +1,10 @@
 package com.diamondq.tengri.schema.generator.errors;
 
 import com.diamondq.tengri.schema.generator.GeneratedFile;
+import com.diamondq.tengri.schema.generator.GeneratorOptions;
 import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
+import com.diamondq.tengri.schema.generator.JavaNames;
 import com.diamondq.tengri.schema.generator.model.ErrorDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
 import com.diamondq.tengri.schema.generator.model.MethodDecl;
@@ -85,10 +87,6 @@ public final class Errors {
     return schema.errors().stream().filter(e -> e.name().equals(baseName)).findFirst().orElseThrow(
       () -> new SchemaException(error.position(), "The error '" + error.name() + "' extends '" + baseName
         + "', which the schema does not declare (ES-D16)"));
-  }
-
-  private static boolean isExtended(Schema schema, ErrorDecl error) {
-    return schema.errors().stream().anyMatch(e -> error.name().equals(e.extendsName()));
   }
 
   /**
@@ -284,6 +282,31 @@ public final class Errors {
   }
 
   /**
+   * @param method a method of the schema of the names
+   * @param names the Java names of the declarations of the schema
+   * @return the full names of the exception classes of the errors that the method lists, declared or imported, each in
+   *         the package of the contract that declares it (JH-D45 point 4), in the order listed; the built-in error is
+   *         left out
+   */
+  public static List<String> thrownTypes(MethodDecl method, JavaNames names) {
+    List<String> types = new ArrayList<>();
+    for (String name : method.errors())
+      if (!name.equals(BUILT_IN))
+        types.add(names.errorClass(name, method.position()));
+    return types;
+  }
+
+  /**
+   * @param method a method of the schema of the names
+   * @param names the Java names of the declarations of the schema
+   * @return the <code>throws</code> clause of the Java method, with a leading space, or an empty text
+   */
+  public static String throwsClause(MethodDecl method, JavaNames names) {
+    List<String> types = thrownTypes(method, names);
+    return types.isEmpty() ? "" : " throws " + String.join(", ", types);
+  }
+
+  /**
    * Generates the exception class of every declared error.
    *
    * @param schema a schema that was checked
@@ -303,30 +326,73 @@ public final class Errors {
    * @return one source file per declared error
    */
   public static List<GeneratedFile> generate(Schema schema, String javaPackage, OptionalStyle style) {
+    return generate(schema, JavaNames.of(schema, Map.of(),
+      GeneratorOptions.DEFAULTS.withPackage(schema.id(), javaPackage)), style);
+  }
+
+  /**
+   * Generates the exception class of every declared error, in the package of the contract, with the classes of the
+   * imported types and errors written in full (JH-D45 point 4).
+   *
+   * @param schema a schema that was checked
+   * @param names the Java names of the declarations of the schema
+   * @param style how an optional field is written
+   * @return one source file per declared error
+   */
+  public static List<GeneratedFile> generate(Schema schema, JavaNames names, OptionalStyle style) {
     List<GeneratedFile> files = new ArrayList<>();
+    String javaPackage = names.ownPackage();
     for (ErrorDecl error : schema.errors()) {
       String name = javaClassName(error);
-      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source(schema, error, javaPackage, style)));
+      files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java",
+        source(schema, error, names, style)));
     }
     return files;
   }
 
-  private static String source(Schema schema, ErrorDecl error, String javaPackage, OptionalStyle style) {
+  /** A field with the names of the contract that declares it, as its type is written there. */
+  private record Inherited(FieldDecl field, JavaNames names) {
+  }
+
+  /** The fields of the family of an error, a base first, each with the names of its own contract. */
+  private static List<Inherited> familyFields(JavaNames names, TypeScope.Resolved error) {
+    List<Inherited> fields = new ArrayList<>();
+    ErrorDecl decl = (ErrorDecl) error.decl();
+    if (decl.extendsName() != null)
+      fields.addAll(familyFields(names, baseOf(names.scope(), error)));
+    JavaNames owner = names.in(error.owner());
+    for (FieldDecl field : decl.fields())
+      fields.add(new Inherited(field, owner));
+    return fields;
+  }
+
+  private static String source(Schema schema, ErrorDecl error, JavaNames names, OptionalStyle style) {
+    String javaPackage = names.ownPackage();
     String name = javaClassName(error);
-    boolean extended = isExtended(schema, error);
-    String superclass = error.extendsName() == null ? javaSuperclass(error) : javaClassName(base(schema, error));
+    TypeScope.Resolved self = new TypeScope.Resolved(schema, error.name(), error, false);
+    String superclass;
+    if (error.extendsName() == null)
+      superclass = javaSuperclass(error);
+    else {
+      TypeScope.Resolved base = baseOf(names.scope(), self);
+      // The class of a base of this contract is in this package, and the class of an imported base is written in full.
+      superclass = base.imported() ? names.errorClass(base) : javaClassName((ErrorDecl) base.decl());
+    }
+    // ES-D16 point 2: the family is checked or unchecked as its root is, also when the root is imported.
+    boolean checked = isChecked(names.scope(), self);
     String nullableString = JavaGenerator.nullable("java.lang.String");
     String nullableThrowable = JavaGenerator.nullable("java.lang.Throwable");
-    List<FieldDecl> all = allFields(schema, error);
+    List<Inherited> family = familyFields(names, self);
+    List<FieldDecl> all = family.stream().map(Inherited::field).toList();
     int inherited = all.size() - error.fields().size();
     StringBuilder source = new StringBuilder();
     source.append("package ").append(javaPackage).append(";\n\n");
-    source.append("/**\n * The ").append(error.checked() ? "checked" : "unchecked").append(" error ")
+    source.append("/**\n * The ").append(checked ? "checked" : "unchecked").append(" error ")
       .append(error.name());
     if (error.extendsName() != null)
       source.append(", which extends the error ").append(error.extendsName());
     source.append(" (ES-D4, ES-D16, ES-D17, JH-D7, JH-D28).\n */\n");
-    source.append("public ").append(extended ? "" : "final ").append("class ").append(name).append(" extends ")
+    source.append("public class ").append(name).append(" extends ")
       .append(superclass).append(" {\n\n");
     source.append("  private static final long serialVersionUID = 1L;\n\n");
     source.append("  /** The declared message of the error, for translation and for tools (JH-D28 point 4). */\n");
@@ -344,12 +410,13 @@ public final class Errors {
     }
     List<String> parameters = new ArrayList<>();
     List<String> arguments = new ArrayList<>();
-    for (FieldDecl field : all) {
-      parameters.add(JavaGenerator.javaType(field.type(), field.position(), style) + " " + field.name());
+    for (Inherited each : family) {
+      FieldDecl field = each.field();
+      parameters.add(JavaGenerator.javaType(field.type(), field.position(), style, each.names()) + " " + field.name());
       arguments.add(field.name());
     }
     for (FieldDecl field : error.fields()) {
-      String type = JavaGenerator.javaType(field.type(), field.position(), style);
+      String type = JavaGenerator.javaType(field.type(), field.position(), style, names);
       source.append("\n  private final ").append(type).append(' ').append(field.name()).append(";\n");
     }
     // The constructor with the declared message.
@@ -409,7 +476,7 @@ public final class Errors {
         .append(literal(field.type().strip())).append(", TENGRI_TYPES);\n");
     source.append("  }\n");
     for (FieldDecl field : error.fields()) {
-      String type = JavaGenerator.javaType(field.type(), field.position(), style);
+      String type = JavaGenerator.javaType(field.type(), field.position(), style, names);
       source.append("\n  /**\n   * @return the field ").append(field.name()).append(note(field, style)).append("\n   */\n");
       source.append("  public ").append(type).append(' ').append(field.name()).append("() {\n");
       source.append("    return ").append(field.name()).append(";\n  }\n");

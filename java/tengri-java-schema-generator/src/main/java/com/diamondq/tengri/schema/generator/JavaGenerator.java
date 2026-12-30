@@ -79,21 +79,40 @@ public final class JavaGenerator {
     java.util.Objects.requireNonNull(options, "options");
     if (!SourceVersion.isName(javaPackage))
       throw new IllegalArgumentException("'" + javaPackage + "' is not a legal Java package name");
-    check(schema, java.util.Map.of());
+    return generate(schema, java.util.Map.of(), options.withPackage(schema.id(), javaPackage));
+  }
+
+  /**
+   * Generates the contract in the package of its namespace (JH-D45 point 3), or in the package that the options map
+   * its id to, and refers to the classes of the contracts that it imports, which are not generated again (JH-D45 points
+   * 1 and 4). A contract with no methods gets its types and errors and no interface (ES-D31 point 3).
+   *
+   * @param schema the contract to generate
+   * @param imported the contracts that it imports, by id, as loaded by <code>ImportLoader</code>
+   * @param options the options, with the package of a contract where it is not the default
+   * @return the source files
+   * @throws SchemaException if the schema breaks a rule, with the position of the fault
+   */
+  public static List<GeneratedFile> generate(Schema schema, java.util.Map<String, Schema> imported,
+    GeneratorOptions options) {
+    java.util.Objects.requireNonNull(options, "options");
+    check(schema, imported);
+    JavaNames names = JavaNames.of(schema, imported, options);
+    String javaPackage = names.ownPackage();
     List<GeneratedFile> files = new ArrayList<>();
     for (TypeDecl type : schema.types()) {
       String body = switch (type) {
         case EnumDecl e -> enumSource(e);
-        case RecordDecl r -> recordSource(r, schema, options.optionalStyle());
+        case RecordDecl r -> recordSource(r, schema, options.optionalStyle(), names);
       };
       String source = "package " + javaPackage + ";\n\n" + body;
       files.add(new GeneratedFile(javaPackage.replace('.', '/') + "/" + type.name() + ".java", source));
     }
-    files.addAll(Errors.generate(schema, javaPackage, options.optionalStyle()));
-    GeneratedFile methods = Parameters.generate(schema, javaPackage, options.optionalStyle());
+    files.addAll(Errors.generate(schema, names, options.optionalStyle()));
+    GeneratedFile methods = Parameters.generate(schema, names, options.optionalStyle());
     if (methods != null)
       files.add(methods);
-    GeneratedFile capabilities = Capabilities.generate(schema, javaPackage, options.optionalStyle());
+    GeneratedFile capabilities = Capabilities.generate(schema, names, options.optionalStyle());
     if (capabilities != null)
       files.add(capabilities);
     // JH-D27 point 3: the package is marked @NullMarked, unless the policy is never.
@@ -143,7 +162,19 @@ public final class JavaGenerator {
    * @throws SchemaException if the type is not allowed
    */
   public static String javaType(String type, Position position, OptionalStyle style) {
-    return javaType(TypeParser.parse(type, position), false, style);
+    return javaType(type, position, style, JavaNames.NONE);
+  }
+
+  /**
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @param style how an optional value is written (JH-D26)
+   * @param names the Java names of the declarations, which write an imported class in full (JH-D45 point 4)
+   * @return the Java type, as it is written for a record component, an error field or a result
+   * @throws SchemaException if the type is not allowed
+   */
+  public static String javaType(String type, Position position, OptionalStyle style, JavaNames names) {
+    return javaType(TypeParser.parse(type, position), false, style, names, type, position);
   }
 
   /**
@@ -168,10 +199,24 @@ public final class JavaGenerator {
    * @throws SchemaException if the type is not allowed
    */
   public static String boxedJavaType(String type, Position position, OptionalStyle style) {
+    return boxedJavaType(type, position, style, JavaNames.NONE);
+  }
+
+  /**
+   * Like {@link #boxedJavaType(String, Position, OptionalStyle)}, with the names of the declarations (JH-D45 point 4).
+   *
+   * @param type a type as written in a schema
+   * @param position where it was read
+   * @param style how an optional element is written (JH-D26)
+   * @param names the Java names of the declarations
+   * @return the Java type with the primitives boxed
+   * @throws SchemaException if the type is not allowed
+   */
+  public static String boxedJavaType(String type, Position position, OptionalStyle style, JavaNames names) {
     TypeExpr expr = TypeParser.parse(type, position);
     if (expr instanceof TypeExpr.Optional o)
       expr = o.inner();
-    return nullable(javaType(expr, true, style));
+    return nullable(javaType(expr, true, style, names, type, position));
   }
 
   /**
@@ -209,7 +254,8 @@ public final class JavaGenerator {
     return style == OptionalStyle.OPTIONAL ? "empty when absent" : "may be null";
   }
 
-  private static String javaType(TypeExpr expr, boolean boxed, OptionalStyle style) {
+  private static String javaType(TypeExpr expr, boolean boxed, OptionalStyle style, JavaNames names, String text,
+    Position position) {
     return switch (expr) {
       case TypeExpr.Primitive p -> switch (p.kind()) {
         case BOOL -> boxed ? "java.lang.Boolean" : "boolean";
@@ -222,16 +268,18 @@ public final class JavaGenerator {
         // ES-D23, JH-D32: an any is an Object; the compact constructor checks the tag.
         case ANY -> "java.lang.Object";
       };
-      case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true, style) + ">";
-      case TypeExpr.MapOf m -> "java.util.Map<" + javaType(m.key(), true, style) + ", "
-        + javaType(m.value(), true, style) + ">";
+      case TypeExpr.ListOf l -> "java.util.List<" + javaType(l.element(), true, style, names, text, position) + ">";
+      case TypeExpr.MapOf m -> "java.util.Map<" + javaType(m.key(), true, style, names, text, position) + ", "
+        + javaType(m.value(), true, style, names, text, position) + ">";
       // JH-D26 point 2: with the optional style the inner type is boxed, and an optional element is an Optional too.
       // JH-D27 point 1: in the null style the value can be null, so it is marked; an Optional is never null.
       case TypeExpr.Optional o -> style == OptionalStyle.OPTIONAL
-        ? "java.util.Optional<" + javaType(o.inner(), true, style) + ">" : nullable(javaType(o.inner(), true, style));
-      case TypeExpr.Reference r -> r.name();
-      // ES-D20, JH-D31 point 1: a returned instance is the contract itself.
-      case TypeExpr.Instance p -> p.name();
+        ? "java.util.Optional<" + javaType(o.inner(), true, style, names, text, position) + ">"
+        : nullable(javaType(o.inner(), true, style, names, text, position));
+      // JH-D45 point 4: an imported type is the class in the package of the contract that declares it.
+      case TypeExpr.Reference r -> names.type(r, position);
+      // ES-D20, JH-D31 point 1: a returned instance is the contract itself, or an imported one (ES-D32).
+      case TypeExpr.Instance p -> names.contract(p, text, position);
     };
   }
 
@@ -245,18 +293,27 @@ public final class JavaGenerator {
         throw new SchemaException(type.position(),
           "The value '" + value + "' is repeated in the enum '" + type.name() + "'");
     }
+    // ES-D34, JH-D45 point 5: a name that the enum does not have is the invalid-call error, and never valueOf.
     return "/**\n * The enum " + type.name() + " (ES-D2, JH-D12).\n */\npublic enum " + type.name() + " {\n  "
-      + String.join(",\n  ", type.values()) + "\n}\n";
+      + String.join(",\n  ", type.values()) + ";\n\n"
+      + "  /**\n   * Reads a value by its name, which is case sensitive (ES-D34).\n   *\n"
+      + "   * @param name the name of a value\n   * @return the value\n"
+      + "   * @throws com.diamondq.tengri.TengriInvalidCallException if the enum has no value of that name; the message names\n"
+      + "   *           the enum and the name\n   */\n"
+      + "  public static " + type.name() + " fromName(java.lang.String name) {\n"
+      + "    for (" + type.name() + " value : values())\n      if (value.name().equals(name))\n        return value;\n"
+      + "    throw new com.diamondq.tengri.TengriInvalidCallException(\"The name '\" + name + \"' is not a value of the enum '"
+      + type.name() + "'\");\n  }\n}\n";
   }
 
-  private static String recordSource(RecordDecl type, Schema schema, OptionalStyle style) {
+  private static String recordSource(RecordDecl type, Schema schema, OptionalStyle style, JavaNames names) {
     List<String> components = new ArrayList<>();
     StringBuilder notes = new StringBuilder();
     for (FieldDecl field : type.fields()) {
       if (FORBIDDEN_COMPONENTS.contains(field.name()))
         throw new SchemaException(field.position(), "The field name '" + field.name() + "' of the record '"
           + type.name() + "' cannot be a Java record component, because it is a method of Object");
-      components.add(javaType(field.type(), field.position(), style) + " " + field.name());
+      components.add(javaType(field.type(), field.position(), style, names) + " " + field.name());
       if (isOptionalType(field.type(), field.position()))
         notes.append(" * @param ").append(field.name()).append(" optional, ").append(optionalNote(style)).append("\n");
     }

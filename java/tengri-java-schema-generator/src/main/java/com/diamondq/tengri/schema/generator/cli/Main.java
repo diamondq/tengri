@@ -17,7 +17,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The command line of the schema generator (JH-D11). It takes the contract schema file, the root folder of the output
@@ -38,7 +40,7 @@ public final class Main {
   /** The exit code of wrong arguments. */
   public static final int EXIT_USAGE = 2;
 
-  static final String USAGE = "Usage: java -jar tengri-java-schema-generator-cli.jar [--optional=null|optional] [--package-info=auto|never] [--import-path=<folder-or-zip>]... <schema-file> <root-folder> <package>";
+  static final String USAGE = "Usage: java -jar tengri-java-schema-generator-cli.jar [--optional=null|optional] [--package-info=auto|never] [--import-path=<folder-or-zip>]... [--package=<contract id>=<package>]... <schema-file> <root-folder> [<package>]";
 
   private Main() {
   }
@@ -65,8 +67,20 @@ public final class Main {
     PackageInfo packageInfo = GeneratorOptions.DEFAULTS.packageInfo();
     List<String> positional = new ArrayList<>();
     List<Path> importPath = new ArrayList<>();
+    Map<String, String> packages = new LinkedHashMap<>();
     try {
       for (String arg : args) {
+        // JH-D45 point 3: the package of a contract, by its id, for a contract to generate or an imported one.
+        if (arg.startsWith("--package=")) {
+          String mapping = arg.substring("--package=".length());
+          int equals = mapping.indexOf('=');
+          if (equals <= 0 || equals == mapping.length() - 1)
+            throw new IllegalArgumentException("'" + arg + "' is not allowed; use --package=<contract id>=<package>");
+          if (packages.put(mapping.substring(0, equals), mapping.substring(equals + 1)) != null)
+            throw new IllegalArgumentException("The contract '" + mapping.substring(0, equals)
+              + "' is given a package twice");
+        }
+        else
         // JH-D45 point 1: a repeatable, ordered search path of folders and zips that only resolves imports.
         if (arg.startsWith("--import-path="))
           importPath.add(Path.of(arg.substring("--import-path=".length())));
@@ -88,15 +102,24 @@ public final class Main {
       err.println(USAGE);
       return EXIT_USAGE;
     }
-    if (positional.size() != 3) {
-      err.println("Expected 3 arguments but got " + positional.size() + ".");
+    if (positional.size() != 2 && positional.size() != 3) {
+      err.println("Expected 2 or 3 arguments but got " + positional.size() + ".");
       err.println(USAGE);
       return EXIT_USAGE;
     }
-    GeneratorOptions options = new GeneratorOptions(optionalStyle, packageInfo);
+    GeneratorOptions options;
+    try {
+      options = new GeneratorOptions(optionalStyle, packageInfo, packages);
+    }
+    catch (IllegalArgumentException e) {
+      err.println(e.getMessage());
+      err.println(USAGE);
+      return EXIT_USAGE;
+    }
     Path schemaFile = Path.of(positional.get(0));
     Path root = Path.of(positional.get(1));
-    String javaPackage = positional.get(2);
+    // The third argument is the package of the contract to generate, as the option for its id would be (JH-D45 point 3).
+    String javaPackage = positional.size() == 3 ? positional.get(2) : null;
     if (!Files.isRegularFile(schemaFile)) {
       err.println("The schema file '" + schemaFile + "' does not exist or is not a file.");
       err.println(USAGE);
@@ -111,8 +134,14 @@ public final class Main {
     try {
       Schema schema = SchemaReader.read(schemaFile);
       // ES-D31: the imported contracts are found by id, checked and linked; they are not generated (JH-D45).
-      ImportLoader.load(List.of(schema), SearchPath.of(importPath));
-      files = JavaGenerator.generate(schema, javaPackage, options);
+      ImportLoader.Loaded loaded = ImportLoader.load(List.of(schema), SearchPath.of(importPath));
+      if (javaPackage != null) {
+        if (packages.containsKey(schema.id()))
+          throw new IllegalArgumentException("The package of '" + schema.id() + "' is given twice, by --package and by"
+            + " the <package> argument");
+        options = options.withPackage(schema.id(), javaPackage);
+      }
+      files = JavaGenerator.generate(schema, loaded.imported(), options);
     }
     catch (SchemaException e) {
       err.println(schemaFile + ": " + e.getMessage());

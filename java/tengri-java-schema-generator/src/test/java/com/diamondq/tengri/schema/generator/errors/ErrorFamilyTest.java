@@ -180,7 +180,7 @@ class ErrorFamilyTest {
   // ---- the generated classes ----
 
   @Test
-  void jh_d28_a_class_is_not_final_when_it_is_extended_and_extends_its_base(@TempDir Path out) throws Exception {
+  void jh_d47_a_generated_error_class_is_never_final_and_extends_its_base(@TempDir Path out) throws Exception {
     try (URLClassLoader loader = generated(FAMILY, out)) {
       Class<?> base = loader.loadClass("com.acme.speech.SpeechEngineException");
       Class<?> mid = loader.loadClass("com.acme.speech.VoiceNotFoundException");
@@ -191,9 +191,9 @@ class ErrorFamilyTest {
       assertEquals(base, mid.getSuperclass());
       assertFalse(Modifier.isFinal(mid.getModifiers()));
       assertEquals(mid, leaf.getSuperclass());
-      assertTrue(Modifier.isFinal(leaf.getModifiers()));
+      assertFalse(Modifier.isFinal(leaf.getModifiers()));
       assertEquals(RuntimeException.class, unrelated.getSuperclass());
-      assertTrue(Modifier.isFinal(unrelated.getModifiers()));
+      assertFalse(Modifier.isFinal(unrelated.getModifiers()));
     }
   }
 

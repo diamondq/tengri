@@ -130,7 +130,7 @@ class ParametersTest {
   @Test
   void jh_d20_the_generated_contract_carries_the_contract_id_in_the_source() {
     String source = store(JavaGenerator.generate(SchemaReader.read(YAML), "com.acme.store"));
-    assertTrue(source.contains("@com.diamondq.tengri.Contract(\"Store\")\npublic interface Store {"), source);
+    assertTrue(source.contains("@com.diamondq.tengri.Contract(\"com.acme.store.Store\")\npublic interface Store {"), source);
   }
 
   @Test
@@ -150,7 +150,7 @@ class ParametersTest {
       ParametersTest.class.getClassLoader())) {
       Class<?> store = loader.loadClass("com.acme.store.Store");
       Contract annotation = store.getAnnotation(Contract.class);
-      assertEquals("Store", annotation.value());
+      assertEquals("com.acme.store.Store", annotation.value());
     }
   }
 

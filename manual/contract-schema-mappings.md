@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -115,9 +115,29 @@ methods:
 ## Java
 
 The generator makes one Java interface for the schema, with a method for each declared method. It writes the annotation
-`@Contract` of the core API (`com.diamondq.tengri`) on that contract, and the annotation holds the contract id
-(ES-D6) of the schema, such as `@Contract("Shim")`. The id does not depend on the Java name or package of
-the contract. The annotation is kept at run time, and the host matches the contract id of a component to it (JH-D20).
+`@Contract` of the core API (`com.diamondq.tengri`) on that contract, and the annotation holds the full contract id
+(ES-D6, ES-D30), such as `@Contract("com.diamondq.tengri.shim.Shim")`. The id does not depend on the Java name or package
+of the contract. The annotation is kept at run time, and the host matches the contract id of a component to it (JH-D20).
+A contract with no `methods:` gets its types and errors and no interface (ES-D31 point 3, JH-I65).
+
+### The Java package and the classes of an imported contract
+
+The Java package of a contract is its namespace, a period and the contract name in lower case (ES-D30, JH-D45 point 3,
+JH-I65): `com.diamondq.tengri.shim` for `Shim`, and `com.acme.common` for the `Common` of namespace `com.acme`. The
+generated files go in the folders of that package. The id of the contract does not change with the package.
+
+- The command line option `--package=<contract id>=<package>` maps one contract id to a package, and it is repeatable.
+  It sets the package of the contract that is generated, and it gives the package in which the classes of an imported
+  contract are found, so a project that imports a contract that was built with such an option gives the same option.
+  The third argument `<package>` of the command line stays and is the same as `--package=<id of the schema>=<package>`;
+  both for one id is an error, and with neither the package is the default one.
+- A type or an error of an imported contract is written as the class of the contract that declares it, in the package
+  of that contract, such as `com.acme.common.Color`, and no class is written for it (JH-D45 point 4). The class of an
+  error is `<package of the contract that declares it>.<name>Exception`, in a record, an error field, a parameter, a
+  result, a `throws` clause, the `extends` of an error and the enum of a capability. `instance(Common)` of an imported
+  contract is the interface of that contract in its package.
+- The generated source of a contract that imports `Common` compiles against the classes of `Common` only: the JAR of
+  the library of `Common` is on the class path, and the contract that imports it writes none of its classes.
 
 ### The Java type of an optional value
 
@@ -177,7 +197,7 @@ errors:
 The `message:` is the default. Whoever raises the error may give another message for that occurrence, and a cause.
 
 In Java (JH-D28) the class of an error extends the class of its base (an error with no base extends `Exception` or
-`RuntimeException`, as its `checked` says), and it is `final` unless another error extends it. `SpeechEngineException`
+`RuntimeException`, as its `checked` says), and it is never `final` (JH-D47), so that another contract may extend it. `SpeechEngineException`
 has these members (shown with `--optional=null`; the nullness annotations are `@Nullable` from JSpecify):
 
 | Member | Meaning |
@@ -237,6 +257,12 @@ text.
   names. In OpenAPI 3.1 the keys are `propertyNames` with the `enum` list, as the rules table says, and in Protobuf the
   map is `map<string, T>` with the name as the key; the receiver checks the key in both, and a key that is not a value
   of the enum is the invalid-call error on read.
+
+An unknown name is always the invalid-call error (ES-D34, JH-D45 point 5, JH-I65). Every generated Java enum has the
+static reader `fromName(String)`, which returns the value of that name (the name is case sensitive) and otherwise raises
+`TengriInvalidCallException` with a message that names the enum and the name, such as `The name 'blue' is not a value of
+the enum 'Color'`. The reader of a capability (`fromValues`) does the same for an enum capability, and for an imported
+enum too. Neither uses `valueOf` of the language, whose message is the language's own.
 
 ## The any type
 

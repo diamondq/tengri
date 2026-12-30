@@ -148,7 +148,7 @@ class JavaGeneratorTest {
     assertEquals(List.of("com/acme/store/Color.java", "com/acme/store/Point.java", "com/acme/store/Everything.java",
       "com/acme/store/package-info.java"),
       files.stream().map(GeneratedFile::path).toList());
-    assertTrue(files.get(0).content().contains("public enum Color {\n  red,\n  green\n}"), files.get(0).content());
+    assertTrue(files.get(0).content().contains("public enum Color {\n  red,\n  green;\n"), files.get(0).content());
     assertTrue(files.get(1).content().contains("public record Point(long x, double y)"), files.get(1).content());
     assertTrue(files.get(2).content().contains("java.util.List<java.util.Map<java.lang.String, @org.jspecify.annotations.Nullable Color>> colors"));
     assertTrue(files.get(2).content().contains("java.lang.@org.jspecify.annotations.Nullable Long counts"));

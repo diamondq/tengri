@@ -1,4 +1,4 @@
-<!-- covers: JH-I13, JH-I33, JH-I35 -->
+<!-- covers: JH-I13, JH-I33, JH-I35, JH-I65 -->
 # The schema generator command line
 
 The schema generator reads a contract schema (YAML) and writes the generated Java source (JH-D11).
@@ -6,7 +6,7 @@ The schema generator reads a contract schema (YAML) and writes the generated Jav
 ## Arguments
 
 ```
-java -jar tengri-java-schema-generator-1.0.0-cli.jar <schema-file> <root-folder> <package>
+java -jar tengri-java-schema-generator-1.0.0-cli.jar <schema-file> <root-folder> [<package>]
 ```
 
 Two flags may come before the three arguments (JH-D26):
@@ -25,7 +25,13 @@ with exit code 2 and the usage line.
 
 - `schema-file`: the contract schema file, in UTF-8.
 - `root-folder`: the root folder of the output. It is created if it does not exist.
-- `package`: the Java package of the generated types, such as `com.acme.store`.
+- `package`: the Java package of the generated types, such as `com.acme.store`. It may be left out, and the package is
+  then the namespace of the contract, a period and its name in lower case (`com.acme.store` for the contract `Store` of
+  the namespace `com.acme`, JH-D45 point 3).
+- `--package=<contract id>=<package>` (repeatable) maps a contract id to a Java package. It sets the package of the
+  contract to generate (the same as the `package` argument, so giving both for one id is refused), and gives the
+  package in which the classes of an imported contract are found. An imported contract is never generated.
+- `--import-path=<folder or zip>` (repeatable) adds an entry to the search path that finds the imported contracts.
 
 The source files are written under the root folder, in the folders of the package, for example
 `<root-folder>/com/acme/store/Point.java`. Each written file is listed on the standard output.

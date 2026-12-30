@@ -2,7 +2,9 @@ package com.diamondq.tengri.schema.generator.capabilities;
 
 import com.diamondq.tengri.schema.generator.GeneratedFile;
 import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
+import com.diamondq.tengri.schema.generator.GeneratorOptions;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
+import com.diamondq.tengri.schema.generator.JavaNames;
 import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.RuleDecl;
@@ -159,15 +161,31 @@ public final class Capabilities {
    * @return the source file, or null if the contract declares no capability
    */
   public static GeneratedFile generate(Schema schema, String javaPackage, OptionalStyle style) {
+    return generate(schema, JavaNames.of(schema, Map.of(),
+      GeneratorOptions.DEFAULTS.withPackage(schema.id(), javaPackage)), style);
+  }
+
+  /**
+   * Generates the typed form of the capabilities, in the package of the contract, with the class of an imported enum
+   * written in full (JH-D45 points 3 and 4).
+   *
+   * @param schema a schema whose capabilities were checked
+   * @param names the Java names of the declarations of the schema
+   * @param style how an optional capability is written (JH-D26, ES-D26 point 2)
+   * @return the source file, or null if the contract declares no capability
+   */
+  public static GeneratedFile generate(Schema schema, JavaNames javaNames, OptionalStyle style) {
     if (schema.capabilities().isEmpty())
       return null;
+    String javaPackage = javaNames.ownPackage();
     String name = schema.name() + SUFFIX;
     List<String> components = new ArrayList<>();
     List<String> copies = new ArrayList<>();
     List<String> names = new ArrayList<>();
     for (CapabilityDecl capability : schema.capabilities()) {
       CapabilityType type = typeOf(capability);
-      String enumName = type.isEnum() ? CapabilityType.enumName(capability.type()) : null;
+      String enumName = type.isEnum() ? javaNames.enumClass(CapabilityType.enumName(capability.type()), capability.position())
+        : null;
       boolean optional = CapabilityType.isOptional(capability.type());
       components.add((optional ? optionalType(type, enumName, style) : type.javaType(enumName)) + " " + capability.name());
       names.add(literal(capability.name()));
@@ -206,7 +224,7 @@ public final class Capabilities {
       }
       source.append("  }\n");
     }
-    source.append(valuesSource(schema, name, style));
+    source.append(valuesSource(schema, name, style, javaNames));
     source.append("}\n");
     return new GeneratedFile(javaPackage.replace('.', '/') + "/" + name + ".java", source.toString());
   }
@@ -224,7 +242,7 @@ public final class Capabilities {
    * The members that turn the typed form into the values of the wire and back (JH-D29 points 2 and 4):
    * <code>TYPES</code>, <code>toValues()</code> and the static <code>fromValues(...)</code>.
    */
-  private static String valuesSource(Schema schema, String name, OptionalStyle style) {
+  private static String valuesSource(Schema schema, String name, OptionalStyle style, JavaNames names) {
     List<String> types = new ArrayList<>();
     List<String> puts = new ArrayList<>();
     List<String> reads = new ArrayList<>();
@@ -246,7 +264,8 @@ public final class Capabilities {
       String put = "tengri$map.put(" + literal(n) + ", " + value + ");\n";
       puts.add(!optional ? "    " + put : "    if (" + (style == OptionalStyle.OPTIONAL ? n + ".isPresent()" : n + " != null")
         + ")\n      " + put);
-      String enumName = type.isEnum() ? CapabilityType.enumName(capability.type()) : null;
+      String enumName = type.isEnum() ? names.enumClass(CapabilityType.enumName(capability.type()), capability.position())
+        : null;
       String read = switch (type) {
         case BOOL -> "tengri$value(values, " + literal(n) + ", \"bool\").flag()";
         case INT -> "tengri$value(values, " + literal(n) + ", \"int\").number()";
@@ -299,11 +318,13 @@ public final class Capabilities {
       .append("    java.util.List<").append(STRING).append("> texts = tengri$value(values, name, \"texts\").texts();\n")
       .append("    if (texts.stream().anyMatch(java.util.Objects::isNull))\n      throw new ").append(INVALID)
       .append("(\"The capability '\" + name + \"' has an element that is not text\");\n    return texts;\n  }\n");
+    // ES-D34: a name that the enum does not have is the invalid-call error, found by the name and never by valueOf.
     s.append("\n  private static <E extends java.lang.Enum<E>> E tengri$enum(java.lang.Class<E> type, ").append(STRING)
-      .append(" name, ").append(STRING).append(" text) {\n    try {\n      return java.lang.Enum.valueOf(type, text);\n    }\n")
-      .append("    catch (java.lang.IllegalArgumentException e) {\n      throw new ").append(INVALID)
+      .append(" name, ").append(STRING).append(" text) {\n")
+      .append("    for (E value : type.getEnumConstants())\n      if (value.name().equals(text))\n        return value;\n")
+      .append("    throw new ").append(INVALID)
       .append("(\"The value '\" + text + \"' of the capability '\" + name + \"' is not a value of the enum '\"\n")
-      .append("        + type.getSimpleName() + \"'\");\n    }\n  }\n");
+      .append("      + type.getSimpleName() + \"'\");\n  }\n");
     s.append("\n  private static <E extends java.lang.Enum<E>> java.util.List<E> tengri$enums(java.lang.Class<E> type, ")
       .append(STRING).append(" name, java.util.List<").append(STRING).append("> texts) {\n")
       .append("    java.util.List<E> result = new java.util.ArrayList<>();\n")
