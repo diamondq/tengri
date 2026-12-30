@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -173,10 +173,27 @@ Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKin
 - *Known gaps:*
 - *Manual:* none
 
+### JT-I12 The JAR shim reads the contract id of an instance config entry
+
+Summary: JT-I12 Status: todo Blocked By: Desc: The Tengri JAR shim reads `Tengri-Component-<id>-Config-<n>-ContractId` for a config entry of kind `instance` and sets the `contractId` of the entry description.
+
+- *Covers:* `JT-D9`
+- *Deliverables:*
+  - Code: the manifest parser reads the header, requires it for the kind `instance`, skips a component whose `instance` entry has none with a logged warning, and passes the value as the `contractId` of the `ConfigEntryDescription`
+  - Unit tests: an `instance` entry with and without the header, and a header on another kind (`jt_d9_*`)
+  - Manual: `manual/jar-components.md` names the header
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I11`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JT-D9` | `JT-I12` | `jt_d9_*` |
 | `EO-D35` | `JT-I4`, `JT-I5`, `JT-I11` | `eo_d35_*` |
 | `EO-D36` | `JT-I11` | `eo_d36_*` |
 | `JH-D49` | `JT-I11` | `jh_d49_*` |

@@ -1,9 +1,9 @@
 # P-C34 Open points from the work on instances without children
 
-Summary: P-C34 Status: open Scope: project Desc: Four points that the run of `P-C26` noticed and that no decision settles: the Tengri JAR `contractId`, the `{instanceId}` of a process handle command, the health command on a handle restart, and `InstanceChildren` in `JH-D37`.
+Summary: P-C34 Status: accepted Scope: project Desc: Four points that the run of `P-C26` noticed and that no decision settles: the Tengri JAR `contractId`, the `{instanceId}` of a process handle command, the health command on a handle restart, and `InstanceChildren` in `JH-D37`.
 
 - *Created:* 2026-12-30
-- *Spawned:*
+- *Spawned:* `EO-D37`, `EX-D20`, `JT-D9`, `JT-I12`, `JX-I22`, `JP-I21`
 
 Source: observations of the child run of `P-C26`; the user asked for them to be recorded in one change.
 
@@ -23,4 +23,4 @@ Source: observations of the child run of `P-C26`; the user asked for them to be 
 
 ## Questions to settle when accepted
 
-1. *(todo)* Which of the four points need a decision, and which only a correction of the text?
+1. *(done; by EO-D37)* Which of the four points need a decision, and which only a correction of the text? Three: the `contractId` header (`JT-D9`), the `{instanceId}` of a handle command (`EX-D20`) and the lifecycle of a handle instance (`EO-D37`, the user chose the same lifecycle). The fourth, `InstanceChildren` in `JH-D37`, is a revision of the text that the user approved.

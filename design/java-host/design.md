@@ -396,12 +396,11 @@
   `hasValues`. Should it become a helper of the core API (so the shims share it), or stay in each shim? Found during
   `JE-I3` and `JT-I3` (`P-C13`).
 
-- **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19, JH-D38, JH-D39)* **The Java core is split into an API and an implementation.**
+- **JH-D37** *(approved; supersedes JH-D2, JH-D9, JH-D10; modified by JH-D8, JH-D15, JH-D19, JH-D38, JH-D39; revised 2026-12-30)* **The Java core is split into an API and an implementation.**
   The artifact `tengri-java-core` ends. The Java tree has these changes (`P-C19`):
   1. `tengri-java-api` (`com.diamondq.tengri.java`, folder `java/tengri-java-api`) holds what a host, a component and a
      shim use: the contracts, records, annotations, errors, the `shim` and `configuration` packages, `RecordRules`,
-     `CapabilityFilter`, and the helpers `TengriProxy`, `TengriAny`, `AnyCallCheck`, `ComponentCapabilities` and
-     `InstanceChildren`. It declares no dependency on a shim or on the implementation.
+     `CapabilityFilter`, and the helpers `TengriProxy`, `TengriAny`, `AnyCallCheck` and `ComponentCapabilities`. It declares no dependency on a shim or on the implementation.
   2. `tengri-java-impl` (`com.diamondq.tengri.java`, folder `java/tengri-java-impl`) holds the implementation of
      `Tengri` and the tests that exist now in the core.
   3. `Tengri` is a contract. `Tengri.builder()` loads a `TengriFactory` (a contract of the API with

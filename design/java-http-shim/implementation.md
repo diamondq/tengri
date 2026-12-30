@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -305,10 +305,27 @@ Summary: JP-I20 Status: done Blocked By: Desc: The HTTP shim makes an ordinary, 
 - *Evidence:* `HttpShim.newHandleInstance` in `java/shims/tengri-java-shim-http` makes an `Instance` for a handle (its own id, its own `HttpTransport` made from the config of the instance that returned the handle, the component id `<component>/<method>`, no `parentInstanceId`) that `HttpProxy` asks for through its `HandleMaker`; it is in `running()`, is wrapped by `TengriProxy.wrap` with `TengriProxy.known`, sends `release` to its current transport when it stops or the shim closes, and is restarted and reconfigured as any other; `InstanceChildren` is no longer used and the old issuer transport is gone. `HttpShimHandleTest` is rewritten (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`, `eh_d8_*`, `eh_d10_*`, with the test helper `com.diamondq.tengri.TestHost`); the section "A method that returns an instance" of `manual/http-binding.md`. 197 of the 208 tests of the module pass; the 11 of `HttpShimRequiresTest` fail only because the Tengri JAR shim, which `Tengri.builder()` loads, does not build until `JT-I11`
 - *Manual:* `manual/http-binding.md`
 
+### JP-I21 A handle instance of the HTTP shim has the lifecycle of any instance
+
+Summary: JP-I21 Status: todo Blocked By: Desc: The HTTP shim restarts and reconfigures an instance made for a handle as any other instance, with the health check of its component.
+
+- *Covers:* `EO-D37`
+- *Deliverables:*
+  - Code: `restart` and `reconfigure` of a handle instance run the same steps as for any instance
+  - Unit tests: the restart and reconfigure of a handle instance with its health check (`eo_d37_*`)
+  - Manual: `manual/http-binding.md` states the rule
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+- *Implementation Item Dependencies:* `JP-I20`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EO-D37` | `JP-I21` | `eo_d37_*` |
 | `EO-D35` | `JP-I10`, `JP-I11`, `JP-I20` | `eo_d35_*` |
 | `EO-D36` | `JP-I20` | `eo_d36_*` |
 | `JH-D49` | `JP-I20` | `jh_d49_*` |

@@ -6,7 +6,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (7)
+### open (6)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -16,7 +16,12 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C23](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | One component finds and uses another component | project | 2026-12-29 |  |  |
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  |  |
 | [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  |  |
-| [P-C34](changes/2026/P-C34-open-points-from-the-instance-handle-work.md) | Open points from the work on instances without children | project | 2026-12-30 |  |  |
+
+### accepted (1)
+
+| Change | Title | Scope | Created | Source | Spawned |
+|---|---|---|---|---|---|
+| [P-C34](changes/2026/P-C34-open-points-from-the-instance-handle-work.md) | Open points from the work on instances without children | project | 2026-12-30 |  | `EO-D37`, `EX-D20`, `JT-D9`, `JT-I12`, `JX-I22`, `JP-I21` |
 
 ### done (27)
 

@@ -117,7 +117,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   3. The fields of the error are read from JSON on stderr by name, when it is JSON, and are absent or zero otherwise.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12, EX-D14; revised 2026-12-30)* **A method may return an instance as a handle.**
+- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12, EX-D14, EX-D20; revised 2026-12-30)* **A method may return an instance as a handle.**
   This completes `EX-D6` point 2, for a method whose result is a component (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle`. The handle is the trimmed stdout text, or the text at a dotted `path` into JSON
      on stdout.
@@ -182,6 +182,11 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   1. A bare name is an error that the contract declares or imports with a list, as in `EX-D18`.
   2. Any other error of an imported contract is written by its full id (`ES-D30`), and the shim finds its class from
      the id. `Contract.Name` is not read.
+
+- **EX-D20** *(approved; modifies EX-D11)* **`{instanceId}` in a handle command is the id of the handle instance.**
+  This completes `EX-D11` (`P-C34`). In the nested `methods` and the `release` of a handle, `{instanceId}` is the
+  `instanceId` of the instance that the shim made for that handle (`EO-D36` point 3), and not the id of the instance
+  whose method returned the handle. `{handle}` stays the handle (`EX-D11` point 2).
 
 ## Questions
 

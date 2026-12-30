@@ -25,7 +25,7 @@ further shims, so that more shims can be installed.
   `Class`, an unknown class, a class that does not implement the contract, a malformed capability) is skipped with a
   logged warning and does not stop the other components of the JAR or of the folder. Each JAR gets its own class loader
   whose parent is the class loader of the shim, so the contract classes are shared with the host.
-- **JT-D4** *(approved; modifies JT-D3)* **The component id, its contract id and its config entries.**
+- **JT-D4** *(approved; modifies JT-D3; modified by JT-D9)* **The component id, its contract id and its config entries.**
   This adds to the headers of `JT-D3` (`P-C6`):
   1. The `componentId` of a `ComponentRef` (`EO-D14`) is the `<id>` of the manifest. When two JARs list the same `<id>`, the
      first JAR by file name wins and the other is skipped with a logged warning.
@@ -78,6 +78,13 @@ further shims, so that more shims can be installed.
      child stops, the shim closes its object if it is `AutoCloseable`.
   3. When the contract has `instanceCapabilities`, the shim calls `capabilities(described)` on the instance after
      `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
+
+- **JT-D9** *(approved; modifies JT-D4)* **A config entry of kind instance has a ContractId header.**
+  This completes `JT-D4` point 3 for the `instance` kind of `ES-D36` (`P-C34`):
+  1. `Tengri-Component-<id>-Config-<n>-ContractId` is the id of the contract of the instance that the entry takes. It is
+     required when the `-Kind` is `instance`, and it becomes the `contractId` of the `ConfigEntryDescription`.
+  2. For any other kind it is ignored. An `instance` entry without it is malformed, so the component is skipped with a
+     logged warning, as `JT-D4` point 3 says of a malformed entry.
 
 ## Questions
 
