@@ -1,10 +1,10 @@
 # P-C20 Move the instance operations of Tengri to ComponentFinder
 
-Summary: P-C20 Status: open Scope: JH Desc: Move `stop` and `reconfigure` from `Tengri` to `ComponentFinder<T>`, where they take an `InstanceEntry<T>`, and leave `Tengri` with the operations of the host as a whole.
+Summary: P-C20 Status: done Scope: JH Desc: Move `stop` and `reconfigure` from `Tengri` to `ComponentFinder<T>`, where they take an `InstanceEntry<T>`, and leave `Tengri` with the operations of the host as a whole.
 
 - *Created:* 2026-12-28
 - *Spawned:* `JH-D40`, `JH-I55`
-- *Outcome:*
+- *Outcome:* `JH-D40` settles the five questions, and `JH-I55` made it: `ComponentFinder<T>` has `stop(InstanceEntry<T>)`, `reconfigure(InstanceEntry<T>, ComponentConfig)` and `instanceOf(Object)`, `Tengri` lost `stop`, `reconfigure` and `requireMethod`, and the callers and the manual pages go through the finder.
 
 Source: the user's request after `P-C19`, in which `Tengri` becomes a contract. This change changes the contract that `P-C19` made; `P-C19` is done.
 

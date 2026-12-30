@@ -232,7 +232,7 @@ class HttpShimRequiresTest {
     host(Map.of("baseUrl", first.url()));
     InstanceRef instance = mShim.start(instance(requires("")), cfg());
     mTengri.finder(ServiceApi.class).find("(componentId=svc)")
-      .forEach(i -> mTengri.stop(i.ref()));
+      .forEach(i -> mTengri.finder(ServiceApi.class).stop(i));
     assertEquals(1, sCloses.size());
     mShim.restart(instance);
     assertEquals(2, mServiceConfigs.size(), "the service started again");

@@ -50,4 +50,11 @@ available, but it loads only embedded components, so it cannot have new shims ad
   3. When the contract has `instanceCapabilities`, the shim calls `capabilities(described)` on the instance after
      `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
 
+- **JE-D5** *(approved)* **The embedded shim asks through TengriCapabilityReporter.**
+  This is what the shim does since `P-C28` (`ES-D28`, `EO-D33`, `JH-D43`), in place of point 3 of `JE-D4`, which is not edited:
+  1. After `start` (before it returns), `restart` and `reconfigure`, and after the start of a child, the shim asks the
+     instance through the helper of `JH-D36`, which calls `reported(described)` when the instance implements
+     `TengriCapabilityReporter`. An instance that does not implement it gives no answer, and the described values stand.
+  2. The shim never calls a method named `capabilities`, whatever the contract says (`JH-D44` point 3).
+
 ## Questions

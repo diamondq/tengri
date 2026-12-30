@@ -275,8 +275,8 @@ class JarShimTest {
     InstanceEntry<Greeter> b = finder.acquire("(gpu=false)", StartPolicy.ALWAYS).orElseThrow();
     assertEquals("b", b.instance().greet());
     assertEquals(2, finder.find("(|(gpu=true)(gpu=false))").size());
-    finder.stop(a.ref());
-    finder.stop(b.ref());
+    finder.stop(a);
+    finder.stop(b);
     assertTrue(finder.find("(|(gpu=true)(gpu=false))").isEmpty());
   }
 

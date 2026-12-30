@@ -210,8 +210,8 @@ class ConfigurationLookupTest {
     store(shim, new FakeStore().with("name", "fromStore"), null);
     InstanceRef made = shim.running("p", "Greeter", Map.of(), "hi");
     Tengri tengri = host(shim);
-    InstanceRef hosted = tengri.finder(Greeter.class).find(null).get(0).ref();
-    tengri.reconfigure(hosted, new ComponentConfig(Map.of()));
+    InstanceEntry<Greeter> hosted = tengri.finder(Greeter.class).find(null).get(0);
+    tengri.finder(Greeter.class).reconfigure(hosted, new ComponentConfig(Map.of()));
     assertEquals(Map.of("name", "fromStore"), shim.lastReconfigure.settings());
     assertTrue(shim.calls.contains("reconfigure " + made.instanceId()));
   }

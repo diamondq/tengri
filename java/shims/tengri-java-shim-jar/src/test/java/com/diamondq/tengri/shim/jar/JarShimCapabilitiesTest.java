@@ -37,7 +37,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The Tengri JAR shim asks an instance for its capabilities (EO-D23, JT-D8 point 3). */
+/** The Tengri JAR shim asks an instance through TengriCapabilityReporter (EO-D23, EO-D33, JH-D43, JT-D8 point 3). */
 class JarShimCapabilitiesTest {
 
   @TempDir
@@ -66,19 +66,19 @@ class JarShimCapabilitiesTest {
    * that records the described values it was asked with in the system property named by "rec".
    */
   private static String answering(String cls) {
-    return HEAD + cls + " implements com.diamondq.tengri.shim.jar.CapApi { final ComponentConfig c; public " + cls
+    return HEAD + cls + " implements com.diamondq.tengri.shim.jar.CapApi, com.diamondq.tengri.TengriCapabilityReporter<" + CAP + "> { final ComponentConfig c; public " + cls
       + "(ComponentConfig c) { this.c = c; } public String ping() { return \"pong\"; } public " + CAP
-      + " capabilities(" + CAP + " d) { if (\"true\".equals(c.settings().get(\"bad\"))) throw new "
+      + " reported(" + CAP + " d) { if (\"true\".equals(c.settings().get(\"bad\"))) throw new "
       + "IllegalStateException(\"no\"); String rec = c.settings().get(\"rec\"); if (rec != null) System.setProperty(rec, "
       + "d.streaming() + \":\" + d.limit()); String l = c.settings().get(\"l\"); if (l == null) return null; return new "
       + CAP + "(\"true\".equals(c.settings().get(\"s\")), Long.parseLong(l)); } }";
   }
 
-  /** A Greeter object (a contract with no capabilities method) that has an Optional-returning method of that name. */
+  /** A CapApi object that does not implement the reporter interface but has a method named capabilities. */
   private static String optional(String cls) {
-    return HEAD + cls + " implements com.diamondq.tengri.shim.jar.Greeter { public " + cls
-      + "(ComponentConfig c) { } public String greet() { return \"hi\"; } public java.util.Optional<" + CAP
-      + "> capabilities(" + CAP + " d) { return java.util.Optional.empty(); } }";
+    return HEAD + cls + " implements com.diamondq.tengri.shim.jar.CapApi { public " + cls
+      + "(ComponentConfig c) { } public String ping() { return \"pong\"; } public " + CAP + " capabilities(" + CAP
+      + " d) { return new " + CAP + "(true, 99); } }";
   }
 
   private static String plain(String cls) {
@@ -165,7 +165,7 @@ class JarShimCapabilitiesTest {
   }
 
   @Test
-  void jt_d8_a_component_that_does_not_override_the_method_keeps_the_described_values() throws Exception {
+  void jt_d8_a_component_that_does_not_implement_the_reporter_keeps_the_described_values() throws Exception {
     capJar("Ans");
     shim();
     InstanceRef started = mShim.start(ref(), new ComponentConfig(Map.of()));
@@ -174,7 +174,7 @@ class JarShimCapabilitiesTest {
   }
 
   @Test
-  void jt_d8_an_contract_without_the_method_gets_no_call() throws Exception {
+  void jt_d8_a_component_without_the_reporter_gets_no_call() throws Exception {
     jar("Pl", plain("Pl"), Greeter.class.getName(), "Greeter", "k=true");
     shim();
     InstanceRef started = mShim.start(new ComponentRef("a", "Greeter"), new ComponentConfig(Map.of()));
@@ -182,10 +182,10 @@ class JarShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_an_empty_optional_gives_no_answer() throws Exception {
-    jar("Opt", optional("Opt"), Greeter.class.getName(), "Greeter", "streaming=false,limit=1");
+  void eo_d33_a_method_named_capabilities_is_not_called() throws Exception {
+    jar("Opt", optional("Opt"), CapApi.class.getName(), "CapApi", "streaming=false,limit=1");
     shim();
-    InstanceRef started = mShim.start(new ComponentRef("a", "Greeter"), new ComponentConfig(Map.of()));
+    InstanceRef started = mShim.start(ref(), new ComponentConfig(Map.of()));
     assertEquals(values(false, 1), started.capabilities());
   }
 
@@ -247,6 +247,6 @@ class JarShimCapabilitiesTest {
     assertEquals(0, finder.find("(limit<=1)").size());
     List<InstanceEntry<CapApi>> found = new ArrayList<>(finder.find("(streaming=true)"));
     assertEquals(values(true, 7), found.get(0).ref().capabilities());
-    finder.stop(started.ref());
+    finder.stop(started);
   }
 }

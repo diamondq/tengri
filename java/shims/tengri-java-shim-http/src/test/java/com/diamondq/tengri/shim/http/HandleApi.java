@@ -8,11 +8,10 @@ import com.diamondq.tengri.shim.CapabilityValue;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
 /**
- * A contract whose methods return an instance of the contract itself (ES-D20, JH-D31), with {@code instanceCapabilities}
- * (ES-D18), as the schema generator writes it. It is the medialy-style {@code withModel}.
+ * A contract whose methods return an instance of the contract itself (ES-D20, JH-D31), with capabilities that an instance
+ * reports, as a hand-written fixture. It is the medialy-style {@code withModel}.
  */
 @Contract("HandleApi")
 @ReturnsInstance
@@ -40,15 +39,6 @@ public interface HandleApi {
         "A capability is missing");
       return new HandleApiCapabilities(s.flag(), l.number());
     }
-  }
-
-  /**
-   * @param described the described values
-   * @return the values of this instance, or null when the described values stand
-   */
-  @ContractMethod("capabilities")
-  default @Nullable HandleApiCapabilities capabilities(HandleApiCapabilities described) {
-    return null;
   }
 
   String name();

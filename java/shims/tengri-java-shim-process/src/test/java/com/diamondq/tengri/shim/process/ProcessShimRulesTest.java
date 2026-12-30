@@ -45,9 +45,9 @@ class ProcessShimRulesTest {
     mSeen = mTemp.resolve("seen.txt");
     mReply = mTemp.resolve("reply.json");
     mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, folder.toString())));
-    String methods = "    ping:\n      args: [-cp, \"{config.cp}\", " + HELPER + ", args, pong]\n      result: {encoding: text}\n"
-      + "    capabilities:\n      args: [-cp, \"{config.cp}\", " + HELPER + ", capture, \"{config.seen}\", "
-      + "\"{config.reply}\"]\n      stdin: {encoding: json, param: described}\n      result: {encoding: json}\n";
+    String methods = "  report:\n    args: [-cp, \"{config.cp}\", " + HELPER + ", capture, \"{config.seen}\", "
+      + "\"{config.reply}\"]\n    stdin: {encoding: json, param: described}\n    result: {encoding: json}\n  methods:\n"
+      + "    ping:\n      args: [-cp, \"{config.cp}\", " + HELPER + ", args, pong]\n      result: {encoding: text}\n";
     write(folder, "good", "{low: 1, high: 5}", methods);
     write(folder, "bad", "{low: 5, high: 1}", methods);
   }
@@ -56,7 +56,7 @@ class ProcessShimRulesTest {
     throws Exception {
     Files.writeString(folder.resolve(id + ".yaml"), "componentId: " + id + "\ncontractId: RuleApi\njavaInterface: "
       + RuleApi.class.getName() + "\ncapabilities: " + capabilities + "\nbinding:\n  program: {name: java, "
-      + "config: java}\n  methods:\n" + methods, StandardCharsets.UTF_8);
+      + "config: java}\n" + methods, StandardCharsets.UTF_8);
   }
 
   private static String classesDir() {

@@ -33,7 +33,8 @@ final class ServiceProxy
   }
 
   @Override
-  public Object invoke(Object proxy, Method method, Object[] args) {
+  public Object invoke(Object proxy, Method method, Object[] args)
+    throws Throwable {
     if (method.getDeclaringClass() == Object.class) {
       return switch (method.getName()) {
         case "toString" -> "ServiceComponent[" + mComponentId + ", " + mInterface.getSimpleName() + "]";

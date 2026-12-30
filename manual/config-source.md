@@ -11,7 +11,7 @@ The lookup runs before the check of the required entries, on:
 
 - `configShim` of each shim, which `build()` calls;
 - `start` of a component, which `ComponentFinder.get` calls;
-- `reconfigure` of an instance, which `Tengri.reconfigure` calls.
+- `reconfigure` of an instance, which `ComponentFinder.reconfigure` calls.
 
 A start that a shim makes itself (an auto start) is not made by the host and does not use the lookup.
 

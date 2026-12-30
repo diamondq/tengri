@@ -84,11 +84,11 @@ public class JarShimChildrenTest {
   /** A HandleApi object whose withModel returns a new object, itself ("self") or the one of the test ("other"). */
   private static String node(String cls) {
     return "package p; import com.diamondq.tengri.shim.ComponentConfig; public class " + cls + " implements " + HAPI
-      + ", AutoCloseable { final String name; public " + cls + "(ComponentConfig c) { this(\"" + cls + "\"); } " + cls
+      + ", com.diamondq.tengri.TengriCapabilityReporter<" + HCAP + ">, AutoCloseable { final String name; public " + cls + "(ComponentConfig c) { this(\"" + cls + "\"); } " + cls
       + "(String n) { name = n; } public String name() { return name; } public " + HAPI + " withModel(String m) { "
       + "if (m.equals(\"self\")) return this; if (m.equals(\"other\")) return (" + HAPI + ") " + TEST + ".OTHER; "
       + "return new " + cls + "(\"child-\" + m); } public java.util.Optional<" + HAPI + "> maybeModel(String m) { "
-      + "return java.util.Optional.of(withModel(m)); } public " + HCAP + " capabilities(" + HCAP + " d) { " + TEST
+      + "return java.util.Optional.of(withModel(m)); } public " + HCAP + " reported(" + HCAP + " d) { " + TEST
       + ".ASKED.add(name + \":\" + d.streaming() + \":\" + d.limit()); return name.startsWith(\"child\") ? new "
       + HCAP + "(d.streaming(), d.limit() + 100) : null; } public void close() { " + TEST
       + ".EVENTS.add(\"close \" + name); } }";
@@ -374,12 +374,12 @@ public class JarShimChildrenTest {
     assertEquals(other.ref().instanceId(), known.instanceId());
     assertNull(known.parentInstanceId());
     // the producer stops, and the instance that it returned stays public and running
-    tengri.stop(parent.ref());
+    finder.stop(parent);
     assertEquals(List.of("close Pk"), EVENTS);
     List<InstanceEntry<HandleApi>> found = finder.find("(componentId=o)");
     assertEquals(1, found.size());
     assertEquals("Po", found.get(0).instance().name());
-    tengri.stop(other.ref());
+    finder.stop(other);
   }
 
   @Test
@@ -390,17 +390,17 @@ public class JarShimChildrenTest {
     InstanceEntry<HandleApi> parent = finder.acquire("(componentId=a)", StartPolicy.ALWAYS).orElseThrow();
     HandleApi child = parent.instance().withModel("m");
     assertEquals("child-m", child.name());
-    InstanceRef instance = tengri.instanceOf(child).orElseThrow();
-    assertEquals(parent.ref().instanceId(), instance.parentInstanceId());
+    InstanceEntry<HandleApi> instance = finder.instanceOf(child).orElseThrow();
+    assertEquals(parent.ref().instanceId(), instance.ref().parentInstanceId());
     assertEquals(1, finder.find("(componentId=a)").size());
     assertEquals(1, finder.find("(!(zz=true))").size());
 
-    tengri.stop(instance);
+    finder.stop(instance);
     assertEquals(List.of("close child-m"), EVENTS);
     assertThrows(IllegalStateException.class, child::name);
     assertEquals("Pl", parent.instance().name());
     assertEquals(1, finder.find("(!(zz=true))").size());
     assertNotSame(parent.instance(), child);
-    tengri.stop(parent.ref());
+    finder.stop(parent);
   }
 }

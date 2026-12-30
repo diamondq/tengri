@@ -1,9 +1,7 @@
 package com.diamondq.tengri;
 
-import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ShimConfig;
-import java.lang.reflect.Method;
 import java.util.Optional;
 
 /**
@@ -28,26 +26,6 @@ public interface Tengri
    */
   static Builder builder() {
     return TengriFactories.find(Thread.currentThread().getContextClassLoader()).newBuilder();
-  }
-
-  /**
-   * Checks that a method name belongs to a contract.
-   *
-   * @param componentContract the contract
-   * @param methodName the method name
-   * @throws TengriInvalidCallException when an argument is null
-   * @throws TengriUnknownMethodException when the contract has no public method of that name
-   */
-  static void requireMethod(Class<?> componentContract, String methodName) {
-    if (componentContract == null || methodName == null) {
-      throw new TengriInvalidCallException("The contract and the method name are required");
-    }
-    for (Method method : componentContract.getMethods()) {
-      if (method.getName().equals(methodName)) {
-        return;
-      }
-    }
-    throw new TengriUnknownMethodException(componentContract.getName(), methodName);
   }
 
   /**
@@ -79,29 +57,6 @@ public interface Tengri
    * @throws TengriInvalidCallException when the argument is null, not a contract or has no {@link Contract}
    */
   <T> ComponentFinder<T> finder(Class<T> componentContract);
-
-  /**
-   * Changes the config of a running instance (JH-D19 point 4). The host checks the config against the entries that
-   * {@code describe} gives for the component (JH-D18) and then calls the shim that made the instance.
-   *
-   * @param instance the instance, named by its instance id alone
-   * @param config the new config
-   * @throws TengriInvalidCallException when an argument is null
-   * @throws TengriException when the config lacks a required entry (the cause is a
-   *         {@link com.diamondq.tengri.shim.ConfigInvalidException} that names it, and the shim is not called), when
-   *         the instance is not found, or when the shim fails
-   */
-  void reconfigure(InstanceRef instance, ComponentConfig config);
-
-  /**
-   * Stops an instance through the shim that made it (JH-D19 point 3). An instance that is gone, or whose shim is not
-   * known, raises no error (EO-D14 point 4).
-   *
-   * @param instance the instance, named by its instance id alone
-   * @throws TengriInvalidCallException when the instance is null
-   * @throws TengriException when the shim fails to stop it
-   */
-  void stop(InstanceRef instance);
 
   /**
    * Closes the host (JH-D34 point 1): stops every running instance of every shim, the children of an instance before it

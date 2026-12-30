@@ -1,6 +1,7 @@
 package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.AnyCallCheck;
+import com.diamondq.tengri.TengriCapabilityReporter;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.ContractMethod;
@@ -42,6 +43,9 @@ final class HttpProxy
 
   private final Map<?, ?> mMethods;
 
+  /** The {@code report} entry of the binding (EH-D10), or null when there is none. */
+  private final Map<?, ?> mReport;
+
   private final Supplier<HttpTransport> mTransport;
 
   /** The handle of a child, which {@code {handle}} stands for in its requests (EH-D8), or null for a component. */
@@ -76,17 +80,82 @@ final class HttpProxy
     mInterface = iface;
     mChecksAny = AnyCallCheck.hasAny(iface);
     mMethods = binding.get("methods") instanceof Map<?, ?> m ? m : Map.of();
+    mReport = binding.get("report") instanceof Map<?, ?> r ? r : null;
     mTransport = transport;
     mHandle = handle;
     mRelease = release;
   }
 
   /**
-   * @param schemaName the name of a method in the schema
-   * @return whether the binding maps the method
+   * @param binding a {@code binding} map, or the nested binding of a child
+   * @return whether the binding has a {@code report} entry (EH-D10), so that its proxy implements
+   *   {@link TengriCapabilityReporter}
    */
-  boolean maps(String schemaName) {
-    return mMethods.get(schemaName) instanceof Map<?, ?>;
+  static boolean hasReport(Map<?, ?> binding) {
+    return binding.get("report") instanceof Map<?, ?>;
+  }
+
+  /**
+   * Makes the proxy of a binding. It implements {@link TengriCapabilityReporter} when the binding has a {@code report}
+   * (EH-D10 point 1), which is how the shim asks for the reported values (EO-D33).
+   */
+  static Object newProxy(Class<?> iface, Map<?, ?> binding, InvocationHandler handler, boolean closeable) {
+    List<Class<?>> contracts = new java.util.ArrayList<>();
+    contracts.add(iface);
+    if (closeable && !AutoCloseable.class.isAssignableFrom(iface)) contracts.add(AutoCloseable.class);
+    if (hasReport(binding)) contracts.add(TengriCapabilityReporter.class);
+    return Proxy.newProxyInstance(iface.getClassLoader(), contracts.toArray(new Class<?>[0]), handler);
+  }
+
+  /**
+   * Sends the {@code report} request (EH-D10 point 2) with the described values as the parameter {@code described}, and
+   * reads the answer as the typed record of the described values. No result gives null, and the described values stand.
+   */
+  private Object report(Object described) {
+    Map<?, ?> request = (Map<?, ?>) mReport.get("request");
+    if (request == null) throw new TengriException("The report of the component '" + mComponentId + "' has no request");
+    HttpTransport transport = mTransport.get();
+    HttpRequest httpRequest = transport.request(request, new HandleScope(transport, described == null ? Map.of()
+      : Map.of("described", described)));
+    HttpResponse<byte[]> response = transport.send(httpRequest);
+    int status = response.statusCode();
+    String body = new String(response.body(), StandardCharsets.UTF_8);
+    Map<?, ?> responseBinding = mReport.get("response") instanceof Map<?, ?> r ? r : Map.of();
+    Set<Long> ok;
+    try {
+      ok = responseBinding.containsKey("ok") ? HttpTransport.statuses(responseBinding.get("ok")) : Set.of(200L);
+    }
+    catch (IllegalArgumentException ex) {
+      throw new TengriException("The report of the component '" + mComponentId + "' is malformed: " + ex.getMessage());
+    }
+    if (!ok.contains((long) status)) {
+      if (status == 401 || status == 403) throw new AuthenticationFailedException(mComponentId);
+      throw new HttpFailureException("The server answered the status " + status + " to the report", status, body);
+    }
+    Object resultBinding = responseBinding.get("result");
+    if (resultBinding == null) return null;
+    if (!(resultBinding instanceof Map<?, ?> result) || !(result.get("encoding") instanceof String encoding))
+      throw new TengriException("The result of the report of the component '" + mComponentId + "' has no encoding");
+    if (encoding.equals("none")) return null;
+    if (!encoding.equals("json")) throw new TengriException("The result of the report of the component '"
+      + mComponentId + "' has the encoding '" + encoding + "', which is not json");
+    if (described == null) throw new TengriException("The report of the component '" + mComponentId
+      + "' has no described values");
+    try {
+      Object tree = Json.parse(body);
+      if (result.get("path") instanceof String path) {
+        for (String step : path.split("\\.")) {
+          if (tree == null) break;
+          if (!(tree instanceof Map<?, ?> map)) throw new IllegalArgumentException("the JSON has no '" + path + "'");
+          tree = map.get(step);
+        }
+      }
+      return tree == null ? null : Values.fromJson(tree, described.getClass(), mInterface);
+    }
+    catch (IllegalArgumentException ex) {
+      throw new HttpFailureException("The answer to the report does not fit " + described.getClass().getName() + ": "
+        + ex.getMessage(), status, body);
+    }
   }
 
   /**
@@ -152,6 +221,11 @@ final class HttpProxy
         case "equals" -> proxy == args[0];
         default -> throw new UnsupportedOperationException(method.getName());
       };
+    }
+    if (method.getDeclaringClass() == TengriCapabilityReporter.class) {
+      if (mReport == null) throw new TengriException("The binding of the component '" + mComponentId
+        + "' has no report");
+      return report(args[0]);
     }
     if (mHandle != null && method.getDeclaringClass() == AutoCloseable.class && method.getName().equals("close")) {
       release();
@@ -407,9 +481,7 @@ final class HttpProxy
     }
     HttpProxy child = new HttpProxy(mComponentId + "/" + name, mInterface, nestedBinding, mTransport, handle,
       (Map<?, ?>) release, issuer);
-    Class<?>[] contracts = AutoCloseable.class.isAssignableFrom(mInterface) ? new Class<?>[] {mInterface}
-      : new Class<?>[] {mInterface, AutoCloseable.class};
-    Object object = Proxy.newProxyInstance(mInterface.getClassLoader(), contracts, child);
+    Object object = newProxy(mInterface, nestedBinding, child, true);
     return optional ? Optional.of(object) : object;
   }
 
