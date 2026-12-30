@@ -1100,7 +1100,7 @@ Summary: JH-I71 Status: todo Blocked By: Desc: `Parameters.erasure` writes a ref
 
 ### JH-I72 The refusal test of the HTTP shim is named for the decision it checks
 
-Summary: JH-I72 Status: todo Blocked By: Desc: The test of `HttpShimErrorNamesTest` that checks `JH-D46` and `ES-D30` carries those ids in its name and not `jh_d45_`.
+Summary: JH-I72 Status: done Blocked By: Desc: The test of `HttpShimErrorNamesTest` that checks `JH-D46` and `ES-D30` carries those ids in its name and not `jh_d45_`.
 
 - *Covers:* `JH-D46`
 - *Deliverables:*
@@ -1109,7 +1109,7 @@ Summary: JH-I72 Status: todo Blocked By: Desc: The test of `HttpShimErrorNamesTe
 - *Done when:*
   - the test passes with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JP-I18`
-- *Evidence:*
+- *Evidence:* `HttpShimErrorNamesTest.jh_d46_a_file_with_a_short_contract_id_is_skipped` in `java/shims/tengri-java-shim-http`; `./mvnw.cmd -q install` passes for the whole reactor
 - *Known gaps:*
 - *Manual:* none
 

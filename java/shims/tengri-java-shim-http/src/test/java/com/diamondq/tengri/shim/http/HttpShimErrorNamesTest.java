@@ -104,7 +104,7 @@ class HttpShimErrorNamesTest {
   }
 
   @Test
-  void jh_d45_a_file_with_a_short_contract_id_is_skipped() throws Exception {
+  void jh_d46_a_file_with_a_short_contract_id_is_skipped() throws Exception {
     Files.writeString(mTemp.resolve("short.yaml"), "componentId: short\ncontractId: ImportedErrorsApi\nbinding: {}\n",
       StandardCharsets.UTF_8);
     Files.writeString(mTemp.resolve("full.yaml"), "componentId: full\ncontractId: " + ID + "\nbinding: {}\n",

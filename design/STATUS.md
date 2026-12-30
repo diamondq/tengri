@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | 3 | 23 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 177 | · | · | 5 | · | 132 | · | 3 | 1 | · | 97% |
+| **P: All of tengri** |  | 7 | 3 | 23 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 177 | · | · | 5 | · | 133 | · | 2 | 1 | · | 98% |
 | &nbsp;&nbsp;Project-scoped |  | 5 | 3 | 15 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 93 | · | · | 1 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 34 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 19 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 84 | · | · | 4 | · | 126 | · | 3 | 1 | · | 97% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 44 | · | · | 4 | · | 69 | · | 2 | · | · | 97% |
+| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 84 | · | · | 4 | · | 127 | · | 2 | 1 | · | 98% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 44 | · | · | 4 | · | 70 | · | 1 | · | · | 99% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | 10 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 10 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 18 | · | 1 | · | · | 95% |
@@ -32,7 +32,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
 | [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | open | EO |  | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
 | [P-C29 How a service reports capabilities that it only knows at run time](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | open | project |  | Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program. |
-| [P-C31 Test name and manual package name left over from the namespace work](changes/2026/P-C31-test-and-manual-nits-from-the-namespace-work.md) | accepted | project | 2 done, `JH-I72` | Rename the jh_d45_* refusal test in HttpShimErrorNamesTest that really checks JH-D46 and ES-D30, and settle the Java package the manual gives for ConfigSource. |
+| [P-C31 Test name and manual package name left over from the namespace work](changes/2026/P-C31-test-and-manual-nits-from-the-namespace-work.md) | accepted | project | 3 done | Rename the jh_d45_* refusal test in HttpShimErrorNamesTest that really checks JH-D46 and ES-D30, and settle the Java package the manual gives for ConfigSource. |
 | [P-C32 Overloads of two imported types that have one simple name](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | accepted | project | `JH-I71` | Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30. |
 | [P-C33 The HTTP and process shims find a family error outside the packages they search](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | accepted | project | 2 done, `JP-I19`, `JX-I20` | The error lookup of the HTTP and process shims finds a family member that the method does not list only in the package of a listed error or of the contract. |
 
@@ -64,7 +64,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` + `JP` | nothing | 87 / 90 |
+| 1 | `JH` + `JP` | nothing | 88 / 90 |
 | 2 | `EH` | `JP` | 3 / 3 |
 | 3 | `JE` | `JH` | 10 / 10 |
 | 4 | `JT` | `JH` | 10 / 10 |
