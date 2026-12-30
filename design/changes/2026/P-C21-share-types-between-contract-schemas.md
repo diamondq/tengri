@@ -3,7 +3,7 @@
 Summary: P-C21 Status: accepted Scope: project Desc: Let a contract schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language.
 
 - *Created:* 2026-12-28
-- *Spawned:* `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `EH-D11`, `EX-D18`, `ES-Q1`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19`
+- *Spawned:* `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `EH-D11`, `EX-D18`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19`
 - *Outcome:*
 
 Source: the discussion of `P-C18` question 1 (a decimal kind for config entries), in which the user asked why `shim.ConfigEntryKind` and `configuration.ConfigEntryKind` are two definitions and whether there can be one.

@@ -22,7 +22,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
-| [P-C21](changes/2026/P-C21-share-types-between-contract-schemas.md) | Share types between contract schemas with an import | project | 2026-12-28 |  | `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `EH-D11`, `EX-D18`, `ES-Q1`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19` |
+| [P-C21](changes/2026/P-C21-share-types-between-contract-schemas.md) | Share types between contract schemas with an import | project | 2026-12-28 |  | `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `EH-D11`, `EX-D18`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19` |
 
 ### done (21)
 
