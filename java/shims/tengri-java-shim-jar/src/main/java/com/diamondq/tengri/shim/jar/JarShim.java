@@ -4,6 +4,8 @@ import com.diamondq.tengri.JavaShim;
 import com.diamondq.tengri.ComponentCapabilities;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
+import com.diamondq.tengri.TengriHandleAware;
+import com.diamondq.tengri.TengriHandleControl;
 import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
@@ -574,6 +576,9 @@ public final class JarShim
     /** Set when the instance is removed; the proxy then raises {@link IllegalStateException}. */
     volatile boolean stopped;
 
+    /** The control of the handle of this instance (JH-D51 point 3), or null when no object has needed one. */
+    TengriHandleControl control;
+
     Instance(String id, ComponentDef def, ComponentConfig config, Object target, Map<String, CapabilityValue> capabilities) {
       this.id = id;
       this.def = def;
@@ -641,6 +646,34 @@ public final class JarShim
     }
   }
 
+
+  /**
+   * Gives an object that implements {@link TengriHandleAware} the handle of its instance (JH-D51 points 2 and 3): it is
+   * called on the real object, after the object is made and before {@code start} returns, and again with the same handle
+   * after a {@code restart}. The handle is made once, for the first object that needs it.
+   *
+   * @return the control of the handle of the instance, or null while no object has needed one
+   */
+  private TengriHandleControl attachHandle(String id, Object object, TengriHandleControl existing)
+    throws ComponentFailedException {
+    if (!(TengriProxy.unwrap(object) instanceof TengriHandleAware aware)) return existing;
+    TengriHandleControl control = existing;
+    if (control == null) {
+      Tengri tengri = mTengri;
+      if (tengri == null)
+        throw new ComponentFailedException(id, "The component needs a handle, and the shim has no Tengri object");
+      control = tengri.newHandle();
+    }
+    try {
+      aware.attach(control.handle());
+    }
+    catch (RuntimeException ex) {
+      if (existing == null) control.close();
+      throw new ComponentFailedException(id, ex.toString());
+    }
+    return control;
+  }
+
   private Object construct(ComponentDef def, Loader loader, ComponentConfig config) throws ComponentFailedException {
     try {
       Class<?> impl = Class.forName(def.className, true, loader.loader);
@@ -669,16 +702,21 @@ public final class JarShim
       throw ex;
     }
     Map<String, CapabilityValue> caps;
+    TengriHandleControl control = null;
     try {
+      // JH-D51 point 2: the object gets its handle before start returns
+      control = attachHandle(def.id, object, null);
       // EO-D23 point 1: the object answers before start returns
       caps = ComponentCapabilities.ask(def.id, object, def.capabilities);
     }
     catch (ComponentFailedException | RuntimeException ex) {
       closeObject(object, def.id);
+      if (control != null) control.close();
       release(def.jar);
       throw ex;
     }
     Instance inst = new Instance("i" + (++mCounter), def, cfg, object, caps);
+    inst.control = control;
     inst.object = present(inst, object);
     inst.handle = TengriProxy.handle(inst.object).orElse(null);
     mInstances.put(inst.id, inst);
@@ -705,6 +743,8 @@ public final class JarShim
     inst.stopped = true;
     if (inst.handle != null) inst.handle.stop();
     closeObject(inst.target, inst.id);
+    // JH-D51 point 4: the handle works until the close() of the object has returned
+    if (inst.control != null) inst.control.close();
     release(inst.def.jar);
   }
 
@@ -788,12 +828,16 @@ public final class JarShim
     Loader loader = mLoaders.get(inst.def.jar.key());
     Object made = construct(inst.def, loader, cfg);
     Map<String, CapabilityValue> caps;
+    TengriHandleControl control = inst.control;
     try {
+      // JH-D51 point 3: a new object gets the same handle
+      control = attachHandle(inst.def.id, made, inst.control);
       // EO-D23 point 1: the new object answers after a restart and a reconfigure, from the described values
       caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
     }
     catch (ComponentFailedException | RuntimeException ex) {
       closeObject(made, inst.id);
+      if (control != null && inst.control == null) control.close();
       throw ex;
     }
     Object old = inst.target;
@@ -808,6 +852,7 @@ public final class JarShim
       }
     }
     install(inst, made);
+    inst.control = control;
     inst.config = cfg;
     inst.capabilities = caps;
     closeObject(old, inst.id);
@@ -842,9 +887,11 @@ public final class JarShim
     try {
       Loader loader = mLoaders.get(inst.def.jar.key());
       made = construct(inst.def, loader, inst.config);
+      // JH-D51 point 3: the new object gets the same handle
+      inst.control = attachHandle(inst.def.id, made, inst.control);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
-        install(inst, made);
+      install(inst, made);
       inst.capabilities = caps;
     }
     catch (ComponentFailedException | RuntimeException ex) {

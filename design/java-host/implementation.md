@@ -1129,7 +1129,7 @@ Summary: JH-I73 Status: done Blocked By: Desc: `Shim.yaml` loses `parentInstance
 
 ### JH-I74 The handle of a component
 
-Summary: JH-I74 Status: todo Blocked By: Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
+Summary: JH-I74 Status: done Blocked By: Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
 
 - *Covers:* `EO-D41`, `JH-D51`
 - *Deliverables:*
@@ -1139,11 +1139,13 @@ Summary: JH-I74 Status: todo Blocked By: Desc: `TengriHandle` and `TengriHandleA
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor, with the rows above in `tengri-java-integration-test`
 - *Implementation Item Dependencies:* `JH-I73`, `JH-I80`
+- *Evidence:* `TengriHandle`, `TengriHandleAware` and `TengriHandleControl` (what a shim holds for one handle: `handle()` and `close()`) in `tengri-java-api`, and `Tengri.newHandle()`, which a shim calls once for an instance whose object implements `TengriHandleAware`. `TengriImpl` keeps `startedBy` (the handle that started each instance, filled by the finder of a handle when it starts one) and `handedOver`; the finder of a handle checks `stop` and `reconfigure` against them and raises `TengriInvalidCallException` for any other running instance (the host's own included), and the finder of the host is not limited; a stopped instance leaves both records. `handOver` accepts only an instance that the handle started. `JarShim` and `EmbeddedShim` call `attach` on `TengriProxy.unwrap` of the object after it is made and before `start` returns, with the same handle after `restart` and after a `reconfigure` that makes a new object (none for one in place), and close the control after the `close()` of the object returns, after which every call on the handle raises `IllegalStateException`. Tests in `tengri-java-integration-test`: `HandleOwnershipTest` (`eo_d41_*`, `jh_d51_*`, in the four pairs of shims, rows 6 and 7 for the imperative way of use) and `HandleRestartTest` (`jh_d51_*`). `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:* the declared way of use of rows 6 and 7 [tracked: JH-I77]
 - *Manual:* none
 
 ### JH-I75 No lock around component code, the reservation, and cycles
 
-Summary: JH-I75 Status: blocked Blocked By: JH-I74 Desc: The jar and embedded shims run component code outside their locks, the host reserves a starting instance, `IF_NONE` is atomic, a cycle is a failure of the candidate, and the wait for another caller's start has a limit.
+Summary: JH-I75 Status: todo Blocked By: Desc: The jar and embedded shims run component code outside their locks, the host reserves a starting instance, `IF_NONE` is atomic, a cycle is a failure of the candidate, and the wait for another caller's start has a limit.
 
 - *Covers:* `EO-D40`, `JH-D52`
 - *Deliverables:*
@@ -1171,7 +1173,7 @@ Summary: JH-I76 Status: blocked Blocked By: JH-I75 Desc: `acquire` goes on to th
 
 ### JH-I77 A declared dependency
 
-Summary: JH-I77 Status: blocked Blocked By: JH-I74, JH-I76 Desc: `Shim.yaml` gets the filter and the shared flag of a config entry of kind `instance`, `ComponentFailed` on `describe` and `DiscoverFailed` on `discover`, and the host fills a declared dependency before it starts the component.
+Summary: JH-I77 Status: blocked Blocked By: JH-I76 Desc: `Shim.yaml` gets the filter and the shared flag of a config entry of kind `instance`, `ComponentFailed` on `describe` and `DiscoverFailed` on `discover`, and the host fills a declared dependency before it starts the component.
 
 - *Covers:* `EO-D42`, `ES-D37`
 - *Deliverables:*

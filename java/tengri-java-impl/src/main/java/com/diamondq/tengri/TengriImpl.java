@@ -88,6 +88,12 @@ public final class TengriImpl
   /** The names of the shims that have had {@code configShim}: only they are asked for their instances by a lookup. */
   private final java.util.Set<String> configuredShims = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+  /** The handle that started each instance, by instance id (EO-D41 point 1). The host's own starts are not in it. */
+  private final Map<String, HandleState> startedBy = new java.util.concurrent.ConcurrentHashMap<>();
+
+  /** The ids of the instances that were handed over: any holder may stop and reconfigure them (EO-D41 point 2). */
+  private final java.util.Set<String> handedOver = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
   private TengriImpl(Map<String, Shim> shims, Shim embedded, java.util.Set<String> embeddedIds,
     boolean configurationLookup) {
     this.shims = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(shims));
@@ -177,6 +183,10 @@ public final class TengriImpl
    */
   @Override
   public <T> ComponentFinder<T> finder(Class<T> componentContract) {
+    return finderFor(componentContract, null);
+  }
+
+  private <T> ComponentFinder<T> finderFor(Class<T> componentContract, HandleState owner) {
     if (componentContract == null) {
       throw new TengriInvalidCallException("The contract is null");
     }
@@ -187,7 +197,7 @@ public final class TengriImpl
     if (annotation == null) {
       throw new TengriInvalidCallException(componentContract.getName() + " has no @Contract annotation");
     }
-    return new ShimProvider<>(componentContract, annotation.value());
+    return new ShimProvider<>(componentContract, annotation.value(), owner);
   }
 
   /**
@@ -248,6 +258,82 @@ public final class TengriImpl
     catch (ShimNotConfiguredException | ComponentFailedException | AuthenticationFailedException e) {
       throw new TengriException("The instance " + instance.instanceId() + " was not stopped", e);
     }
+    finally {
+      forget(instance.instanceId());
+    }
+  }
+
+  /** The record of who started an instance ends with the instance (EO-D41). */
+  private void forget(String instanceId) {
+    if (instanceId != null) {
+      startedBy.remove(instanceId);
+      handedOver.remove(instanceId);
+    }
+  }
+
+  /**
+   * The state of one handle (JH-D51): it works until its control is closed, and then every call raises an
+   * {@link IllegalStateException} (JH-D51 point 4, EO-D34 point 4).
+   */
+  private final class HandleState implements TengriHandle {
+
+    private volatile boolean ended;
+
+    void live() {
+      if (ended) {
+        throw new IllegalStateException("The handle of this instance is closed: its close() has returned");
+      }
+    }
+
+    @Override
+    public <T> ComponentFinder<T> finder(Class<T> componentContract) {
+      live();
+      return finderFor(componentContract, this);
+    }
+
+    @Override
+    public void handOver(Object instance) {
+      live();
+      if (instance == null) {
+        throw new TengriInvalidCallException("The instance is null");
+      }
+      Optional<InstanceEntry<Object>> known = knownInstance(instance);
+      if (known.isEmpty()) {
+        throw new TengriInvalidCallException("The host does not know this instance");
+      }
+      String id = known.get().ref().instanceId();
+      if (startedBy.get(id) != this) {
+        throw new TengriInvalidCallException("The instance " + id + " was not started by this handle (EO-D41 point 2)");
+      }
+      handedOver.add(id);
+    }
+
+    /** EO-D41 point 1: an instance that this handle started, or one that was handed over. */
+    boolean controls(String instanceId) {
+      return startedBy.get(instanceId) == this || handedOver.contains(instanceId);
+    }
+  }
+
+  /**
+   * Makes the handle of a new component instance (JH-D51 point 1).
+   *
+   * @return the control of a new handle
+   */
+  @Override
+  public TengriHandleControl newHandle() {
+    HandleState state = new HandleState();
+    return new TengriHandleControl() {
+
+      @Override
+      public TengriHandle handle() {
+        return state;
+      }
+
+      @Override
+      public void close() {
+        state.ended = true;
+      }
+    };
   }
 
   /**
@@ -290,6 +376,8 @@ public final class TengriImpl
         }
       }
     }
+    startedBy.clear();
+    handedOver.clear();
     if (!failures.isEmpty()) {
       TengriException result = new TengriException("The host did not close cleanly: " + failures.size() + " failure"
         + (failures.size() == 1 ? "" : "s"), failures.get(0));
@@ -826,7 +914,11 @@ public final class TengriImpl
     /** The capability types of the contract (JH-D33 point 2), or null when the contract has none. */
     private final Map<String, String> types;
 
-    ShimProvider(Class<T> componentContract, String contractId) {
+    /** The handle whose finder this is, or null for the finder of the host (JH-D51 point 4). */
+    private final HandleState owner;
+
+    ShimProvider(Class<T> componentContract, String contractId, HandleState owner) {
+      this.owner = owner;
       this.componentContract = componentContract;
       this.contractId = contractId;
       this.types = capabilityTypes(componentContract);
@@ -834,16 +926,19 @@ public final class TengriImpl
 
     @Override
     public List<InstanceEntry<T>> find(String filter) {
+      live();
       return running(parse(filter));
     }
 
     @Override
     public Optional<InstanceEntry<T>> acquire(String filter, StartPolicy policy) {
+      live();
       return acquire(filter, policy, new ComponentConfig(Map.of()));
     }
 
     @Override
     public Optional<InstanceEntry<T>> acquire(String filter, StartPolicy policy, ComponentConfig config) {
+      live();
       CapabilityFilter parsed = parse(filter);
       if (policy == null || config == null) {
         throw new TengriInvalidCallException("The start policy and the config are required");
@@ -862,21 +957,26 @@ public final class TengriImpl
 
     @Override
     public void stop(InstanceEntry<T> instance) {
+      live();
       requireOwn(instance);
+      checkControl(instance.ref());
       stopInstance(instance.ref());
     }
 
     @Override
     public void reconfigure(InstanceEntry<T> instance, ComponentConfig config) {
+      live();
       requireOwn(instance);
       if (config == null) {
         throw new TengriInvalidCallException("The config is null");
       }
+      checkControl(instance.ref());
       reconfigureInstance(instance.ref(), config);
     }
 
     @Override
     public Optional<InstanceEntry<T>> instanceOf(Object component) {
+      live();
       Optional<InstanceEntry<Object>> known = knownInstance(component);
       if (known.isEmpty()) {
         return Optional.empty();
@@ -886,6 +986,26 @@ public final class TengriImpl
         return Optional.empty();
       }
       return Optional.of(new InstanceEntry<>(entry.ref(), componentContract.cast(entry.instance())));
+    }
+
+    private void live() {
+      if (owner != null) {
+        owner.live();
+      }
+    }
+
+    /**
+     * EO-D41 point 1: the finder of a handle controls an instance that the handle started, or one that was handed over,
+     * and raises {@link TengriInvalidCallException} for any other instance that runs, one that the host started
+     * included. The finder of the host controls every instance. An instance that is gone passes, so that a {@code stop}
+     * of it raises no error (EO-D14 point 4).
+     */
+    private void checkControl(InstanceRef ref) {
+      if (owner == null || owner.controls(ref.instanceId()) || instanceById(ref.instanceId()).isEmpty()) {
+        return;
+      }
+      throw new TengriInvalidCallException("The instance " + ref.instanceId()
+        + " was not started by this handle and was not handed over (EO-D41 point 1)");
     }
 
     /** JH-D40 point 3: a null entry, or an instance of another contract, is an invalid call. */
@@ -983,7 +1103,12 @@ public final class TengriImpl
             continue;
           }
           Object object = shim.shim().resolve(made);
-          return Optional.of(new InstanceEntry<>(qualify(shim, made), componentContract.cast(object)));
+          InstanceRef qualified = qualify(shim, made);
+          if (owner != null) {
+            // EO-D41 point 1: the handle records what it starts
+            startedBy.put(qualified.instanceId(), owner);
+          }
+          return Optional.of(new InstanceEntry<>(qualified, componentContract.cast(object)));
         }
         catch (ConfigInvalidException e) {
           throw invalid(e);

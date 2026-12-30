@@ -6,6 +6,8 @@ import com.diamondq.tengri.JavaShim;
 import com.diamondq.tengri.ComponentCapabilities;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
+import com.diamondq.tengri.TengriHandleAware;
+import com.diamondq.tengri.TengriHandleControl;
 import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
@@ -285,6 +287,9 @@ public final class EmbeddedShim
     /** Set when the instance is removed; the proxy then raises {@link IllegalStateException}. */
     volatile boolean stopped;
 
+    /** The control of the handle of this instance (JH-D51 point 3), or null when no object has needed one. */
+    TengriHandleControl control;
+
     /** The capability values of this instance (EO-D23 point 4): the described values, or the answer of the object. */
     volatile Map<String, CapabilityValue> capabilities;
 
@@ -328,6 +333,34 @@ public final class EmbeddedShim
     }
   }
 
+
+  /**
+   * Gives an object that implements {@link TengriHandleAware} the handle of its instance (JH-D51 points 2 and 3): it is
+   * called on the real object, after the object is made and before {@code start} returns, and again with the same handle
+   * after a {@code restart}. The handle is made once, for the first object that needs it.
+   *
+   * @return the control of the handle of the instance, or null while no object has needed one
+   */
+  private TengriHandleControl attachHandle(String id, Object object, TengriHandleControl existing)
+    throws ComponentFailedException {
+    if (!(TengriProxy.unwrap(object) instanceof TengriHandleAware aware)) return existing;
+    TengriHandleControl control = existing;
+    if (control == null) {
+      Tengri tengri = mTengri;
+      if (tengri == null)
+        throw new ComponentFailedException(id, "The component needs a handle, and the shim has no Tengri object");
+      control = tengri.newHandle();
+    }
+    try {
+      aware.attach(control.handle());
+    }
+    catch (RuntimeException ex) {
+      if (existing == null) control.close();
+      throw new ComponentFailedException(id, ex.toString());
+    }
+    return control;
+  }
+
   private static Object construct(EmbeddedComponent component, ComponentConfig config) throws ComponentFailedException {
     Object made;
     try {
@@ -346,15 +379,20 @@ public final class EmbeddedShim
     validate(component, cfg);
     Object object = construct(component, cfg);
     Map<String, CapabilityValue> caps;
+    TengriHandleControl control = null;
     try {
+      // JH-D51 point 2: the object gets its handle before start returns
+      control = attachHandle(component.componentId(), object, null);
       // EO-D23 point 1: the object answers before start returns
       caps = ComponentCapabilities.ask(component.componentId(), object, component.capabilities());
     }
     catch (ComponentFailedException | RuntimeException ex) {
       closeObject(component, object, component.componentId());
+      if (control != null) control.close();
       throw ex;
     }
     Instance inst = new Instance("i" + (++mCounter), component, cfg, object, caps);
+    inst.control = control;
     inst.object = present(inst, object);
     inst.handle = TengriProxy.handle(inst.object).orElse(null);
     mInstances.put(inst.id, inst);
@@ -367,6 +405,8 @@ public final class EmbeddedShim
     inst.stopped = true;
     if (inst.handle != null) inst.handle.stop();
     closeObject(inst);
+    // JH-D51 point 4: the handle works until the close() of the object has returned
+    if (inst.control != null) inst.control.close();
   }
 
   /** Closes the object of an instance when it is an {@link AutoCloseable} and the component owns it (JE-D3 point 2). */
@@ -465,12 +505,16 @@ public final class EmbeddedShim
   private void replace(Instance inst, ComponentConfig cfg) throws ComponentFailedException {
     Object made = construct(inst.component, cfg);
     Map<String, CapabilityValue> caps;
+    TengriHandleControl control = inst.control;
     try {
+      // JH-D51 point 3: a new object gets the same handle
+      control = attachHandle(inst.component.componentId(), made, inst.control);
       // EO-D23 point 1: the new object answers after a restart and a reconfigure
       caps = ComponentCapabilities.ask(inst.component.componentId(), made, inst.component.capabilities());
     }
     catch (ComponentFailedException | RuntimeException ex) {
       if (made != inst.target) closeObject(inst.component, made, inst.id);
+      if (control != null && inst.control == null) control.close();
       throw ex;
     }
     Object old = inst.target;
@@ -486,6 +530,7 @@ public final class EmbeddedShim
       }
     }
     install(inst, made);
+    inst.control = control;
     inst.config = cfg;
     inst.capabilities = caps;
     // a factory that returns one object gives the same object again: it is not closed under the new instance
@@ -521,6 +566,8 @@ public final class EmbeddedShim
     Object made = null;
     try {
       made = construct(inst.component, inst.config);
+      // JH-D51 point 3: the new object gets the same handle
+      inst.control = attachHandle(inst.component.componentId(), made, inst.control);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.component.componentId(), made,
         inst.component.capabilities());

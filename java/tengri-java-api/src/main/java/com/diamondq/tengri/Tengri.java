@@ -59,6 +59,15 @@ public interface Tengri
   <T> ComponentFinder<T> finder(Class<T> componentContract);
 
   /**
+   * Makes the handle of a new component instance (JH-D51 point 1). A shim calls it once for an instance whose object
+   * implements {@link TengriHandleAware}, gives the object {@link TengriHandleControl#handle()}, and closes the control
+   * after the {@code close()} of the object has returned. The finder of the handle records what it starts (EO-D41 point 1).
+   *
+   * @return the control of a new handle
+   */
+  TengriHandleControl newHandle();
+
+  /**
    * Closes the host (JH-D34 point 1): stops every running instance of every shim (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
    * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
    * (the first failure is its cause, the others are suppressed). A second call does nothing.
