@@ -1050,7 +1050,7 @@ Summary: JH-I68 Status: done Blocked By: Desc: The id of every contract in a des
 
 ### JH-I69 The host uses the shared config entry types
 
-Summary: JH-I69 Status: todo Blocked By: Desc: `Tengri.fillSettings` and the code around it use the one `ConfigEntryDescription`, and the conversion between the `shim` and `configuration` copies is removed.
+Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the code around it use the one `ConfigEntryDescription`, and the conversion between the `shim` and `configuration` copies is removed.
 
 - *Covers:* `JH-D46`
 - *Deliverables:*
@@ -1060,6 +1060,7 @@ Summary: JH-I69 Status: todo Blocked By: Desc: `Tengri.fillSettings` and the cod
   - `./mvnw.cmd -q install` passes for the whole reactor
   - no code copies one `ConfigEntryDescription` into another
 - *Implementation Item Dependencies:* `JH-I67`
+- *Evidence:* `JH-I67` had already removed the copy in `TengriImpl.fillSettings`: `fillSettings`, `fill`, `checkConfig` and the shim path in the builder all use `com.diamondq.tengri.common.ConfigEntryDescription`, and no code copies one into another (nothing was left to remove). `ConfigurationLookupTest` adds two tests (`jh_d46_*`): a store answers `lookup` for the entries of a component and for the entries of a shim, and gets the very object the shim described (`assertSame`), with no conversion.
 - *Manual:* none
 
 ## Coverage

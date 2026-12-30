@@ -84,6 +84,33 @@ class ConfigurationLookupTest {
   }
 
   @Test
+  void jh_d46_a_store_answers_lookup_for_the_entries_of_a_component_with_the_same_entry_objects() {
+    FakeShim shim = greeterShim();
+    ConfigEntryDescription declared = entry("name", true, false, null);
+    shim.componentEntries.add(declared);
+    FakeStore store = new FakeStore().with("name", "fromStore");
+    store(shim, store, null);
+    host(shim).finder(Greeter.class).acquire(null, StartPolicy.ALWAYS, new ComponentConfig(Map.of()));
+    // the store gets the very object the shim described, with no copy of it
+    assertSame(declared, store.askedEntries.get(0).get(0));
+    assertEquals(Map.of("name", "fromStore"), shim.lastStartConfig.settings());
+  }
+
+  @Test
+  void jh_d46_a_store_answers_lookup_for_the_entries_of_a_shim_with_the_same_entry_objects() {
+    FakeShim stores = new FakeShim("s");
+    FakeStore store = new FakeStore().with("folder", "fromStore");
+    store(stores, store, null);
+    FakeShim later = new FakeShim("l");
+    ConfigEntryDescription declared = entry("folder", true, false, null);
+    later.shimEntries.add(declared);
+    TengriImpl.builder().shimForTest("stores", stores, new ShimConfig(Map.of()))
+      .shimForTest("later", later, new ShimConfig(Map.of())).build();
+    assertSame(declared, store.askedEntries.get(0).get(0));
+    assertEquals(Map.of("folder", "fromStore"), later.shimConfig.settings());
+  }
+
+  @Test
   void eo_d19_a_value_comes_from_a_store_for_a_component_started_with_an_empty_config() {
     FakeShim shim = greeterShim();
     shim.componentEntries.add(entry("name", true, false, null));
