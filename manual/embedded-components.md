@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -66,7 +66,8 @@ An instance starts with the capability values of its registration. An instance t
 the interface `TengriCapabilityReporter<C>` next to its contract, where `C` is the typed record of the capabilities of
 the contract (the class `<Contract>Capabilities`). Its method `reported(described)` gets `described`, the typed record
 filled with the values of the registration. The shim calls it on the new object after `start` (before `start`
-returns), `restart` and `reconfigure`, and after the start of a child (with the values of its parent as `described`).
+returns), `restart` and `reconfigure`. An instance that another component made through the finder is asked like any other,
+with its own registered values as `described`.
 The contract of the component has no method for it, and a method named `capabilities` is never called. The answer
 replaces the whole set of the values of the instance, with no merge; `running()`, `find` and the capability filter then
 see the answer. When the method returns `null`, or the object does not implement the interface, the values of the
@@ -145,49 +146,37 @@ tengri.removeEmbeddedComponent("german");  // stops its instance, then removes t
 
 The test `EmbeddedComponentManualExampleTest` in `tengri-java-shim-embedded` runs this example.
 
-## A component that returns instances
+## A component that returns a component
 
-A contract whose schema has a method that returns an instance of the contract itself, `instance(Name)` (ES-D20), is
-generated with the annotation `@ReturnsInstance`, and the factory of an embedded component for it returns an object whose
-method returns another object of that contract (`contract-schema-mappings.md` has the schema form). What the core API
-gives a shim for this (JH-I44) is `TengriProxy`, `InstanceChildren` and `finder.instanceOf`: a component that such a method
-returns is a child instance, which the host does not list in `find` and `acquire`, which the caller stops with
-`finder.stop` (after `finder.instanceOf` has given its instance), and which ends with its parent. A method that returns
-the component itself, or an instance that it got from the finder, makes no child.
+A method of a contract may return a value of the types of its schema, or a component (`ES-D20`). A contract whose
+schema has a method that returns an instance of the contract itself, `instance(Name)`, is generated with the annotation
+`@ReturnsInstance`, and the factory of an embedded component for it returns an object whose method returns a component
+(`contract-schema-mappings.md` has the schema form). The embedded shim finds the contract from the contract id of the
+component and the contracts of the object that the factory made, and gives the host the proxy of the core API around
+that object. Every contract gets this proxy, marked or not (JH-D41): it is the one object of the instance for its whole
+life, and the core API gives the shim the handle that swaps the real object behind it (`TengriProxy.handle`; see "The
+stable proxy" below). Then:
 
-The embedded shim does this for an embedded component (JE-D4). It finds the marked contract from the contract id
-of the component and the contracts of the object that the factory made, and gives the host the proxy of the core API
-around that object. Every contract gets this proxy, marked or not (JH-D41): it is the one instance of the
-instance for its whole life, and the core API gives the shim the handle that swaps the real object behind it
-(`TengriProxy.handle`; see "The stable proxy" below). Then:
-
-- A method that returns a new object makes a child instance. Its component id is `<componentId>/<method>` (for example
-  `translator/withModel`), its contract is that of its parent, its `parentInstanceId` is the instance that made it, and
-  its capability values start as those of its parent. When the new object implements `TengriCapabilityReporter`, it is
-  asked `reported(parentValues)` and its answer replaces them. The caller gets the object, wrapped.
-- A method that returns the instance itself, or an object that the host already knows (an instance from the finder,
-  `Tengri.instanceOf`), returns that instance as it is: no child, no `parentInstanceId`, still listed by `find`, and the
-  stop of the producer does not stop it.
-- `finder.stop` of a child closes its object when it is an `AutoCloseable`, whether or not the component has
-  `ownsObject`, and a call on the stopped child raises `IllegalStateException`. The stop of a parent, the removal of its
-  component and the close of the host stop its children first.
-- `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `acquire` skip it.
-- A successful `restart` or `reconfigure` of a parent stops its children, deepest first, once the new object is made and
-  has answered `reported`, and before it serves a call (EO-D35 point 3). A call on a stopped child raises
-  `IllegalStateException`, and the caller makes a new child by calling the method again. A `reconfigure` that fails
-  before the swap (a factory error, a bad config, a failed `reported` call) leaves the old object, its config and
-  its children as they were. A `restart` that fails has closed the old object already (JH-D42 point 4): the instance has
-  no object, and its children, which the failure did not stop, run until `stop` of the instance stops them.
+- A result is data or a component. A component result is the proxy of an instance that the host knows (EO-D36 point 1):
+  the instance itself (`this` is turned into its proxy), or an instance that the component got from the finder. The
+  caller gets that proxy, and `Tengri.instanceOf` gives its instance.
+- Any other object is not a component. The call raises `ComponentFailed` (seen through the generated interface as an
+  `UndeclaredThrowableException` whose cause is `ComponentFailedException`, unless the method declares it), and the shim
+  makes no instance of the object (EO-D36 point 2, JH-D49 point 1).
+- A creator owns what it made. A component that asks the finder for another component (`acquire` with
+  `StartPolicy.ALWAYS`) gets an ordinary instance, with its own instance id: `running()` lists it, and `find` and
+  `acquire` find it. The creator stops it with `finder.stop` (EO-D35 points 2 and 3).
+- No instance stops because another one stops, restarts or reconfigures. The stop, `restart` and `reconfigure` of the
+  creator leave the instance that it made running. Only its own `stop`, or the close of the host, which stops every
+  instance, ends it. A call on a stopped instance raises `IllegalStateException`.
 
 ```java
 HandleApi translator = finder.get("(componentId=translator)", StartPolicy.IF_NONE).orElseThrow().component();
-HandleApi french = translator.withModel("fr");           // a new object: a child instance
-InstanceEntry<HandleApi> childInstance = finder.instanceOf(french).orElseThrow();   // its ref().parentInstanceId() is the translator's
-finder.find("(componentId=translator)").size();            // 1: the child is not listed
-finder.stop(childInstance);                               // closes the object of french if it is AutoCloseable
+HandleApi same = translator.withModel("self");     // the object returns itself: the result is the proxy of translator
+translator.withModel("fr");                         // a new plain object: ComponentFailed, and no instance is made
 ```
 
-The test `EmbeddedShimChildrenTest` in `tengri-java-shim-embedded` runs these cases.
+The test `EmbeddedShimResultTest` in `tengri-java-shim-embedded` runs these cases.
 
 ## A component with an any
 
@@ -217,7 +206,7 @@ that `TengriProxy.handle(object)` gives:
   running calls (`beginSwap`, `awaitDrained`, then `install`; `swap` does the three).
 - A call on a swapping proxy waits until the new object is in place, and raises `IllegalStateException` when the wait
   passes the limit, 5 seconds unless the host sets another (`Handle.waitLimit`).
-- A call on a stopped proxy (a child too), or on an instance that has no object, raises `IllegalStateException` at once.
+- A call on a stopped proxy, or on an instance that has no object, raises `IllegalStateException` at once.
 
 The tests `TengriProxyTest` (`jh_d41_*`) in `tengri-java-api` run these cases.
 
@@ -235,8 +224,7 @@ public final class Translator implements TranslatorApi, TengriReconfigurable {
 ```
 
 `reconfigure` of the instance then checks and fills the config (JH-D18, EO-D19) and calls this method on the object, with
-no swap and no wait, so the object handles its own concurrent calls. The shim then asks `reported` and stops the
-children (EO-D35 point 3). When the method throws, or `reported` fails, `reconfigure` raises `ComponentFailed` and the instance
+no swap and no wait, so the object handles its own concurrent calls. The shim then asks `reported`. When the method throws, or `reported` fails, `reconfigure` raises `ComponentFailed` and the instance
 keeps its old config and values, so the object must stay consistent when its method throws. An object that does not
 implement the contract is replaced: the factory makes a new object with the new config, the shim swaps it in behind the
 stable proxy and closes the old one. The proxy does not implement `TengriReconfigurable`; the shim asks the real object
