@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -276,7 +276,7 @@ Summary: JX-I18 Status: done Blocked By: Desc: The process shim gives the descri
 
 ### JX-I19 The process shim resolves the error names of a binding against the contract
 
-Summary: JX-I19 Status: todo Blocked By: Desc: The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+Summary: JX-I19 Status: done Blocked By: Desc: The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
 
 - *Covers:* `EX-D18`
 - *Deliverables:*
@@ -286,6 +286,7 @@ Summary: JX-I19 Status: todo Blocked By: Desc: The process shim reads a name in 
 - *Done when:*
   - a process component whose binding maps an exit code to an error of an imported contract raises that error
 - *Implementation Item Dependencies:* `JH-I65`, `JP-I18`
+- *Evidence:* `ProcessProxy.errorClassName` in `java/shims/tengri-java-shim-process` finds `<Name>Exception` among the exception types of the method by its simple name (a qualified `Contract.Name` also by the last package segment, in lower case), looks for a family member in the package of each listed error and of the contract, and gives the plain `ProcessShimFailureException` for an unknown name; `ProcessShim.read` already skipped a file with a short contract id with a logged warning (`JH-I68`). `ProcessShimErrorNamesTest` (`ex_d18_*`, with `ImportedErrorsApi` and `lib.BoomException`) passes with `./mvnw.cmd -q install`; the whole reactor passes
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage

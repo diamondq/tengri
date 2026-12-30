@@ -294,7 +294,7 @@ final class ProcessProxy
    */
   private Throwable declared(Method method, String name, String messagePath, CommandRunner.Output out) {
     ProcessShimFailureException cause = new ProcessShimFailureException(out.exitCode(), out.stderr());
-    String className = mInterface.getPackageName() + "." + name + "Exception";
+    String className = errorClassName(method, name);
     try {
       Class<?> c = Class.forName(className, true, mInterface.getClassLoader());
       if (!Throwable.class.isAssignableFrom(c)) throw new IllegalArgumentException(className + " is not an exception");
@@ -347,6 +347,45 @@ final class ProcessProxy
       return new ProcessShimFailureException("The error '" + name + "' cannot be made: " + ex, out.exitCode(), out
         .stderrTail());
     }
+  }
+
+  /**
+   * The name of the class of an error named in {@code exitCodes.errors} or in a {@code stderr} pattern, resolved against
+   * the contract and not against the file (EX-D18, JH-D45 point 4). The name is bare ({@code NotFound}) or
+   * {@code Contract.Name}. The generated method lists the class of every error that it lists, each in the package of the
+   * contract that declares it, so the class is found among the exception types of the method by its simple name
+   * {@code <Name>Exception} (a qualified name also by the last segment of the package, which is the contract name in
+   * lower case). A member of the family of a listed error (ES-D16) is not listed, and is looked for in the package of
+   * each listed error and of the contract.
+   *
+   * @return the class name; with no match, the name in the package of the contract, which then cannot be loaded
+   */
+  private String errorClassName(Method method, String name) {
+    int dot = name.lastIndexOf('.');
+    String contract = dot < 0 ? null : name.substring(0, dot).toLowerCase(java.util.Locale.ROOT);
+    String simple = (dot < 0 ? name : name.substring(dot + 1)) + "Exception";
+    List<String> packages = new ArrayList<>();
+    for (Class<?> t : method.getExceptionTypes()) {
+      if (!matchesContract(t.getPackageName(), contract)) continue;
+      if (t.getSimpleName().equals(simple)) return t.getName();
+      packages.add(t.getPackageName());
+    }
+    if (contract == null || matchesContract(mInterface.getPackageName(), contract))
+      packages.add(mInterface.getPackageName());
+    for (String p : packages) {
+      try {
+        Class.forName(p + "." + simple, false, mInterface.getClassLoader());
+        return p + "." + simple;
+      }
+      catch (ClassNotFoundException | LinkageError ex) {
+        // not in this package
+      }
+    }
+    return mInterface.getPackageName() + "." + simple;
+  }
+
+  private static boolean matchesContract(String packageName, String contractLower) {
+    return contractLower == null || packageName.equals(contractLower) || packageName.endsWith("." + contractLower);
   }
 
   /** The text at a dotted path of a JSON value, or null when the path does not lead to text (EX-D10 point 2). */
