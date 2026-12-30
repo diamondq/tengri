@@ -134,6 +134,31 @@ class ImportedNamesTest {
     assertTrue(message.contains("Common.Color"), message);
   }
 
+  private static final String IMPORTS_OF_TWO =
+    "  com.acme.common.Common:\n  com.other.common.Common: {as: OtherCommon}\n";
+
+  private static String overloads(String firstType, String secondType) {
+    return store(IMPORTS_OF_TWO, "methods:\n  a:\n    as: put\n    params: [{name: x, type: " + firstType + "}]\n"
+      + "  b:\n    as: put\n    params: [{name: y, type: " + secondType + "}]\n");
+  }
+
+  @Test
+  void jh_d30_overloads_of_two_imported_types_with_one_simple_name_are_accepted() {
+    String other = COMMON.replace("namespace: com.acme", "namespace: com.other");
+    check(overloads("Common.Point", "OtherCommon.Point"), COMMON, other);
+  }
+
+  @Test
+  void jh_d30_overloads_of_one_imported_type_are_refused_and_the_message_shows_its_id() {
+    String other = COMMON.replace("namespace: com.acme", "namespace: com.other");
+    String yaml = store("  com.acme.common.Common: [Point]\n  com.other.common.Common: {as: OtherCommon}\n",
+      "methods:\n  a:\n    as: put\n    params: [{name: x, type: Point}]\n"
+        + "  b:\n    as: put\n    params: [{name: y, type: Common.Point}]\n");
+    String message = refused(yaml, COMMON, other);
+    assertTrue(message.contains("JH-D30") && message.contains("erasure") && message.contains("com.acme.common.Point"),
+      message);
+  }
+
   @Test
   void es_d29_two_commons_of_two_namespaces_are_two_types(@TempDir Path dir) throws IOException {
     String other = COMMON.replace("namespace: com.acme", "namespace: com.other");

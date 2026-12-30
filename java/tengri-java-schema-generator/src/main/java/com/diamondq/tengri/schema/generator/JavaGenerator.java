@@ -141,7 +141,7 @@ public final class JavaGenerator {
     TypeChecker.check(schema, scope);
     Rules.check(schema, scope);
     Errors.check(schema, scope);
-    Parameters.check(schema);
+    Parameters.check(schema, scope);
   }
 
   /**

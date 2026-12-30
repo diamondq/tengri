@@ -1084,7 +1084,7 @@ Summary: JH-I70 Status: done Blocked By: Desc: `ConfigSource`, `ConfigSourceCapa
 
 ### JH-I71 The overload check names an imported type in full
 
-Summary: JH-I71 Status: todo Blocked By: Desc: `Parameters.erasure` writes a reference or an instance by its full id, so that two imported types with one simple name are not taken for one in the overloads of `JH-D30`.
+Summary: JH-I71 Status: done Blocked By: Desc: `Parameters.erasure` writes a reference or an instance by its full id, so that two imported types with one simple name are not taken for one in the overloads of `JH-D30`.
 
 - *Covers:* `JH-D30`
 - *Deliverables:*
@@ -1094,7 +1094,7 @@ Summary: JH-I71 Status: todo Blocked By: Desc: `Parameters.erasure` writes a ref
   - `./mvnw.cmd -q install` passes for the whole reactor
   - no generated name of an existing test changes
 - *Implementation Item Dependencies:* `JH-I64`
-- *Evidence:*
+- *Evidence:* `Parameters.check(Schema, TypeScope)` (called by `JavaGenerator.check` with its scope) and `Parameters.erasure(ParameterDecl, TypeScope)` in `java/tengri-java-schema-generator` write a reference by the full id of the resolved declaration and an instance by the id of its contract, so the refusal text shows the id. `ImportedNamesTest` adds `jh_d30_overloads_of_two_imported_types_with_one_simple_name_are_accepted` and `jh_d30_overloads_of_one_imported_type_are_refused_and_the_message_shows_its_id`; `./mvnw.cmd -q install` passed for the whole reactor, with no existing test changed.
 - *Known gaps:*
 - *Manual:* none
 

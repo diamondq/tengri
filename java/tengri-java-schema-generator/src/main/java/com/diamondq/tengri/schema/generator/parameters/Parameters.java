@@ -13,6 +13,7 @@ import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.model.TypeDecl;
 import com.diamondq.tengri.schema.generator.model.TypeExpr;
 import com.diamondq.tengri.schema.generator.types.TypeParser;
+import com.diamondq.tengri.schema.generator.types.TypeScope;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -48,6 +49,18 @@ public final class Parameters {
    * @throws SchemaException for the first method or parameter that is not allowed
    */
   public static void check(Schema schema) {
+    check(schema, TypeScope.of(schema, java.util.Map.of()));
+  }
+
+  /**
+   * Checks the methods and the parameters of a schema, with the scope that resolves its type names: two overloads are
+   * the same after erasure only if a parameter names one declaration, by its full id (JH-D30 point 3).
+   *
+   * @param schema the schema
+   * @param scope the scope of its type names
+   * @throws SchemaException for the first method or parameter that is not allowed
+   */
+  public static void check(Schema schema, TypeScope scope) {
     if (!schema.methods().isEmpty())
       for (TypeDecl type : schema.types())
         if (type.name().equals(schema.name()))
@@ -57,7 +70,7 @@ public final class Parameters {
     java.util.Map<String, String> erased = new java.util.HashMap<>();
     for (MethodDecl method : schema.methods()) {
       String signature = method.presentedName() + "(" + String.join(",", method.parameters().stream()
-        .map(Parameters::erasure).toList()) + ")";
+        .map(p -> erasure(p, scope)).toList()) + ")";
       String first = erased.putIfAbsent(signature, method.name());
       if (first != null)
         throw new SchemaException(method.position(), "The methods '" + first + "' and '" + method.name()
@@ -107,10 +120,13 @@ public final class Parameters {
 
   /**
    * @param parameter a parameter whose type was checked
+   * @param scope the scope of the type names of the schema
    * @return the erasure of its Java type, which is what makes two overloads the same method to the Java compiler
-   *         (JH-D30 point 3): the generic arguments and the annotations are gone, and an optional value is boxed
+   *         (JH-D30 point 3): the generic arguments and the annotations are gone, an optional value is boxed, and a
+   *         reference or an instance is written by the full id of its declaration, so that two imported types with one
+   *         simple name differ
    */
-  static String erasure(ParameterDecl parameter) {
+  static String erasure(ParameterDecl parameter, TypeScope scope) {
     TypeExpr expr = TypeParser.parse(parameter.type(), parameter.position());
     boolean boxed = parameter.optional();
     if (expr instanceof TypeExpr.Optional o) {
@@ -130,8 +146,8 @@ public final class Parameters {
       case TypeExpr.ListOf l -> "List";
       case TypeExpr.MapOf m -> "Map";
       case TypeExpr.Optional o -> "Optional";
-      case TypeExpr.Reference r -> r.name();
-      case TypeExpr.Instance p -> p.name();
+      case TypeExpr.Reference r -> scope.type(r, parameter.type(), parameter.position()).id();
+      case TypeExpr.Instance p -> scope.contract(p.name(), parameter.type(), parameter.position()).id();
     };
   }
 
