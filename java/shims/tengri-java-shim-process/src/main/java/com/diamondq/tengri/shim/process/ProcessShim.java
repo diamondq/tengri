@@ -2,10 +2,10 @@ package com.diamondq.tengri.shim.process;
 
 import com.diamondq.tengri.ComponentCapabilities;
 import com.diamondq.tengri.JavaShim;
-import com.diamondq.tengri.InstanceChildren;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
@@ -26,7 +26,6 @@ import com.diamondq.tengri.shim.ShimNotConfiguredException;
 import java.io.IOException;
 import java.io.Reader;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -141,7 +140,7 @@ public final class ProcessShim
   public ShimConfigDescription describeShim() {
     return new ShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDERS,
       "The folders whose *.yaml component files (not those of their sub-folders) are read, one folder on each line",
-      ConfigEntryKind.texts, true, false, null)));
+      ConfigEntryKind.texts, true, false, null, null)));
   }
 
   @Override
@@ -478,24 +477,24 @@ public final class ProcessShim
     String program = programEntry(def);
     if (program != null) result.add(new ConfigEntryDescription(program, "The program to run: an absolute path, or a "
       + "name searched in " + ENTRY_PROGRAM_SEARCH_PATH + " and, with " + ENTRY_INHERIT_PATH + ", in the host's PATH",
-      ConfigEntryKind.text, true, false, def.defaults.get(program)));
+      ConfigEntryKind.text, true, false, def.defaults.get(program), null));
     result.add(new ConfigEntryDescription(ENTRY_WORK_DIR, "The working directory of the program; with none, each call "
-      + "has a fresh temporary directory", ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_WORK_DIR)));
+      + "has a fresh temporary directory", ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_WORK_DIR), null));
     result.add(new ConfigEntryDescription(ENTRY_PROGRAM_SEARCH_PATH, "The folders searched for a bare program name, "
       + "one folder on each line", ConfigEntryKind.texts, false, false, def.defaults.get(
-        ENTRY_PROGRAM_SEARCH_PATH)));
+        ENTRY_PROGRAM_SEARCH_PATH), null));
     result.add(new ConfigEntryDescription(ENTRY_INHERIT_PATH, "Whether the PATH of the host is searched for a bare "
-      + "program name", ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_INHERIT_PATH, "false")));
+      + "program name", ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_INHERIT_PATH, "false"), null));
     if (isService(def)) result.add(new ConfigEntryDescription(ENTRY_SHARED, "Whether other instances of the component with "
       + "the same config use the one process of the service; false gives the instance its own process",
-      ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_SHARED, "true")));
+      ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_SHARED, "true"), null));
     Map<String, Boolean> named = new LinkedHashMap<>();
     collect(def.binding, false, named);
     for (Map.Entry<String, Boolean> e : named.entrySet()) {
       String name = e.getKey();
       if (isReserved(name) || name.equals(program) || (isService(def) && name.equals(ENTRY_SHARED))) continue;
       result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding",
-        ConfigEntryKind.text, true, e.getValue(), def.defaults.get(name)));
+        ConfigEntryKind.text, true, e.getValue(), def.defaults.get(name), null));
     }
     return result;
   }
@@ -728,6 +727,15 @@ public final class ProcessShim
     /** The real instance, which {@link #object} wraps for a contract that returns instances (JH-D31). */
     Object target;
 
+    /** The handle of an instance made for a handle (EO-D36 point 3), or null for an instance of a component. */
+    String handle;
+
+    /** The proxy handler of an instance made for a handle, which runs its {@code release}, or null. */
+    ProcessProxy handler;
+
+    /** The component reference of an instance made for a handle, or null for the reference of the component. */
+    ComponentRef ref;
+
     /** True once the instance is stopped: a call through its proxy fails (JX-D3 point 3). */
     boolean stopped;
 
@@ -741,7 +749,7 @@ public final class ProcessShim
     }
 
     InstanceRef view() {
-      return new InstanceRef(id, def.ref(), new LinkedHashMap<>(capabilities), null);
+      return new InstanceRef(id, ref != null ? ref : def.ref(), new LinkedHashMap<>(capabilities));
     }
   }
 
@@ -749,10 +757,6 @@ public final class ProcessShim
   private final Map<String, Instance> mInstances = new LinkedHashMap<>();
 
   private volatile Tengri mTengri;
-
-  /** The child instances: the components that a method returned as a handle (EO-D35, EX-D11, JX-D11). */
-  private final InstanceChildren mChildren = new InstanceChildren(() -> mTengri, () -> UUID.randomUUID().toString(),
-    this::childCapabilities);
 
   @Override
   public void attach(Tengri tengri) {
@@ -834,28 +838,46 @@ public final class ProcessShim
   }
 
   /**
-   * Asks a new child for its capabilities (EO-D36 point 4, JX-D11 point 3), with the values of its parent as the
-   * described ones. When the call fails the child is closed, which runs its {@code release}, and the call that returned
-   * it fails.
+   * Makes the ordinary instance for a handle that a method of {@code issuer} returned (EO-D36 point 3, JX-D11 point 1).
+   * It has its own instance id, the effective config of the instance that returned it, and the described values of the
+   * contract, which its {@code report} entry may replace (EO-D36 point 4). It is listed by {@code running}, and stopped,
+   * restarted and reconfigured as any other: the stop, restart and reconfigure of the instance that returned it do not
+   * touch it (EO-D35 point 3). When its capabilities call fails, the handle is released and the call that returned it
+   * fails.
+   *
+   * @return the object of the new instance, which the host knows
    */
-  private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
-    String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof ProcessProxy
-      ? child.toString() : child.getClass().getName();
+  private Object newHandleInstance(Instance issuer, String name, Class<?> iface, Map<?, ?> nestedBinding, String handle,
+    Map<?, ?> release) {
+    Effective effective;
+    synchronized (mLock) {
+      effective = issuer.effective;
+    }
+    Instance made = new Instance(issuer.def, effective);
+    made.handle = handle;
+    made.ref = new ComponentRef(issuer.def.id + "/" + name, issuer.def.contractId);
+    ProcessProxy handler = new ProcessProxy(issuer.def.id + "/" + name, iface, nestedBinding, made.id,
+      () -> stateForCall(made), handle, release,
+      (n, type, nested, h, r) -> newHandleInstance(made, n, type, nested, h, r));
+    made.handler = handler;
+    made.target = ProcessProxy.newProxy(iface, nestedBinding, handler);
+    made.object = wrap(iface, made.target, made);
     try {
-      return ComponentCapabilities.ask(id, child, parentValues);
+      // EO-D33, EO-D36 point 4: the new instance answers with its own described values, before the call returns
+      askCapabilities(made);
     }
     catch (ComponentFailedException | RuntimeException ex) {
-      if (child instanceof AutoCloseable closeable) {
-        try {
-          closeable.close();
-        }
-        catch (Exception closeFailure) {
-          LOG.log(Level.WARNING, "The child " + id + " was not released: " + closeFailure);
-        }
+      handler.release();
+      synchronized (mLock) {
+        made.stopped = true;
       }
       if (ex instanceof RuntimeException runtime) throw runtime;
       throw new TengriException(ex.getMessage(), ex);
     }
+    synchronized (mLock) {
+      mInstances.put(made.id, made);
+    }
+    return made.target;
   }
 
   @Override
@@ -865,18 +887,18 @@ public final class ProcessShim
       folders();
     }
     String id = instance == null ? null : instance.instanceId();
-    // EO-D35 point 3: the children of an instance stop first, while its program still runs, and a child stops alone
-    mChildren.stopChildrenOf(id);
-    if (mChildren.stop(id)) return;
+    // EO-D35 point 3: only this stop ends the instance, and no other instance stops with it
+    Instance gone = null;
     synchronized (mLock) {
-      if (id != null) {
-        Instance gone = mInstances.remove(id);
-        if (gone != null) {
-          gone.stopped = true;
-          process = gone.process;
-          gone.process = null;
-        }
-      }
+      if (id != null) gone = mInstances.remove(id);
+    }
+    if (gone == null) return;
+    // EO-D36 point 3: the release of an instance for a handle runs while its state still answers
+    if (gone.handler != null) gone.handler.release();
+    synchronized (mLock) {
+      gone.stopped = true;
+      process = gone.process;
+      gone.process = null;
     }
     if (process != null) release(process);
   }
@@ -884,8 +906,6 @@ public final class ProcessShim
   @Override
   public void restart(InstanceRef instance)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
-    // EO-D35 point 2, JX-D11 point 2: the shim cannot rebuild a child from a config
-    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Map<String, String> stored;
     synchronized (mLock) {
@@ -895,18 +915,15 @@ public final class ProcessShim
     Effective effective = effective(found.def, new ComponentConfig(stored));
     // EO-D23 point 1: the instance answers again after a restart (EO-D30 point 2: or keeps its old state)
     replaceState(found, effective);
-    stopChildren(found);
   }
 
   @Override
   public void reconfigure(InstanceRef instance, ComponentConfig config)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
-    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Effective effective = effective(found.def, config);
     // EO-D23 point 1: the instance answers again after a reconfigure (EO-D30 point 2: or keeps its old state)
     replaceState(found, effective);
-    stopChildren(found);
   }
 
   /**
@@ -965,15 +982,6 @@ public final class ProcessShim
       found.capabilities.clear();
       found.capabilities.putAll(oldCapabilities);
     }
-  }
-
-  /**
-   * EO-D35 point 3: the restart or reconfigure succeeded (the new state is made and has answered its capabilities), so the
-   * children of the instance stop, the deepest first, each running its {@code release}, before the instance serves a
-   * call. A failure never reaches here, so it leaves the children running.
-   */
-  private void stopChildren(Instance found) {
-    mChildren.stopChildrenOf(found.id);
   }
 
   // ---- the service processes (EX-D4, EX-D8, JX-D4, JX-D8) ----
@@ -1165,7 +1173,6 @@ public final class ProcessShim
       List<InstanceRef> result = new ArrayList<>();
       for (Instance i : mInstances.values())
         result.add(i.view());
-      result.addAll(mChildren.running());
       return result;
     }
   }
@@ -1173,8 +1180,6 @@ public final class ProcessShim
   @Override
   public Object resolve(InstanceRef instance)
     throws InstanceNotFoundException {
-    Optional<Object> child = mChildren.resolve(instance == null ? null : instance.instanceId());
-    if (child.isPresent()) return child.get();
     Instance found = instance(instance);
     synchronized (mLock) {
       ensureObject(found);
@@ -1184,8 +1189,8 @@ public final class ProcessShim
 
   /**
    * Makes the instance of an instance when it has none, and wraps it for a contract that is marked
-   * {@code @ReturnsInstance}, so that a component that a method returns becomes a child instance (EO-D35, JH-D31).
-   * Call it with the lock.
+   * {@code @ReturnsInstance}, so that a component that a method returns is turned into the proxy of its instance, as
+   * the host knows it (EO-D36 point 1, JH-D49 point 1). Call it with the lock.
    */
   private void ensureObject(Instance instance) {
     if (instance.object != null) return;
@@ -1199,18 +1204,30 @@ public final class ProcessShim
   private <T> Object wrap(Class<T> iface, Object target, Instance instance) {
     // JH-D41: the JT-I8 and JE-I8 shims keep one stable proxy per instance, but this shim has no in-place swap in
     // the design, so it keeps the real object for a contract with nothing to hand over or to check
-    if (!com.diamondq.tengri.TengriProxy.isMarked(iface)) return target;
-    return mChildren.wrap(iface, iface.cast(target), () -> {
+    if (!TengriProxy.isMarked(iface)) return target;
+    return TengriProxy.wrap(iface, iface.cast(target), () -> {
       synchronized (mLock) {
-        return mInstances.get(instance.id) == instance ? instance.view() : null;
+        return mInstances.get(instance.id) == instance;
       }
-    });
+    }, TengriProxy.known(() -> mTengri));
   }
 
-  /** Ends the children, which runs their {@code release} commands (EO-D35 point 3). */
+  /** The close of the host ends every instance for a handle, which runs its {@code release} (EO-D35 point 3). */
   @Override
   public void close() {
-    mChildren.closeAll();
+    List<Instance> dropped = new ArrayList<>();
+    synchronized (mLock) {
+      for (Instance i : mInstances.values())
+        if (i.handler != null) dropped.add(i);
+      for (Instance i : dropped)
+        mInstances.remove(i.id);
+    }
+    for (Instance i : dropped) {
+      i.handler.release();
+      synchronized (mLock) {
+        i.stopped = true;
+      }
+    }
   }
 
   /**
@@ -1227,14 +1244,14 @@ public final class ProcessShim
       if (iface == null) throw new TengriException("The component file " + def.file.path() + " is a service and names no '"
         + KEY_JAVA_INTERFACE + "'; it must name the Service class that the host generated (JX-D8 point 3)");
       // EX-D16: a service binding has no working report, so its proxy is no reporter and the described values stand
-      return ProcessProxy.newProxy(iface, def.binding, new ServiceProxy(def.id, iface, () -> processForCall(instance)),
-        false);
+      return ProcessProxy.newProxy(iface, def.binding, new ServiceProxy(def.id, iface, () -> processForCall(instance)));
     }
     if (def.adapter != null) return makeAdapter(instance, iface);
     if (iface == null) throw new TengriException("The component file " + def.file.path() + " names neither '"
       + KEY_JAVA_INTERFACE + "' nor '" + KEY_ADAPTER + "', so the component has no Java object");
-    ProcessProxy handler = new ProcessProxy(def.id, iface, def.binding, instance.id, () -> stateForCall(instance));
-    return ProcessProxy.newProxy(iface, def.binding, handler, false);
+    ProcessProxy handler = new ProcessProxy(def.id, iface, def.binding, instance.id, () -> stateForCall(instance), null,
+      null, (name, type, nested, handle, release) -> newHandleInstance(instance, name, type, nested, handle, release));
+    return ProcessProxy.newProxy(iface, def.binding, handler);
   }
 
   private Effective stateForCall(Instance instance) {

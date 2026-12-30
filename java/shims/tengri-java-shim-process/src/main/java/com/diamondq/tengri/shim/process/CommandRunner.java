@@ -39,7 +39,7 @@ final class CommandRunner {
   }
 
   /**
-   * The environment of a child (EX-D2 point 2): the entries that a process cannot start without, and the host's
+   * The environment of a program run (EX-D2 point 2): the entries that a process cannot start without, and the host's
    * {@code PATH} only when {@code inheritPath} is true. Nothing else of the host's environment is passed.
    *
    * @param inheritPath whether to pass the host's {@code PATH}
@@ -99,7 +99,7 @@ final class CommandRunner {
    *
    * @param program the resolved program
    * @param args the arguments, which do not hold the program
-   * @param env the whole environment of the child
+   * @param env the whole environment of the program
    * @param dir the working directory
    * @param timeoutSeconds how long to wait before the process tree is killed
    * @return the result
@@ -231,7 +231,7 @@ final class CommandRunner {
    *
    * @param program the resolved program
    * @param args the arguments, which do not hold the program
-   * @param env the whole environment of the child
+   * @param env the whole environment of the program
    * @param dir the working directory
    * @param stdin the bytes written to stdin, or null for none
    * @param timeoutSeconds the time limit, or 0 for none

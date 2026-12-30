@@ -573,7 +573,7 @@ final class BindingCheck {
     return false;
   }
 
-  /** The parameters of a command of a child: the handle (EX-D11 point 2). */
+  /** The parameters of a command of an instance for a handle: the handle (EX-D11 point 2). */
   private static Map<String, Class<?>> handleParameters(Map<String, Class<?>> parameters) {
     Map<String, Class<?>> result = new LinkedHashMap<>();
     if (parameters != null) result.putAll(parameters);
@@ -596,7 +596,7 @@ final class BindingCheck {
           + " has a nested method '" + name + "' that is not a map");
         if (iface != null && hasHandleParameter(iface, name)) throw new IllegalArgumentException("the method '" + name
           + "' of a nested binding has a parameter named 'handle' in the contract (EX-D14)");
-        // the child is of the same contract, so its methods have the parameters of its parent, and the handle
+        // the instance for a handle is of the same contract, so its methods have the parameters of its parent, and the handle
         Map<String, Class<?>> parameters = iface == null ? null : parametersOf(iface, name);
         checkMethod(name, method, parameters == null ? null : handleParameters(parameters), iface);
       }

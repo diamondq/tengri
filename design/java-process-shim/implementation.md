@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -308,7 +308,7 @@ Summary: JX-I20 Status: done Blocked By: Desc: A name in `exitCodes.errors` or i
 
 ### JX-I21 The process shim makes an ordinary instance for a handle
 
-Summary: JX-I21 Status: todo Blocked By: Desc: The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+Summary: JX-I21 Status: done Blocked By: Desc: The process shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
@@ -319,6 +319,7 @@ Summary: JX-I21 Status: todo Blocked By: Desc: The process shim makes an ordinar
   - `./mvnw.cmd -q install` passes for the process shim
   - nothing in the shim or its page names a child or `parentInstanceId`
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* `ProcessShim.newHandleInstance` in `java/shims/tengri-java-shim-process` makes an `Instance` for a handle (its own instance id, the effective config of the instance that returned the handle, the component id `<component>/<method>`, no `parentInstanceId`) that `ProcessProxy` asks for through its `HandleMaker`; it is in `running()`, is wrapped by `TengriProxy.wrap` with `TengriProxy.known`, runs its `release` command when it stops (`stop`, or `close` of the shim), and is restarted and reconfigured as any other; `InstanceChildren` is no longer used, the proxy is no longer `AutoCloseable`, and a stop, restart or reconfigure of the creator stops no instance. `ProcessShimHandleTest` is rewritten (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`, `ex_d11_*`, `ex_d15_*`, with the test helper `com.diamondq.tengri.TestHost` and the test dependencies on the Tengri JAR shim, the embedded shim and the implementation); the section "A method that returns an instance" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
 - *Manual:* `manual/process-binding.md`
 
 ## Coverage

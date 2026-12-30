@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -47,19 +47,19 @@ binding:
 ```
 
 The shim runs the `report` command with the described values after `start` (before it returns), `restart` and
-`reconfigure`, and after the start of a child, and its answer replaces the capability values of the instance (a null
+`reconfigure`, and after the start of an instance for a handle, and its answer replaces the capability values of the instance (a null
 answer leaves them). The contract has no method for it, so the entry is not listed in `methods`, and a method
 `capabilities` in `methods` is an ordinary method and is not asked. A binding with no `report` gives no answer, and the
 described values stand. A `report` whose result is not `json`, or one that takes a parameter other than `described`,
 makes the file be skipped with a logged warning. A `report` that fails (the program fails, or its answer does not fit the
 typed record of the contract) fails the call with `ComponentFailed` (EO-D30). A failed `start` releases the instance it
 made. A failed `restart` or `reconfigure` keeps the old config, the old capability values and, for a service, a process
-of the old config, so the instance still answers calls; it stops no child.
+of the old config, so the instance still answers calls; it stops no other instance.
 
 The top-level `capabilities` of the file stay the static values of the descriptor: they are the described values that the
 shim sends in `described`, and what a host reads until an answer replaces them. A nested binding of a returned instance
 (see below) may have its own `report`, which sits in the `result` of the method that returns the handle, beside
-`encoding`, `methods` and `release` (EX-D17), and which the shim asks with the values of the parent.
+`encoding`, `methods` and `release` (EX-D17), and which the shim asks with the described values of the contract (EO-D36 point 4).
 
 A service binding has no working `report` (EX-D16). A `report` beside `service` is ignored with a logged warning: the
 file still loads, nothing in the entry is checked, no command runs, and the instance keeps the described values. How a
@@ -134,7 +134,7 @@ error.
 
 ## `env`, `cwd` and the temporary directory
 
-`env` is a map of names to values with placeholders. A value may come from a parameter, but a name may not. The child gets a
+`env` is a map of names to values with placeholders. A value may come from a parameter, but a name may not. The program gets a
 minimal environment (on Windows `SystemRoot`, `SystemDrive`, `TEMP` and `TMP`; the `PATH` only with `inheritPath`) plus
 these entries, never the environment of the host. An entry whose value uses an absent parameter is left out.
 
@@ -262,7 +262,7 @@ tests of the shim (`ProcessShimErrorTest`, `ex_d10_*` and `jx_d10_*`) read these
 
 A method of a contract marked `@ReturnsInstance` may return an instance of the same contract, such as a `withModel`
 that gives a program-side object. The program names the thing with a handle in its output, and the binding says where. The
-`result` has `encoding: handle` and, beside it, the nested `methods` of the child and an optional `release`:
+`result` has `encoding: handle` and, beside it, the nested `methods` of the instance and an optional `release`:
 
 ```yaml
 withModel:
@@ -284,32 +284,38 @@ withModel:
   or a path that leaves the JSON objects, is a `ProcessShimFailureException`; so is an empty handle, but a method that
   returns `Optional` gets an empty one when the handle is empty or the value at the path is null. The return type must be the
   interface itself (or an `Optional` of it).
-- `methods`, in the `result` and not in the method, are the methods of the child, keyed by the schema names of the methods
-  (the `@ContractMethod` name, as for the parent). The child does not reuse the methods of its parent: a method that the
-  child can call is written there, and a method it does not write fails with a `TengriException`. A child with no `methods`
-  has no callable method. A method that returns an instance may do it again (the child of a child).
-- `{handle}` is a placeholder in the `args`, the `env` and the `stdin` of the methods of the child and of its `release`
+- `methods`, in the `result` and not in the method, are the methods of the instance that is made for the handle, keyed by
+  the schema names of the methods (the `@ContractMethod` name, as for the component). That instance does not reuse the
+  methods of the component that returned it: a method that it can call is written there, and a method it does not write
+  fails with a `TengriException`. An instance with no `methods` has no callable method. A method that returns an instance
+  may do it again.
+- `{handle}` is a placeholder in the `args`, the `env` and the `stdin` of the methods of the instance and of its `release`
   (a `stdin` of `{encoding: text, param: handle}` sends it), and stands for the handle text. Like any placeholder it fills
-  one argument and never splits it. The methods of the child have the parameters of the method of the contract and the
+  one argument and never splits it. The methods of the instance have the parameters of the method of the contract and the
   `{config.name}` of the instance that made it, with the same resolved program, so every other rule of this page holds
   there: the groups, `exitCodes`, `stderr`, the limits and the results.
 - A parameter named `handle` is refused: a method of the nested `methods`, at any depth, whose method in the contract has
   a parameter named `handle` makes the file be skipped with a logged warning, so that `{handle}` never shadows a value
   (EX-D14). A method of the component itself may have such a parameter.
 - `release` is optional, and is shaped like a method, with `args`, `env`, `cwd`, `stdin`, `timeoutSeconds` and `exitCodes`.
-  It frees the handle when the child stops. It runs once, when the child is closed, when its parent is stopped (the children
-  stop first) or when the shim is closed. A `release` with no `timeoutSeconds` is ended after 10 seconds. Its output is not
+  It frees the handle when the instance stops. It runs once, when the instance is stopped (by its `stop`, or by the close
+  of the host or of the shim). A `release` with no `timeoutSeconds` is ended after 10 seconds. Its output is not
   read, and an exit code that is not in its `exitCodes.ok` (`[0]` when absent), a timeout or a failure to launch is logged
   and is no error for the caller. With no `release`, nothing runs.
-- A program that gives the same handle twice makes two children, and each runs its own `release`; the program keeps the
+- A program that gives the same handle twice makes two instances, and each runs its own `release`; the program keeps the
   thing alive until both are released.
-- A new child is asked through its own `report`, when it has one, with the values of the parent. When that fails, the child is closed, which runs its
-  `release`, and the call that returned it fails.
-- A child cannot be restarted or reconfigured on its own; it is made again by calling the method.
-- A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first, each running its
-  `release` (EO-D35 point 3), once the new state is made and has answered its capabilities and before the parent serves a call. A
-  call on a stopped child raises `IllegalStateException`, and the caller makes a new child by calling the method again on
-  the parent. One that fails leaves the old config and the children running.
+- The instance for a handle is an ordinary, independent instance (EO-D35, EO-D36 point 3): it has its own instance id and
+  component reference (the id of the component, a `/` and the name of the method, such as `handles/withModel`), it is
+  listed by `running()`, and the host finds it by `find` and `acquire` and knows its proxy. It has no parent.
+  Its commands run with the `{config.name}` values of the instance that made it, taken when it was made.
+- A new instance for a handle is asked through its own `report`, when it has one, with the described values of the
+  contract and not the values that its creator reported (EO-D36 point 4). With no `report` the described values stand.
+  When the call fails, the handle is released, which runs its `release`, and the call that returned it fails.
+- The instance is stopped by whoever received its proxy, through the finder (`stop` of the finder, EO-D35 point 3). The
+  stop, `restart` and `reconfigure` of the component that returned it stop no instance and release no handle. A call on a
+  stopped instance raises `IllegalStateException`, and the caller makes a new instance by calling the method again.
+- An instance for a handle is restarted and reconfigured as any other: a restart or a reconfigure that succeeds keeps the
+  handle and runs no `release`, and one that fails leaves the old config.
 - A `service` binding maps no methods, so it has no handle and returns no component. The shim that uses the service serves
   a component that the service gives.
 
@@ -369,13 +375,14 @@ binding:
 ```
 
 A call `withModel("big")` runs the helper with `h-big`, which prints that text, so the handle is `h-big` and the result is a
-child whose `name()` runs the helper with `name-h-big`. When the child stops, its `release` runs and writes `h-big` (its
-stdin) to the file of `config.rel`. The child has its own `report`, which runs with the values of the parent. The child's own `withModel("x")` makes a grandchild that ends with it, and the grandchild has no `report`, so its values stand. `maybeModel` has
-no nested `methods` and no `release`: it prints nothing here, so it returns an empty `Optional`, and a child that it made
-would have no callable method and free nothing.
+new instance whose `name()` runs the helper with `name-h-big`. When that instance stops, its `release` runs and writes
+`h-big` (its stdin) to the file of `config.rel`. It has its own `report`, which runs with the described values. Its own
+`withModel("x")` makes another instance, which is independent of it and has no `report`, so its described values stand.
+`maybeModel` has no nested `methods` and no `release`: it prints nothing here, so it returns an empty `Optional`, and an
+instance that it made would have no callable method and free nothing.
 
 A program with a handle in JSON (`ProcessShimHandleTest`, `JSON`) takes it from a `path`. The helper `json` prints
-`{"name":"x","count":3,"a":{"b":5},"extra":true}`, so the handle is `5` and `name()` of the child runs with `name-5`:
+`{"name":"x","count":3,"a":{"b":5},"extra":true}`, so the handle is `5` and `name()` of the new instance runs with `name-5`:
 
 ```yaml
 withModel:
