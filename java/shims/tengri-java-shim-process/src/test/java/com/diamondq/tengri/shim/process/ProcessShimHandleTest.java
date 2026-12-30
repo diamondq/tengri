@@ -165,6 +165,41 @@ class ProcessShimHandleTest {
                 result: {encoding: text}
     """.replace("@T", T);
 
+  /** A component with a health command that records the instance id it ran for, and a nested binding that shows its own. */
+  private static final String IDS = HEAD.replace("binding:\n", """
+    binding:
+      health:
+        args: [@T, write, "{config.hseen}", "{instanceId}"]
+    """.replace("@T", T)) + """
+        withModel:
+          args: [@T, args, "h-{model}"]
+          result:
+            encoding: handle
+            release:
+              args: [@T, write, "{config.relid}", "{instanceId}"]
+              stdin: {encoding: text, param: handle}
+            methods:
+              name:
+                args: [@T, args, "id-{instanceId}"]
+                result: {encoding: text}
+    """.replace("@T", T);
+
+  /** A component whose health command exits with the code of its config, so that a later check can fail. */
+  private static final String CHECKED = HEAD.replace("binding:\n", """
+    binding:
+      health:
+        args: [@T, exit, "{config.hcode}"]
+    """.replace("@T", T)) + """
+        withModel:
+          args: [@T, args, "h-{model}"]
+          result:
+            encoding: handle
+            methods:
+              name:
+                args: [@T, args, "name-{handle}"]
+                result: {encoding: text}
+    """.replace("@T", T);
+
   @TempDir
   Path mTemp;
 
@@ -180,6 +215,8 @@ class ProcessShimHandleTest {
     // the host knows the instances of the shim, so that a handle is turned into the proxy of its instance (JH-D49 point 1)
     mTengri = TestHost.host("process", mShim, new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mFolder.toString())));
     write("handles", HANDLES);
+    write("ids", IDS);
+    write("checked", CHECKED);
     write("same", SAME);
     write("json", JSON);
     write("bare", BARE);
@@ -218,6 +255,9 @@ class ProcessShimHandleTest {
     config.put("creply", mTemp.resolve("creply.json").toString());
     config.put("rel", mTemp.resolve("rel.txt").toString());
     config.put("relreply", mTemp.resolve("relreply.txt").toString());
+    config.put("hseen", mTemp.resolve("hseen.txt").toString());
+    config.put("relid", mTemp.resolve("relid.txt").toString());
+    config.put("hcode", "0");
     config.put("token", "t0");
     config.put("region", "eu");
     return new ComponentConfig(config);
@@ -430,6 +470,59 @@ class ProcessShimHandleTest {
     assertEquals(1, handles().size());
     mShim.stop(instance);
     assertEquals(1, released("h-a"));
+  }
+
+  @Test
+  void ex_d20_the_instance_id_in_a_nested_method_is_the_id_of_the_handle_instance() throws Exception {
+    InstanceRef creator = start("ids");
+    HandleApi made = object(creator).withModel("a");
+    InstanceRef instance = handles().get(0);
+    assertNotEquals(creator.instanceId(), instance.instanceId());
+    assertEquals("id-" + instance.instanceId(), made.name());
+  }
+
+  @Test
+  void ex_d20_the_instance_id_in_the_release_is_the_id_of_the_handle_instance() throws Exception {
+    InstanceRef creator = start("ids");
+    object(creator).withModel("a");
+    InstanceRef instance = handles().get(0);
+    mShim.stop(instance);
+    assertEquals(instance.instanceId(), Files.readString(mTemp.resolve("relid.txt"), StandardCharsets.UTF_8));
+    assertNotEquals(creator.instanceId(), instance.instanceId());
+  }
+
+  @Test
+  void eo_d37_a_restart_of_an_instance_for_a_handle_runs_the_health_command_of_its_component() throws Exception {
+    InstanceRef creator = start("ids");
+    object(creator).withModel("a");
+    InstanceRef instance = handles().get(0);
+    // the start of the creator ran the health command, and the new handle instance did not
+    assertEquals(creator.instanceId(), Files.readString(mTemp.resolve("hseen.txt"), StandardCharsets.UTF_8));
+    mShim.restart(instance);
+    assertEquals(instance.instanceId(), Files.readString(mTemp.resolve("hseen.txt"), StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void eo_d37_a_reconfigure_of_an_instance_for_a_handle_runs_the_health_command_of_its_component() throws Exception {
+    InstanceRef creator = start("ids");
+    object(creator).withModel("a");
+    InstanceRef instance = handles().get(0);
+    mShim.reconfigure(instance, config());
+    assertEquals(instance.instanceId(), Files.readString(mTemp.resolve("hseen.txt"), StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void eo_d37_a_failing_health_command_fails_the_reconfigure_and_keeps_the_instance_for_a_handle() throws Exception {
+    HandleApi made = object(start("checked")).withModel("a");
+    InstanceRef instance = handles().get(0);
+    Map<String, String> bad = new LinkedHashMap<>(config().settings());
+    bad.put("hcode", "1");
+    assertThrows(ComponentFailedException.class, () -> mShim.reconfigure(instance, new ComponentConfig(bad)));
+    assertEquals(1, handles().size());
+    assertEquals("name-h-a", made.name());
+    // the old config stands, so a restart passes the health check again
+    mShim.restart(instance);
+    assertEquals("name-h-a", made.name());
   }
 
   @Test

@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21 -->
+<!-- covers: JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -314,8 +314,14 @@ withModel:
 - The instance is stopped by whoever received its proxy, through the finder (`stop` of the finder, EO-D35 point 3). The
   stop, `restart` and `reconfigure` of the component that returned it stop no instance and release no handle. A call on a
   stopped instance raises `IllegalStateException`, and the caller makes a new instance by calling the method again.
-- An instance for a handle is restarted and reconfigured as any other: a restart or a reconfigure that succeeds keeps the
-  handle and runs no `release`, and one that fails leaves the old config.
+- An instance for a handle is restarted and reconfigured as any other (EO-D37): a restart or a reconfigure that succeeds keeps the
+  handle and runs no `release`, and one that fails leaves the old config. The health command of the binding of its
+  component runs first, with the config (the new one for `reconfigure`) and the id of the handle instance as
+  `{instanceId}`, then the instance is asked for its capabilities through its `report`. A failure of either fails the call
+  with `ComponentFailed`, and the instance keeps its old config and capability values. A new instance for a handle runs no
+  health command; only a `restart` or a `reconfigure` does.
+- `{instanceId}` in the nested `methods` and in the `release` of a handle is the id of the instance made for that handle
+  (EX-D20), and not the id of the instance whose method returned the handle. `{handle}` stays the handle.
 - A `service` binding maps no methods, so it has no handle and returns no component. The shim that uses the service serves
   a component that the service gives.
 

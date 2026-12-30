@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -324,7 +324,7 @@ Summary: JX-I21 Status: done Blocked By: Desc: The process shim makes an ordinar
 
 ### JX-I22 A handle instance of the process shim has its own id and the lifecycle of any instance
 
-Summary: JX-I22 Status: todo Blocked By: Desc: In the commands of a handle, `{instanceId}` is the id of the handle instance, and the handle instance is restarted and reconfigured as any other, with the health check of its component.
+Summary: JX-I22 Status: done Blocked By: Desc: In the commands of a handle, `{instanceId}` is the id of the handle instance, and the handle instance is restarted and reconfigured as any other, with the health check of its component.
 
 - *Covers:* `EO-D37`, `EX-D20`
 - *Deliverables:*
@@ -334,7 +334,7 @@ Summary: JX-I22 Status: todo Blocked By: Desc: In the commands of a handle, `{in
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the process shim
 - *Implementation Item Dependencies:* `JX-I21`
-- *Evidence:*
+- *Evidence:* No code change was needed: `JX-I21` already gave the handle instance its own id, which `ProcessShim.newHandleInstance` passes to the `ProcessProxy` of the nested methods and of the `release`, and `ProcessShim.restart` and `ProcessShim.reconfigure` already run the health command of the component and ask the capabilities for it through `replaceState`, with the old state put back on a failure. `ProcessShimHandleTest` has the new tests `ex_d20_*` (`{instanceId}` in a nested method and in `release` is the id of the handle instance and not that of its creator) and `eo_d37_*` (the health command runs on `restart` and `reconfigure` of a handle instance with its id, and a failing one fails the call and keeps the instance); the section on a returned instance in `manual/process-binding.md` states both rules. `./mvnw.cmd -q install` passes from the root.
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
