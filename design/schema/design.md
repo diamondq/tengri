@@ -288,7 +288,7 @@
      it, with no reference across documents. The Java type is still one, and the wire format does not change. The
      Protobuf package is the namespace and the lower-case contract name.
 
-- **ES-D36** *(approved; modifies EO-D15)* **A config entry may be a component reference.**
+- **ES-D36** *(approved; modifies EO-D15; modified by EO-D42, ES-D37)* **A config entry may be a component reference.**
   This adds a type of config entry to `EO-D15` point 4 (`P-C26`):
   1. `ConfigEntryKind` has the value `instance`, and `ConfigEntryDescription` has `contractId: text?`, which an entry of
      kind `instance` must give: the contract of the instance that it takes.
@@ -298,6 +298,15 @@
   3. A capability value cannot be a component reference (`ES-D5`), so the filter (`ES-D11`) stays on data.
   4. The reference is not counted. When the instance stops, the config that names it stays as it is, and the next call
      through the proxy raises the error of an instance that is gone (`EO-D34` point 4).
+
+- **ES-D37** *(approved; modifies ES-D36, EO-D10)* **The schema carries a dependency filter and two new errors.**
+  This is the schema side of `EO-D42` and `JT-D10` (`P-C23`):
+  1. `ConfigEntryDescription` has `filter: text?` and `shared: boolean?`, which only an entry of kind `instance` may
+     give. `filter` is a capability filter (`ES-D11`), and `shared` is true when it is absent. The id of a component
+     is the filter `(componentId=<id>)`.
+  2. `Shim.describe` may raise `ComponentFailed`, for a component that is broken (`JT-D10`).
+  3. `Shim.discover` raises a new checked error, `DiscoverFailed` with `reason: text`, for a fault that leaves no
+     component to attach to. A fault is an exception (`EO-D38`).
 
 ## Questions
 

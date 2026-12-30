@@ -1,9 +1,9 @@
 # P-C23 One component finds and uses another component
 
-Summary: P-C23 Status: open Scope: project Desc: Explore and verify, with a real test, that one component can find another component through the host and use it, for the components of the Tengri JAR shim and the embedded shim, and record what the design still lacks.
+Summary: P-C23 Status: accepted Scope: project Desc: Explore and verify, with a real test, that one component can find another component through the host and use it, for the components of the Tengri JAR shim and the embedded shim, and record what the design still lacks.
 
 - *Created:* 2026-12-29
-- *Spawned:*
+- *Spawned:* `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14`
 - *Outcome:*
 
 Source: the user's request of 2026-12-29 to create a change to explore and verify the ability for one component to find and use another component.
@@ -179,18 +179,22 @@ What the code does: `JarShim.readJar` logs a warning and skips for each of: a ma
 
 ## Questions to settle when accepted
 
-1. Does a component get the Tengri object itself, or only a narrower handle that finds and starts components (so that a component cannot stop the host)? *Direction: a narrow handle made for each component instance, which stops only what it started. See "Direction on the handle".*
-2. *Answered (2026-12-30):* both. A component may declare what it needs as a config entry of kind `instance`, and may ask in code through its handle. See "Direction on declared dependencies".
-3. *Answered (2026-12-30):* a declared dependency starts before the consumer; an imperative one starts when the code asks.
-4. *Answered (2026-12-30):* a new module `java/tengri-java-integration-test`; the test components are compiled at test time. See "Direction on the tests".
-5. *Answered (2026-12-30, the user):* the remote case is not in this change. The HTTP and process shims bind non-Tengri systems, and a bridge shim to a separate Tengri process is a later change of its own.
-6. *Answered (2026-12-30):* no flag. `IF_NONE` means shared and the caller is never obliged to stop it; a component that wants to own an instance uses `ALWAYS`. See "Direction on the finder".
-7. *Answered (2026-12-30):* a component stops what it made in its own `close()`, through its handle; nothing is stopped or reported for it. See "Direction on the stop of a component and on the close order".
-8. *Answered (2026-12-30):* the matrix is four pairs, two ways of use and twelve scenarios, written with each implementation item. See "Direction on the tests".
-9. *Answered (2026-12-30):* yes. A broken component that has an id and a contract id is a failing candidate, an error with no component to attach to is raised by `discover`, and an unreadable JAR is reported and retried. See "Direction on a broken component of a JAR".
-10. Does the manifest carry a version of the contract, checked at load, against the version skew of "Direction on class loading"?
-11. *Answered (2026-12-30):* `start` raises `ComponentFailed` (the component is a failing candidate); `discover` does not. The new error of `discover` is for the cases with no component to attach to.
-12. *Answered (2026-12-30):* when a matching candidate fails to start, `acquire` goes on to the next one; the failures are raised together if none starts, and reported to a host listener (logged by default) if a later one does. See "Direction on the finder".
-13. *Answered (2026-12-30):* the host closes in the order of the dependencies, then the reverse of the start. See "Direction on the stop of a component and on the close order".
-14. *Answered (2026-12-30):* the creator calls `handOver(instance)` on its handle before it returns the instance, and then any holder may stop it. See "Direction on a hand-out with ownership".
-15. *Answered (2026-12-30):* `handOver` is checked against the instance only (it must be one that the handle started), not against the contract.
+All the questions below are answered (2026-12-30). The decisions that record the answers, all approved by the user on 2026-12-30: question 1 `EO-D41` and `JH-D51`; questions 2 and 3 `EO-D42`, `ES-D37` and `JT-D11`; question 4 and 8 `JH-D56`; question 5 `EO-D36` point 3, as revised (the remote case is `P-C35`); question 6 and 7 `EO-D41`; question 9 and 11 `JT-D10` and `ES-D37`; question 10 `JT-Q2` (deferred, tied to `ES-Q1`, and left out of `Spawned` because a deferred record keeps a change from closing, a change recorded in the dq-design repository); question 12 `EO-D39`; question 13 `JH-D53`; questions 14 and 15 `EO-D41` and `JH-D51`. The cycle, finder order and class-loading directions are `EO-D40`, `EO-D39`, `JH-D52`, `JH-D54` and `JH-D55`.
+
+On the approval the decisions were given their `modifies` clause, and each decision that they modify gained `modified by <id>` (the tag-only edit of the guide). They modify: `EO-D39` (`EO-D18`, `EO-D21`, `EO-D29`), `EO-D40` (`EO-D18`), `EO-D41` (`EO-D35`), `EO-D42` (`EO-D19`, `ES-D36`), `ES-D37` (`ES-D36`, `EO-D10`), `JH-D51` (`JH-D40`), `JH-D52` (`JH-D41`), `JH-D53` (`JH-D34`), `JH-D56` (`JH-D38`), `JT-D10` (`JT-D3`, `JT-D4`, `JT-D7`) and `JT-D11` (`JT-D4`).
+
+1. *(done; by EO-D41, JH-D51)* Does a component get the Tengri object itself, or only a narrower handle that finds and starts components (so that a component cannot stop the host)? *Direction: a narrow handle made for each component instance, which stops only what it started. See "Direction on the handle".*
+2. *(done; by EO-D42, ES-D37, JT-D11)* both. A component may declare what it needs as a config entry of kind `instance`, and may ask in code through its handle. See "Direction on declared dependencies".
+3. *(done; by EO-D42)* a declared dependency starts before the consumer; an imperative one starts when the code asks.
+4. *(done; by JH-D56)* a new module `java/tengri-java-integration-test`; the test components are compiled at test time. See "Direction on the tests".
+5. *(done; by EO-D36)* the remote case is not in this change. The HTTP and process shims bind non-Tengri systems, and a bridge shim to a separate Tengri process is a later change of its own.
+6. *(done; by EO-D41)* no flag. `IF_NONE` means shared and the caller is never obliged to stop it; a component that wants to own an instance uses `ALWAYS`. See "Direction on the finder".
+7. *(done; by EO-D41)* a component stops what it made in its own `close()`, through its handle; nothing is stopped or reported for it. See "Direction on the stop of a component and on the close order".
+8. *(done; by JH-D56)* the matrix is four pairs, two ways of use and twelve scenarios, written with each implementation item. See "Direction on the tests".
+9. *(done; by JT-D10)* yes. A broken component that has an id and a contract id is a failing candidate, an error with no component to attach to is raised by `discover`, and an unreadable JAR is reported and retried. See "Direction on a broken component of a JAR".
+10. *(done; by JT-Q2)* Does the manifest carry a version of the contract, checked at load, against the version skew of "Direction on class loading"?
+11. *(done; by JT-D10)* `start` raises `ComponentFailed` (the component is a failing candidate); `discover` does not. The new error of `discover` is for the cases with no component to attach to.
+12. *(done; by EO-D39)* when a matching candidate fails to start, `acquire` goes on to the next one; the failures are raised together if none starts, and reported to a host listener (logged by default) if a later one does. See "Direction on the finder".
+13. *(done; by JH-D53)* the host closes in the order of the dependencies, then the reverse of the start. See "Direction on the stop of a component and on the close order".
+14. *(done; by EO-D41, JH-D51)* the creator calls `handOver(instance)` on its handle before it returns the instance, and then any holder may stop it. See "Direction on a hand-out with ownership".
+15. *(done; by EO-D41)* `handOver` is checked against the instance only (it must be one that the handle started), not against the contract.

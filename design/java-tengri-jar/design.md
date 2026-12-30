@@ -13,7 +13,7 @@ further shims, so that more shims can be installed.
   A component JAR may define more than one component implementation: several implementations of one contract, several
   implementations of different contracts, or both. For now all that the shim needs is in the `MANIFEST.MF`,
   including the capabilities, and not in a resource.
-- **JT-D3** *(approved; modified by JT-D4, JT-D7)* **The manifest headers of a component JAR.**
+- **JT-D3** *(approved; modified by JT-D4, JT-D7, JT-D10)* **The manifest headers of a component JAR.**
   A component JAR lists its component implementations in one main-section header `Tengri-Components`, a comma-separated list of
   component ids (letters, digits, `.`, `_` and `-`). For each id `<id>`, the main section holds the headers
   `Tengri-Component-<id>-Interface` (the fully qualified name of the contract), `Tengri-Component-<id>-Class` (the
@@ -25,7 +25,7 @@ further shims, so that more shims can be installed.
   `Class`, an unknown class, a class that does not implement the contract, a malformed capability) is skipped with a
   logged warning and does not stop the other components of the JAR or of the folder. Each JAR gets its own class loader
   whose parent is the class loader of the shim, so the contract classes are shared with the host.
-- **JT-D4** *(approved; modifies JT-D3)* **The component id, its contract id and its config entries.**
+- **JT-D4** *(approved; modifies JT-D3; modified by JT-D10, JT-D11)* **The component id, its contract id and its config entries.**
   This adds to the headers of `JT-D3` (`P-C6`):
   1. The `componentId` of a `ComponentRef` (`EO-D14`) is the `<id>` of the manifest. When two JARs list the same `<id>`, the
      first JAR by file name wins and the other is skipped with a logged warning.
@@ -59,7 +59,7 @@ further shims, so that more shims can be installed.
      is opened with the first instance of one of its components and closed with the last (`EO-D14` point 6). `restart`
      makes a new object with the same instance id and config.
   4. `describe` gives the capability values and the config entries of the manifest (`JT-D3`, `JT-D4`). How an instance receives its config, and so `reconfigure`, are in `JT-Q1`.
-- **JT-D7** *(approved; modifies JT-D3, JT-D6; modified by JH-D42; settles JT-Q1)* **The entry class has a constructor that takes the config.**
+- **JT-D7** *(approved; modifies JT-D3, JT-D6; modified by JH-D42, JT-D10; settles JT-Q1)* **The entry class has a constructor that takes the config.**
   This replaces the public constructor without parameters of `JT-D3` (`P-C6`):
   1. The entry class (`Tengri-Component-<id>-Class`) must have a public constructor with one parameter, a `ComponentConfig`.
      A constructor without parameters is not used and is never called. A class with no such constructor is skipped
@@ -79,7 +79,37 @@ further shims, so that more shims can be installed.
   3. When the contract has `instanceCapabilities`, the shim calls `capabilities(described)` on the instance after
      `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
 
+- **JT-D10** *(approved; modifies JT-D3, JT-D4, JT-D7)* **A broken component is a failing candidate, and the shim sorts its components.**
+  This replaces the skips with a logged warning of `JT-D3`, `JT-D4` and `JT-D7` (`P-C23`, `EO-D38`):
+  1. A broken component whose manifest gives its component id and its contract id is still listed by `discover`, and
+     `describe` and `start` of it raise `ComponentFailed` with the cause, which names the JAR, the component and what is
+     wrong. Broken means an unknown class, a class that does not implement the contract, no constructor that takes the
+     config, a malformed header or capability, a contract class that the JAR defines in its own loader (`JH-D55`), or the
+     JAR that loses a duplicate component id.
+  2. A malformed list of component ids, or a missing `ContractId`, leaves no component: `discover` raises
+     `DiscoverFailed` (`ES-D37`), which names the JAR.
+  3. A JAR that cannot be read is reported to the host (`JH-D54`) and read again at the next scan. Nothing raises, because
+     it may be being copied.
+  4. `discover` lists the components by JAR file name, then by component id (`EO-D39` point 1).
+
+- **JT-D11** *(approved; modifies JT-D4)* **The manifest declares a dependency as a config entry.**
+  This adds to `JT-D4` point 3 (`P-C23`, `ES-D37`, `EO-D42`):
+  1. The header `Tengri-Component-<id>-Config-<n>-Kind` may be `instance`. The entry then has `-ContractId` (required,
+     `ES-D36`) and `-Interface`, the fully qualified name of the Java contract class, because the host has only the
+     id and the finder needs the class (as `JP-D14` has for `requires`). It may have `-Filter` and `-Shared` (`true`
+     or `false`; `true` when absent).
+  2. An `-Interface` that is not found, is not a contract, or does not carry the `@Contract` of the `-ContractId`, is a
+     fault of the component (`JT-D10` point 1).
+
 ## Questions
+
+- **JT-Q2** *(deferred)* **The version of a contract in the manifest.**
+  Deferred until `ES-Q1` (versioning of contract libraries) is taken up again; it would be blocked by it, but the tool
+  does not allow a deferred blocker (`dq-design` `blocked-by-deferred`). A JAR built against one version of a contract runs against the version on the host class path, which wins because
+  the loading is parent first (`JH-D55`), and a mismatch is a `LinkageError` at call time. The manifest could carry
+  the version that the JAR was built against, and the shim could check it when it loads the component. No version
+  of a contract exists to carry while `ES-Q1` (versioning of contract libraries) is deferred, so there is no answer to
+  recommend yet (`P-C23`).
 
 - **JT-Q1** *(done; by JT-D7)* **How an instance receives its config.**
   A component class has a public constructor without parameters (`JT-D3`), and its contract is the component author's own,

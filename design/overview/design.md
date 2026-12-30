@@ -24,7 +24,7 @@
   The finder does not report instances that come and go, and a host calls `select` again to see changes. A listener
   may be added later without changing `select`.
 
-- **EO-D10** *(approved; settles P-C2 question 6; modified by EO-D14, EO-D15)* **The first shims and the shim contract.**
+- **EO-D10** *(approved; settles P-C2 question 6; modified by EO-D14, EO-D15, ES-D37)* **The first shims and the shim contract.**
   The first shims are the Tengri JAR shim and the embedded shim (`P-C4`). The shim contract has these
   operations:
   1. start a component;
@@ -104,7 +104,7 @@
      operation names an instance by its `instanceId` alone (`EO-D14` point 2), so it ignores the values in a
      `InstanceRef` that a caller passes.
 
-- **EO-D18** *(approved; modifies EO-D9, EO-D16; modified by EO-D21, EO-D24)* **A finder finds running instances, and gets or starts one.**
+- **EO-D18** *(approved; modifies EO-D9, EO-D16; modified by EO-D21, EO-D24, EO-D39, EO-D40)* **A finder finds running instances, and gets or starts one.**
   This is the generic definition of the `ComponentFinder` of every language (`P-C6`). A finder is for one contract and has:
   1. `find(filter)`: the running instances whose capability values (`EO-D17`) match the filter (`ES-D11`), and no
      start. Each result is a pair of the `InstanceRef` and the instance of the language (a tuple). This
@@ -117,7 +117,7 @@
      language; none means that nothing matched.
   4. `stop(instance)` stops an instance.
 
-- **EO-D19** *(approved; modifies EO-D15, JH-D18)* **The host fills config from the Configuration stores.**
+- **EO-D19** *(approved; modifies EO-D15, JH-D18; modified by EO-D42)* **The host fills config from the Configuration stores.**
   The host queries the available `ConfigSource` instances (`ES-D14`) for the entries that a caller left without a
   value (`P-C8`):
   1. It does so on `configShim`, `start` and `reconfigure`, before the check of `JH-D18`. The order of a value is the
@@ -136,7 +136,7 @@
   valid when the shim starts the instance again, for example a trust store file that changed. A failed `restart` that
   is not a bad config stays `ComponentFailed`.
 
-- **EO-D21** *(approved; modifies EO-D18)* **A blank filter matches every instance.**
+- **EO-D21** *(approved; modifies EO-D18; modified by EO-D39)* **A blank filter matches every instance.**
   This modifies points 1 and 2 of `EO-D18`, in the `ComponentFinder` of every language:
   1. A null or blank filter matches every component and every running instance of the contract, in the order of the
      shims. No filter is parsed (`ES-D11`).
@@ -194,7 +194,7 @@
 
 - **EO-D28** *(superseded; by EO-D35)* **A restart or a reconfigure stops the children of the instance.** Archived: see archive.md.
 
-- **EO-D29** *(approved; modifies EO-D24; settles JH-Q4)* **The finder describes one candidate at a time.**
+- **EO-D29** *(approved; modifies EO-D24; modified by EO-D39; settles JH-Q4)* **The finder describes one candidate at a time.**
   This completes `EO-D24` point 2 (`P-C16`):
   1. At the start of a call the finder takes the components of the contract from each shim once, in the order of the
      shims. It does not describe them then.
@@ -256,7 +256,7 @@
      `this`) is replaced by the proxy of its instance. The shim finds the instance of an object that it made.
   4. A call on the proxy of a stopped instance raises the error of the language for an instance that is gone.
 
-- **EO-D35** *(approved; supersedes EO-D25, EO-D28, EO-D31; modifies EO-D14; modified by EO-D27, EO-D33)* **A component made by another component is independent.**
+- **EO-D35** *(approved; supersedes EO-D25, EO-D28, EO-D31; modifies EO-D14; modified by EO-D27, EO-D33, EO-D41)* **A component made by another component is independent.**
   Its creator owns it. This supersedes `EO-D25`, `EO-D28` and `EO-D31`, and drops the child instance (`P-C26`):
   1. A component is made only by a shim, at a `start`: the host starts it, or another component asks the finder for it
      (`acquire` with `StartPolicy.ALWAYS`). Code does not make one by hand, and a shim does not make an instance of a
@@ -292,5 +292,51 @@
   2. A problem that may be transient (a file that is being copied, an I/O or network failure, a busy resource) is
      logged as a warning, retried where it can be, and what failed is skipped until a retry succeeds.
   3. A problem that cannot be told apart from a fault is treated as a fault.
+
+- **EO-D39** *(approved; modifies EO-D18, EO-D21, EO-D29)* **A finder has a fixed order, and a failed start does not end the call.**
+  This adds to `EO-D18` (`P-C23`):
+  1. "The first match" follows the shims in their order (`EO-D21`). Within a shim, running instances follow the order in
+     which they started, and components the order of their ids.
+  2. When a matching candidate fails to start (it cannot be described, or `ComponentFailed`, a cycle included,
+     `EO-D40`), `acquire` goes on to the next matching candidate.
+  3. When no candidate starts, `acquire` raises one error: the first failure is its cause and the others are suppressed.
+     When a later candidate starts, each failure that was passed over is reported to the host (`JH-D54`).
+  4. A `ConfigInvalid` for the config of the caller is raised at once, because the next candidate would refuse the same
+     config. A shim that is not configured, or fails to authenticate, fails the call.
+
+- **EO-D40** *(approved; modifies EO-D18)* **IF_NONE is atomic, and a starting instance is reserved.**
+  This adds to `EO-D18` point 2 (`P-C23`):
+  1. The check of the running instances and the reservation of a start are atomic for a contract, so two callers of
+     `IF_NONE` at the same moment get one instance. No lock is held while the code of a component runs (`JH-D52`).
+  2. An instance that is starting is reserved before its code runs, with the caller that asked. A reserved instance is
+     not listed by `find` and is not handed out before its start returns.
+  3. `IF_NONE` that meets the reservation of another caller waits for it, up to a limit that the host sets (5 seconds
+     by default), and then gets the instance or its failure. Past the limit it fails.
+  4. A request for a component that the same call chain is starting (A starts B, B asks for A) is a cycle: a failure
+     of that candidate that names the chain. `ALWAYS` too: a component cannot ask for another instance of itself in
+     its own start.
+
+- **EO-D41** *(approved; modifies EO-D35)* **A component stops only what it started, and may hand an instance over.**
+  This adds to `EO-D35` point 3 (`P-C23`):
+  1. A component asks the finder through a handle of its own (`JH-D51`). `stop` and `reconfigure` through it work only
+     on an instance that this handle started, or one that was handed over (point 2). On any other instance they raise
+     the invalid call error of the language. An instance that the host started is stopped by the host only.
+  2. The creator may hand an instance over before it returns it from a method whose documentation says that ownership
+     passes to the caller. From then on any holder of its proxy may stop and reconfigure it. Only an instance that the
+     handle started may be handed over. One that is returned without a hand-over stays the creator's.
+  3. `IF_NONE` means shared: the caller is never obliged to stop what it gets. A component that wants to control the
+     life of what it made uses `ALWAYS`, and stops it in its own stop. When it does not, nothing is stopped and
+     nothing is reported, because a leftover cannot be told from a hand-over.
+
+- **EO-D42** *(approved; modifies EO-D19, ES-D36)* **The host fills a declared dependency before it starts the component.**
+  This adds to `ES-D36` and `EO-D19` (`P-C23`):
+  1. A config entry of kind `instance` may have a `filter` and a `shared` flag (`ES-D37`). When the caller gives no
+     value, the host fills it before the component starts: it acquires an instance of the contract that matches the
+     filter (`IF_NONE` when `shared` is true, the default, and `ALWAYS` when it is false), and gives its proxy as the
+     value. A value of the caller wins, as for any entry.
+  2. A provider that is missing fails the start with `ConfigInvalid`, which names the entry. A provider that fails to
+     start fails it with the failures of `EO-D39`. A dependency that makes a cycle is refused as `EO-D40` says.
+  3. The host records the dependency as an edge from the component to its provider, for the order of the close
+     (`JH-D53`). An entry with no `filter` and no value stays as `ES-D36` says.
 
 ## Questions

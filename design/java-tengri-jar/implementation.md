@@ -171,10 +171,40 @@ Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKin
 - *Known gaps:*
 - *Manual:* none
 
+### JT-I13 A broken component is a failing candidate
+
+Summary: JT-I13 Status: blocked Blocked By: JH-I76, JH-I77, JH-I79 Desc: The Tengri JAR shim lists a broken component and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, reports and rereads an unreadable JAR, and sorts its components.
+
+- *Covers:* `JT-D10`
+- *Deliverables:*
+  - Code: `JarShim` keeps a component whose manifest gives its component id and contract id even when it is broken (an unknown class, a class that does not implement the contract, no constructor with the config, a malformed header or capability, a contract class from the loader of the JAR, a duplicate id that loses), and `describe` and `start` of it raise `ComponentFailed` that names the JAR, the component and the fault; a malformed list of ids or a missing `ContractId` makes `discover` raise `DiscoverFailed`; an unreadable JAR goes to the listener and is read again at the next scan; `discover` lists by JAR file name, then component id
+  - Unit tests: each fault above; the existing tests that expect a skip now expect a failing candidate or a raise (to list in the Evidence); a JAR that is unreadable and then readable (`jt_d10_*`), rows 4 and 10
+  - Manual: none
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I76`, `JH-I77`, `JH-I79`
+- *Manual:* none
+
+### JT-I14 A manifest declares a dependency
+
+Summary: JT-I14 Status: blocked Blocked By: JH-I77, JT-I13 Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
+
+- *Covers:* `JT-D11`
+- *Deliverables:*
+  - Code: `JarShim` reads `-Kind: instance` with `-ContractId`, `-Interface`, `-Filter` and `-Shared`, and treats an `-Interface` that is not found, is not a contract or has another `@Contract` as a fault of the component (`JT-D10`)
+  - Unit tests: a declared dependency that is filled and handed over as a proxy; each fault of the `-Interface` (`jt_d11_*`), rows 1 and 2 in the declared way
+  - Manual: none
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I77`, `JT-I13`
+- *Manual:* none
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JT-D10` | `JT-I13` | `jt_d10_*` |
+| `JT-D11` | `JT-I14` | `jt_d11_*` |
 | `EO-D35` | `JT-I4`, `JT-I5`, `JT-I11` | `eo_d35_*` |
 | `EO-D36` | `JT-I11` | `eo_d36_*` |
 | `JH-D49` | `JT-I11` | `jh_d49_*` |

@@ -251,7 +251,7 @@
      given them, and then `>=` and `<=` are false on an enum capability. With no types it compares text as before. The
      finder of a contract gives its types.
 
-- **JH-D34** *(approved; modifies JH-D31; modified by JH-D49; revised 2026-12-30)* **The host closes, and what the core API gives beyond instanceOf.**
+- **JH-D34** *(approved; modifies JH-D31; modified by JH-D49, JH-D53; revised 2026-12-30)* **The host closes, and what the core API gives beyond instanceOf.**
   This settles `P-C14`:
   1. `Tengri` implements `AutoCloseable`. `close()` stops every running instance of every shim, the children of an
      instance before it (`EO-D35` point 3), then closes each shim that is `AutoCloseable`. An instance that fails to
@@ -358,6 +358,67 @@
      `RequesterKind`) is in `com.diamondq.tengri.configsource`, where it was in `com.diamondq.tengri.configuration`,
      with no alias (`EO-D22`). The manual says the same.
 
+- **JH-D51** *(approved; modifies JH-D40)* **A component gets a handle of its own.**
+  This is the Java side of `EO-D41` (`P-C23`):
+  1. The core API has `TengriHandle` (the name is to confirm) with `finder(Class)`, which gives the `ComponentFinder`
+     of a contract, and `handOver(Object instance)`. It has no `close`, no embedded registration, and no
+     `instanceOf` or `knownInstance`.
+  2. The core API has `TengriHandleAware` with `attach(TengriHandle handle)`, which an instance may implement next to
+     its contract, as `TengriReconfigurable`. The jar and embedded shims call it on the real object, after the object is
+     made and before `start` returns. A constructor still takes the config only.
+  3. One instance has one handle for its life. `restart` makes a new object and calls `attach` again with the same
+     handle; a reconfigure in place calls nothing.
+  4. The finder of a handle records the instances that it starts. `stop` and `reconfigure` check the instance as
+     `EO-D41` says and raise `TengriInvalidCallException`. The handle works until the `close()` of the object returns,
+     and every call after that raises `IllegalStateException` (`EO-D34` point 4).
+
+- **JH-D52** *(approved; modifies JH-D41)* **No lock is held while the code of a component runs.**
+  This is the Java side of `EO-D40` (`P-C23`):
+  1. The constructor, `attach`, `reported` (`TengriCapabilityReporter`), `reconfigure` (`TengriReconfigurable`) and
+     `close` of a component run outside any lock of the host or of a shim. A lock covers bookkeeping only. This changes
+     `start` of the jar and embedded shims, which run the constructor under the lock of the shim.
+  2. The host keeps the reserved instances, each with the handle and the thread that asked. A call chain is the calls
+     of one thread; a start on another thread is another chain, and waits.
+  3. The builder sets the wait of `EO-D40` point 3: 5 seconds unless set, as for a swapping proxy (`JH-D41` point 5).
+
+- **JH-D53** *(approved; modifies JH-D34)* **The host closes consumers before providers, and a failing close surfaces.**
+  This is the close of `JH-D34` point 1 (`P-C23`):
+  1. `close()` stops the instances in the order of the dependencies: a consumer before the providers that it acquired
+     through its handle (also one that already ran) or was given in config (`EO-D42`). The reverse of the order in which
+     instances finished starting, across all shims, breaks ties and cycles.
+  2. The host records each acquire through a handle and each config reference as an edge, beside the handle that
+     started each instance.
+  3. A `close()` of a component that throws does not keep the instance running. `stop` raises `ComponentFailed` with the
+     failure, in place of the logged warning of the jar and embedded shims (`EO-D38`), and the close of the host
+     collects it with the others.
+
+- **JH-D54** *(approved)* **The host builder takes a listener for what it passes over.**
+  This is the report of `EO-D39` point 3 and `JT-D10` point 3 (`P-C23`):
+  1. `Tengri.Builder` takes a listener (the name is to confirm) with `startFailed(componentId, error)`, called for each
+     failure that `acquire` passed over before a later candidate started, and `unreadable(source, error)`, called for a
+     source that a shim cannot read now and will read again.
+  2. With no listener, the host logs `startFailed` at error level and `unreadable` as a warning, which is the transient
+     case of `EO-D38` point 2.
+  3. The core API gives a shim a way to report to the listener (the name is to choose).
+
+- **JH-D55** *(approved)* **A shared contract is on the host class path.**
+  This states what `JT-D3` means by "the contract classes are shared with the host" (`P-C23`):
+  1. A contract that components share, and every type in its signatures (records, enums, `any` types, errors), is a
+     class of the host class path. The loader of a JAR looks in the host first, so all components see one `Class`.
+  2. A contract class that a JAR defines in its own loader is a fault of that component (`JT-D10`).
+  3. The finder raises a `TengriException` that names the contract and the loaders when a result is not an instance of
+     the class that the caller passed, and not a raw `ClassCastException`.
+  4. A call does not change the thread context class loader. A provider that needs its own sets it itself.
+
+- **JH-D56** *(approved; modifies JH-D38)* **The cross-shim tests are in a module of their own.**
+  This holds the matrix of `P-C23` ("Direction on the tests"):
+  1. `java/tengri-java-integration-test` depends on the implementation and both shims, with the profiles
+     `type-java-21` and `junit5`, and holds the tests that use more than one shim.
+  2. The component JARs of those tests are compiled at test time from source strings and a manifest map, with a helper
+     in `tengri-java-test-support`. The contracts are hand-written test interfaces on the class path of the module,
+     and embedded components are registered in code.
+  3. Each implementation item of `P-C23` brings its rows of the matrix.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**
@@ -403,7 +464,7 @@
   6. This supersedes `JH-D2`, `JH-D9` and `JH-D10`. Where another record says "the core API", it means the API
      module; its citation is corrected with the user's approval.
 
-- **JH-D38** *(approved; modifies JH-D37)* **The tests of a shim may have the implementation in the test scope.**
+- **JH-D38** *(approved; modifies JH-D37; modified by JH-D56)* **The tests of a shim may have the implementation in the test scope.**
   This completes point 5 of `JH-D37` (`P-C19`):
   1. The main code of a shim, the schema generator and the test support depend on the API only.
   2. A test of a shim that builds a host with `Tengri.builder()` needs a `TengriFactory`, so its POM may declare
@@ -415,7 +476,7 @@
   the thread context class loader. When that finds none, it uses the class loader of the API classes. A factory that
   both loaders can see is one factory. The errors of point 4 apply to the loader that was used last.
 
-- **JH-D40** *(approved; modifies JH-D19, JH-D20, JH-D31; revised 2026-12-30)* **The instance operations are on the typed finder.**
+- **JH-D40** *(approved; modifies JH-D19, JH-D20, JH-D31; modified by JH-D51; revised 2026-12-30)* **The instance operations are on the typed finder.**
   This moves `stop` and `reconfigure` from `Tengri` to `ComponentFinder<T>` (`P-C20`):
   1. `ComponentFinder<T>` has `void stop(InstanceEntry<T>)` and `void reconfigure(InstanceEntry<T>, ComponentConfig)`.
      `Tengri` has neither, and the finder has no `stop(InstanceRef)`: a caller with only an instance id finds the
@@ -428,7 +489,7 @@
      of its contract that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
   5. `Tengri.requireMethod` is deleted, with its test: no code calls it.
 
-- **JH-D41** *(approved; modifies JH-D31, JH-D35; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
+- **JH-D41** *(approved; modifies JH-D31, JH-D35; modified by JH-D52; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
   This is the Java side of `P-C25` for the jar and embedded shims. It modifies `JH-D31` and `JH-D35`:
   1. They make one proxy per instance at `start`, for every contract, marked or not, with an `any` or without.
      It implements the contract only. It keeps the handling of the marked methods and of an `any` (`JH-D31`
