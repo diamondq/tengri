@@ -957,7 +957,7 @@ Summary: JH-I62 Status: done Blocked By: Desc: The schema reader requires `names
 
 ### JH-I63 The generator resolves imports from a search path
 
-Summary: JH-I63 Status: todo Blocked By: Desc: The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
+Summary: JH-I63 Status: done Blocked By: Desc: The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
 
 - *Covers:* `ES-D29`, `ES-D31`, `JH-D45`
 - *Deliverables:*
@@ -967,12 +967,13 @@ Summary: JH-I63 Status: todo Blocked By: Desc: The generator reads the `imports:
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the generator module
   - a schema that imports `Common` from a zip on the path loads its types
+- *Evidence:* `ImportsTest` (`es_d29_*`, `es_d31_*`, `jh_d45_*`) passes. `SchemaReader` reads `imports:` into `ImportDecl` (a list of names, `{as, names}` or a key alone; a repeated key is refused), `SearchPath` holds folders and zips (a zip is read in memory, an entry with an absolute path or `..` is refused, the same id on two entries must be identical), `ImportLoader` finds each imported contract by id, checks the listed names, loads all declarations before linking and refuses a cycle through names or qualified types, while an `instance(...)`-only import is no edge. `Main` takes the repeatable `--import-path=`. `./mvnw.cmd -q install` passed for the whole reactor, and the manual has the section "Imports and the search path".
 - *Implementation Item Dependencies:* `JH-I62`
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I64 The type checker takes qualified names, aliases and imported declarations
 
-Summary: JH-I64 Status: blocked Blocked By: JH-I63 Desc: A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
+Summary: JH-I64 Status: todo Blocked By: Desc: A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
 
 - *Covers:* `ES-D29`, `ES-D32`, `ES-D33`
 - *Deliverables:*

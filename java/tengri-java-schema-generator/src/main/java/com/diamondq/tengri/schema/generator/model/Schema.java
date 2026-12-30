@@ -8,6 +8,7 @@ import java.util.Locale;
  *
  * @param namespace the namespace as written: dotted, lower-case ASCII letters and digits (ES-D30 point 1)
  * @param name the interface name as written
+ * @param imports the entries of <code>imports:</code> (ES-D29)
  * @param types the declared enums and records
  * @param errors the declared errors
  * @param capabilities the declared capabilities
@@ -15,10 +16,12 @@ import java.util.Locale;
  * @param capabilityRules the rules on the capabilities, read from <code>capabilityRules:</code> (ES-D25)
  * @param position where it was read
  */
-public record Schema(String namespace, String name, List<TypeDecl> types, List<ErrorDecl> errors,
-  List<CapabilityDecl> capabilities, List<MethodDecl> methods, List<RuleDecl> capabilityRules, Position position) {
+public record Schema(String namespace, String name, List<ImportDecl> imports, List<TypeDecl> types,
+  List<ErrorDecl> errors, List<CapabilityDecl> capabilities, List<MethodDecl> methods, List<RuleDecl> capabilityRules,
+  Position position) {
 
   public Schema {
+    imports = List.copyOf(imports);
     types = List.copyOf(types);
     errors = List.copyOf(errors);
     capabilities = List.copyOf(capabilities);
@@ -26,10 +29,16 @@ public record Schema(String namespace, String name, List<TypeDecl> types, List<E
     capabilityRules = List.copyOf(capabilityRules);
   }
 
-  /** A schema with no rules on its capabilities. */
+  /** A schema with no imports. */
+  public Schema(String namespace, String name, List<TypeDecl> types, List<ErrorDecl> errors,
+    List<CapabilityDecl> capabilities, List<MethodDecl> methods, List<RuleDecl> capabilityRules, Position position) {
+    this(namespace, name, List.of(), types, errors, capabilities, methods, capabilityRules, position);
+  }
+
+  /** A schema with no imports and no rules on its capabilities. */
   public Schema(String namespace, String name, List<TypeDecl> types, List<ErrorDecl> errors,
     List<CapabilityDecl> capabilities, List<MethodDecl> methods, Position position) {
-    this(namespace, name, types, errors, capabilities, methods, List.of(), position);
+    this(namespace, name, List.of(), types, errors, capabilities, methods, List.of(), position);
   }
 
   /**

@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D25, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -39,6 +39,42 @@ The file of a schema, in a folder or in a zip, is at the id with its periods as 
 `com/diamondq/tengri/shim/Shim.yaml`. The reader checks that the path and the two lines agree. When the generator is
 given one file, the path of the file ends with that path. Two contracts of one namespace whose names differ only in
 case (`Store` and `STORE`) are refused, because they have one id form.
+
+## Imports and the search path
+
+A schema takes the types and errors of other contracts with a top-level `imports:` (ES-D29, ES-D31, JH-D45, JH-I63). It
+is a map from the id of a contract to a list of names, to `{as: Alias, names: [...]}`, or to nothing:
+
+```yaml
+namespace: com.acme
+contract: Store
+imports:
+  com.acme.common.Common: [Color, Point]
+  com.acme.geo.Geo: {as: G, names: [Point]}
+  com.acme.audit.Audit:
+```
+
+A contract appears once: a repeated key is an error. A contract may have only `types:` and `errors:`, with no `methods:`
+and no `capabilities:`; it is imported, and it cannot be the `contractId` of a component.
+
+The generator finds an imported contract by its id on a search path. The command line takes the path as the repeatable
+option `--import-path=<folder or .zip>`, and the entries are searched in the order given:
+
+```
+java -jar tengri-java-schema-generator-cli.jar --import-path=schemas --import-path=lib/common.zip \
+  schemas/com/acme/store/Store.yaml out com.acme.store
+```
+
+- A contract is the file at its id with the periods as folders and `.yaml`, such as
+  `com/acme/common/Common.yaml`, in a folder or in a zip.
+- A zip is read in memory. A zip with an entry whose path is absolute or has `..` is refused.
+- The same contract id on two entries is fine if the files are identical, and an error if they differ.
+- An imported contract is only read to check and link the schema. It is never generated again: its classes come from
+  the JAR of its library.
+- A contract that is not on the path, or a listed name that the contract does not declare, is an error that names both.
+- Types and errors are used by value, so a cycle of imports through them is an error. A cycle that goes only through
+  `instance(...)` results (an import with no names, used only there) is allowed. All declarations are loaded before
+  they are linked.
 
 ## Java
 

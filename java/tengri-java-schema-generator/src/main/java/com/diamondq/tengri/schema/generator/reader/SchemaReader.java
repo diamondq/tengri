@@ -4,6 +4,7 @@ import com.diamondq.tengri.schema.generator.model.CapabilityDecl;
 import com.diamondq.tengri.schema.generator.model.EnumDecl;
 import com.diamondq.tengri.schema.generator.model.ErrorDecl;
 import com.diamondq.tengri.schema.generator.model.FieldDecl;
+import com.diamondq.tengri.schema.generator.model.ImportDecl;
 import com.diamondq.tengri.schema.generator.model.MethodDecl;
 import com.diamondq.tengri.schema.generator.model.MethodOutput;
 import com.diamondq.tengri.schema.generator.model.ParameterDecl;
@@ -161,7 +162,7 @@ public final class SchemaReader {
 
   private static Schema readSchema(Node root) {
     Map<String, Node> keys = mapping(root, "the schema",
-      Set.of("namespace", "contract", "types", "errors", "capabilities", "capabilityRules", "methods"));
+      Set.of("namespace", "contract", "imports", "types", "errors", "capabilities", "capabilityRules", "methods"));
     // ES-D30 point 1: the namespace is required, with no default, and comes before the contract.
     Node namespaceNode = keys.get("namespace");
     if (namespaceNode == null) {
@@ -183,6 +184,7 @@ public final class SchemaReader {
       throw fault(namespaceNode, "'namespace' comes after 'contract', but it comes first (ES-D30)");
     }
     String name = scalar(nameNode, "'contract'");
+    List<ImportDecl> imports = keys.containsKey("imports") ? readImports(keys.get("imports")) : List.of();
     List<TypeDecl> types = new ArrayList<>();
     List<RawError> rawErrors = new ArrayList<>();
     List<CapabilityDecl> capabilities = new ArrayList<>();
@@ -220,7 +222,58 @@ public final class SchemaReader {
         "in 'capabilityRules', and a rule name is used once in the list (ES-D25)", rules);
     }
     checkOverloads(methods);
-    return new Schema(namespace, name, types, errors, capabilities, methods, capabilityRules, position(root));
+    return new Schema(namespace, name, imports, types, errors, capabilities, methods, capabilityRules, position(root));
+  }
+
+  /** An id of a contract (ES-D30): periods between segments of letters, digits and underscores. */
+  private static final java.util.regex.Pattern CONTRACT_ID = java.util.regex.Pattern
+    .compile("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
+
+  /**
+   * The <code>imports:</code> map (ES-D29 point 1): a contract id to nothing, to a list of names or to
+   * <code>{as: Alias, names: [...]}</code>. A repeated key is refused by the mapping reader.
+   */
+  private static List<ImportDecl> readImports(Node node) {
+    List<ImportDecl> imports = new ArrayList<>();
+    for (Map.Entry<String, Node> entry : entries(node, "'imports'").entrySet()) {
+      String id = entry.getKey();
+      Node value = entry.getValue();
+      Node keyNode = mappingKey(node, id);
+      if (!CONTRACT_ID.matcher(id).matches()) {
+        throw fault(keyNode, "the key '" + id + "' of 'imports' is not the id of a contract: it is the namespace, a period,"
+          + " the contract name in lower case, a period and the contract name, such as 'com.acme.common.Common'"
+          + " (ES-D29, ES-D30)");
+      }
+      String alias = null;
+      Node namesNode = value;
+      if (value instanceof MappingNode) {
+        Map<String, Node> keys = mapping(value, "the import '" + id + "'", Set.of("as", "names"));
+        if (keys.containsKey("as")) {
+          alias = scalar(keys.get("as"), "'as' of the import '" + id + "'");
+          if (alias.isEmpty()) {
+            throw fault(keys.get("as"), "'as' of the import '" + id + "' is empty");
+          }
+        }
+        namesNode = keys.get("names");
+      }
+      List<String> names = new ArrayList<>();
+      if (namesNode instanceof SequenceNode sequence) {
+        for (Node item : sequence.getValue()) {
+          String name = scalar(item, "a name of the import '" + id + "'");
+          if (name.isEmpty() || names.contains(name)) {
+            throw fault(item, "the name '" + name + "' of the import '" + id + "' is empty or listed twice");
+          }
+          names.add(name);
+        }
+      }
+      else if (namesNode != null && !(namesNode instanceof ScalarNode s && s.getValue().isEmpty()
+        && Tag.NULL.equals(s.getTag()))) {
+        throw fault(namesNode, "the import '" + id + "' must be a list of names, '{as: Alias, names: [...]}' or nothing"
+          + " (ES-D29)");
+      }
+      imports.add(new ImportDecl(id, alias, names, position(keyNode)));
+    }
+    return imports;
   }
 
   /**

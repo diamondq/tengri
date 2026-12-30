@@ -5,6 +5,8 @@ import com.diamondq.tengri.schema.generator.GeneratorOptions;
 import com.diamondq.tengri.schema.generator.GeneratorOptions.OptionalStyle;
 import com.diamondq.tengri.schema.generator.GeneratorOptions.PackageInfo;
 import com.diamondq.tengri.schema.generator.JavaGenerator;
+import com.diamondq.tengri.schema.generator.imports.ImportLoader;
+import com.diamondq.tengri.schema.generator.imports.SearchPath;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import com.diamondq.tengri.schema.generator.reader.SchemaReader;
@@ -36,7 +38,7 @@ public final class Main {
   /** The exit code of wrong arguments. */
   public static final int EXIT_USAGE = 2;
 
-  static final String USAGE = "Usage: java -jar tengri-java-schema-generator-cli.jar [--optional=null|optional] [--package-info=auto|never] <schema-file> <root-folder> <package>";
+  static final String USAGE = "Usage: java -jar tengri-java-schema-generator-cli.jar [--optional=null|optional] [--package-info=auto|never] [--import-path=<folder-or-zip>]... <schema-file> <root-folder> <package>";
 
   private Main() {
   }
@@ -62,9 +64,13 @@ public final class Main {
     OptionalStyle optionalStyle = GeneratorOptions.DEFAULTS.optionalStyle();
     PackageInfo packageInfo = GeneratorOptions.DEFAULTS.packageInfo();
     List<String> positional = new ArrayList<>();
+    List<Path> importPath = new ArrayList<>();
     try {
       for (String arg : args) {
-        if (arg.startsWith("--optional="))
+        // JH-D45 point 1: a repeatable, ordered search path of folders and zips that only resolves imports.
+        if (arg.startsWith("--import-path="))
+          importPath.add(Path.of(arg.substring("--import-path=".length())));
+        else if (arg.startsWith("--optional="))
           optionalStyle = OptionalStyle.parse(arg.substring("--optional=".length()));
         else if (arg.startsWith("--package-info="))
           packageInfo = PackageInfo.parse(arg.substring("--package-info=".length()));
@@ -104,6 +110,8 @@ public final class Main {
     List<GeneratedFile> files;
     try {
       Schema schema = SchemaReader.read(schemaFile);
+      // ES-D31: the imported contracts are found by id, checked and linked; they are not generated (JH-D45).
+      ImportLoader.load(List.of(schema), SearchPath.of(importPath));
       files = JavaGenerator.generate(schema, javaPackage, options);
     }
     catch (SchemaException e) {
