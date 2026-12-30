@@ -344,7 +344,7 @@
   3. `JP-D17` and `JX-D11` make an instance for a handle as `EO-D36` point 3 says, with no `parentInstanceId`.
   4. `@ReturnsInstance` and `instanceOf` stay.
 
-- **JH-D50** *(proposed)* **Tengri has instanceById for the handover of an instance entry.**
+- **JH-D50** *(approved)* **Tengri has instanceById for the handover of an instance entry.**
   `ES-D36` makes a config entry of the kind `instance` name a running instance and hands over its proxy, and a shim has
   to get that instance from the host (`P-C26`):
   1. The core API `Tengri` has `Optional<InstanceEntry<Object>> instanceById(String instanceId)`, which returns the

@@ -1113,11 +1113,11 @@ Summary: JH-I72 Status: done Blocked By: Desc: The test of `HttpShimErrorNamesTe
 
 ### JH-I73 The schema and the core API drop the child instance
 
-Summary: JH-I73 Status: blocked Blocked By: JH-D50 Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
+Summary: JH-I73 Status: done Blocked By: Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
 
-- *Covers:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`
+- *Covers:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`, `JH-D50`
 - *Deliverables:*
-  - Code: `Shim.yaml` drops `parentInstanceId` from `InstanceRef` and the `NotRestartable` use for children, adds `instance` to `ConfigEntryKind` and `contractId: text?` to `ConfigEntryDescription`; `Tengri.fillSettings` checks that an `instance` entry names a running instance of its contract and hands over its proxy, with `ConfigInvalid` for none; the proxy of the core API converts, at each call, an argument or a result that `knownInstance` knows into its proxy and raises `ComponentFailed` for a component-typed result that it does not know; the host no longer keeps parent and child links, stops no instance for another one, and `close()` stops every instance
+  - Code: `Shim.yaml` drops `parentInstanceId` from `InstanceRef` and the `NotRestartable` use for children, adds `instance` to `ConfigEntryKind` and `contractId: text?` to `ConfigEntryDescription`; `Tengri.checkConfig` (`JH-D18`) checks that an `instance` entry names a running instance of its contract, with `ConfigInvalid` for none, and `Tengri.instanceById` (`JH-D50`) gives a shim the proxy to hand over; the proxy of the core API converts, at each call, an argument or a result that `knownInstance` knows into its proxy and raises `ComponentFailed` for a component-typed result that it does not know; the host no longer keeps parent and child links, stops no instance for another one, and `close()` stops every instance
   - Unit tests: the conversion of `this`, of an argument and of a result, one proxy per instance, an unknown result, a config entry reference and a bad one, a creator that stops or restarts while the created instance runs, `find` and `acquire` returning a created instance, and `close()` stopping all (`eo_d34_*`, `eo_d35_*`, `eo_d36_*`, `es_d36_*`, `jh_d49_*`)
   - Manual: `manual/contract-schema-mappings.md` names the `instance` kind and no longer names `parentInstanceId`
 - *Done when:*
@@ -1135,6 +1135,7 @@ Summary: JH-I73 Status: blocked Blocked By: JH-D50 Desc: `Shim.yaml` loses `pare
 | `EO-D36` | `JH-I73` | `eo_d36_*` |
 | `ES-D36` | `JH-I73` | `es_d36_*` |
 | `JH-D49` | `JH-I73` | `jh_d49_*` |
+| `JH-D50` | `JH-I73` | `jh_d50_*` |
 | `JH-D48` | `JH-I70` | `jh_d48_*` |
 | `ES-D29` | `JH-I63`, `JH-I64` | `es_d29_*` |
 | `ES-D30` | `JH-I62`, `JH-I65`, `JH-I68` | `es_d30_*` |

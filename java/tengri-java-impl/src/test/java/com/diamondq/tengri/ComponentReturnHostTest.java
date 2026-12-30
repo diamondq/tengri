@@ -491,6 +491,19 @@ class ComponentReturnHostTest {
   }
 
   @Test
+  void jh_d50_instance_by_id_gives_the_reference_and_the_proxy_and_is_empty_for_none() {
+    ProxyShim shim = new ProxyShim();
+    Tengri tengri = host(shim);
+    InstanceEntry<Medialy> entry = start(tengri);
+    InstanceEntry<Object> found = tengri.instanceById(entry.ref().instanceId()).orElseThrow();
+    assertSame(entry.instance(), found.instance());
+    assertEquals(entry.ref(), found.ref());
+    assertTrue(tengri.instanceById(null).isEmpty());
+    assertTrue(tengri.instanceById("fake:nope").isEmpty());
+    assertTrue(tengri.instanceById("nocolon").isEmpty());
+  }
+
+  @Test
   void jh_d31_instance_of_an_unknown_object_or_null_is_empty() {
     Tengri tengri = host(new ProxyShim());
     assertTrue(tengri.instanceOf(null).isEmpty());
