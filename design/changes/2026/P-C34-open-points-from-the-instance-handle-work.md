@@ -1,9 +1,10 @@
 # P-C34 Open points from the work on instances without children
 
-Summary: P-C34 Status: accepted Scope: project Desc: Four points that the run of `P-C26` noticed and that no decision settles: the Tengri JAR `contractId`, the `{instanceId}` of a process handle command, the health command on a handle restart, and `InstanceChildren` in `JH-D37`.
+Summary: P-C34 Status: done Scope: project Desc: Four points that the run of `P-C26` noticed and that no decision settles: the Tengri JAR `contractId`, the `{instanceId}` of a process handle command, the health command on a handle restart, and `InstanceChildren` in `JH-D37`.
 
 - *Created:* 2026-12-30
 - *Spawned:* `EO-D37`, `EX-D20`, `JT-D9`, `JT-I12`, `JX-I22`, `JP-I21`
+- *Outcome:* The Tengri JAR shim reads the `Tengri-Component-<id>-Config-<n>-ContractId` header for an entry of kind `instance` (JT-D9, JT-I12). In a process handle command `{instanceId}` is the id of the handle instance (EX-D20, JX-I22). A handle instance has the lifecycle of any instance, so a restart or a reconfigure runs the health check of its component in the HTTP and process shims (EO-D37, JP-I21, JX-I22). The revision of `JH-D37` was approved before the run.
 
 Source: observations of the child run of `P-C26`; the user asked for them to be recorded in one change.
 
