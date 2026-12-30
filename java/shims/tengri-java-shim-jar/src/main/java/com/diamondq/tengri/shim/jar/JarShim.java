@@ -169,18 +169,21 @@ public final class JarShim
       throw new ConfigInvalidException(ENTRY_FOLDER, "The folder is not a valid path: " + value);
     }
     if (!Files.isDirectory(folder)) throw new ConfigInvalidException(ENTRY_FOLDER, "Not a folder: " + value);
+    List<ComponentDef> auto = new ArrayList<>();
     synchronized (mLock) {
       mFolder = folder;
       if (mAutoStartDone) return;
       mAutoStartDone = true;
-      for (ComponentDef def : scan(false).components.values()) {
-        if (!def.autoStart) continue;
-        try {
-          startInternal(def, new ComponentConfig(Map.of()));
-        }
-        catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
-          LOG.log(Level.WARNING, "The component " + def.id + " did not auto start: " + describe(ex));
-        }
+      for (ComponentDef def : scan(false).components.values())
+        if (def.autoStart) auto.add(def);
+    }
+    // JH-D52 point 1: the starts run component code, so they run outside the lock
+    for (ComponentDef def : auto) {
+      try {
+        startInternal(def, new ComponentConfig(Map.of()));
+      }
+      catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
+        LOG.log(Level.WARNING, "The component " + def.id + " did not auto start: " + describe(ex));
       }
     }
   }
@@ -576,6 +579,9 @@ public final class JarShim
     /** Set when the instance is removed; the proxy then raises {@link IllegalStateException}. */
     volatile boolean stopped;
 
+    /** Set while a restart or a reconfigure runs the code of the component. Guarded by the lock of the shim. */
+    boolean busy;
+
     /** The control of the handle of this instance (JH-D51 point 3), or null when no object has needed one. */
     TengriHandleControl control;
 
@@ -692,13 +698,17 @@ public final class JarShim
     throws ComponentFailedException, ConfigInvalidException {
     ComponentConfig cfg = normalize(config);
     validate(def, cfg);
-    Loader loader = acquire(def.jar);
+    Loader loader;
+    synchronized (mLock) {
+      loader = acquire(def.jar);
+    }
+    // JH-D52 point 1: the constructor, attach and reported run outside the lock
     Object object;
     try {
       object = construct(def, loader, cfg);
     }
     catch (ComponentFailedException | RuntimeException ex) {
-      release(def.jar);
+      releaseJar(def.jar);
       throw ex;
     }
     Map<String, CapabilityValue> caps;
@@ -712,15 +722,29 @@ public final class JarShim
     catch (ComponentFailedException | RuntimeException ex) {
       closeObject(object, def.id);
       if (control != null) control.close();
-      release(def.jar);
+      releaseJar(def.jar);
       throw ex;
     }
-    Instance inst = new Instance("i" + (++mCounter), def, cfg, object, caps);
-    inst.control = control;
-    inst.object = present(inst, object);
-    inst.handle = TengriProxy.handle(inst.object).orElse(null);
-    mInstances.put(inst.id, inst);
-    return inst;
+    synchronized (mLock) {
+      Instance inst = new Instance("i" + (++mCounter), def, cfg, object, caps);
+      inst.control = control;
+      inst.object = present(inst, object);
+      inst.handle = TengriProxy.handle(inst.object).orElse(null);
+      mInstances.put(inst.id, inst);
+      return inst;
+    }
+  }
+
+  private void releaseJar(JarInfo jar) {
+    synchronized (mLock) {
+      release(jar);
+    }
+  }
+
+  private Loader loaderOf(ComponentDef def) {
+    synchronized (mLock) {
+      return mLoaders.get(def.jar.key());
+    }
   }
 
   private static void closeObject(Object object, String id) {
@@ -735,17 +759,37 @@ public final class JarShim
   }
 
   /**
-   * Removes an instance: its proxy is stopped (JH-D41 point 6), its object is closed and its class loader is released.
-   * Call it with the lock.
+   * Removes an instance from the shim: its proxy is stopped (JH-D41 point 6). Bookkeeping only: call it with the lock, and
+   * then {@link #finish} outside it.
    */
-  private void retire(Instance inst) {
+  private void detach(Instance inst) {
     mInstances.remove(inst.id);
     inst.stopped = true;
     if (inst.handle != null) inst.handle.stop();
+  }
+
+  /**
+   * Closes the object of a detached instance, which runs component code, so call it without the lock, and releases its
+   * class loader.
+   */
+  private void finish(Instance inst) {
     closeObject(inst.target, inst.id);
     // JH-D51 point 4: the handle works until the close() of the object has returned
     if (inst.control != null) inst.control.close();
-    release(inst.def.jar);
+    releaseJar(inst.def.jar);
+  }
+
+  /** Marks an instance as busy with a restart or a reconfigure: a second one at the same time fails. Call it with the lock. */
+  private static void beginOperation(Instance inst) throws ComponentFailedException {
+    if (inst.busy)
+      throw new ComponentFailedException(inst.def.id, "The instance is being restarted or reconfigured by another call");
+    inst.busy = true;
+  }
+
+  private void endOperation(Instance inst) {
+    synchronized (mLock) {
+      inst.busy = false;
+    }
   }
 
   private Instance instance(InstanceRef instance) throws InstanceNotFoundException {
@@ -757,43 +801,63 @@ public final class JarShim
   @Override
   public InstanceRef start(ComponentRef component, ComponentConfig config)
     throws ComponentNotFoundException, ComponentFailedException, ConfigInvalidException {
+    ComponentDef def;
     synchronized (mLock) {
       folder();
-      return startInternal(find(component), config).toInstance();
+      def = find(component);
     }
+    // JH-D52 point 1: the constructor, attach and reported run outside the lock
+    return startInternal(def, config).toInstance();
   }
 
   @Override
   public void stop(InstanceRef instance) {
+    Instance inst;
     synchronized (mLock) {
       folder();
-    }
-    synchronized (mLock) {
-      Instance inst = instance == null ? null : mInstances.get(instance.instanceId());
+      inst = instance == null ? null : mInstances.get(instance.instanceId());
       if (inst == null) return;
-      retire(inst);
+      detach(inst);
     }
+    // JH-D52 point 1: close() of the object runs outside the lock
+    finish(inst);
   }
 
   @Override
   public void restart(InstanceRef instance)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException {
+    Instance inst;
     synchronized (mLock) {
       folder();
-      restartInstance(instance(instance));
+      inst = instance(instance);
+      beginOperation(inst);
+    }
+    try {
+      restartInstance(inst);
+    }
+    finally {
+      endOperation(inst);
     }
   }
 
   @Override
   public void reconfigure(InstanceRef instance, ComponentConfig config)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
+    Instance inst;
+    ComponentConfig cfg;
     synchronized (mLock) {
       folder();
-      Instance inst = instance(instance);
-      ComponentConfig cfg = normalize(config);
+      inst = instance(instance);
+      cfg = normalize(config);
       validate(inst.def, cfg);
+      beginOperation(inst);
+    }
+    try {
       if (inst.target instanceof TengriReconfigurable inPlace) reconfigureInPlace(inst, inPlace, cfg);
       else replace(inst, cfg);
+    }
+    finally {
+      endOperation(inst);
     }
   }
 
@@ -816,8 +880,10 @@ public final class JarShim
     catch (Exception ex) {
       throw new ComponentFailedException(inst.def.id, ex.toString());
     }
-    inst.config = cfg;
-    inst.capabilities = caps;
+    synchronized (mLock) {
+      inst.config = cfg;
+      inst.capabilities = caps;
+    }
   }
 
   /**
@@ -825,7 +891,7 @@ public final class JarShim
    * fails before the swap (JH-D42 point 3, EO-D14 point 4).
    */
   private void replace(Instance inst, ComponentConfig cfg) throws ComponentFailedException {
-    Loader loader = mLoaders.get(inst.def.jar.key());
+    Loader loader = loaderOf(inst.def);
     Object made = construct(inst.def, loader, cfg);
     Map<String, CapabilityValue> caps;
     TengriHandleControl control = inst.control;
@@ -851,10 +917,22 @@ public final class JarShim
         throw new ComponentFailedException(inst.def.id, "The running calls did not finish within " + handle.waitLimit());
       }
     }
-    install(inst, made);
-    inst.control = control;
-    inst.config = cfg;
-    inst.capabilities = caps;
+    boolean gone;
+    synchronized (mLock) {
+      gone = inst.stopped;
+      if (!gone) {
+        install(inst, made);
+        inst.control = control;
+        inst.config = cfg;
+        inst.capabilities = caps;
+      }
+    }
+    if (gone) {
+      // the instance was stopped while the new object was made, and its stop closed the old object
+      closeObject(made, inst.id);
+      if (control != null && inst.control == null) control.close();
+      throw new ComponentFailedException(inst.def.id, "The instance was stopped during the call");
+    }
     closeObject(old, inst.id);
   }
 
@@ -885,14 +963,23 @@ public final class JarShim
     inst.target = null;
     Object made = null;
     try {
-      Loader loader = mLoaders.get(inst.def.jar.key());
+      Loader loader = loaderOf(inst.def);
       made = construct(inst.def, loader, inst.config);
       // JH-D51 point 3: the new object gets the same handle
-      inst.control = attachHandle(inst.def.id, made, inst.control);
+      TengriHandleControl control = attachHandle(inst.def.id, made, inst.control);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
-      install(inst, made);
-      inst.capabilities = caps;
+      boolean gone;
+      synchronized (mLock) {
+        gone = inst.stopped;
+        if (!gone) {
+          inst.control = control;
+          install(inst, made);
+          inst.capabilities = caps;
+        }
+      }
+      // the catch below closes the new object
+      if (gone) throw new ComponentFailedException(inst.def.id, "The instance was stopped during the call");
     }
     catch (ComponentFailedException | RuntimeException ex) {
       if (made != null) closeObject(made, inst.id);
@@ -923,11 +1010,16 @@ public final class JarShim
   /** Stops every instance, which closes the class loaders. */
   @Override
   public void close() {
+    List<Instance> gone = new ArrayList<>();
     synchronized (mLock) {
       for (Instance inst : new ArrayList<>(mInstances.values())) {
-        retire(inst);
+        detach(inst);
+        gone.add(inst);
       }
     }
+    // JH-D52 point 1: close() of the objects runs outside the lock
+    for (Instance inst : gone)
+      finish(inst);
   }
 
   /**

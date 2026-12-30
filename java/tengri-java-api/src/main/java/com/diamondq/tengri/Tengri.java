@@ -145,6 +145,17 @@ public interface Tengri
     Builder jarShimConfig(ShimConfig config);
 
     /**
+     * Sets the one limit of the two waits (JH-D57): the wait of {@code IF_NONE} for the start of another caller (EO-D40
+     * point 3), and the wait of a call on a swapping proxy (JH-D41 point 5), which the host passes to the handle of each
+     * proxy that a shim makes. It is 5 seconds ({@link TengriProxy#DEFAULT_WAIT_LIMIT}) when not called.
+     *
+     * @param limit the limit
+     * @return this builder
+     * @throws TengriInvalidCallException when the limit is null or negative
+     */
+    Builder waitLimit(java.time.Duration limit);
+
+    /**
      * Makes the shims, checks their configs (JH-D18) and calls {@code configShim} on each.
      *
      * @return a new object that shares no state with any other

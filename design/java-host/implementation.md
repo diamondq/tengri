@@ -1145,7 +1145,7 @@ Summary: JH-I74 Status: done Blocked By: Desc: `TengriHandle` and `TengriHandleA
 
 ### JH-I75 No lock around component code, the reservation, and cycles
 
-Summary: JH-I75 Status: todo Blocked By: Desc: The jar and embedded shims run component code outside their locks, the host reserves a starting instance, `IF_NONE` is atomic, a cycle is a failure of the candidate, and the wait for another caller's start has a limit.
+Summary: JH-I75 Status: done Blocked By: Desc: The jar and embedded shims run component code outside their locks, the host reserves a starting instance, `IF_NONE` is atomic, a cycle is a failure of the candidate, and the wait for another caller's start has a limit.
 
 - *Covers:* `EO-D40`, `JH-D52`, `JH-D57`
 - *Deliverables:*
@@ -1155,11 +1155,13 @@ Summary: JH-I75 Status: todo Blocked By: Desc: The jar and embedded shims run co
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I74`
+- *Evidence:* `Tengri.Builder.waitLimit(Duration)` (JH-D57; null or negative is `TengriInvalidCallException`, 5 seconds by default) in `tengri-java-api`; `TengriImpl` passes the limit to the `TengriProxy.Handle` of each instance it resolves (`resolveWithLimit`), reserves each start in a `Reservation` (shim, component, handle, thread) per contract, makes the check of the running instances and the reservation of `IF_NONE` one step under the monitor of the contract, makes the waiter wait for another thread's matching reservation up to the limit (then the instance, the failure of that start, or a `TengriException` past the limit), and refuses a request for a component that the same thread is starting (the chain, `ALWAYS` included) with a `TengriException` that names it as `shim:component -> ... -> shim:component`. `embeddedComponent` and `removeEmbeddedComponent` of the host no longer hold a lock while the shim runs component code. `JarShim` and `EmbeddedShim` start (also the auto start), `restart`, `reconfigure`, `stop`, `remove` and `close` with the lock held only for bookkeeping (`detach` under it, `finish` outside it); a restart or reconfigure of an instance that another call is changing fails with `ComponentFailed`, and one that is stopped meanwhile closes its new object. Tests in `tengri-java-integration-test`: `ReservationTest` (`eo_d40_*`, `jh_d52_*`: rows 5, 8 and 12 in the pairs of shims, imperative way) and `WaitLimitTest` (`jh_d57_*`). `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:* the declared way of use of rows 5, 8 and 12, and the declared cycle [tracked: JH-I77]; a failed candidate does not yet go on to the next one, so a cycle ends the call [tracked: JH-I76]
 - *Manual:* none
 
 ### JH-I76 The finder order, a failed start, and the listener
 
-Summary: JH-I76 Status: blocked Blocked By: JH-I75 Desc: `acquire` goes on to the next candidate when one fails to start, raises one error with the others suppressed when none starts, and reports what it passed over to a listener of the builder.
+Summary: JH-I76 Status: todo Blocked By: Desc: `acquire` goes on to the next candidate when one fails to start, raises one error with the others suppressed when none starts, and reports what it passed over to a listener of the builder.
 
 - *Covers:* `EO-D39`, `JH-D54`
 - *Deliverables:*
