@@ -2,10 +2,8 @@ package com.diamondq.tengri.shim.jar;
 
 import com.diamondq.tengri.JavaShim;
 import com.diamondq.tengri.ComponentCapabilities;
-import com.diamondq.tengri.InstanceChildren;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
-import com.diamondq.tengri.TengriException;
 import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
@@ -45,7 +43,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
@@ -106,10 +103,6 @@ public final class JarShim
 
   private volatile Tengri mTengri;
 
-  /** The child instances: the components that a method of a marked component returned (EO-D35, EO-D26, JT-D8 point 2). */
-  private final InstanceChildren mChildren = new InstanceChildren(() -> mTengri, this::nextChildId,
-    this::childCapabilities);
-
   /** Makes a shim that is not configured. */
   public JarShim() {
   }
@@ -117,27 +110,6 @@ public final class JarShim
   @Override
   public void attach(Tengri tengri) {
     mTengri = tengri;
-  }
-
-  private String nextChildId() {
-    synchronized (mLock) {
-      return "c" + (++mCounter);
-    }
-  }
-
-  /**
-   * The capability values of a new child (EO-D36 point 4): its object answers {@code reported(parentValues)} when it
-   * implements {@code TengriCapabilityReporter} (EO-D33, JH-D43). The object is closed when the call fails, because no child is made.
-   */
-  private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
-    try {
-      return ComponentCapabilities.ask(child.getClass().getName(), child, parentValues);
-    }
-    catch (ComponentFailedException | RuntimeException ex) {
-      closeObject(child, child.getClass().getName());
-      if (ex instanceof RuntimeException runtime) throw runtime;
-      throw new TengriException(ex.getMessage(), ex);
-    }
   }
 
   /**
@@ -156,7 +128,7 @@ public final class JarShim
   private <T> Object wrap(Class<T> iface, Object target, Instance inst) {
     // the instance is alive until it is retired, which does not take the lock of the shim: a call that runs on the
     // proxy while a swap waits for it must not wait for that lock
-    return mChildren.wrap(iface, iface.cast(target), () -> inst.stopped ? null : inst.toInstance(), true);
+    return TengriProxy.wrap(iface, iface.cast(target), () -> !inst.stopped, TengriProxy.known(() -> mTengri), true);
   }
 
   /** Finds the contract of a class whose {@code @Contract} has the contract id of the component. */
@@ -180,7 +152,7 @@ public final class JarShim
   public ShimConfigDescription describeShim() {
     return new ShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDER,
       "The folder whose *.jar files (not those of its sub-folders) are scanned for components", ConfigEntryKind.text, true,
-      false, null)));
+      false, null, null)));
   }
 
   @Override
@@ -407,7 +379,7 @@ public final class JarShim
       boolean required = bool(main.getValue(p + "Required"), name, "Required");
       boolean secret = bool(main.getValue(p + "Secret"), name, "Secret");
       String def = main.getValue(p + "Default");
-      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def));
+      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def, null));
     }
     return result;
   }
@@ -605,7 +577,7 @@ public final class JarShim
     }
 
     InstanceRef toInstance() {
-      return new InstanceRef(id, def.ref(), new LinkedHashMap<>(capabilities), null);
+      return new InstanceRef(id, def.ref(), new LinkedHashMap<>(capabilities));
     }
   }
 
@@ -749,10 +721,6 @@ public final class JarShim
     synchronized (mLock) {
       folder();
     }
-    String id = instance == null ? null : instance.instanceId();
-    // EO-D35 point 3: the children of an instance stop first, and a child stops alone
-    mChildren.stopChildrenOf(id);
-    if (mChildren.stop(id)) return;
     synchronized (mLock) {
       Instance inst = instance == null ? null : mInstances.get(instance.instanceId());
       if (inst == null) return;
@@ -763,8 +731,6 @@ public final class JarShim
   @Override
   public void restart(InstanceRef instance)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException {
-    // EO-D35 point 2: the shim cannot rebuild a child from a config
-    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     synchronized (mLock) {
       folder();
       restartInstance(instance(instance));
@@ -774,7 +740,6 @@ public final class JarShim
   @Override
   public void reconfigure(InstanceRef instance, ComponentConfig config)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
-    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     synchronized (mLock) {
       folder();
       Instance inst = instance(instance);
@@ -804,8 +769,6 @@ public final class JarShim
     catch (Exception ex) {
       throw new ComponentFailedException(inst.def.id, ex.toString());
     }
-    // EO-D35 point 3: the object has answered, so the children of the instance stop (deepest first)
-    mChildren.stopChildrenOf(inst.id);
     inst.config = cfg;
     inst.capabilities = caps;
   }
@@ -837,9 +800,6 @@ public final class JarShim
         throw new ComponentFailedException(inst.def.id, "The running calls did not finish within " + handle.waitLimit());
       }
     }
-    // EO-D35 point 3: the new object is made and has answered, so the children of the instance stop (deepest first) before it
-    // serves a call
-    mChildren.stopChildrenOf(inst.id);
     install(inst, made);
     inst.config = cfg;
     inst.capabilities = caps;
@@ -855,8 +815,8 @@ public final class JarShim
 
   /**
    * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
-   * and the new one is made with the config of the instance, answers {@code reported}, and is installed after the
-   * children stop. A failure leaves the instance in {@code running()} with no object, and the proxy raises
+   * and the new one is made with the config of the instance, answers {@code reported}, and is installed. It stops no other
+   * instance (EO-D35 point 3). A failure leaves the instance in {@code running()} with no object, and the proxy raises
    * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
    * do not finish in time) keeps it.
    */
@@ -877,8 +837,7 @@ public final class JarShim
       made = construct(inst.def, loader, inst.config);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
-      mChildren.stopChildrenOf(inst.id);
-      install(inst, made);
+        install(inst, made);
       inst.capabilities = caps;
     }
     catch (ComponentFailedException | RuntimeException ex) {
@@ -895,7 +854,6 @@ public final class JarShim
       List<InstanceRef> result = new ArrayList<>();
       for (Instance inst : mInstances.values())
         result.add(inst.toInstance());
-      result.addAll(mChildren.running());
       return result;
     }
   }
@@ -904,8 +862,6 @@ public final class JarShim
   public Object resolve(InstanceRef instance) throws InstanceNotFoundException {
     synchronized (mLock) {
       folder();
-      Optional<Object> child = mChildren.resolve(instance == null ? null : instance.instanceId());
-      if (child.isPresent()) return child.get();
       return instance(instance).object;
     }
   }
@@ -913,7 +869,6 @@ public final class JarShim
   /** Stops every instance, which closes the class loaders. */
   @Override
   public void close() {
-    mChildren.closeAll();
     synchronized (mLock) {
       for (Instance inst : new ArrayList<>(mInstances.values())) {
         retire(inst);
