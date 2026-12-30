@@ -6,6 +6,7 @@ import com.diamondq.tengri.InstanceChildren;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.TengriReconfigurable;
@@ -320,7 +321,7 @@ public final class JarShim
         try {
           def = parseComponent(jar, main, id);
         }
-        catch (IllegalArgumentException ex) {
+        catch (IllegalArgumentException | TengriInvalidCallException ex) {
           warn(jar.path(), "component " + id + ": " + ex.getMessage());
           continue;
         }
@@ -398,13 +399,8 @@ public final class JarShim
       String p = prefix + "Config-" + name + "-";
       String kindText = trimmed(main.getValue(p + "Kind"));
       if (kindText == null) throw new IllegalArgumentException("the config entry '" + name + "' has no Kind");
-      ConfigEntryKind kind;
-      try {
-        kind = ConfigEntryKind.valueOf(kindText);
-      }
-      catch (IllegalArgumentException ex) {
-        throw new IllegalArgumentException("the config entry '" + name + "' has an unknown Kind '" + kindText + "'");
-      }
+      // JH-D45 point 5: an unknown name raises the invalid-call error of ES-D34, never valueOf
+      ConfigEntryKind kind = ConfigEntryKind.fromName(kindText);
       String description = trimmed(main.getValue(p + "Description"));
       if (description == null)
         throw new IllegalArgumentException("the config entry '" + name + "' has no Description");

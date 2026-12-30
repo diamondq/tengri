@@ -418,6 +418,41 @@ class JarShimTest {
     assertEquals(List.of("ok"), ids(mShim.discover(null)));
   }
 
+  @Test
+  void jh_d45_an_unknown_config_entry_kind_is_refused_with_the_invalid_call_error() throws Exception {
+    Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
+    jar("m.jar", classes, cat(components("ok,badkind"),
+      greeterHeaders("ok", "A", "Config", "x", "Config-x-Kind", "texts", "Config-x-Description", "d"),
+      greeterHeaders("badkind", "A", "Config", "x", "Config-x-Kind", "Text", "Config-x-Description", "d")));
+    java.util.List<String> messages = new java.util.ArrayList<>();
+    java.util.logging.Handler handler = new java.util.logging.Handler() {
+
+      @Override
+      public void publish(java.util.logging.LogRecord record) {
+        messages.add(java.text.MessageFormat.format(record.getMessage(), record.getParameters()));
+      }
+
+      @Override
+      public void flush() {
+      }
+
+      @Override
+      public void close() {
+      }
+    };
+    java.util.logging.Logger logger = java.util.logging.Logger.getLogger(JarShim.class.getName());
+    logger.addHandler(handler);
+    try {
+      shim();
+      assertEquals(List.of("ok"), ids(mShim.discover(null)));
+    }
+    finally {
+      logger.removeHandler(handler);
+    }
+    assertTrue(messages.stream().anyMatch(m -> m.contains("component badkind")
+      && m.contains("The name 'Text' is not a value of the enum 'ConfigEntryKind'")), messages.toString());
+  }
+
   // ---- JT-D5 ----
 
   @Test

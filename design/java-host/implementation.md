@@ -1063,8 +1063,6 @@ Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the cod
   - no code copies one `ConfigEntryDescription` into another
 - *Implementation Item Dependencies:* `JH-I67`
 - *Evidence:* `JH-I67` had already removed the copy in `TengriImpl.fillSettings`: `fillSettings`, `fill`, `checkConfig` and the shim path in the builder all use `com.diamondq.tengri.common.ConfigEntryDescription`, and no code copies one into another (nothing was left to remove). `ConfigurationLookupTest` adds two tests (`jh_d46_*`): a store answers `lookup` for the entries of a component and for the entries of a shim, and gets the very object the shim described (`assertSame`), with no conversion.
-- *Known gaps:*
-  - `JarShim.java` still reads a `ConfigEntryKind` with `valueOf` and not the generated `fromName` (`ES-D34`, `JH-D45` point 5) [tracked: P-C30]
 - *Manual:* none
 
 ### JH-I70 The Java package of ConfigSource is configsource

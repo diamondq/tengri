@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -143,7 +143,7 @@ Summary: JT-I9 Status: done Blocked By: Desc: The Tengri JAR shim asks an instan
 
 ### JT-I10 The JAR shim reads a config entry kind by its generated name
 
-Summary: JT-I10 Status: todo Blocked By: Desc: `JarShim` reads a `ConfigEntryKind` with the generated `fromName` and raises the unknown-enum error of `JH-D45` for an unknown name, and no other `valueOf` on a generated enum is left.
+Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKind` with the generated `fromName` and raises the unknown-enum error of `JH-D45` for an unknown name, and no other `valueOf` on a generated enum is left.
 
 - *Covers:* `JH-D45`
 - *Deliverables:*
@@ -152,7 +152,7 @@ Summary: JT-I10 Status: todo Blocked By: Desc: `JarShim` reads a `ConfigEntryKin
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JT-I2`
-- *Evidence:*
+- *Evidence:* `JarShimTest.jh_d45_an_unknown_config_entry_kind_is_refused_with_the_invalid_call_error`; `./mvnw.cmd -q install` passes for the whole reactor
 - *Known gaps:*
 - *Manual:* none
 
