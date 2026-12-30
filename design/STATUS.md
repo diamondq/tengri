@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 6 | 1 | 26 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 179 | · | · | 8 | · | 138 | 1 | 2 | · | · | 98% |
+| **P: All of tengri** |  | 6 | 1 | 26 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 179 | 1 | · | 8 | · | 137 | 1 | 2 | 1 | · | 97% |
 | &nbsp;&nbsp;Project-scoped |  | 5 | · | 18 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | 1 | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 94 | · | · | 4 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 35 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 19 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 85 | · | · | 4 | · | 132 | 1 | 2 | · | · | 98% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 45 | · | · | 4 | · | 72 | · | · | · | · | 100% |
+| **J: Java** |  | 1 | · | 6 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 85 | 1 | · | 4 | · | 131 | 1 | 2 | 1 | · | 97% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 1 | · | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 45 | 1 | · | 4 | · | 71 | · | · | 1 | · | 99% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 5 | · | · | · | · | 11 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 10 | · | 1 | · | · | 91% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 19 | 1 | · | · | · | 95% |
@@ -30,20 +30,30 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | open | JH |  | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C23 One component finds and uses another component](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | open | project |  | Explore and verify, with a real test, that one component can find another component through the host and use it, for the components of the Tengri JAR shim, the embedded shim, the HTTP shim and the process shim, and record what the design still lacks. |
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
-| [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | accepted | EO | 7 done, `JT-I11`, `JP-I20`, `JX-I21` | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
+| [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | accepted | EO | 6 done, `JH-I73`, `JT-I11`, `JP-I20`, `JX-I21` | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
 | [P-C29 How a service reports capabilities that it only knows at run time](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | open | project |  | Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program. |
 
 ## Blocked items
 
-Nothing is blocked.
+<details><summary>Host (<code>JH-</code>): 1 blocked</summary>
+
+- `JH-I73` waits on `JH-D50` (proposed decision): `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
+
+</details>
 
 ## Waiting on a person
 
-Nothing is waiting on a person.
+<details><summary>Proposed decisions: Host (<code>JH-</code>): 1</summary>
+
+- `JH-D50` (`design/java-host/design.md:347`) Tengri has instanceById for the handover of an instance entry.
+
+</details>
 
 ## Decide next: what blocks the most implementation items
 
-Nothing blocked waits on a person.
+| Blocker | Kind | Blocks | Items | Defined at |
+|---|---|---:|---|---|
+| `JH-D50` | proposed decision | 1 | `JH-I73` | `design/java-host/design.md:347` |
 
 ## Build order
 
@@ -51,7 +61,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` + `JP` | nothing | 91 / 92 |
+| 1 | `JH` + `JP` | nothing | 90 / 92 |
 | 2 | `EH` | `JP` | 3 / 3 |
 | 3 | `JE` | `JH` | 11 / 11 |
 | 4 | `JT` | `JH` | 10 / 11 |

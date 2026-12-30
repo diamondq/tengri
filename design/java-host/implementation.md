@@ -1113,7 +1113,7 @@ Summary: JH-I72 Status: done Blocked By: Desc: The test of `HttpShimErrorNamesTe
 
 ### JH-I73 The schema and the core API drop the child instance
 
-Summary: JH-I73 Status: done Blocked By: Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
+Summary: JH-I73 Status: blocked Blocked By: JH-D50 Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
 
 - *Covers:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`
 - *Deliverables:*

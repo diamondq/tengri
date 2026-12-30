@@ -343,6 +343,16 @@
      instance when the host closes, with the failures collected as before. `InstanceRef` has no `parentInstanceId`.
   3. `JP-D17` and `JX-D11` make an instance for a handle as `EO-D36` point 3 says, with no `parentInstanceId`.
   4. `@ReturnsInstance` and `instanceOf` stay.
+
+- **JH-D50** *(proposed)* **Tengri has instanceById for the handover of an instance entry.**
+  `ES-D36` makes a config entry of the kind `instance` name a running instance and hands over its proxy, and a shim has
+  to get that instance from the host (`P-C26`):
+  1. The core API `Tengri` has `Optional<InstanceEntry<Object>> instanceById(String instanceId)`, which returns the
+     reference and the proxy of the running instance with that id, and an empty `Optional` for a null, unknown or
+     malformed id.
+  2. The host uses it for the check of an `instance` entry (`ConfigInvalid` when it is empty or of another contract),
+     and a shim calls it to get the proxy of the instance that a config entry names.
+
 - **JH-D47** *(approved)* **The class of a generated error is never final.**
   `JH-D28` point 1 makes the class of an error `final` unless another error of the same contract extends it. Since
   `ES-D29` an error may extend an error of an imported contract, and the generator of the imported contract cannot know
