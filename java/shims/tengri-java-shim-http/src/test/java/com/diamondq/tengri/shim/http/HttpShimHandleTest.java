@@ -129,6 +129,8 @@ class HttpShimHandleTest {
 
   private volatile int mCreatorCapsStatus = 200;
 
+  private volatile int mHealthStatus = 200;
+
   @BeforeEach
   void setUp() throws Exception {
     // the host knows the instances of the shim, so that a handle is turned into the proxy of its instance (JH-D49 point 1)
@@ -151,6 +153,7 @@ class HttpShimHandleTest {
         String[] parts = path.split("/");
         reply = "name-" + parts[parts.length - 2];
       }
+      else if (path.equals("/health")) status = mHealthStatus;
       else if (verb.equals("DELETE")) status = 204;
       else if (path.equals("/caps")) {
         reply = mCreatorCaps;
@@ -462,6 +465,80 @@ class HttpShimHandleTest {
     finally {
       other.stop(0);
     }
+  }
+
+  @Test
+  void eo_d37_a_restart_of_an_instance_for_a_handle_makes_the_health_request_and_asks_for_the_capabilities() throws Exception {
+    HandleApi made = object(start("handles")).withModel("a");
+    InstanceRef instance = handles().get(0);
+    // a new instance for a handle makes no health request of its own
+    assertEquals(1, count("GET /health"));
+    assertEquals(1, count("POST /models/h1/caps"));
+    mHandleCaps = "{\"streaming\":false,\"limit\":9}";
+    mShim.restart(instance);
+    assertEquals(2, count("GET /health"));
+    assertEquals(2, count("POST /models/h1/caps"));
+    assertEquals(values(false, 9), handles().get(0).capabilities());
+    assertEquals("name-h1", made.name());
+  }
+
+  @Test
+  void eo_d37_a_restart_of_an_instance_for_a_handle_whose_health_check_fails_keeps_it_as_it_was() throws Exception {
+    HandleApi made = object(start("handles")).withModel("a");
+    InstanceRef instance = handles().get(0);
+    mHealthStatus = 500;
+    assertThrows(ComponentFailedException.class, () -> mShim.restart(instance));
+    // no capabilities call is made after a failed health check, and nothing is released
+    assertEquals(1, count("POST /models/h1/caps"));
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals(1, handles().size());
+    mHealthStatus = 200;
+    assertEquals("name-h1", made.name());
+  }
+
+  @Test
+  void eo_d37_a_restart_of_an_instance_for_a_handle_whose_capabilities_call_fails_keeps_it_as_it_was() throws Exception {
+    mHandleCaps = "{\"streaming\":false,\"limit\":9}";
+    HandleApi made = object(start("handles")).withModel("a");
+    InstanceRef instance = handles().get(0);
+    mHandleCaps = "{\"streaming\":true,\"limit\":3}";
+    mHandleCapsStatus = 500;
+    assertThrows(ComponentFailedException.class, () -> mShim.restart(instance));
+    assertEquals(values(false, 9), handles().get(0).capabilities());
+    mHandleCapsStatus = 200;
+    assertEquals("name-h1", made.name());
+    assertEquals(0, count("DELETE /models/h1"));
+  }
+
+  @Test
+  void eo_d37_a_reconfigure_of_an_instance_for_a_handle_makes_the_health_request_of_the_new_config() throws Exception {
+    List<String> otherSeen = new CopyOnWriteArrayList<>();
+    HttpServer other = otherServer(otherSeen);
+    try {
+      HandleApi made = object(start("handles")).withModel("a");
+      InstanceRef instance = handles().get(0);
+      mShim.reconfigure(instance, configOf(other));
+      assertTrue(otherSeen.contains("GET /health"));
+      assertTrue(otherSeen.contains("POST /models/h1/caps"));
+      assertEquals(1, count("GET /health"));
+      assertEquals("other", made.name());
+    }
+    finally {
+      other.stop(0);
+    }
+  }
+
+  @Test
+  void eo_d37_a_reconfigure_of_an_instance_for_a_handle_whose_health_check_fails_keeps_it_as_it_was() throws Exception {
+    HandleApi made = object(start("handles")).withModel("a");
+    InstanceRef instance = handles().get(0);
+    mHealthStatus = 500;
+    assertThrows(ComponentFailedException.class, () -> mShim.reconfigure(instance, config()));
+    assertEquals(1, count("POST /models/h1/caps"));
+    assertEquals(0, count("DELETE /models/h1"));
+    mHealthStatus = 200;
+    assertEquals("name-h1", made.name());
+    assertEquals(1, handles().size());
   }
 
   @Test

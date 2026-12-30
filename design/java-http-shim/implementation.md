@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -307,7 +307,7 @@ Summary: JP-I20 Status: done Blocked By: Desc: The HTTP shim makes an ordinary, 
 
 ### JP-I21 A handle instance of the HTTP shim has the lifecycle of any instance
 
-Summary: JP-I21 Status: todo Blocked By: Desc: The HTTP shim restarts and reconfigures an instance made for a handle as any other instance, with the health check of its component.
+Summary: JP-I21 Status: done Blocked By: Desc: The HTTP shim restarts and reconfigures an instance made for a handle as any other instance, with the health check of its component.
 
 - *Covers:* `EO-D37`
 - *Deliverables:*
@@ -317,7 +317,7 @@ Summary: JP-I21 Status: todo Blocked By: Desc: The HTTP shim restarts and reconf
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the HTTP shim
 - *Implementation Item Dependencies:* `JP-I20`
-- *Evidence:*
+- *Evidence:* No code change was needed: `HttpShim.restart` and `HttpShim.reconfigure` already run `open` (the health request of the binding of the component) and `askCapabilities` through `switchTo` for an instance made for a handle, with no service steps; `JP-I20` had made the instance ordinary. `HttpShimHandleTest` has the new tests `eo_d37_*` (restart and reconfigure with the health request and the capabilities call, and the instance kept as it was when the health check or the capabilities call fails); the section "A method that returns an instance" of `manual/http-binding.md` states the rule. `./mvnw.cmd -q install` passes from the root.
 - *Known gaps:*
 - *Manual:* `manual/http-binding.md`
 
