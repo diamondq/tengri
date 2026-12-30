@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
@@ -134,12 +134,13 @@ errors:
   422: {error: ClipSilent, message: detail}     # an object: the name and the path of the message
 ```
 
-A name is written as the schema of the contract writes it (`EH-D11`): bare for an error that the contract declares or
-imports with a list (`InvalidText`), and `Contract.Name` for another error of an imported contract (`Lib.Boom`, where
-`Lib` is the short name or the alias of the import). The shim resolves the name against the contract and not against the
-file: the class is `<Name>Exception` in the package of the contract that declares the error (`JH-D45`), which it finds
-among the exception types that the Java method lists. An unknown name, or one that no class of the contract matches,
-cannot be made (see below).
+A name is bare for an error that the contract declares or imports with a list (`InvalidText`), as in `EH-D11`. Any other
+error of an imported contract, such as a member of a family that the method does not list, is written by its full id
+(`EH-D12`, `ES-D30`): `com.acme.lib.Boom`, the id of the contract's package and the name. The `Contract.Name` form
+(`Lib.Boom`) is not read. The shim resolves the name against the contract and not against the file: for a bare name the
+class is `<Name>Exception` among the exception types that the Java method lists (otherwise in the package of the
+contract), and for a full id it is `<id>Exception`, which the shim loads from the id and does not search for. An unknown
+name, or one that no class matches, cannot be made (see below).
 
 An `errors` status makes the declared error `<Name>Exception` of the package of the contract that declares it, with the fields of a JSON body
 (read by name, as a record is) and an `HttpFailureException` as its cause that holds the status and the body. The

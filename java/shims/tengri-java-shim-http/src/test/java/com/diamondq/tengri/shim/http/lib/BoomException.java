@@ -4,7 +4,7 @@ package com.diamondq.tengri.shim.http.lib;
  * A checked error of an imported contract {@code Lib}, in the package of that contract, as the schema generator makes it
  * (JH-D45 point 4).
  */
-public final class BoomException extends Exception {
+public class BoomException extends Exception {
 
   private static final long serialVersionUID = 1L;
 

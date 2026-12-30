@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
+import com.diamondq.tengri.shim.http.lib.BoomChildException;
 import com.diamondq.tengri.shim.http.lib.BoomException;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -84,15 +85,25 @@ class HttpShimErrorNamesTest {
   }
 
   @Test
-  void eh_d11_a_qualified_error_of_an_imported_contract_is_the_class_of_that_contract() throws Exception {
-    ImportedErrorsApi api = api("Lib.Boom", ID);
-    assertThrows(BoomException.class, api::qualified);
+  void eh_d12_a_family_member_that_the_method_does_not_list_is_raised_by_its_full_id() throws Exception {
+    ImportedErrorsApi api = api("com.diamondq.tengri.shim.http.lib.BoomChild", ID);
+    BoomChildException ex = assertThrows(BoomChildException.class, api::qualified);
+    assertInstanceOf(HttpFailureException.class, ex.getCause());
   }
 
   @Test
-  void eh_d11_a_qualified_name_of_another_contract_does_not_match_a_class_of_the_wrong_package() throws Exception {
-    ImportedErrorsApi api = api("Other.Boom", ID);
-    assertThrows(HttpFailureException.class, api::qualified);
+  void eh_d12_the_contract_name_form_is_refused() throws Exception {
+    ImportedErrorsApi api = api("Lib.Boom", ID);
+    HttpFailureException ex = assertThrows(HttpFailureException.class, api::qualified);
+    assertEquals(409, ex.status());
+  }
+
+  @Test
+  void eh_d12_an_unknown_full_id_is_the_http_failure_of_the_shim() throws Exception {
+    ImportedErrorsApi api = api("com.diamondq.tengri.shim.http.lib.Nope", ID);
+    HttpFailureException ex = assertThrows(HttpFailureException.class, api::qualified);
+    assertEquals(409, ex.status());
+    assertTrue(ex.getMessage().contains("Nope"), ex.getMessage());
   }
 
   @Test

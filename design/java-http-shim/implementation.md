@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -270,12 +270,11 @@ Summary: JP-I18 Status: done Blocked By: Desc: The HTTP shim reads a name in `er
 - *Implementation Item Dependencies:* `JH-I65`
 - *Evidence:* `HttpProxy.errorClassName` in `java/shims/tengri-java-shim-http` resolves a name of `errors` against the contract: the generator lists every error that a method raises, declared or imported, checked or not, in the `throws` of the Java method, each in the package of the contract that declares it, so the shim finds `<Name>Exception` among the exception types of the method, a qualified `Contract.Name` also by the last segment of the package (the contract name in lower case), and a member of a family that the method does not list in the package of each listed error and of the contract; no match is an `HttpFailureException`. `HttpShim.read` takes only a full contract id (`ES-D30`), and a file with another form is skipped with a logged warning. `HttpShimErrorNamesTest` (`eh_d11_*`, `jh_d45_*`, with `ImportedErrorsApi` and `lib.BoomException`) and the existing tests, whose contract ids are now full ids (`com.diamondq.tengri.test.*`); the section "The errors of a method" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
 - *Known gaps:*
-  - a family member that the method does not list is found only in the package of a listed error or of the contract [tracked: P-C33]
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I19 The HTTP shim reads an imported error that the method does not list by its full id
 
-Summary: JP-I19 Status: todo Blocked By: Desc: A name in `errors` that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
+Summary: JP-I19 Status: done Blocked By: Desc: A name in `errors` that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
 
 - *Covers:* `EH-D12`
 - *Deliverables:*
@@ -285,8 +284,9 @@ Summary: JP-I19 Status: todo Blocked By: Desc: A name in `errors` that is not a 
 - *Done when:*
   - an HTTP component whose binding maps a status to a family member that the method does not list raises that error
 - *Implementation Item Dependencies:* `JP-I18`
-- *Evidence:*
+- *Evidence:* `HttpProxy.errorClassName` in `java/shims/tengri-java-shim-http` reads a bare name among the exception types of the Java method (otherwise in the package of the contract) and any other name as a full id (`ES-D30`), whose class is `<id>Exception`; the search of packages and the `Contract.Name` form are gone. `HttpShimErrorNamesTest` (`eh_d12_*`: a family member of an imported contract that the method does not list is raised by its full id, `Lib.Boom` is refused, an unknown id gives the `HttpFailureException`, with `lib.BoomChildException`); the section "The errors of a method" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
 - *Known gaps:*
+  - the shim finds the class of an error by its full id as a Java package and class name, so it does not find it when the generator option `packages` puts the contract in another package [accepted: `EH-D12` says the shim finds the class from the id, which is the generator default package]
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage

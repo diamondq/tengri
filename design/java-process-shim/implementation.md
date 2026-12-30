@@ -293,7 +293,7 @@ Summary: JX-I19 Status: done Blocked By: Desc: The process shim reads a name in 
 
 ### JX-I20 The process shim reads an imported error that the method does not list by its full id
 
-Summary: JX-I20 Status: blocked Blocked By: JP-I19 Desc: A name in `exitCodes.errors` or in a `stderr` pattern that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
+Summary: JX-I20 Status: todo Blocked By: Desc: A name in `exitCodes.errors` or in a `stderr` pattern that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
 
 - *Covers:* `EX-D19`
 - *Deliverables:*

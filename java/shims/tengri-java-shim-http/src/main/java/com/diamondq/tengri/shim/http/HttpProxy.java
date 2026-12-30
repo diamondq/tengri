@@ -18,10 +18,8 @@ import java.lang.reflect.Type;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -327,41 +325,21 @@ final class HttpProxy
   }
 
   /**
-   * The name of the class of an error named in {@code errors}, resolved against the contract and not against the file
-   * (EH-D11, JH-D45 point 4, JP-D10 point 1). The name is bare ({@code NotFound}) or {@code Contract.Name}. The generated
-   * method lists the class of every error that it lists, each in the package of the contract that declares it, so the
-   * class is found among the exception types of the method by its simple name {@code <Name>Exception} (a qualified name
-   * also by the last segment of the package, which is the contract name in lower case). A member of the family of a listed
-   * error (ES-D16) is not listed, and is looked for in the package of each listed error and of the contract.
+   * The name of the class of an error named in {@code errors} (EH-D12, JH-D45 point 4, JP-D10 point 1). A bare name
+   * ({@code NotFound}) is an error that the contract declares or imports with a list: the generated method lists its
+   * class, which is found among the exception types of the method by its simple name {@code <Name>Exception}, and
+   * otherwise it is looked for in the package of the contract. Any other name is the full id of an error of an imported
+   * contract (ES-D30), such as a member of a family that the method does not list: the id is the package of the
+   * contract, a period and the name, so the class is {@code <id>Exception}. {@code Contract.Name} is not read.
    *
-   * @return the class name; with no match, the name in the package of the contract, which then cannot be loaded
+   * @return the class name; with no match, a name that cannot be loaded
    */
   private String errorClassName(Method method, String name) {
-    int dot = name.lastIndexOf('.');
-    String contract = dot < 0 ? null : name.substring(0, dot).toLowerCase(Locale.ROOT);
-    String simple = (dot < 0 ? name : name.substring(dot + 1)) + "Exception";
-    List<String> packages = new ArrayList<>();
-    for (Class<?> t : method.getExceptionTypes()) {
-      if (!matchesContract(t.getPackageName(), contract)) continue;
+    if (name.indexOf('.') >= 0) return name + "Exception";
+    String simple = name + "Exception";
+    for (Class<?> t : method.getExceptionTypes())
       if (t.getSimpleName().equals(simple)) return t.getName();
-      packages.add(t.getPackageName());
-    }
-    if (contract == null || matchesContract(mInterface.getPackageName(), contract))
-      packages.add(mInterface.getPackageName());
-    for (String p : packages) {
-      try {
-        Class.forName(p + "." + simple, false, mInterface.getClassLoader());
-        return p + "." + simple;
-      }
-      catch (ClassNotFoundException | LinkageError ex) {
-        // not in this package
-      }
-    }
     return mInterface.getPackageName() + "." + simple;
-  }
-
-  private static boolean matchesContract(String packageName, String contractLower) {
-    return contractLower == null || packageName.equals(contractLower) || packageName.endsWith("." + contractLower);
   }
 
   /**
