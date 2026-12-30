@@ -341,6 +341,13 @@
      of point 1 stays: it extends the class of its base, and an error with no base extends `Exception` or
      `RuntimeException`.
 
+- **JH-D48** *(approved)* **The Java package of ConfigSource is the default package of its id.**
+  `JH-D46` gives `ConfigSource` the id `com.diamondq.tengri.configsource.ConfigSource`, and `ES-D30` point 2 says the id
+  is by default the Java fully qualified name (`P-C31`):
+  1. The generated and hand-kept Java of `ConfigSource` (`ConfigSource`, `ConfigSourceCapabilities`, `Requester`,
+     `RequesterKind`) is in `com.diamondq.tengri.configsource`, where it was in `com.diamondq.tengri.configuration`,
+     with no alias (`EO-D22`). The manual says the same.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D28)* **Restart of a parent component and its children.**

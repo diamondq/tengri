@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -274,10 +274,27 @@ Summary: JP-I18 Status: done Blocked By: Desc: The HTTP shim reads a name in `er
   - a family member that the method does not list is found only in the package of a listed error or of the contract [tracked: P-C33]
 - *Manual:* `manual/http-binding.md`
 
+### JP-I19 The HTTP shim reads an imported error that the method does not list by its full id
+
+Summary: JP-I19 Status: todo Blocked By: Desc: A name in `errors` that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
+
+- *Covers:* `EH-D12`
+- *Deliverables:*
+  - Code: `HttpProxy.errorClassName` reads a bare name as before and any other name as a full id (`ES-D30`), finds the class of the error from it, and refuses `Contract.Name`; the search of the package of each listed error and of the contract for a family member is removed
+  - Unit tests: a family member of an imported contract that the method does not list, named by its full id, is raised; `Contract.Name` is refused; an unknown id gives the `HttpFailureException` (`eh_d12_*`)
+  - Manual: `manual/http-binding.md`, section "The errors of a method"
+- *Done when:*
+  - an HTTP component whose binding maps a status to a family member that the method does not list raises that error
+- *Implementation Item Dependencies:* `JP-I18`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EH-D12` | `JP-I19` | `eh_d12_*` |
 | `EH-D11` | `JP-I18` | `eh_d11_*` |
 | `JH-D45` | `JP-I18` | `jh_d45_*` |
 | `EO-D33` | `JP-I17` | `eo_d33_*` |

@@ -1,9 +1,9 @@
 # P-C32 Overloads of two imported types that have one simple name
 
-Summary: P-C32 Status: open Scope: project Desc: Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30.
+Summary: P-C32 Status: accepted Scope: project Desc: Parameters.erasure uses the bare simple name of a type, so two imported types with the same simple name could collide in the overloads of JH-D30.
 
 - *Created:* 2026-12-29
-- *Spawned:*
+- *Spawned:* `JH-I71`
 - *Outcome:*
 
 Source: an observation of the child run of `P-C21`, during `JH-I64`; the user asked for it to be recorded.
@@ -19,4 +19,4 @@ Source: an observation of the child run of `P-C21`, during `JH-I64`; the user as
 
 ## Questions to settle when accepted
 
-1. *(todo)* Does the qualified erasure change any name that `JH-D30` already gives?
+1. *(done; by JH-I71)* Does the qualified erasure change any name that `JH-D30` already gives? No: it changes only the key of the check and the text of the refusal, and the user agreed that the erasure is qualified.

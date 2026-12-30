@@ -1067,10 +1067,59 @@ Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the cod
   - `JarShim.java` still reads a `ConfigEntryKind` with `valueOf` and not the generated `fromName` (`ES-D34`, `JH-D45` point 5) [tracked: P-C30]
 - *Manual:* none
 
+### JH-I70 The Java package of ConfigSource is configsource
+
+Summary: JH-I70 Status: todo Blocked By: Desc: `ConfigSource`, `ConfigSourceCapabilities`, `Requester` and `RequesterKind` move from `com.diamondq.tengri.configuration` to `com.diamondq.tengri.configsource`, and the manual says so.
+
+- *Covers:* `JH-D48`
+- *Deliverables:*
+  - Code: the four classes and `package-info.java` of `tengri-java-api` move to `com.diamondq.tengri.configsource`, and the imports of the host, the shims and the tests follow; `@Contract` and the id constants already say `configsource`
+  - Unit tests: a test that the class of `ConfigSource` is in `com.diamondq.tengri.configsource` and carries `@Contract("com.diamondq.tengri.configsource.ConfigSource")` (`jh_d48_*`)
+  - Manual: `manual/contract-schema-mappings.md` names the package `com.diamondq.tengri.configuration`, and says `configsource`
+- *Done when:*
+  - no source, test or manual page names `com.diamondq.tengri.configuration`
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I69`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* none
+
+### JH-I71 The overload check names an imported type in full
+
+Summary: JH-I71 Status: todo Blocked By: Desc: `Parameters.erasure` writes a reference or an instance by its full id, so that two imported types with one simple name are not taken for one in the overloads of `JH-D30`.
+
+- *Covers:* `JH-D30`
+- *Deliverables:*
+  - Code: `Parameters.erasure` uses the full id of a reference and of an instance type, and the error text of the refusal shows it; the `@ContractMethod` names and the Java method names that `JH-D30` gives do not change
+  - Unit tests: two overloads that differ only by two imported types with one simple name are accepted, and two that use the same imported type are refused (`jh_d30_*`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+  - no generated name of an existing test changes
+- *Implementation Item Dependencies:* `JH-I64`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* none
+
+### JH-I72 The refusal test of the HTTP shim is named for the decision it checks
+
+Summary: JH-I72 Status: todo Blocked By: Desc: The test of `HttpShimErrorNamesTest` that checks `JH-D46` and `ES-D30` carries those ids in its name and not `jh_d45_`.
+
+- *Covers:* `JH-D46`
+- *Deliverables:*
+  - Code: the `jh_d45_*` refusal test of `HttpShimErrorNamesTest` is renamed `jh_d46_*`
+  - Unit tests: the renamed test
+- *Done when:*
+  - the test passes with `./mvnw.cmd -q install`
+- *Implementation Item Dependencies:* `JP-I18`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* none
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JH-D48` | `JH-I70` | `jh_d48_*` |
 | `ES-D29` | `JH-I63`, `JH-I64` | `es_d29_*` |
 | `ES-D30` | `JH-I62`, `JH-I65`, `JH-I68` | `es_d30_*` |
 | `ES-D31` | `JH-I63`, `JH-I65` | `es_d31_*` |
@@ -1079,7 +1128,7 @@ Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the cod
 | `ES-D34` | `JH-I65` | `es_d34_*` |
 | `ES-D35` | `JH-I66` | `es_d35_*` |
 | `JH-D45` | `JH-I63`, `JH-I65` | `jh_d45_*` |
-| `JH-D46` | `JH-I67`, `JH-I68`, `JH-I69` | `jh_d46_*` |
+| `JH-D46` | `JH-I67`, `JH-I68`, `JH-I69`, `JH-I72` | `jh_d46_*` |
 | `JH-D47` | `JH-I65` | `jh_d47_*` |
 | `EO-D33` | `JH-I61` | `eo_d33_*` |
 | `EO-D21` | `JH-I27` | `eo_d21_*` |
@@ -1142,7 +1191,7 @@ Summary: JH-I69 Status: done Blocked By: Desc: `Tengri.fillSettings` and the cod
 | `ES-D17` | `JH-I36` | `es_d17_*` |
 | `JH-D28` | `JH-I36` | `jh_d28_*` |
 | `ES-D19` | `JH-I37` | `es_d19_*` |
-| `JH-D30` | `JH-I37` | `jh_d30_*` |
+| `JH-D30` | `JH-I37`, `JH-I71` | `jh_d30_*` |
 | `ES-D21` | `JH-I38`, `JH-I39` | `es_d21_*` |
 | `ES-D22` | `JH-I38` | `es_d22_*` |
 | `JH-D33` | `JH-I38`, `JH-I39` | `jh_d33_*` |

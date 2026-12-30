@@ -1,9 +1,9 @@
 # P-C33 The HTTP and process shims find a family error outside the packages they search
 
-Summary: P-C33 Status: open Scope: project Desc: The error lookup of the HTTP and process shims finds a family member that the method does not list only in the package of a listed error or of the contract.
+Summary: P-C33 Status: accepted Scope: project Desc: The error lookup of the HTTP and process shims finds a family member that the method does not list only in the package of a listed error or of the contract.
 
 - *Created:* 2026-12-29
-- *Spawned:*
+- *Spawned:* `EH-D12`, `EX-D19`, `JP-I19`, `JX-I20`
 - *Outcome:*
 
 Source: an observation of the child run of `P-C21`, during `JP-I18` and `JX-I19`; the user asked for it to be recorded.
@@ -19,4 +19,4 @@ Source: an observation of the child run of `P-C21`, during `JP-I18` and `JX-I19`
 
 ## Questions to settle when accepted
 
-1. *(todo)* Does the wire name of a family error need to be the full id (`ES-D30`) so that no search is needed?
+1. *(done; by EH-D12)* Does the wire name of a family error need to be the full id (`ES-D30`) so that no search is needed? Yes, the user chose the full id; `EX-D19` is the same rule for the process binding.

@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -141,10 +141,26 @@ Summary: JT-I9 Status: done Blocked By: Desc: The Tengri JAR shim asks an instan
 - *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the generated test classes implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called` (a `CapApi` object with a method of that name that answers other values keeps the described values) and the reworked `eo_d23_*`, `jt_d8_*`, `eo_d25_*`, `es_d25_*` and `es_d26_*` tests. The jar shim tests all pass (66 tests, 0 failures: `JarShimCapabilitiesTest` 9, `JarShimChildrenTest` 15, `JarShimRulesTest` 5, `JarShimTest` 33, `JarShimAnyTest` 4). The plain `./mvnw.cmd -q install` passes for the whole reactor, with no failing test and no compile error.
 - *Manual:* `manual/jar-components.md`
 
+### JT-I10 The JAR shim reads a config entry kind by its generated name
+
+Summary: JT-I10 Status: todo Blocked By: Desc: `JarShim` reads a `ConfigEntryKind` with the generated `fromName` and raises the unknown-enum error of `JH-D45` for an unknown name, and no other `valueOf` on a generated enum is left.
+
+- *Covers:* `JH-D45`
+- *Deliverables:*
+  - Code: `JarShim.java` replaces `ConfigEntryKind.valueOf` with `ConfigEntryKind.fromName`, and an unknown name raises the error that `JH-D45` point 5 describes
+  - Unit tests: a manifest entry with an unknown kind name is refused with that error, and a known one is read (`jh_d45_*`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JT-I2`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* none
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JH-D45` | `JT-I10` | `jh_d45_*` |
 | `EO-D33` | `JT-I9` | `eo_d33_*` |
 | `JH-D43` | `JT-I9` | `jh_d43_*` |
 | `JT-D1` | `JT-I1` | `jt_d1_*` |

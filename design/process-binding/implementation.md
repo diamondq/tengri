@@ -50,6 +50,7 @@ Summary: EX-I3 Status: done Blocked By: Desc: The manual page of the process bin
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EX-D19` | `JX-I20` | `ex_d19_*` |
 | `EX-D18` | `JX-I19` | `ex_d18_*` |
 | `EX-D15` | `EX-I3` | `ex_d15_*` |
 | `EX-D16` | `JX-I18` | `ex_d16_*` |

@@ -1,9 +1,9 @@
 # P-C30 The Tengri JAR shim reads a config entry kind by its generated name
 
-Summary: P-C30 Status: open Scope: project Desc: JarShim.java still reads a ConfigEntryKind with valueOf, which breaks ES-D34 and JH-D45 point 5; use the generated fromName.
+Summary: P-C30 Status: accepted Scope: project Desc: JarShim.java still reads a ConfigEntryKind with valueOf, which breaks ES-D34 and JH-D45 point 5; use the generated fromName.
 
 - *Created:* 2026-12-29
-- *Spawned:*
+- *Spawned:* `JT-I10`
 - *Outcome:*
 
 Source: an observation of the child run of `P-C21`, during `JH-I69`; the user asked for it to be recorded.
@@ -19,4 +19,4 @@ Source: an observation of the child run of `P-C21`, during `JH-I69`; the user as
 
 ## Questions to settle when accepted
 
-1. *(todo)* Is any other `valueOf` on a generated enum left in the shims or the host?
+1. *(done; by JT-I10)* Is any other `valueOf` on a generated enum left in the shims or the host? No: a search of the shims, the host and the API found only `JarShim.java` line 403 (the other `valueOf` calls are `String.valueOf` and `Long.valueOf`), and the user confirmed that this is the whole change.

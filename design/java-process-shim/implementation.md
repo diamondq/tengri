@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -291,10 +291,27 @@ Summary: JX-I19 Status: done Blocked By: Desc: The process shim reads a name in 
   - a family member that the method does not list is found only in the package of a listed error or of the contract [tracked: P-C33]
 - *Manual:* `manual/process-binding.md`
 
+### JX-I20 The process shim reads an imported error that the method does not list by its full id
+
+Summary: JX-I20 Status: blocked Blocked By: JP-I19 Desc: A name in `exitCodes.errors` or in a `stderr` pattern that is not a bare name of the contract is the full id of an imported error, and the shim finds its class from the id and no longer searches packages or reads `Contract.Name`.
+
+- *Covers:* `EX-D19`
+- *Deliverables:*
+  - Code: `ProcessProxy.errorClassName` reads a bare name as before and any other name as a full id (`ES-D30`), as the HTTP shim does (`JP-I19`), and refuses `Contract.Name`; the package search for a family member is removed
+  - Unit tests: a family member that the method does not list, named by its full id in an exit code and in a pattern, is raised; `Contract.Name` is refused; an unknown id gives `ProcessShimFailureException` (`ex_d19_*`)
+  - Manual: `manual/process-binding.md`
+- *Done when:*
+  - a process component whose binding maps an exit code to a family member that the method does not list raises that error
+- *Implementation Item Dependencies:* `JX-I19`, `JP-I19`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EX-D19` | `JX-I20` | `ex_d19_*` |
 | `EX-D18` | `JX-I19` | `ex_d18_*` |
 | `EO-D33` | `JX-I17` | `eo_d33_*` |
 | `EX-D15` | `JX-I17` | `ex_d15_*` |

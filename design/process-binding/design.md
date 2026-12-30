@@ -171,11 +171,17 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   returns the handle, beside `encoding`, `methods` and `release` (`EX-D12` point 1), and not in the `binding` of the
   file. The user approved the place that `JX-I17` already uses, during `P-C28`.
 
-- **EX-D18** *(approved; modifies EX-D7, EX-D10)* **An error in a binding is named as in the contract.**
+- **EX-D18** *(approved; modifies EX-D7, EX-D10; modified by EX-D19)* **An error in a binding is named as in the contract.**
   This completes `EX-D7` point 1 and `EX-D10` point 1 with `ES-D29` and `ES-D30` (`P-C21`). A name in `exitCodes.errors`
   or in a pattern of `stderr` is written as the schema of the contract writes it: bare for an error that the contract
   declares or imports with a list, and `Contract.Name` for another error of an imported contract. The `contractId` of the
   file is the full id of the contract (`ES-D30`). The shim resolves the name against the contract and not against the file.
+
+- **EX-D19** *(approved; modifies EX-D18)* **An unlisted imported error is named by its full id.**
+  This is the same rule as `EH-D12` for `exitCodes.errors` and for a pattern of `stderr` (`P-C33`):
+  1. A bare name is an error that the contract declares or imports with a list, as in `EX-D18`.
+  2. Any other error of an imported contract is written by its full id (`ES-D30`), and the shim finds its class from
+     the id. `Contract.Name` is not read.
 
 ## Questions
 
