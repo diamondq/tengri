@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  */
 class ComponentCapabilitiesTest {
 
-  /** A contract whose typed record of capabilities, as the schema generator writes it (JH-D29), is declared inside. */
+  /** A contract whose typed record of capabilities, as the schema generator writes it (JH-D43), is declared inside. */
   public interface Contract {
 
     /** The typed record. A negative limit breaks a rule on the way out (ES-D25 point 3). */

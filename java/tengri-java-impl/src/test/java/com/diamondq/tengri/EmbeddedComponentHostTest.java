@@ -162,7 +162,7 @@ class EmbeddedComponentHostTest {
 
   @Test
   void jh_d22_build_without_the_embedded_class_and_with_a_component_raises() {
-    // the shim classes are not on the class path of the core API (JH-D2)
+    // the shim classes are not on the class path of the core API (JH-D37)
     TengriException e = assertThrows(TengriException.class, () -> TengriImpl.builder().embeddedComponent(instance("one")).build());
     assertTrue(e.getMessage().contains("com.diamondq.tengri.shim.embedded.EmbeddedShim"), e.getMessage());
   }

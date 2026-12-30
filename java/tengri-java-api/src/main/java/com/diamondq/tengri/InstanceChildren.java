@@ -16,17 +16,17 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * The child instances of an in-JVM shim (EO-D25, EO-D26, JH-D31): the components that a method of a component returned. A shim
+ * The child instances of an in-JVM shim (EO-D35, EO-D26, JH-D31): the components that a method of a component returned. A shim
  * that serves a Java host keeps one object of this class. It puts {@link #wrap} around the instance of each
  * instance that it starts, lists {@link #running()} with its own instances, resolves a child with {@link #resolve}, and
  * calls {@link #stop} and {@link #stopChildrenOf} when an instance stops and {@link #closeAll} when the shim closes.
  *
  * <p>
- * A child is an ordinary instance (EO-D25 point 1): it has an instance id that the shim's id maker gave, a
+ * A child is an ordinary instance (EO-D35 point 2): it has an instance id that the shim's id maker gave, a
  * {@link ComponentRef} with the component id {@code <parentComponentId>/<method>} and the contract of its parent, the
- * capability values of its parent, and a {@code parentInstanceId}. It is private (EO-D25 point 5): the host lists it in
+ * capability values of its parent, and a {@code parentInstanceId}. It is private (EO-D35 point 2): the host lists it in
  * {@code running()}, but its finder skips it. It ends with its parent: stopping an instance stops its children first
- * (EO-D25 point 4), and the object of a child is closed when it stops if it is an {@link AutoCloseable}. A component that
+ * (EO-D35 point 3), and the object of a child is closed when it stops if it is an {@link AutoCloseable}. A component that
  * returns an instance that the host already knows (itself, or one it got from the finder) makes no child (EO-D26).
  */
 public final class InstanceChildren {
@@ -65,7 +65,7 @@ public final class InstanceChildren {
    * @param host gives the Tengri object that holds the shim, or null
    * @param idMaker makes the instance id of a new child
    * @param capabilities gives the capability values of a new child from the instance and the values that start as
-   *        those of its parent (EO-D25 point 3). A shim whose contract has {@code instanceCapabilities} calls
+   *        those of its parent (EO-D36 point 4). A shim whose contract has {@code instanceCapabilities} calls
    *        {@code capabilities(described)} on the object here and returns the answer, which replaces the values
    */
   public InstanceChildren(Supplier<Tengri> host, Supplier<String> idMaker,
@@ -139,7 +139,7 @@ public final class InstanceChildren {
     if (existing != null) {
       return existing;
     }
-    // EO-D25 point 3: the values start as the current values of the parent, except componentId, which the host adds
+    // EO-D36 point 4: the values start as the current values of the parent, except componentId, which the host adds
     Map<String, CapabilityValue> values = new LinkedHashMap<>();
     if (parent.capabilities() != null) {
       values.putAll(parent.capabilities());
@@ -200,7 +200,7 @@ public final class InstanceChildren {
 
   /**
    * Checks that an instance may be restarted or reconfigured: a child cannot, because the shim cannot rebuild it from a
-   * config (EO-D25 point 6). A shim calls it at the start of {@code restart} and {@code reconfigure}.
+   * config (EO-D35 point 2). A shim calls it at the start of {@code restart} and {@code reconfigure}.
    *
    * @param instanceId the instance id, as the shim knows it
    * @throws NotRestartableException when the id is that of a child
@@ -213,7 +213,7 @@ public final class InstanceChildren {
 
   /**
    * Stops a child and its own children, the deepest first, and closes the objects that are {@link AutoCloseable}
-   * (EO-D25 point 4). An id that is not that of a child does nothing.
+   * (EO-D35 point 3). An id that is not that of a child does nothing.
    *
    * @param instanceId the instance id, as the shim knows it
    * @return whether the id was that of a child
@@ -231,7 +231,7 @@ public final class InstanceChildren {
   }
 
   /**
-   * Stops the children of an instance, which the shim calls before it stops the instance (EO-D25 point 4).
+   * Stops the children of an instance, which the shim calls before it stops the instance (EO-D35 point 3).
    *
    * @param instanceId the instance id of the parent, as the shim knows it
    */
@@ -249,7 +249,7 @@ public final class InstanceChildren {
   }
 
   /**
-   * Stops every child, which the shim calls when it closes (EO-D25 point 4).
+   * Stops every child, which the shim calls when it closes (EO-D35 point 3).
    */
   public void closeAll() {
     List<Child> removed = new ArrayList<>();

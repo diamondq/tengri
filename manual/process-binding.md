@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -298,7 +298,7 @@ withModel:
   `release`, and the call that returned it fails.
 - A child cannot be restarted or reconfigured on its own; it is made again by calling the method.
 - A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first, each running its
-  `release` (EO-D28), once the new state is made and has answered its capabilities and before the parent serves a call. A
+  `release` (EO-D35 point 3), once the new state is made and has answered its capabilities and before the parent serves a call. A
   call on a stopped child raises `IllegalStateException`, and the caller makes a new child by calling the method again on
   the parent. One that fails leaves the old config and the children running.
 - A `service` binding maps no methods, so it has no handle and returns no component. The shim that uses the service serves

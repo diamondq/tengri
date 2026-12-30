@@ -32,7 +32,7 @@ import java.util.Optional;
  *
  * <p>
  * It makes the shims itself (JH-D16, JH-D19, JH-D22): {@code build()} makes the embedded shim and then the Tengri
- * JAR shim by their class names, because this module declares no Maven dependency on a shim (JH-D2, JH-D37),
+ * JAR shim by their class names, because this module declares no Maven dependency on a shim (JH-D37),
  * registers the embedded components of the builder (JE-D1, JE-D2), checks the shim configs (JH-D18) and calls
  * {@code configShim}. The embedded shim comes first, so {@code find} lists the embedded instances first.
  */
@@ -209,7 +209,7 @@ public final class TengriImpl
       throw new TengriException("The instance " + instance.instanceId() + " is not found");
     }
     try {
-      // EO-D25 point 6: a child has no config to rebuild it from, and its component id is not one that describe knows
+      // EO-D35 point 2: a child has no config to rebuild it from, and its component id is not one that describe knows
       for (InstanceRef running : located.shim.shim().running()) {
         if (running.instanceId().equals(located.instance.instanceId()) && running.parentInstanceId() != null) {
           throw new NotRestartableException(instance.instanceId());
@@ -248,7 +248,7 @@ public final class TengriImpl
     }
     try {
       JavaShim shim = located.shim.shim();
-      // EO-D25 point 4, JH-D31 point 4: the children of an instance stop before it, the deepest first
+      // EO-D35 point 3, JH-D31 point 4: the children of an instance stop before it, the deepest first
       List<InstanceRef> running = shim.running();
       for (InstanceRef child : descendants(running, located.instance.instanceId())) {
         shim.stop(child);
@@ -262,7 +262,7 @@ public final class TengriImpl
 
   /**
    * Closes the host (JH-D34 point 1): stops every running instance of every shim, the children of an instance before it
-   * (EO-D25 point 4), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
+   * (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
    * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
    * (the first failure is its cause, the others are suppressed). A second call does nothing.
    *
@@ -577,7 +577,7 @@ public final class TengriImpl
 
   /**
    * Reads the {@code TYPES} of the typed capabilities record that the generator writes beside a contract, named
-   * after it with the suffix {@code Capabilities} (JH-D29 point 4, JH-D33 point 2).
+   * after it with the suffix {@code Capabilities} (JH-D43 point 2, JH-D33 point 2).
    *
    * @return the types, or null when the contract has no such record
    */
@@ -898,7 +898,7 @@ public final class TengriImpl
           throw new TengriException("The shim " + shim.name() + " cannot list its instances", e);
         }
         for (InstanceRef instance : instances) {
-          // EO-D25 point 5: a child is private, so find and get skip it
+          // EO-D35 point 2: a child is private, so find and get skip it
           if (instance.parentInstanceId() != null || instance.component() == null
             || !contractId.equals(instance.component().contractId())
             || !filter.matches(plain(instance.capabilities(), instance.component().componentId()), types)) {

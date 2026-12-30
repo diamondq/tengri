@@ -193,7 +193,7 @@ public final class Capabilities {
   }
 
   /**
-   * The members that turn the typed form into the values of the wire and back (JH-D29 points 2 and 4):
+   * The members that turn the typed form into the values of the wire and back (JH-D43 point 2):
    * <code>TYPES</code>, <code>toValues()</code> and the static <code>fromValues(...)</code>.
    */
   private static String valuesSource(Schema schema, String name, OptionalStyle style) {
@@ -237,7 +237,7 @@ public final class Capabilities {
       reads.add(read);
     }
     StringBuilder s = new StringBuilder();
-    s.append("\n  /** The type of each capability as the schema writes it (JH-D29): <code>bool</code>, <code>int</code>, ")
+    s.append("\n  /** The type of each capability as the schema writes it (JH-D43): <code>bool</code>, <code>int</code>, ")
       .append("<code>text</code>, <code>[text]</code>, the name of an enum or <code>[Enum]</code>. */\n");
     s.append("  public static final java.util.Map<").append(STRING).append(", ").append(STRING).append("> TYPES =\n")
       .append("    java.util.Map.of(").append(String.join(", ", types)).append(");\n");

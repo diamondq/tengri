@@ -56,30 +56,30 @@ Summary: JE-I3 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 Summary: JE-I4 Status: done Blocked By: Desc: For a contract that carries `@ReturnsInstance`, the embedded shim puts the proxy of the core API around the instance and registers the components that its methods return as children.
 
-- *Covers:* `EO-D25`, `EO-D26`, `JE-D4`
+- *Covers:* `EO-D35`, `EO-D26`, `JE-D4`
 - *Deliverables:*
   - Code: the proxy around the instance of a marked contract only, `Tengri.instanceOf` for an object that the host knows (no child), the registration of any other as a child with `parentInstanceId`, and the close of an `AutoCloseable` child object when the child stops
-  - Unit tests: a component that returns a new object, one that returns itself, one that returns an instance from the finder, an unmarked contract that gets the real object, the stop of a child and of its parent, and the close of the child object (`eo_d25_*`, `eo_d26_*`, `je_d4_*`)
+  - Unit tests: a component that returns a new object, one that returns itself, one that returns an instance from the finder, an unmarked contract that gets the real object, the stop of a child and of its parent, and the close of the child object (`eo_d35_*`, `eo_d26_*`, `je_d4_*`)
   - Manual: `manual/embedded-components.md` gets the components that return instances
 - *Done when:*
   - an embedded `withModel` returns a child that `stop` closes and that `find` does not list
 - *Implementation Item Dependencies:* `JH-I44`, `JE-I3`
-- *Evidence:* `EmbeddedShim` in `java/shims/tengri-java-shim-embedded` (it implements `TengriAware` and keeps an `InstanceChildren`; it finds the marked contract from the contract id of the component and the contracts of the factory's object, and `InstanceChildren.wrap` gives the proxy of a marked contract and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `remove` of a component and `close()` stop the children; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `EmbeddedShimChildrenTest` (`eo_d25_*`, `eo_d26_*`, `je_d4_*`) and the section "A component that returns instances" of `manual/embedded-components.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `EmbeddedShim` in `java/shims/tengri-java-shim-embedded` (it implements `TengriAware` and keeps an `InstanceChildren`; it finds the marked contract from the contract id of the component and the contracts of the factory's object, and `InstanceChildren.wrap` gives the proxy of a marked contract and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `remove` of a component and `close()` stop the children; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `EmbeddedShimChildrenTest` (`eo_d35_*`, `eo_d26_*`, `je_d4_*`) and the section "A component that returns instances" of `manual/embedded-components.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-components.md`
 
 ### JE-I5 A restart or reconfigure of the embedded shim stops the children
 
 Summary: JE-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
 
-- *Covers:* `EO-D28`
+- *Covers:* `EO-D35`
 - *Deliverables:*
   - Code: in `EmbeddedShim`, `restart` and `reconfigure` stop the children of the instance (deepest first) once the new object is made and its capabilities are asked, before it serves a call; a failure keeps the old object, its config and its children
-  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d35_*`)
   - Manual: `manual/embedded-components.md`, the section "A component that returns instances"
 - *Done when:*
   - a restart of an embedded parent stops the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JE-I4`
-- *Evidence:* `EmbeddedShim.replace` in `java/shims/tengri-java-shim-embedded` (once the new object is made and has answered `capabilities`, it calls `InstanceChildren.stopChildrenOf` for the instance, deepest first, before it swaps the object; a failed factory, config or `capabilities` call throws before that, so the old object, config and children stay); `EmbeddedShimChildrenTest` (`eo_d28_*`) and the section "A component that returns instances" of `manual/embedded-components.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `EmbeddedShim.replace` in `java/shims/tengri-java-shim-embedded` (once the new object is made and has answered `capabilities`, it calls `InstanceChildren.stopChildrenOf` for the instance, deepest first, before it swaps the object; a failed factory, config or `capabilities` call throws before that, so the old object, config and children stay); `EmbeddedShimChildrenTest` (`eo_d35_*`) and the section "A component that returns instances" of `manual/embedded-components.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-components.md`
 
 ### JE-I6 The embedded shim checks the tag of an any in a call
@@ -124,7 +124,7 @@ Summary: JE-I8 Status: done Blocked By: Desc: `EmbeddedShim` hands out one stabl
 - *Done when:*
   - the object that the host holds is the same after `restart` and `reconfigure`, and an object with `TengriReconfigurable` is reconfigured with no swap
 - *Implementation Item Dependencies:* `JH-I56`, `JE-I5`
-- *Evidence:* `EmbeddedShim` in `java/shims/tengri-java-shim-embedded`: `present` and `wrap` give the stable proxy for every contract (the guard that kept the real object for an unmarked contract with no `any` is removed), `Instance` keeps the `TengriProxy.Handle`, `restartInstance` (begin swap, drain, close the old object, make the new one, ask `capabilities`, stop the children, install; a failure installs no object), `reconfigureInPlace` (`TengriReconfigurable`), `replace` (swap and close the old one after the drain) and `retire` (stops the proxy); `EmbeddedShimSwapTest` (`jh_d41_*`, `jh_d42_*`) and the changed identity assertions of `EmbeddedShimTest` (`je_d3_*`), `EmbeddedShimChildrenTest` (`je_d4_*`, `eo_d28_*`) and `EmbeddedShimAnyTest`; `manual/embedded-components.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `EmbeddedShim` in `java/shims/tengri-java-shim-embedded`: `present` and `wrap` give the stable proxy for every contract (the guard that kept the real object for an unmarked contract with no `any` is removed), `Instance` keeps the `TengriProxy.Handle`, `restartInstance` (begin swap, drain, close the old object, make the new one, ask `capabilities`, stop the children, install; a failure installs no object), `reconfigureInPlace` (`TengriReconfigurable`), `replace` (swap and close the old one after the drain) and `retire` (stops the proxy); `EmbeddedShimSwapTest` (`jh_d41_*`, `jh_d42_*`) and the changed identity assertions of `EmbeddedShimTest` (`je_d3_*`), `EmbeddedShimChildrenTest` (`je_d4_*`, `eo_d35_*`) and `EmbeddedShimAnyTest`; `manual/embedded-components.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/embedded-components.md`
 
 ### JE-I9 The embedded shim asks through TengriCapabilityReporter
@@ -139,7 +139,7 @@ Summary: JE-I9 Status: done Blocked By: Desc: The embedded shim asks an instance
 - *Done when:*
   - an embedded component that implements the interface shows its reported values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I61`
-- *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the test objects implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called`, `jh_d43_null_from_the_reporter_keeps_the_described_values` and the reworked `eo_d23_*`, `je_d4_*`, `eo_d25_*`, `eo_d28_*`, `es_d25_*` tests. The embedded shim tests all pass (72 tests, 0 failures). The suite `./mvnw.cmd -q install -fae -Dmaven.test.failure.ignore=true` leaves 11 failing tests, all in `tengri-java-shim-jar` (expected, fixed by `JT-I9`): `JarShimCapabilitiesTest` (6: `jt_d8_find_sees_the_answer_of_the_instance`, `jt_d8_a_failing_capabilities_call_fails_start_and_keeps_no_instance`, `eo_d23_a_reconfigure_with_no_answer_goes_back_to_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `jt_d8_a_failing_reconfigure_keeps_the_old_object_config_and_values`), `JarShimChildrenTest` (1: `eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`), `JarShimRulesTest` (4: `es_d25_an_answer_that_breaks_a_rule_fails_reconfigure_and_keeps_the_old_values`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out`, `es_d25_an_answer_that_breaks_a_rule_fails_restart`, `es_d25_an_answer_that_breaks_a_rule_fails_start`). No other test fails.
+- *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the test objects implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called`, `jh_d43_null_from_the_reporter_keeps_the_described_values` and the reworked `eo_d23_*`, `je_d4_*`, `eo_d35_*`, `es_d25_*` tests. The embedded shim tests all pass (72 tests, 0 failures). The suite `./mvnw.cmd -q install -fae -Dmaven.test.failure.ignore=true` leaves 11 failing tests, all in `tengri-java-shim-jar` (expected, fixed by `JT-I9`): `JarShimCapabilitiesTest` (6: `jt_d8_find_sees_the_answer_of_the_instance`, `jt_d8_a_failing_capabilities_call_fails_start_and_keeps_no_instance`, `eo_d23_a_reconfigure_with_no_answer_goes_back_to_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `jt_d8_a_failing_reconfigure_keeps_the_old_object_config_and_values`), `JarShimChildrenTest` (1: `eo_d35_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`), `JarShimRulesTest` (4: `es_d25_an_answer_that_breaks_a_rule_fails_reconfigure_and_keeps_the_old_values`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out`, `es_d25_an_answer_that_breaks_a_rule_fails_restart`, `es_d25_an_answer_that_breaks_a_rule_fails_start`). No other test fails.
 - *Manual:* `manual/embedded-components.md`
 
 ### JE-I10 The embedded shim asks through TengriCapabilityReporter, as JE-D5 says
@@ -164,7 +164,7 @@ Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
   - Code: the shim no longer makes a child of a returned object or links it to a parent, `restart` and `reconfigure` stop no other instance, and a created instance is listed by `running()` and found by `find` and `acquire` like any other
-  - Unit tests: the tests of children and of `EO-D28` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Unit tests: the tests of children, of the stop of children and of their release are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
   - Manual: `manual/embedded-components.md` says that a result is data or a component, that a creator owns what it made, and no longer says "child"
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the embedded shim
@@ -176,7 +176,7 @@ Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops
 
 | Decision | Item | Test names |
 |---|---|---|
-| `EO-D35` | `JE-I11` | `eo_d35_*` |
+| `EO-D35` | `JE-I4`, `JE-I5`, `JE-I11` | `eo_d35_*` |
 | `EO-D36` | `JE-I11` | `eo_d36_*` |
 | `JH-D49` | `JE-I11` | `jh_d49_*` |
 | `EO-D33` | `JE-I9` | `eo_d33_*` |
@@ -186,7 +186,6 @@ Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops
 | `JE-D2` | `JE-I1`, `JE-I2` | `je_d2_*` |
 | `JE-D3` | `JE-I1`, `JE-I2` | `je_d3_*` |
 | `JE-D4` | `JE-I3`, `JE-I4` | `je_d4_*` |
-| `EO-D28` | `JE-I5` | `eo_d28_*` |
 | `JH-D35` | `JE-I6` | `jh_d35_*` |
 | `JH-D36` | `JE-I7` | `jh_d36_*` |
 | `JH-D41` | `JE-I8` | `jh_d41_*` |

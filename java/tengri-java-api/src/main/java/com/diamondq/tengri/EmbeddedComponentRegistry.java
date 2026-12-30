@@ -3,7 +3,7 @@ package com.diamondq.tengri;
 /**
  * How the {@link Tengri} object hands the registered embedded components to the embedded shim (JE-D2 point 1). The
  * embedded shim implements it next to {@link JavaShim} (JH-D17). It is defined in the core API so that the core
- * API needs no dependency on the shim (JH-D2).
+ * API needs no dependency on the shim (JH-D37).
  *
  * <p>
  * The Tengri object checks that a component id is not registered twice (JE-D1 point 3) before it calls the registry, and

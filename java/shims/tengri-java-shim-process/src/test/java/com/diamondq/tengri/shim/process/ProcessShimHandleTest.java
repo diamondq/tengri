@@ -30,7 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A method that returns an instance as a handle gives a child instance (EX-D11, EO-D25, JX-D11). */
+/** A method that returns an instance as a handle gives a child instance (EX-D11, EO-D35, JX-D11). */
 class ProcessShimHandleTest {
 
   private static final String JAVA = Path.of(System.getProperty("java.home"), "bin", CommandRunner.isWindows()
@@ -275,7 +275,7 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void eo_d25_the_child_is_an_instance_with_the_parent_id_and_the_component_id_of_the_method() throws Exception {
+  void eo_d35_the_child_is_an_instance_with_the_parent_id_and_the_component_id_of_the_method() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("big");
     List<InstanceRef> children = children();
@@ -368,19 +368,19 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void eo_d25_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
+  void eo_d35_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
     InstanceRef started = start("handles");
     object(started).withModel("a");
     InstanceRef instance = children().get(0);
     assertThrows(NotRestartableException.class, () -> mShim.restart(instance));
     assertThrows(NotRestartableException.class, () -> mShim.reconfigure(instance, config()));
-    // the parent can still be restarted, which stops its child (EO-D28)
+    // the parent can still be restarted, which stops its child (EO-D35 point 3)
     mShim.restart(started);
     assertTrue(children().isEmpty());
   }
 
   @Test
-  void eo_d28_a_restart_stops_and_releases_the_children_deepest_first() throws Exception {
+  void eo_d35_a_restart_stops_and_releases_the_children_deepest_first() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("a");
     HandleApi inner = child.withModel("b");
@@ -396,7 +396,7 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void eo_d28_a_reconfigure_stops_and_releases_the_children() throws Exception {
+  void eo_d35_a_reconfigure_stops_and_releases_the_children() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("a");
     mShim.reconfigure(started, config());
@@ -407,7 +407,7 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void eo_d28_a_restart_whose_capabilities_call_fails_leaves_the_children_running() throws Exception {
+  void eo_d35_a_restart_whose_capabilities_call_fails_leaves_the_children_running() throws Exception {
     reply("reply.json", "{\"streaming\":true,\"limit\":5}");
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("a");
@@ -423,7 +423,7 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void eo_d28_a_failed_reconfigure_leaves_the_children_running() throws Exception {
+  void eo_d35_a_failed_reconfigure_leaves_the_children_running() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("a");
     Map<String, String> bad = new LinkedHashMap<>(config().settings());

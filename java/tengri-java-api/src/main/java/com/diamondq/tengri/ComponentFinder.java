@@ -56,7 +56,7 @@ public interface ComponentFinder<T> {
 
   /**
    * Stops an instance through the shim that made it, the children of the instance first (EO-D18 point 4, JH-D40
-   * point 1, JH-D19 point 3, EO-D25 point 4). An instance that is gone, or whose shim is not known, raises no error
+   * point 1, JH-D19 point 3, EO-D35 point 3). An instance that is gone, or whose shim is not known, raises no error
    * (EO-D14 point 4). Only the {@link InstanceRef} of the entry is used.
    *
    * @param instance the instance of this contract

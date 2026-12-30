@@ -14,14 +14,14 @@ import java.util.function.BooleanSupplier;
 
 /**
  * The stable proxy that the in-JVM shims put around the instance of every instance (JH-D41, JH-D31 point 3,
- * EO-D25).
+ * EO-D35).
  *
  * <p>
  * The proxy implements the contract only, whether or not it carries {@link ReturnsInstance} (JH-D41 point 1).
  * It is never replaced: a {@link Handle} swaps the real object behind it, so the instance that a caller holds stays
  * the same after a {@code restart} or a {@code reconfigure} (JH-D41 point 2). It intercepts the marked methods: those that
  * return the instance contract itself, or an {@link Optional} of it. It hands what such a method returns to a
- * {@link Returned}, and gives the caller what that gives back, which is the instance of the child instance (EO-D25)
+ * {@link Returned}, and gives the caller what that gives back, which is the instance of the child instance (EO-D35)
  * or of the instance that the host already knows (EO-D26). Every other method goes through to the real object.
  *
  * <p>
@@ -29,7 +29,7 @@ import java.util.function.BooleanSupplier;
  * finishes on the object it began on (point 4). A call on a swapping proxy waits until the new object is in place, and
  * raises an {@link IllegalStateException} when the wait passes the limit, 5 seconds unless the host sets another (point
  * 5). A call on a stopped proxy, or on one with no object, raises an {@link IllegalStateException} at once (point 6,
- * EO-D25 point 4).
+ * EO-D34 point 4).
  */
 public final class TengriProxy {
 

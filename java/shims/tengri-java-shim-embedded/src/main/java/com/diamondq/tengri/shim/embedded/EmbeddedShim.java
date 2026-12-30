@@ -80,7 +80,7 @@ public final class EmbeddedShim
 
   private volatile Tengri mTengri;
 
-  /** The child instances: the components that a method of a marked component returned (EO-D25, EO-D26, JE-D4 point 2). */
+  /** The child instances: the components that a method of a marked component returned (EO-D35, EO-D26, JE-D4 point 2). */
   private final InstanceChildren mChildren = new InstanceChildren(() -> mTengri, this::nextChildId,
     this::childCapabilities);
 
@@ -100,7 +100,7 @@ public final class EmbeddedShim
   }
 
   /**
-   * The capability values of a new child (EO-D25 point 3): its object answers {@code reported(parentValues)} when it
+   * The capability values of a new child (EO-D36 point 4): its object answers {@code reported(parentValues)} when it
    * implements {@code TengriCapabilityReporter} (EO-D33, JH-D43). The object is closed when the call fails, because no child is made.
    */
   private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
@@ -439,7 +439,7 @@ public final class EmbeddedShim
       configured();
     }
     String id = instance == null ? null : instance.instanceId();
-    // EO-D25 point 4: the children of an instance stop first, and a child stops alone
+    // EO-D35 point 3: the children of an instance stop first, and a child stops alone
     mChildren.stopChildrenOf(id);
     if (mChildren.stop(id)) return;
     synchronized (mLock) {
@@ -452,7 +452,7 @@ public final class EmbeddedShim
   @Override
   public void restart(InstanceRef instance)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException {
-    // EO-D25 point 6: the shim cannot rebuild a child from a config
+    // EO-D35 point 2: the shim cannot rebuild a child from a config
     mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     synchronized (mLock) {
       configured();
@@ -494,7 +494,7 @@ public final class EmbeddedShim
     catch (Exception ex) {
       throw new ComponentFailedException(inst.component.componentId(), ex.toString());
     }
-    // EO-D28: the object has answered, so the children of the instance stop (deepest first)
+    // EO-D35 point 3: the object has answered, so the children of the instance stop (deepest first)
     mChildren.stopChildrenOf(inst.id);
     inst.config = cfg;
     inst.capabilities = caps;
@@ -527,7 +527,7 @@ public final class EmbeddedShim
           "The running calls did not finish within " + handle.waitLimit());
       }
     }
-    // EO-D28: the new object is made and answered, so the children of the instance stop (deepest first) before it serves
+    // EO-D35 point 3: the new object is made and answered, so the children of the instance stop (deepest first) before it serves
     mChildren.stopChildrenOf(inst.id);
     install(inst, made);
     inst.config = cfg;
@@ -602,7 +602,7 @@ public final class EmbeddedShim
     }
   }
 
-  /** Stops every instance, which closes the objects that the shim owns; the children stop first (EO-D25 point 4). */
+  /** Stops every instance, which closes the objects that the shim owns; the children stop first (EO-D35 point 3). */
   @Override
   public void close() {
     mChildren.closeAll();

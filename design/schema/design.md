@@ -130,14 +130,14 @@
   4. A language without overloads uses the schema name and treats `as:` as a hint. The bindings stay keyed by the
      schema name.
 
-- **ES-D20** *(approved; modifies ES-D2; modified by ES-D27, ES-D32)* **A method may return an instance.**
+- **ES-D20** *(approved; modifies ES-D2; modified by ES-D27, ES-D32; revised 2026-12-30)* **A method may return an instance.**
   A method result may be a component of a contract, written `instance(Name)` (`P-C13` request 6):
   1. It is allowed only as the result of a method, plain or optional (`instance(Name)?`). A parameter, a field, a list or a
      map cannot hold a component.
   2. `Name` must be the contract that the schema itself declares. A reference to another contract is not part of the
      first version.
-  3. In OpenAPI and Protobuf the result is an opaque `handle` of type text. `EO-D25` says what the host makes of the
-     returned instance, and `EH-D8` and `EX-D11` how a remote shim carries it.
+  3. In OpenAPI and Protobuf the result is an opaque `handle` of type text. `EO-D36` says what the host accepts as a
+     returned component, and `EH-D8` and `EX-D11` how a remote shim carries it.
 
 - **ES-D21** *(approved; modifies ES-D5, ES-D11; modified by ES-D33)* **An enum may be a capability type.**
   A capability may have the type of an enum that the schema declares, or a list of one (`P-C13` request 7):

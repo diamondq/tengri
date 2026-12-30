@@ -70,11 +70,11 @@ further shims, so that more shims can be installed.
      new config, under the same instance id; if the constructor fails the shim raises `ComponentFailed` and the instance
      keeps its old object and config (`EO-D14` point 4).
 
-- **JT-D8** *(approved; modified by JH-D43, JH-D49)* **The JAR shim wraps a component that returns instances and asks for capabilities.**
-  The Tengri JAR shim implements `EO-D23`, `EO-D25` and `EO-D26` for a component of a JAR (`P-C13` requests 4 and 6):
+- **JT-D8** *(approved; modified by JH-D43, JH-D49; revised 2026-12-30)* **The JAR shim wraps a component that returns instances and asks for capabilities.**
+  The Tengri JAR shim implements `EO-D23`, `EO-D35` and `EO-D26` for a component of a JAR (`P-C13` requests 4 and 6):
   1. For a contract that carries `@ReturnsInstance` (`JH-D31`), it puts the proxy of the core API around the instance that it made. Another contract gets the real object, as before.
   2. When a marked method returns an object that the host knows (`Tengri.instanceOf`), it returns that instance
-     (`EO-D26`). Otherwise it registers the object as a child (`EO-D25`) and gives the caller its wrapped object. When the
+     (`EO-D26`). Otherwise it registers the object as a child (`EO-D35`) and gives the caller its wrapped object. When the
      child stops, the shim closes its object if it is `AutoCloseable`.
   3. When the contract has `instanceCapabilities`, the shim calls `capabilities(described)` on the instance after
      `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.

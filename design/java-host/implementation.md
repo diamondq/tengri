@@ -631,14 +631,14 @@ Summary: JH-I41 Status: done Blocked By: Desc: The `instanceCapabilities` flag, 
 
 Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `InstanceRef`, the error `NotRestartable`, and the rule of `CapabilityValue`, in `tengri-schemas`.
 
-- *Covers:* `ES-D24`, `EO-D25`
+- *Covers:* `ES-D24`, `EO-D35`
 - *Deliverables:*
   - Code: in `Shim.yaml`, the optional `parentInstanceId` of `InstanceRef`, the declared error `NotRestartable` (with the `instanceId`) listed by `restart` and `reconfigure`, and the rule `exactlyOne` of `CapabilityValue` (`ES-D24`); the generated types of the module
-  - Unit tests: the generator reads the changed schema, and a `CapabilityValue` with two fields set or with none raises the invalid-call error (`es_d24_*`, `eo_d25_*`)
+  - Unit tests: the generator reads the changed schema, and a `CapabilityValue` with two fields set or with none raises the invalid-call error (`es_d24_*`, `eo_d35_*`)
   - Manual: none: the shim contract is described in the design
 - *Done when:*
   - the build of `tengri-schemas` passes with the three changes
-- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-schemas/src/main/resources/schemas/Shim.yaml`; `ShimChangesTest` (`es_d24_*`, `eo_d25_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/contract-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `InstanceRef` for the core API and the shims, which `JH-I44` does.
+- *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-schemas/src/main/resources/schemas/Shim.yaml`; `ShimChangesTest` (`es_d24_*`, `eo_d35_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/contract-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `InstanceRef` for the core API and the shims, which `JH-I44` does.
 - *Known gaps:*
   - `NotRestartable` is a checked error, which `EO-D27` now says [accepted: the schema was built as `EO-D27` decides]
 - *Implementation Item Dependencies:* `JH-I32`
@@ -663,14 +663,14 @@ Summary: JH-I43 Status: done Blocked By: Desc: After a start, `acquire` of the f
 
 Summary: JH-I44 Status: done Blocked By: Desc: The `instance(Name)` type, the generated return of the contract, `@ReturnsInstance`, `Tengri.instanceOf`, the proxy of the core API, the child instances, and the stop of children.
 
-- *Covers:* `ES-D20`, `EO-D25`, `EO-D26`, `JH-D31`
+- *Covers:* `ES-D20`, `EO-D35`, `EO-D26`, `JH-D31`
 - *Deliverables:*
   - Code: in the type parser, `instance(Name)` and `instance(Name)?` as a method result only, with `Name` the contract of the schema; in the generator, the contract as the result type (`Optional<Contract>` with `optional`) and `@ReturnsInstance` on the contract; in the core API, `Tengri.instanceOf(Object)`, the proxy that the in-JVM shims put around the instance, the children (their `ComponentRef`, the values that start as their parent's, `parentInstanceId`), `running()` that lists them, `find` and `acquire` that skip them, the stop of children before their parent and at close, and `NotRestartable` for `restart` and `reconfigure` of a child
-  - Unit tests: a component that returns another, one that returns itself, one that returns an instance it got from the finder, the child ids, the private child, the stop with the parent, a call after the stop, and `NotRestartable` (`es_d20_*`, `eo_d25_*`, `eo_d26_*`, `jh_d31_*`)
+  - Unit tests: a component that returns another, one that returns itself, one that returns an instance it got from the finder, the child ids, the private child, the stop with the parent, a call after the stop, and `NotRestartable` (`es_d20_*`, `eo_d35_*`, `eo_d26_*`, `jh_d31_*`)
   - Manual: `manual/embedded-components.md` and `manual/jar-components.md` get the components that return instances, after the two shim items
 - *Done when:*
   - a medialy-style `withModel` returns a stoppable child that `find` does not list
-- *Evidence:* `TypeExpr.Instance`, `TypeParser`, `TypeChecker` (a component only as the result of a method, and only of the contract of the schema), `JavaGenerator` and `Parameters` (the contract as the result, and `@ReturnsInstance`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `ReturnsInstance`, `TengriProxy`, `InstanceChildren` and `Tengri.instanceOf`, `Tengri.knownInstance`, the stop of children in `Tengri.stop`, the skip of children in the finder and the `NotRestartable` of `Tengri.reconfigure` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; the generated types of `com.diamondq.tengri.shim` regenerated from `Shim.yaml` (`parentInstanceId` of `InstanceRef`, `NotRestartableException`, the rule of `CapabilityValue`, `@ContractMethod`), with the call sites of `new InstanceRef(` updated in the shims and the tests; `ComponentReturnTest` (`es_d20_*`, `jh_d31_*`, with `Medialy` generated, compiled and checked for both styles) and `ComponentReturnHostTest` (`jh_d31_*`, `eo_d25_*`, `eo_d26_*`, with a fake in-JVM shim built on `InstanceChildren`) passed with `./mvnw.cmd -q install`. The section "A method that returns an instance" of `manual/contract-schema-mappings.md` describes the type and what the host does; `manual/embedded-components.md` and `manual/jar-components.md` get their sections from `JE-I4` and `JT-I4`, as the deliverable says, after the two shim items.
+- *Evidence:* `TypeExpr.Instance`, `TypeParser`, `TypeChecker` (a component only as the result of a method, and only of the contract of the schema), `JavaGenerator` and `Parameters` (the contract as the result, and `@ReturnsInstance`) in `java/tengri-java-schema-generator/src/main/java/com/diamondq/tengri/schema/generator/`; `ReturnsInstance`, `TengriProxy`, `InstanceChildren` and `Tengri.instanceOf`, `Tengri.knownInstance`, the stop of children in `Tengri.stop`, the skip of children in the finder and the `NotRestartable` of `Tengri.reconfigure` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; the generated types of `com.diamondq.tengri.shim` regenerated from `Shim.yaml` (`parentInstanceId` of `InstanceRef`, `NotRestartableException`, the rule of `CapabilityValue`, `@ContractMethod`), with the call sites of `new InstanceRef(` updated in the shims and the tests; `ComponentReturnTest` (`es_d20_*`, `jh_d31_*`, with `Medialy` generated, compiled and checked for both styles) and `ComponentReturnHostTest` (`jh_d31_*`, `eo_d35_*`, `eo_d26_*`, with a fake in-JVM shim built on `InstanceChildren`) passed with `./mvnw.cmd -q install`. The section "A method that returns an instance" of `manual/contract-schema-mappings.md` describes the type and what the host does; `manual/embedded-components.md` and `manual/jar-components.md` get their sections from `JE-I4` and `JT-I4`, as the deliverable says, after the two shim items.
 - *Implementation Item Dependencies:* `JH-I34`, `JH-I37`, `JH-I41`, `JH-I42`
 - *Manual:* `manual/contract-schema-mappings.md`
 
@@ -929,13 +929,13 @@ Summary: JH-I61 Status: done Blocked By: Desc: The core API gets `TengriCapabili
   - the tests of the API and of `tengri-java-impl` pass (`JH-D44` point 1); the tests of the jar, embedded and HTTP shims that still use a method `capabilities` fail until `JT-I9`, `JE-I9`, `JP-I17` and `JX-I17` change them (`JH-D44` point 2), and the Evidence lists each of them
 - *Evidence:* the API and `tengri-java-impl` have no search for a method `capabilities`; `ComponentCapabilitiesTest` (`eo_d33_*`, `jh_d43_*`, `eo_d30_*`) passes. Baseline before the item: `./mvnw.cmd -q install` passed for the whole reactor, with the jar shim at 66 tests, the embedded shim at 71, the HTTP shim at 191 and the process shim at 259 (2 skipped before the item), none failing. After the item, `./mvnw.cmd -q install -fae -Dmaven.test.failure.ignore=true` fails 38 tests and no other test, in no other module and with no compile error, and the process shim has none failing. Each failing test uses a fixture (`CapApi`, `HandleApi` or `RuleApi`) whose contract still defines the method `capabilities` that the helper no longer asks, and is expected (`JH-D44` point 2); the item that changes it is named:
   - `tengri-java-shim-embedded`, `EmbeddedShimCapabilitiesTest`, fixed by `JE-I9`: `eo_d23_a_restart_with_no_answer_goes_back_to_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `je_d4_a_failing_capabilities_call_fails_start_and_keeps_no_instance`, `je_d4_find_sees_the_answer_of_the_instance`
-  - `tengri-java-shim-embedded`, `EmbeddedShimChildrenTest`, fixed by `JE-I9`: `eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`, `eo_d28_a_failed_capabilities_call_on_restart_leaves_the_children_running`
+  - `tengri-java-shim-embedded`, `EmbeddedShimChildrenTest`, fixed by `JE-I9`: `eo_d35_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`, `eo_d35_a_failed_capabilities_call_on_restart_leaves_the_children_running`
   - `tengri-java-shim-embedded`, `EmbeddedShimRulesTest`, fixed by `JE-I9`: `es_d25_an_answer_that_breaks_a_rule_fails_a_restart_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_restart_and_reconfigure_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_start`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out_and_the_filter_is_false_on_it`, `es_d26_the_filter_is_false_on_an_instance_without_the_optional_value`
   - `tengri-java-shim-http`, `HttpShimCapabilitiesTest`, fixed by `JP-I17`: `eo_d23_an_absent_answer_leaves_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `eo_d30_a_failing_reconfigure_keeps_the_old_config_and_transport`, `eo_d30_a_failing_restart_keeps_the_old_values_and_the_instance_answers`, `eo_d30_a_misfit_answer_at_restart_keeps_the_old_values`, `eo_d30_an_answer_that_does_not_fit_the_record_fails_start`, `jp_d17_a_failing_capabilities_call_fails_start_and_keeps_no_instance`
   - `tengri-java-shim-http`, `HttpShimHandleTest`, fixed by `JP-I17`: `eo_d30_a_reconfigure_whose_capabilities_call_fails_leaves_the_children_running`, `jp_d17_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent`, `jp_d17_a_child_with_no_answer_keeps_the_values_of_its_parent`, `jp_d17_a_failing_capabilities_call_of_a_child_releases_the_handle_and_makes_no_child`
   - `tengri-java-shim-http`, `HttpShimRulesTest`, fixed by `JP-I17`: `es_d25_an_answer_that_breaks_a_rule_fails_restart_and_reconfigure_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_start`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out`
   - `tengri-java-shim-jar`, `JarShimCapabilitiesTest`, fixed by `JT-I9`: `eo_d23_a_reconfigure_with_no_answer_goes_back_to_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `jt_d8_a_failing_capabilities_call_fails_start_and_keeps_no_instance`, `jt_d8_a_failing_reconfigure_keeps_the_old_object_config_and_values`, `jt_d8_find_sees_the_answer_of_the_instance`
-  - `tengri-java-shim-jar`, `JarShimChildrenTest`, fixed by `JT-I9`: `eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`
+  - `tengri-java-shim-jar`, `JarShimChildrenTest`, fixed by `JT-I9`: `eo_d35_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`
   - `tengri-java-shim-jar`, `JarShimRulesTest`, fixed by `JT-I9`: `es_d25_an_answer_that_breaks_a_rule_fails_reconfigure_and_keeps_the_old_values`, `es_d25_an_answer_that_breaks_a_rule_fails_restart`, `es_d25_an_answer_that_breaks_a_rule_fails_start`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out`
 - *Implementation Item Dependencies:* `JH-I60`
 - *Manual:* none: the pages of the shims are changed by `JE-I9` and `JT-I9`
@@ -1057,7 +1057,7 @@ Summary: JH-I69 Status: blocked Blocked By: JH-I67 Desc: `Tengri.fillSettings` a
 
 ### JH-I73 The schema and the core API drop the child instance
 
-Summary: JH-I73 Status: todo Blocked By: Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
+Summary: JH-I73 Status: blocked Blocked By: JH-I69 Desc: `Shim.yaml` loses `parentInstanceId` and gets the config entry kind `instance`, and the core API and the host convert a known object to its proxy and no longer register or stop children.
 
 - *Covers:* `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`
 - *Deliverables:*
@@ -1075,7 +1075,6 @@ Summary: JH-I73 Status: todo Blocked By: Desc: `Shim.yaml` loses `parentInstance
 | Decision | Item | Test names |
 |---|---|---|
 | `EO-D34` | `JH-I73` | `eo_d34_*` |
-| `EO-D35` | `JH-I73` | `eo_d35_*` |
 | `EO-D36` | `JH-I73` | `eo_d36_*` |
 | `ES-D36` | `JH-I73` | `es_d36_*` |
 | `JH-D49` | `JH-I73` | `jh_d49_*` |
@@ -1168,7 +1167,7 @@ Summary: JH-I73 Status: todo Blocked By: Desc: `Shim.yaml` loses `parentInstance
 | `JH-D38` | `JH-I53` | `jh_d37_*` |
 | `JH-D39` | `JH-I53` | `jh_d37_*` |
 | `ES-D20` | `JH-I44` | `es_d20_*` |
-| `EO-D25` | `JH-I42`, `JH-I44`, `JE-I4`, `JT-I4`, `JP-I10`, `JX-I10` | `eo_d25_*` |
+| `EO-D35` | `JH-I42`, `JH-I44`, `JE-I4`, `JT-I4`, `JP-I10`, `JX-I10`, `JH-I73` | `eo_d35_*` |
 | `EO-D26` | `JH-I44`, `JE-I4`, `JT-I4` | `eo_d26_*` |
 | `JH-D31` | `JH-I44` | `jh_d31_*` |
 | `JH-D34` | `JH-I45` | `jh_d34_*` |

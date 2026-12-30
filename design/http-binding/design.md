@@ -85,14 +85,14 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
   3. The fields of the error are read from the same body by name, as before.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EH-D8** *(approved; modifies EH-D4; modified by EH-D9)* **A method may return an instance as a handle.**
+- **EH-D8** *(approved; modifies EH-D4; modified by EH-D9; revised 2026-12-30)* **A method may return an instance as a handle.**
   This completes `EH-D4` point 1, for a method whose result is a component (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle` and a dotted `path` into the JSON body, which gives the handle as text.
   2. The response has a nested `binding` with the `methods` of the child, keyed by the schema names of the methods
      (`ES-D19`). A child does not reuse the methods of its parent. `{handle}` is a placeholder in a path, a query, a
      header or a body of those methods.
   3. The nested `binding` may have `release`, a request that frees the handle when the child stops.
-  4. A server that gives the same handle twice gets two children (`EO-D25`), and keeps the thing alive until both are
+  4. A server that gives the same handle twice gets two instances (`EO-D36` point 3), and keeps the thing alive until both are
      released.
 
 - **EH-D9** *(approved; modifies EH-D8; settles JP-Q3)* **The form of release, and a method with a parameter named handle.**
@@ -104,7 +104,7 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
      interface has a parameter named `handle` makes the file be skipped with a logged warning, so that no value is
      shadowed.
 
-- **EH-D10** *(approved; modifies JP-D17)* **A binding may have a report entry.**
+- **EH-D10** *(approved; modifies JP-D17; revised 2026-12-30)* **A binding may have a report entry.**
   This is the HTTP side of `EO-D33` (`P-C28`), in place of a method `capabilities` in `methods`:
   1. The key `binding` may have `report`, beside `methods` and not in it: one entry in the form of a method (`EH-D3`,
      `EH-D4`), with the parameter `described`, the typed record of the described values (`ES-D28`), and the typed
@@ -112,8 +112,8 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
   2. The shim sends it after `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
      A binding with no `report` gives no answer, and the described values stand. A failed response, or an answer that
      does not fit the record, fails the call (`EO-D30`).
-  3. A nested binding of a returned instance (`EH-D8`) may have its own `report`, which is asked with the values of the
-     parent (`EO-D25` point 3).
+  3. A nested binding of a returned instance (`EH-D8`) may have its own `report`, which is asked with its own described
+     values (`EO-D36` point 4).
 
 - **EH-D11** *(approved; modifies EH-D4, EH-D7)* **An error in a binding is named as in the contract.**
   This completes `EH-D4` point 2 and `EH-D7` point 1 with `ES-D29` and `ES-D30` (`P-C21`). A name in `errors` is written

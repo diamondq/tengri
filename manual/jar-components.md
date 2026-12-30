@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -145,7 +145,7 @@ proxy" below). Then:
   `IllegalStateException`. The stop of a parent (also the last instance of its JAR, which then closes the class loader)
   and the close of the host stop the children first.
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `acquire` skip it.
-- A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first (EO-D28), once the
+- A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first (EO-D35 point 3), once the
   new object is made and has answered its capabilities and before it serves a call. A call on a stopped child raises
   `IllegalStateException`, and the caller makes a new child by calling the method again on the parent. A `reconfigure`
   that fails before the swap leaves the old object, its config and its children running. A `restart` that fails has
@@ -212,7 +212,7 @@ public final class Translator implements TranslatorApi, TengriReconfigurable {
 
 `reconfigure` of the instance then checks and fills the config (JH-D18, EO-D19) and calls this method on the object, with
 no swap and no wait, so the object handles its own concurrent calls. The shim then asks `reported` and stops the
-children (EO-D28). When the method throws, or `reported` fails, `reconfigure` raises `ComponentFailed` and the instance
+children (EO-D35 point 3). When the method throws, or `reported` fails, `reconfigure` raises `ComponentFailed` and the instance
 keeps its old config and values, so the object must stay consistent when its method throws. A class that does not
 implement the contract is replaced: the shim makes a new object with the new config, swaps it in behind the stable
 proxy and closes the old one. The proxy does not implement `TengriReconfigurable`; the shim asks the real object

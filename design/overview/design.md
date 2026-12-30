@@ -50,7 +50,7 @@
   use other components, fake components and conformance tests, and guides for component authors) are left to the shims and to
   later changes, which record their decisions when they are taken on.
 
-- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20, EO-D25, JH-D42)* **A component is separate from its running instances.**
+- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20, EO-D35 and JH-D42; revised 2026-12-30)* **A component is separate from its running instances.**
   The shim contract (`EO-D10`) works on components and on their instances (`P-C5`):
   1. A `ComponentRef` is a `componentId` and a `contractId`, the contract that the component implements (`ES-D6`). A component
      implements one contract; a shim that finds an object with several presents separate components.
@@ -188,8 +188,8 @@
   2. This applies to a shim that runs in the host process. A remote component returns a handle (`EH-D8`, `EX-D11`), and
      the shim makes a child for each call.
 
-- **EO-D27** *(approved; modifies EO-D25)* **NotRestartable is a checked error.**
-  The declared error `NotRestartable` of the shim contract (`EO-D25` point 6) is checked, as `ES-D4` lets each
+- **EO-D27** *(approved; modifies EO-D35; revised 2026-12-30)* **NotRestartable is a checked error.**
+  The declared error `NotRestartable` of the shim contract is checked, as `ES-D4` lets each
   declared error say. Whether a declared error is checked stays the choice of its schema, with no general rule.
 
 - **EO-D28** *(superseded; by EO-D35)* **A restart or a reconfigure stops the children of the instance.** Archived: see archive.md.
@@ -233,13 +233,13 @@
      decision reads in the new words with the same rule. A bare "instance" in old prose keeps its meaning of a
      started component.
 
-- **EO-D33** *(approved; modifies EO-D23, EO-D25; modified by EO-D36)* **An instance reports its capabilities through its language or its binding.**
-  This changes how an instance says that it reports (`P-C28`). `EO-D23` and `EO-D25` otherwise stand:
+- **EO-D33** *(approved; modifies EO-D23 and EO-D35; modified by EO-D36; revised 2026-12-30)* **An instance reports its capabilities through its language or its binding.**
+  This changes how an instance says that it reports (`P-C28`). `EO-D23` and `EO-D35` otherwise stand:
   1. A shim asks an instance for its reported values when the instance has a way to answer: for a Java object, the
      interface `TengriCapabilityReporter` (`JH-D43`); for an HTTP or a process component, the `report` entry of its
      binding (`EH-D10`, `EX-D15`). With no way to answer, the described values stand.
-  2. The shim asks at the times of `EO-D23` point 1, and for a child as `EO-D25` point 3 says, passing the described
-     values (those of the parent for a child). The answer is the typed record of `ES-D28` and replaces the whole set
+  2. The shim asks at the times of `EO-D23` point 1, and for an instance that another component made, as `EO-D36` point 4 says, passing the described
+     values. The answer is the typed record of `ES-D28` and replaces the whole set
      (`EO-D23` point 2). A failure fails the call (`EO-D30`).
   3. `EO-D23` point 5 is dropped: no host asks an instance for a live answer. A host reads `InstanceRef.capabilities`,
      which is as fresh as the last `start`, `restart` or `reconfigure`.
@@ -256,7 +256,7 @@
      `this`) is replaced by the proxy of its instance. The shim finds the instance of an object that it made.
   4. A call on the proxy of a stopped instance raises the error of the language for an instance that is gone.
 
-- **EO-D35** *(approved; supersedes EO-D25, EO-D28, EO-D31)* **A component made by another component is independent.**
+- **EO-D35** *(approved; supersedes EO-D25, EO-D28, EO-D31; modifies EO-D14; modified by EO-D27, EO-D33)* **A component made by another component is independent.**
   Its creator owns it. This supersedes `EO-D25`, `EO-D28` and `EO-D31`, and drops the child instance (`P-C26`):
   1. A component is made only by a shim, at a `start`: the host starts it, or another component asks the finder for it
      (`acquire` with `StartPolicy.ALWAYS`). Code does not make one by hand, and a shim does not make an instance of a

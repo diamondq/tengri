@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ES-D24, EO-D25: the changes of the shim contract in tengri-schemas: the rule of CapabilityValue, the
+ * ES-D24, EO-D35: the changes of the shim contract in tengri-schemas: the rule of CapabilityValue, the
  * optional parentInstanceId of InstanceRef, and the error NotRestartable.
  */
 class ShimChangesTest {
@@ -108,7 +108,7 @@ class ShimChangesTest {
   }
 
   @Test
-  void eo_d25_a_instance_has_an_optional_parent_instance_id() throws IOException {
+  void eo_d35_a_instance_has_an_optional_parent_instance_id() throws IOException {
     RecordDecl instance = record(read(), "InstanceRef");
     FieldDecl parent = instance.fields().get(instance.fields().size() - 1);
     assertEquals("parentInstanceId", parent.name());
@@ -116,7 +116,7 @@ class ShimChangesTest {
   }
 
   @Test
-  void eo_d25_restart_and_reconfigure_list_not_restartable_with_the_instance_id() throws IOException {
+  void eo_d35_restart_and_reconfigure_list_not_restartable_with_the_instance_id() throws IOException {
     Schema schema = read();
     ErrorDecl error = schema.errors().stream().filter(e -> e.name().equals("NotRestartable")).findFirst().orElseThrow();
     assertEquals(List.of("instanceId"), error.fields().stream().map(FieldDecl::name).toList());
@@ -126,7 +126,7 @@ class ShimChangesTest {
   }
 
   @Test
-  void eo_d25_the_not_restartable_exception_is_generated(@TempDir Path out) throws Exception {
+  void eo_d35_the_not_restartable_exception_is_generated(@TempDir Path out) throws Exception {
     ClassLoader loader = compile(out);
     Class<?> type = loader.loadClass(PACKAGE + ".NotRestartableException");
     assertTrue(Exception.class.isAssignableFrom(type));

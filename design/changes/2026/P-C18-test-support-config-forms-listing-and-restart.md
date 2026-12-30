@@ -13,7 +13,7 @@ Source: the run of medialy's `medialy-AP-I76` (the voice designer on Tengri), wh
 1. **Test support.** `tengri-java-test-support` holds only a `package-info.java`. A host that writes a component needs a fake component helper and conformance tests that a component of any contract can run, so that each project does not write its own.
 2. **Config forms.** `ComponentConfig` is a `Map<String, String>`, and `ConfigEntryKind` has `flag`, `number` (whole numbers, checked with `Long.parseLong`), `text` and `texts`, with no stated encoding for `texts` in a string map. Medialy's settings have decimal numbers and lists of strings. Look for a decimal kind and a defined encoding for a list.
 3. **A list of the available components.** `ComponentFinder.find` lists running instances only, so a host cannot give a message that lists the names it could start. Look for a way to list the components that the descriptors name, with their capabilities, whether or not they run.
-4. **A host restart.** The shim contract has `restart` and the `Tengri` object has `reconfigure` and `stop`, but no restart. A host that finds a component not answering needs to restart it and try again. Look for a restart on the `Tengri` object that calls the shim, with the rules of `EO-D25` and the `NotRestartable` error for a child.
+4. **A host restart.** The shim contract has `restart` and the `Tengri` object has `reconfigure` and `stop`, but no restart. A host that finds a component not answering needs to restart it and try again. Look for a restart on the `Tengri` object that calls the shim, with the rules of `EO-D35`: a restart of an instance does not stop what that instance created.
 
 ## Settled in discussion
 

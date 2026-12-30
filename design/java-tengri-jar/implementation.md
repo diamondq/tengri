@@ -55,30 +55,30 @@ Summary: JT-I3 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 Summary: JT-I4 Status: done Blocked By: Desc: For a contract that carries `@ReturnsInstance`, the Tengri JAR shim puts the proxy of the core API around the instance and registers the components that its methods return as children.
 
-- *Covers:* `EO-D25`, `EO-D26`, `JT-D8`
+- *Covers:* `EO-D35`, `EO-D26`, `JT-D8`
 - *Deliverables:*
   - Code: the proxy around the instance of a marked contract only, `Tengri.instanceOf` for an object that the host knows (no child), the registration of any other as a child with `parentInstanceId`, and the close of an `AutoCloseable` child object when the child stops; the class loader of the JAR stays open while a child of its component runs
-  - Unit tests: a component that returns a new object, one that returns itself, an unmarked contract that gets the real object, the stop of a child and of its parent, the close of the child object, and the last instance of a JAR stopping with a child still running (`eo_d25_*`, `eo_d26_*`, `jt_d8_*`)
+  - Unit tests: a component that returns a new object, one that returns itself, an unmarked contract that gets the real object, the stop of a child and of its parent, the close of the child object, and the last instance of a JAR stopping with a child still running (`eo_d35_*`, `eo_d26_*`, `jt_d8_*`)
   - Manual: `manual/jar-components.md` gets the components that return instances
 - *Done when:*
   - a `withModel` of a JAR component returns a child that `stop` closes and that `find` does not list
 - *Implementation Item Dependencies:* `JH-I44`, `JT-I3`
-- *Evidence:* `JarShim` in `java/shims/tengri-java-shim-jar` (it implements `TengriAware` and keeps an `InstanceChildren`; it finds the marked contract from the contract id of the component and the contracts of the instance, and `InstanceChildren.wrap` gives the proxy of a marked contract and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `close()` stops the children before the instances, so the class loader of a JAR closes only after its children have; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `JarShimChildrenTest` (`eo_d25_*`, `eo_d26_*`, `jt_d8_*`) and the section "A component that returns instances" of `manual/jar-components.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `JarShim` in `java/shims/tengri-java-shim-jar` (it implements `TengriAware` and keeps an `InstanceChildren`; it finds the marked contract from the contract id of the component and the contracts of the instance, and `InstanceChildren.wrap` gives the proxy of a marked contract and the real object otherwise; `running()` adds the children, `resolve` gives a child's object, `stop` stops the children of an instance first and a child alone, `restart` and `reconfigure` of a child raise `NotRestartableException`, `close()` stops the children before the instances, so the class loader of a JAR closes only after its children have; a child's capabilities come from `askCapabilities` with the values of its parent, and the child's object is closed when that call fails); `JarShimChildrenTest` (`eo_d35_*`, `eo_d26_*`, `jt_d8_*`) and the section "A component that returns instances" of `manual/jar-components.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-components.md`
 
 ### JT-I5 A restart or reconfigure of the Tengri JAR shim stops the children
 
 Summary: JT-I5 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, and a failed one leaves them running.
 
-- *Covers:* `EO-D28`
+- *Covers:* `EO-D35`
 - *Deliverables:*
   - Code: in `JarShim`, `restart` and `reconfigure` stop the children of the instance (deepest first) once the new object is made and its capabilities are asked, before it serves a call; a failure keeps the old object, its config and its children
-  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d35_*`)
   - Manual: `manual/jar-components.md`, the section on components that return instances
 - *Done when:*
   - a restart of a JAR parent stops the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JT-I4`
-- *Evidence:* `replace` of `JarShim` (used by `restart` and `reconfigure`) calls `InstanceChildren.stopChildrenOf` once the new object is made and has answered its capabilities, before the new object is set, so a failure keeps the old object, its config and its children; `JarShimChildrenTest` (`eo_d28_*`: restart stops the children deepest first, reconfigure stops them, a failed reconfigure leaves them running, and the parent makes a new child afterwards) and the section "A component that returns instances" of `manual/jar-components.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `replace` of `JarShim` (used by `restart` and `reconfigure`) calls `InstanceChildren.stopChildrenOf` once the new object is made and has answered its capabilities, before the new object is set, so a failure keeps the old object, its config and its children; `JarShimChildrenTest` (`eo_d35_*`: restart stops the children deepest first, reconfigure stops them, a failed reconfigure leaves them running, and the parent makes a new child afterwards) and the section "A component that returns instances" of `manual/jar-components.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-components.md`
 
 ### JT-I6 The Tengri JAR shim checks the tag of an any in a call
@@ -123,7 +123,7 @@ Summary: JT-I8 Status: done Blocked By: Desc: `JarShim` hands out one stable pro
 - *Done when:*
   - a restart of a JAR component that holds a port makes no error, and the object that the host holds is the same after `restart` and `reconfigure`
 - *Implementation Item Dependencies:* `JH-I56`, `JT-I5`
-- *Evidence:* `JarShim` in `java/shims/tengri-java-shim-jar`: `present` and `wrap` give the stable proxy for every contract (the guard that kept the real object for an unmarked contract with no `any` is removed), `Instance` keeps the `TengriProxy.Handle`, `restartInstance` (begin swap, drain, close the old object, make the new one, ask `capabilities`, stop the children, install; a failure installs no object), `reconfigureInPlace` (`TengriReconfigurable`), `replace` (swap and close the old one after the drain) and `retire` (stops the proxy, closes the object, releases the class loader); `JarShimTest` (`jh_d41_*`, `jh_d42_*` and the identity assertions of `jt_d3_*`, `jt_d7_*`), `JarShimChildrenTest` (`jt_d8_*`, `eo_d28_*`) and `JarShimAnyTest`; `manual/jar-components.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `JarShim` in `java/shims/tengri-java-shim-jar`: `present` and `wrap` give the stable proxy for every contract (the guard that kept the real object for an unmarked contract with no `any` is removed), `Instance` keeps the `TengriProxy.Handle`, `restartInstance` (begin swap, drain, close the old object, make the new one, ask `capabilities`, stop the children, install; a failure installs no object), `reconfigureInPlace` (`TengriReconfigurable`), `replace` (swap and close the old one after the drain) and `retire` (stops the proxy, closes the object, releases the class loader); `JarShimTest` (`jh_d41_*`, `jh_d42_*` and the identity assertions of `jt_d3_*`, `jt_d7_*`), `JarShimChildrenTest` (`jt_d8_*`, `eo_d35_*`) and `JarShimAnyTest`; `manual/jar-components.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/jar-components.md`
 
 ### JT-I9 The JAR shim asks through TengriCapabilityReporter
@@ -138,7 +138,7 @@ Summary: JT-I9 Status: done Blocked By: Desc: The Tengri JAR shim asks an instan
 - *Done when:*
   - a JAR component that implements the interface shows its reported values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I61`
-- *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the generated test classes implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called` (a `CapApi` object with a method of that name that answers other values keeps the described values) and the reworked `eo_d23_*`, `jt_d8_*`, `eo_d25_*`, `es_d25_*` and `es_d26_*` tests. The jar shim tests all pass (66 tests, 0 failures: `JarShimCapabilitiesTest` 9, `JarShimChildrenTest` 15, `JarShimRulesTest` 5, `JarShimTest` 33, `JarShimAnyTest` 4). The plain `./mvnw.cmd -q install` passes for the whole reactor, with no failing test and no compile error.
+- *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the generated test classes implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called` (a `CapApi` object with a method of that name that answers other values keeps the described values) and the reworked `eo_d23_*`, `jt_d8_*`, `eo_d35_*`, `es_d25_*` and `es_d26_*` tests. The jar shim tests all pass (66 tests, 0 failures: `JarShimCapabilitiesTest` 9, `JarShimChildrenTest` 15, `JarShimRulesTest` 5, `JarShimTest` 33, `JarShimAnyTest` 4). The plain `./mvnw.cmd -q install` passes for the whole reactor, with no failing test and no compile error.
 - *Manual:* `manual/jar-components.md`
 
 ### JT-I11 The Tengri JAR shim has no child instance
@@ -148,7 +148,7 @@ Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim sto
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
   - Code: the shim no longer makes a child of a returned object or links it to a parent, `restart` and `reconfigure` stop no other instance, and a created instance is listed by `running()` and found by `find` and `acquire` like any other
-  - Unit tests: the tests of children and of `EO-D28` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Unit tests: the tests of children, of the stop of children and of their release are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
   - Manual: `manual/jar-components.md` says that a result is data or a component, that a creator owns what it made, and no longer says "child"
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the Tengri JAR shim
@@ -160,7 +160,7 @@ Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim sto
 
 | Decision | Item | Test names |
 |---|---|---|
-| `EO-D35` | `JT-I11` | `eo_d35_*` |
+| `EO-D35` | `JT-I4`, `JT-I5`, `JT-I11` | `eo_d35_*` |
 | `EO-D36` | `JT-I11` | `eo_d36_*` |
 | `JH-D49` | `JT-I11` | `jh_d49_*` |
 | `EO-D33` | `JT-I9` | `eo_d33_*` |
@@ -172,7 +172,6 @@ Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim sto
 | `JT-D6` | `JT-I2` | `jt_d6_*` |
 | `JT-D7` | `JT-I2` | `jt_d7_*` |
 | `JT-D8` | `JT-I3`, `JT-I4` | `jt_d8_*` |
-| `EO-D28` | `JT-I5` | `eo_d28_*` |
 | `JH-D35` | `JT-I6` | `jh_d35_*` |
 | `JH-D36` | `JT-I7` | `jh_d36_*` |
 | `JH-D41` | `JT-I8` | `jh_d41_*` |

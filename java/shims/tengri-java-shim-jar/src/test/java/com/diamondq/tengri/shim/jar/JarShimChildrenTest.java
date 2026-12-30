@@ -43,7 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The Tengri JAR shim wraps a component that returns instances (EO-D25, EO-D26, JT-D8 points 1 and 2). */
+/** The Tengri JAR shim wraps a component that returns instances (EO-D35, EO-D26, JT-D8 points 1 and 2). */
 public class JarShimChildrenTest {
 
   /** What the instances of the JARs record, in order (the class is shared with the JAR class loaders). */
@@ -192,7 +192,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d25_a_returned_new_object_is_a_child_instance() throws Exception {
+  void eo_d35_a_returned_new_object_is_a_child_instance() throws Exception {
     shim("Pb");
     InstanceRef parent = start();
     HandleApi child = ((HandleApi) mShim.resolve(parent)).withModel("m");
@@ -208,7 +208,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them() throws Exception {
+  void eo_d35_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them() throws Exception {
     shim("Pc");
     InstanceRef parent = start();
     assertEquals(values(false, 1), parent.capabilities());
@@ -219,7 +219,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d25_a_child_cannot_be_restarted_or_reconfigured() throws Exception {
+  void eo_d35_a_child_cannot_be_restarted_or_reconfigured() throws Exception {
     shim("Pd");
     ((HandleApi) mShim.resolve(start())).withModel("m");
     InstanceRef child = children().get(0);
@@ -229,7 +229,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d25_the_stop_of_a_child_closes_its_object_and_leaves_its_parent() throws Exception {
+  void eo_d35_the_stop_of_a_child_closes_its_object_and_leaves_its_parent() throws Exception {
     shim("Pe");
     InstanceRef parent = start();
     HandleApi parentObject = (HandleApi) mShim.resolve(parent);
@@ -247,7 +247,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d25_the_stop_of_a_parent_stops_its_children_first() throws Exception {
+  void eo_d35_the_stop_of_a_parent_stops_its_children_first() throws Exception {
     shim("Pf");
     InstanceRef parent = start();
     HandleApi parentObject = (HandleApi) mShim.resolve(parent);
@@ -276,7 +276,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d25_closing_the_shim_stops_the_children_first() throws Exception {
+  void eo_d35_closing_the_shim_stops_the_children_first() throws Exception {
     shim("Ph");
     ((HandleApi) mShim.resolve(start())).withModel("a");
     mShim.close();
@@ -286,7 +286,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d25_a_restart_of_the_parent_keeps_the_proxy_marked_and_its_children_working() throws Exception {
+  void eo_d35_a_restart_of_the_parent_keeps_the_proxy_marked_and_its_children_working() throws Exception {
     shim("Pi");
     InstanceRef parent = start();
     mShim.restart(parent);
@@ -297,7 +297,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d28_a_restart_stops_the_children_deepest_first() throws Exception {
+  void eo_d35_a_restart_stops_the_children_deepest_first() throws Exception {
     shim("Pm");
     InstanceRef parent = start();
     HandleApi parentObject = (HandleApi) mShim.resolve(parent);
@@ -317,7 +317,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d28_a_reconfigure_stops_the_children() throws Exception {
+  void eo_d35_a_reconfigure_stops_the_children() throws Exception {
     shim("Pn");
     InstanceRef parent = start();
     HandleApi child = ((HandleApi) mShim.resolve(parent)).withModel("a");
@@ -328,7 +328,7 @@ public class JarShimChildrenTest {
   }
 
   @Test
-  void eo_d28_a_failed_reconfigure_leaves_the_children_running() throws Exception {
+  void eo_d35_a_failed_reconfigure_leaves_the_children_running() throws Exception {
     jar("Pp", node("Pp").replace("public Pp(ComponentConfig c) { this(\"Pp\"); }",
       "public Pp(ComponentConfig c) { this(\"Pp\"); if (c.settings().containsKey(\"bad\")) throw new "
         + "IllegalStateException(\"bad\"); }"), "a");

@@ -746,7 +746,7 @@ public final class ProcessShim
 
   private volatile Tengri mTengri;
 
-  /** The child instances: the components that a method returned as a handle (EO-D25, EX-D11, JX-D11). */
+  /** The child instances: the components that a method returned as a handle (EO-D35, EX-D11, JX-D11). */
   private final InstanceChildren mChildren = new InstanceChildren(() -> mTengri, () -> UUID.randomUUID().toString(),
     this::childCapabilities);
 
@@ -830,7 +830,7 @@ public final class ProcessShim
   }
 
   /**
-   * Asks a new child for its capabilities (EO-D25 point 3, JX-D11 point 3), with the values of its parent as the
+   * Asks a new child for its capabilities (EO-D36 point 4, JX-D11 point 3), with the values of its parent as the
    * described ones. When the call fails the child is closed, which runs its {@code release}, and the call that returned
    * it fails.
    */
@@ -861,7 +861,7 @@ public final class ProcessShim
       folders();
     }
     String id = instance == null ? null : instance.instanceId();
-    // EO-D25 point 4: the children of an instance stop first, while its program still runs, and a child stops alone
+    // EO-D35 point 3: the children of an instance stop first, while its program still runs, and a child stops alone
     mChildren.stopChildrenOf(id);
     if (mChildren.stop(id)) return;
     synchronized (mLock) {
@@ -880,7 +880,7 @@ public final class ProcessShim
   @Override
   public void restart(InstanceRef instance)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
-    // EO-D25 point 6, JX-D11 point 2: the shim cannot rebuild a child from a config
+    // EO-D35 point 2, JX-D11 point 2: the shim cannot rebuild a child from a config
     mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Map<String, String> stored;
@@ -964,7 +964,7 @@ public final class ProcessShim
   }
 
   /**
-   * EO-D28: the restart or reconfigure succeeded (the new state is made and has answered its capabilities), so the
+   * EO-D35 point 3: the restart or reconfigure succeeded (the new state is made and has answered its capabilities), so the
    * children of the instance stop, the deepest first, each running its {@code release}, before the instance serves a
    * call. A failure never reaches here, so it leaves the children running.
    */
@@ -1180,7 +1180,7 @@ public final class ProcessShim
 
   /**
    * Makes the instance of an instance when it has none, and wraps it for a contract that is marked
-   * {@code @ReturnsInstance}, so that a component that a method returns becomes a child instance (EO-D25, JH-D31).
+   * {@code @ReturnsInstance}, so that a component that a method returns becomes a child instance (EO-D35, JH-D31).
    * Call it with the lock.
    */
   private void ensureObject(Instance instance) {
@@ -1203,7 +1203,7 @@ public final class ProcessShim
     });
   }
 
-  /** Ends the children, which runs their {@code release} commands (EO-D25 point 4). */
+  /** Ends the children, which runs their {@code release} commands (EO-D35 point 3). */
   @Override
   public void close() {
     mChildren.closeAll();

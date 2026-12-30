@@ -33,7 +33,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The embedded shim wraps a component that returns instances (EO-D25, EO-D26, JE-D4 points 1 and 2). */
+/** The embedded shim wraps a component that returns instances (EO-D35, EO-D26, JE-D4 points 1 and 2). */
 class EmbeddedShimChildrenTest {
 
   /** A filter that matches every instance. */
@@ -134,7 +134,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d25_a_returned_new_object_is_a_child_instance() throws Exception {
+  void eo_d35_a_returned_new_object_is_a_child_instance() throws Exception {
     EmbeddedShim shim = shim(instance("p", c -> new Node("p")));
     InstanceRef parent = start(shim, "p");
     HandleApi child = ((HandleApi) shim.resolve(parent)).withModel("m");
@@ -150,7 +150,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them() throws Exception {
+  void eo_d35_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them() throws Exception {
     Node node = new Node("p");
     EmbeddedShim shim = shim(instance("p", c -> node));
     InstanceRef parent = start(shim, "p");
@@ -162,7 +162,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d25_a_child_cannot_be_restarted_or_reconfigured() throws Exception {
+  void eo_d35_a_child_cannot_be_restarted_or_reconfigured() throws Exception {
     EmbeddedShim shim = shim(instance("p", c -> new Node("p")));
     ((HandleApi) shim.resolve(start(shim, "p"))).withModel("m");
     InstanceRef child = children(shim).get(0);
@@ -172,7 +172,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d25_the_stop_of_a_child_closes_its_object_and_leaves_its_parent() throws Exception {
+  void eo_d35_the_stop_of_a_child_closes_its_object_and_leaves_its_parent() throws Exception {
     EmbeddedShim shim = shim(instance("p", c -> new Node("p")));
     InstanceRef parent = start(shim, "p");
     HandleApi parentObject = (HandleApi) shim.resolve(parent);
@@ -188,7 +188,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d25_the_stop_of_a_parent_stops_its_children_first() throws Exception {
+  void eo_d35_the_stop_of_a_parent_stops_its_children_first() throws Exception {
     EmbeddedShim shim = shim(instance("p", c -> new Node("p")));
     InstanceRef parent = start(shim, "p");
     HandleApi parentObject = (HandleApi) shim.resolve(parent);
@@ -209,7 +209,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d28_a_restart_stops_the_children_deepest_first_and_the_parent_makes_a_new_child() throws Exception {
+  void eo_d35_a_restart_stops_the_children_deepest_first_and_the_parent_makes_a_new_child() throws Exception {
     EmbeddedShim shim = shim(instance("p", EmbeddedShimChildrenTest::failing));
     InstanceRef parent = start(shim, "p");
     HandleApi parentObject = (HandleApi) shim.resolve(parent);
@@ -230,7 +230,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d28_a_reconfigure_stops_the_children() throws Exception {
+  void eo_d35_a_reconfigure_stops_the_children() throws Exception {
     EmbeddedShim shim = shim(instance("p", EmbeddedShimChildrenTest::failing));
     InstanceRef parent = start(shim, "p");
     HandleApi child = ((HandleApi) shim.resolve(parent)).withModel("a");
@@ -242,7 +242,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d28_a_failed_restart_or_reconfigure_leaves_the_children_running() throws Exception {
+  void eo_d35_a_failed_restart_or_reconfigure_leaves_the_children_running() throws Exception {
     EmbeddedShim shim = shim(instance("p", EmbeddedShimChildrenTest::failing));
     InstanceRef parent = start(shim, "p");
     HandleApi parentObject = (HandleApi) shim.resolve(parent);
@@ -256,7 +256,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d28_a_failed_capabilities_call_on_restart_leaves_the_children_running() throws Exception {
+  void eo_d35_a_failed_capabilities_call_on_restart_leaves_the_children_running() throws Exception {
     boolean[] fail = new boolean[1];
     EmbeddedShim shim = shim(instance("p", c -> fail[0] ? new Node("p") {
       @Override
@@ -275,7 +275,7 @@ class EmbeddedShimChildrenTest {
   }
 
   @Test
-  void eo_d25_closing_the_shim_stops_the_children_first() throws Exception {
+  void eo_d35_closing_the_shim_stops_the_children_first() throws Exception {
     EmbeddedShim shim = shim(instance("p", c -> new Node("p")));
     ((HandleApi) shim.resolve(start(shim, "p"))).withModel("a");
     shim.close();

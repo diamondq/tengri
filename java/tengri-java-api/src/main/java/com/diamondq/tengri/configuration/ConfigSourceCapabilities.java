@@ -5,7 +5,7 @@ package com.diamondq.tengri.configuration;
  */
 public record ConfigSourceCapabilities(long priority) {
 
-  /** The type of each capability as the schema writes it (JH-D29): <code>bool</code>, <code>int</code>, <code>text</code>, <code>[text]</code>, the name of an enum or <code>[Enum]</code>. */
+  /** The type of each capability as the schema writes it (JH-D43): <code>bool</code>, <code>int</code>, <code>text</code>, <code>[text]</code>, the name of an enum or <code>[Enum]</code>. */
   public static final java.util.Map<java.lang.String, java.lang.String> TYPES =
     java.util.Map.of("priority", "int");
 

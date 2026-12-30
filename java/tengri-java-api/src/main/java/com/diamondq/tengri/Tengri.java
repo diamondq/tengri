@@ -60,7 +60,7 @@ public interface Tengri
 
   /**
    * Closes the host (JH-D34 point 1): stops every running instance of every shim, the children of an instance before it
-   * (EO-D25 point 4), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
+   * (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
    * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
    * (the first failure is its cause, the others are suppressed). A second call does nothing.
    *

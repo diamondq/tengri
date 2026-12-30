@@ -22,9 +22,9 @@ public final class ComponentCapabilities {
   /**
    * Asks the instance for its own capability values when it implements {@link TengriCapabilityReporter} (JH-D43). The
    * record class is found from the contract that the instance implements (the class named {@code <Contract>Capabilities},
-   * JH-D29); it is built from the passed values with {@code fromValues}, given to {@code reported}, and the answer is
+   * JH-D43); it is built from the passed values with {@code fromValues}, given to {@code reported}, and the answer is
    * converted with {@code toValues}. The answer replaces the whole set. With no answer (null), or when the instance does
-   * not implement the interface, the passed values stand. For the start of a child (EO-D25 point 3), the passed values
+   * not implement the interface, the passed values stand. For the start of a child (EO-D36 point 4), the passed values
    * are those of its parent.
    *
    * @param componentId the component id, for an error (the class name for a child)
@@ -137,7 +137,7 @@ public final class ComponentCapabilities {
     return null;
   }
 
-  /** True for the typed record of capabilities that the schema generator writes (JH-D29): it has {@code fromValues}. */
+  /** True for the typed record of capabilities that the schema generator writes (JH-D43): it has {@code fromValues}. */
   private static boolean hasValues(Class<?> type) {
     try {
       Method m = type.getMethod("fromValues", Map.class);

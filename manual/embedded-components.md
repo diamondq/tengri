@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -173,7 +173,7 @@ instance for its whole life, and the core API gives the shim the handle that swa
   component and the close of the host stop its children first.
 - `restart` and `reconfigure` of a child raise `NotRestartable`. A child is private: `find` and `acquire` skip it.
 - A successful `restart` or `reconfigure` of a parent stops its children, deepest first, once the new object is made and
-  has answered `reported`, and before it serves a call (EO-D28). A call on a stopped child raises
+  has answered `reported`, and before it serves a call (EO-D35 point 3). A call on a stopped child raises
   `IllegalStateException`, and the caller makes a new child by calling the method again. A `reconfigure` that fails
   before the swap (a factory error, a bad config, a failed `reported` call) leaves the old object, its config and
   its children as they were. A `restart` that fails has closed the old object already (JH-D42 point 4): the instance has
@@ -236,7 +236,7 @@ public final class Translator implements TranslatorApi, TengriReconfigurable {
 
 `reconfigure` of the instance then checks and fills the config (JH-D18, EO-D19) and calls this method on the object, with
 no swap and no wait, so the object handles its own concurrent calls. The shim then asks `reported` and stops the
-children (EO-D28). When the method throws, or `reported` fails, `reconfigure` raises `ComponentFailed` and the instance
+children (EO-D35 point 3). When the method throws, or `reported` fails, `reconfigure` raises `ComponentFailed` and the instance
 keeps its old config and values, so the object must stay consistent when its method throws. An object that does not
 implement the contract is replaced: the factory makes a new object with the new config, the shim swaps it in behind the
 stable proxy and closes the old one. The proxy does not implement `TengriReconfigurable`; the shim asks the real object

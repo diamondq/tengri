@@ -10,7 +10,7 @@ import java.util.function.Function;
 /**
  * A component that the host registers in code and that runs in the host process (JE-D1 point 1). The host names each
  * embedded component; nothing is scanned (JH-D5). The record is in the core API so that the core API needs no dependency
- * on the embedded shim (JH-D2): the shim receives it through {@link EmbeddedComponentRegistry}.
+ * on the embedded shim (JH-D37): the shim receives it through {@link EmbeddedComponentRegistry}.
  *
  * @param componentId the id of the component, unique among the embedded components of one {@link Tengri} object
  * @param contractId the YAML contract id that the component implements (ES-D6); see

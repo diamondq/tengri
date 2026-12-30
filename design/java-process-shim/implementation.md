@@ -143,15 +143,15 @@ Summary: JX-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 Summary: JX-I10 Status: done Blocked By: Desc: The process shim reads a handle from the result of a method, makes a child instance whose methods run the nested commands, and runs the `release` command when it stops.
 
-- *Covers:* `EX-D11`, `EO-D25`, `JX-D11`
+- *Covers:* `EX-D11`, `EO-D35`, `JX-D11`
 - *Deliverables:*
   - Code: the result `encoding: handle` (trimmed stdout, or a `path` into JSON on stdout); the nested `methods` of the child with the placeholder `{handle}` in `args`, `env` and `stdin`, in the binding check as well; the child registered with `parentInstanceId`; the `release` command at the stop of a child and of its parent; `NotRestartable` for `restart` and `reconfigure` of a child; the run of `capabilities` for a child
-  - Unit tests: a handle read from stdout and from JSON, the child's commands carrying it, `release` at the stop of the child and of the parent, a second run that gives the same handle (two children), a binding with no nested `methods`, and `NotRestartable` (`ex_d11_*`, `eo_d25_*`, `jx_d11_*`)
+  - Unit tests: a handle read from stdout and from JSON, the child's commands carrying it, `release` at the stop of the child and of the parent, a second run that gives the same handle (two children), a binding with no nested `methods`, and `NotRestartable` (`ex_d11_*`, `eo_d35_*`, `jx_d11_*`)
   - Manual: none: the binding page is updated by `EX-I2`
 - *Done when:*
   - a `withModel` served by a program returns an engine whose commands carry the model's handle and that is released on stop
 - *Implementation Item Dependencies:* `JH-I44`, `JX-I7`, `JX-I9`
-- *Evidence:* `ProcessProxy` (the result `handle`: the trimmed stdout, or the text at a dotted `path` into the JSON on stdout; the nested `methods` and the `release` command are keys of the `result`, beside `encoding`; `{handle}` is a parameter of every command of the child, in `args`, `env`, `stdin` and `cwd`; the child is a proxy of the same contract that is also `AutoCloseable` and runs `release` once on close, with a time limit of ten seconds when the command gives none, a failed release only logged), `BindingCheck` (the encoding `handle`, the nested `methods` checked against the parameters of the same method of the contract plus `handle`, nested to any depth, and the `release` checked with `handle` as its only parameter; `methods` or `release` on another encoding is an error) and `ProcessShim` (an `InstanceChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the instance wrapped for a contract marked `@ReturnsInstance`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` run fails is released and not kept; the shim is now `TengriAware` and `AutoCloseable`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessShimHandleTest` with `HandleApi` (`ex_d11_*`, `eo_d25_*`, `jx_d11_*`, 17 tests, against the `args`, `capture`, `cat`, `env` and `json` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; a method of a contract that is not marked `@ReturnsInstance`, or that does not return the contract itself or an `Optional` of it, fails with `TengriException` on a `handle` result; an empty handle is an empty `Optional` or a `ProcessShimFailureException`
+- *Evidence:* `ProcessProxy` (the result `handle`: the trimmed stdout, or the text at a dotted `path` into the JSON on stdout; the nested `methods` and the `release` command are keys of the `result`, beside `encoding`; `{handle}` is a parameter of every command of the child, in `args`, `env`, `stdin` and `cwd`; the child is a proxy of the same contract that is also `AutoCloseable` and runs `release` once on close, with a time limit of ten seconds when the command gives none, a failed release only logged), `BindingCheck` (the encoding `handle`, the nested `methods` checked against the parameters of the same method of the contract plus `handle`, nested to any depth, and the `release` checked with `handle` as its only parameter; `methods` or `release` on another encoding is an error) and `ProcessShim` (an `InstanceChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the instance wrapped for a contract marked `@ReturnsInstance`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` run fails is released and not kept; the shim is now `TengriAware` and `AutoCloseable`) in `java/shims/tengri-java-shim-process/src/main/java/com/diamondq/tengri/shim/process/`; `ProcessShimHandleTest` with `HandleApi` (`ex_d11_*`, `eo_d35_*`, `jx_d11_*`, 17 tests, against the `args`, `capture`, `cat`, `env` and `json` modes of `ToolHelper`) passed with `./mvnw.cmd -q install`; a method of a contract that is not marked `@ReturnsInstance`, or that does not return the contract itself or an `Optional` of it, fails with `TengriException` on a `handle` result; an empty handle is an empty `Optional` or a `ProcessShimFailureException`
 - *Manual:* none: the binding page is updated by `EX-I2`
 
 ### JX-I11 A message path for error-if-nonempty in the process shim
@@ -173,15 +173,15 @@ Summary: JX-I11 Status: done Blocked By: Desc: A `stderr` of policy `error-if-no
 
 Summary: JX-I12 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` commands, and a failed one leaves them running.
 
-- *Covers:* `EO-D28`
+- *Covers:* `EO-D35`
 - *Deliverables:*
   - Code: in `ProcessShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` command) once the new binding state is made and its capabilities are asked, before it serves a call; a failure keeps the old state, its config and its children
-  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d35_*`)
   - Manual: `manual/process-binding.md`, the section "A method that returns an instance"
 - *Done when:*
   - a restart of a process parent runs the `release` of the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JX-I10`
-- *Evidence:* `restart` and `reconfigure` of `ProcessShim` call `stopChildren` (`InstanceChildren.stopChildrenOf`) after `askCapabilities` has succeeded, so a failure before it keeps the children; `ProcessShimHandleTest` (`eo_d28_*`: restart stops and releases the children deepest first, reconfigure stops them, a failed reconfigure and a restart whose capabilities call fails leave them running, and the parent makes a new child afterwards) and the section "A method that returns an instance" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `restart` and `reconfigure` of `ProcessShim` call `stopChildren` (`InstanceChildren.stopChildrenOf`) after `askCapabilities` has succeeded, so a failure before it keeps the children; `ProcessShimHandleTest` (`eo_d35_*`: restart stops and releases the children deepest first, reconfigure stops them, a failed reconfigure and a restart whose capabilities call fails leave them running, and the parent makes a new child afterwards) and the section "A method that returns an instance" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/process-binding.md`
 
 ### JX-I13 A failed capabilities call rolls back a restart or a reconfigure of the process shim
@@ -295,7 +295,7 @@ Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
   - Code: an instance for a handle has no `parentInstanceId`, is found by `find` and `acquire`, and is restarted and reconfigured as any other; the `release` command runs when it stops; a stop, restart or reconfigure of the component that returned it stops no instance
-  - Unit tests: the tests of children and of `EO-D28` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Unit tests: the tests of children, of the stop of children and of their release are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
   - Manual: `manual/process-binding.md` says who stops a handle instance and no longer says "child"
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the process shim
@@ -307,7 +307,7 @@ Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes 
 
 | Decision | Item | Test names |
 |---|---|---|
-| `EO-D35` | `JX-I21` | `eo_d35_*` |
+| `EO-D35` | `JX-I10`, `JX-I12`, `JX-I21` | `eo_d35_*` |
 | `EO-D36` | `JX-I21` | `eo_d36_*` |
 | `JH-D49` | `JX-I21` | `jh_d49_*` |
 | `EX-D18` | `JX-I19` | `ex_d18_*` |
@@ -335,7 +335,6 @@ Summary: JX-I21 Status: blocked Blocked By: JH-I73 Desc: The process shim makes 
 | `JX-D10` | `JX-I8` | `jx_d10_*` |
 | `JX-D11` | `JX-I9`, `JX-I10` | `jx_d11_*` |
 | `EX-D13` | `JX-I11` | `ex_d13_*` |
-| `EO-D28` | `JX-I12` | `eo_d28_*` |
 | `EO-D30` | `JX-I13` | `eo_d30_*` |
 | `ES-D15` | `JX-I14` | `es_d15_*` |
 | `EX-D14` | `JX-I15` | `ex_d14_*` |

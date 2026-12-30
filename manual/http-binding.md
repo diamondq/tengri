@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
@@ -221,7 +221,7 @@ withModel:
   `release` is secret, as in any request.
 - A successful `restart` or `reconfigure` of a parent stops its children, deepest first and each with its `release`
   request, once the new transport is made and the instance has answered `report`, and before it serves a call
-  (EO-D28). The `release` of a child goes to the transport that issued its handle, which is the old one when a
+  (EO-D35 point 3). The `release` of a child goes to the transport that issued its handle, which is the old one when a
   `reconfigure` changes the `baseUrl`. A call on a stopped child raises `IllegalStateException`, and the caller makes a
   new child by calling the method again. A `restart` or `reconfigure` that fails, including one whose `report`
   call fails (EO-D30), leaves the old transport, its config, its capability values and its children as they were. A

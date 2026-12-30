@@ -34,7 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A method that returns an instance as a handle gives a child instance (EH-D8, EO-D25, JP-D17). */
+/** A method that returns an instance as a handle gives a child instance (EH-D8, EO-D35, JP-D17). */
 class HttpShimHandleTest {
 
   private static final String HANDLES = """
@@ -218,7 +218,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eo_d25_the_child_is_an_instance_with_the_parent_id_and_the_component_id_of_the_method() throws Exception {
+  void eo_d35_the_child_is_an_instance_with_the_parent_id_and_the_component_id_of_the_method() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("big");
     List<InstanceRef> children = children();
@@ -319,7 +319,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eo_d25_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
+  void eo_d35_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
     InstanceRef started = start("handles");
     object(started).withModel("a");
     InstanceRef instance = children().get(0);
@@ -331,7 +331,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eo_d28_a_restart_stops_and_releases_the_children_and_the_parent_makes_a_new_one() throws Exception {
+  void eo_d35_a_restart_stops_and_releases_the_children_and_the_parent_makes_a_new_one() throws Exception {
     InstanceRef started = start("handles");
     HandleApi parent = object(started);
     HandleApi child = parent.withModel("a");
@@ -353,7 +353,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eo_d28_a_reconfigure_stops_and_releases_the_children() throws Exception {
+  void eo_d35_a_reconfigure_stops_and_releases_the_children() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("a");
     mShim.reconfigure(started, config());
@@ -364,7 +364,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eo_d28_a_failed_reconfigure_leaves_the_children_running() throws Exception {
+  void eo_d35_a_failed_reconfigure_leaves_the_children_running() throws Exception {
     InstanceRef started = start("handles");
     HandleApi child = object(started).withModel("a");
     ComponentConfig bad = new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, "ftp://nowhere"));
@@ -388,7 +388,7 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle() throws Exception {
+  void eo_d35_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle() throws Exception {
     InstanceRef started = start("handles");
     object(started).withModel("a");
     HttpServer other = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);

@@ -28,7 +28,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * ES-D20, EO-D25, EO-D26 and JH-D31: a method that returns an instance, with the proxy, the child instances and the stop
+ * ES-D20, EO-D35, EO-D26 and JH-D31: a method that returns an instance, with the proxy, the child instances and the stop
  * of children of the core API, run with a fake in-JVM shim that is built on {@link InstanceChildren} as the real shims
  * are.
  */
@@ -249,7 +249,7 @@ class ComponentReturnHostTest {
     assertEquals("model one", child.name());
     InstanceRef instance = tengri.instanceOf(child).orElseThrow();
     assertEquals(parent.ref().instanceId(), instance.parentInstanceId());
-    // find and get skip it (EO-D25 point 5), and the shim lists it
+    // find and get skip it (EO-D35 point 2), and the shim lists it
     ComponentFinder<Medialy> finder = tengri.finder(Medialy.class);
     assertEquals(1, finder.find("(x=true)").size());
     assertEquals(parent.ref().instanceId(), finder.find("(x=true)").get(0).ref().instanceId());
@@ -273,7 +273,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_the_child_has_its_own_id_a_component_ref_and_the_values_of_its_parent() {
+  void eo_d35_the_child_has_its_own_id_a_component_ref_and_the_values_of_its_parent() {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
@@ -290,7 +290,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_the_values_of_a_child_can_be_replaced_by_the_shim() {
+  void eo_d35_the_values_of_a_child_can_be_replaced_by_the_shim() {
     ChildShim shim = new ChildShim((object, values) -> {
       Map<String, CapabilityValue> own = new LinkedHashMap<>(values);
       own.put("name", new CapabilityValue(null, null, ((Medialy) object).name(), null));
@@ -303,7 +303,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_a_child_of_a_child_has_its_child_as_the_parent() {
+  void eo_d35_a_child_of_a_child_has_its_child_as_the_parent() {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     Medialy child = start(tengri).instance().withModel("a");
@@ -314,7 +314,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_the_stop_of_a_parent_stops_its_children_first() {
+  void eo_d35_the_stop_of_a_parent_stops_its_children_first() {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
@@ -333,7 +333,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_the_stop_of_a_child_stops_its_own_children_and_not_its_parent() {
+  void eo_d35_the_stop_of_a_child_stops_its_own_children_and_not_its_parent() {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
@@ -361,7 +361,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_the_stop_of_a_child_twice_raises_no_error() {
+  void eo_d35_the_stop_of_a_child_twice_raises_no_error() {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     Medialy child = start(tengri).instance().withModel("child");
@@ -372,7 +372,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_closing_the_shim_stops_every_child() {
+  void eo_d35_closing_the_shim_stops_every_child() {
     ChildShim shim = new ChildShim();
     InstanceEntry<Medialy> parent = start(host(shim));
     Medialy child = parent.instance().withModel("child");
@@ -382,7 +382,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_a_call_after_the_stop_raises_the_error_of_the_language_for_a_gone_object() {
+  void eo_d35_a_call_after_the_stop_raises_the_error_of_the_language_for_a_gone_object() {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     InstanceEntry<Medialy> parent = start(tengri);
@@ -395,7 +395,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
+  void eo_d35_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
     ChildShim shim = new ChildShim();
     Tengri tengri = host(shim);
     Medialy child = start(tengri).instance().withModel("child");
@@ -544,7 +544,7 @@ class ComponentReturnHostTest {
   }
 
   @Test
-  void eo_d25_a_listed_child_carries_its_parent_with_the_name_of_the_shim() {
+  void eo_d35_a_listed_child_carries_its_parent_with_the_name_of_the_shim() {
     FakeShim shim = new FakeShim("a");
     InstanceRef parent = shim.running("p", "Greeter", Map.of(), "parent");
     shim.instances.put("a2", new InstanceRef("a2", new ComponentRef("p/with", "Greeter"), Map.of(), parent.instanceId()));

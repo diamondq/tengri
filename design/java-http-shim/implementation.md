@@ -140,30 +140,30 @@ Summary: JP-I9 Status: done Blocked By: Desc: After `start`, `restart` and `reco
 
 Summary: JP-I10 Status: done Blocked By: Desc: The HTTP shim reads a handle from the result of a method, makes a child instance with a proxy for the nested methods, and sends the `release` request when it stops.
 
-- *Covers:* `EH-D8`, `EO-D25`, `JP-D17`
+- *Covers:* `EH-D8`, `EO-D35`, `JP-D17`
 - *Deliverables:*
   - Code: the result `encoding: handle` with its `path`; the nested `binding` with the `methods` of the child and the placeholder `{handle}`, in the binding check as well; the child registered with `parentInstanceId`; the `release` request at the stop of a child and of its parent; `NotRestartable` for `restart` and `reconfigure` of a child; the call of `capabilities` for a child
-  - Unit tests: a handle read from the body, the child's calls carrying it, `release` at the stop of the child and of the parent, a second call that gives the same handle (two children), a binding with no nested `methods`, and `NotRestartable` (`eh_d8_*`, `eo_d25_*`, `jp_d17_*`)
+  - Unit tests: a handle read from the body, the child's calls carrying it, `release` at the stop of the child and of the parent, a second call that gives the same handle (two children), a binding with no nested `methods`, and `NotRestartable` (`eh_d8_*`, `eo_d35_*`, `jp_d17_*`)
   - Manual: none: the binding page is updated by `EH-I2`
 - *Done when:*
   - a `withModel` served over HTTP returns an engine whose calls go to the model's handle and that is released on stop
 - *Implementation Item Dependencies:* `JH-I44`, `JP-I7`, `JP-I9`
-- *Evidence:* `HttpProxy` (the result `handle` with its `path`, the nested `binding` of the response with `methods` and `release`, `{handle}` as a value of the child's requests, the child as a proxy of the same contract that is also `AutoCloseable` and sends `release` once on close, a failed release only logged) and `HttpShim` (an `InstanceChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the instance wrapped for a contract marked `@ReturnsInstance`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` call fails is released and not kept; a `release` with no `request` key is read as the request itself, also in the binding check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimHandleTest` with `HandleApi` (`eh_d8_*`, `eo_d25_*`, `jp_d17_*`, 14 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; a contract that is not marked `@ReturnsInstance` and a method that does not return the contract itself or an `Optional` of it fail with `TengriException` on a `handle` result; a missing handle is an `HttpFailureException`, or an empty `Optional`; a component that has an `adapter` and no `javaInterface` is not wrapped
+- *Evidence:* `HttpProxy` (the result `handle` with its `path`, the nested `binding` of the response with `methods` and `release`, `{handle}` as a value of the child's requests, the child as a proxy of the same contract that is also `AutoCloseable` and sends `release` once on close, a failed release only logged) and `HttpShim` (an `InstanceChildren` for `wrap`, `running`, `resolve`, `stop`, `requireRestartable` and `closeAll`; the instance wrapped for a contract marked `@ReturnsInstance`; `ask`, shared by the instance and the child, with the values of the parent as the described ones; a child whose `capabilities` call fails is released and not kept; a `release` with no `request` key is read as the request itself, also in the binding check) in `java/shims/tengri-java-shim-http/src/main/java/com/diamondq/tengri/shim/http/`; `HttpShimHandleTest` with `HandleApi` (`eh_d8_*`, `eo_d35_*`, `jp_d17_*`, 14 tests, against a mock `HttpServer`) passed with `./mvnw.cmd -q install`; a contract that is not marked `@ReturnsInstance` and a method that does not return the contract itself or an `Optional` of it fail with `TengriException` on a `handle` result; a missing handle is an `HttpFailureException`, or an empty `Optional`; a component that has an `adapter` and no `javaInterface` is not wrapped
 - *Manual:* none: the binding page is updated by `EH-I2`
 
 ### JP-I11 A restart or reconfigure of the HTTP shim stops the children
 
 Summary: JP-I11 Status: done Blocked By: Desc: A successful `restart` or `reconfigure` of an instance stops its children first, running their `release` requests, and a failed one leaves them running.
 
-- *Covers:* `EO-D28`
+- *Covers:* `EO-D35`
 - *Deliverables:*
   - Code: in `HttpShim`, `restart` and `reconfigure` stop the children of the instance (deepest first, each with its `release` request) once the new transport is made and its capabilities are asked, before it serves a call; a failure keeps the old transport, its config and its children
-  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d28_*`)
+  - Unit tests: the children of a restarted and of a reconfigured parent are stopped and released and a call on one raises the error of a gone instance, a failed reconfigure leaves the children running, and the parent can make a new child afterwards (`eo_d35_*`)
   - Manual: `manual/http-binding.md`, the section on a returned instance
 - *Done when:*
   - a restart of an HTTP parent releases the child that its `withModel` returned
 - *Implementation Item Dependencies:* `JP-I10`
-- *Evidence:* `HttpShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` (once the new transport is made and the instance has answered `capabilities`, each calls `InstanceChildren.stopChildrenOf` for the instance, deepest first, which sends the `release` of each child; a failure of the config, the check of the transport or the services throws before that, so the old config, transport and children stay); `HttpShimHandleTest` (`eo_d28_*`: restart, reconfigure, a failed reconfigure, and a new child afterwards) and the section "A method that returns an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `HttpShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` (once the new transport is made and the instance has answered `capabilities`, each calls `InstanceChildren.stopChildrenOf` for the instance, deepest first, which sends the `release` of each child; a failure of the config, the check of the transport or the services throws before that, so the old config, transport and children stay); `HttpShimHandleTest` (`eo_d35_*`: restart, reconfigure, a failed reconfigure, and a new child afterwards) and the section "A method that returns an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I12 The HTTP shim uses the capabilities helper
@@ -193,7 +193,7 @@ Summary: JP-I13 Status: done Blocked By: Desc: When the `capabilities` call fail
 - *Done when:*
   - a `reconfigure` whose `capabilities` call fails leaves the instance on its old config
 - *Implementation Item Dependencies:* `JP-I9`
-- *Evidence:* `HttpShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` call `switchTo`: it swaps in the new config, services and transport, asks `capabilities`, and when that fails puts the old config, services, transport and capability values back, closes the new transport and the new services, and raises `ComponentFailed`; on success the children stop (their `release` goes to the transport that issued the handle, which `HttpProxy` keeps) and then the old transport closes; `HttpShimCapabilitiesTest` and `HttpShimHandleTest` (`eo_d30_*`, `eo_d28_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle`) and the section "The capabilities of an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
+- *Evidence:* `HttpShim.restart` and `reconfigure` in `java/shims/tengri-java-shim-http` call `switchTo`: it swaps in the new config, services and transport, asks `capabilities`, and when that fails puts the old config, services, transport and capability values back, closes the new transport and the new services, and raises `ComponentFailed`; on success the children stop (their `release` goes to the transport that issued the handle, which `HttpProxy` keeps) and then the old transport closes; `HttpShimCapabilitiesTest` and `HttpShimHandleTest` (`eo_d30_*`, `eo_d35_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle`) and the section "The capabilities of an instance" of `manual/http-binding.md`; passed with `./mvnw.cmd -q install`
 - *Manual:* `manual/http-binding.md`
 
 ### JP-I14 A record rule that a value read from a binding breaks is the invalid-call error
@@ -276,8 +276,8 @@ Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an 
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
-  - Code: an instance for a handle has no `parentInstanceId`, is found by `find` and `acquire`, and is restarted and reconfigured as any other; `release` is sent when it stops; a stop, restart or reconfigure of the component that returned it stops no instance, and the old transport is no longer kept for its release (`EO-D31` goes)
-  - Unit tests: the tests of children and of `EO-D28` and `EO-D31` are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
+  - Code: an instance for a handle has no `parentInstanceId`, is found by `find` and `acquire`, and is restarted and reconfigured as any other; `release` is sent when it stops; a stop, restart or reconfigure of the component that returned it stops no instance, and the old transport is no longer kept for its release (`EO-D36` point 3)
+  - Unit tests: the tests of children, of the stop of children and of their release are rewritten to the rules of `EO-D35` and `EO-D36` (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`)
   - Manual: `manual/http-binding.md` says who stops a handle instance and no longer says "child"
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the HTTP shim
@@ -289,7 +289,7 @@ Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an 
 
 | Decision | Item | Test names |
 |---|---|---|
-| `EO-D35` | `JP-I20` | `eo_d35_*` |
+| `EO-D35` | `JP-I10`, `JP-I11`, `JP-I20` | `eo_d35_*` |
 | `EO-D36` | `JP-I20` | `eo_d36_*` |
 | `JH-D49` | `JP-I20` | `jh_d49_*` |
 | `EH-D11` | `JP-I18` | `eh_d11_*` |
@@ -319,7 +319,6 @@ Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an 
 | `EH-D7` | `JP-I8` | `eh_d7_*` |
 | `JP-D16` | `JP-I8` | `jp_d16_*` |
 | `JP-D17` | `JP-I9`, `JP-I10` | `jp_d17_*` |
-| `EO-D28` | `JP-I11` | `eo_d28_*` |
 | `JH-D36` | `JP-I12` | `jh_d36_*` |
 | `JH-D35` | `JP-I16` | `jh_d35_*` |
 | `EO-D30` | `JP-I13` | `eo_d30_*` |

@@ -55,7 +55,7 @@ types:
       # InstanceRef that a caller passes.
       capabilities: "{text: CapabilityValue}"
       # The instance that made this one, set only for a child instance: an instance that a method of its parent returned
-      # (EO-D25 point 2). It is absent for an instance that start made.
+      # (EO-D35 point 2). It is absent for an instance that start made.
       parentInstanceId: "text?"
 
   # The values for the config entries of a component, given to start and reconfigure (EO-D15 point 4). Which entries a
@@ -170,7 +170,7 @@ errors:
     message: "The shim could not authenticate to the component"
     fields:
       componentId: text
-  # restart or reconfigure of a child instance (EO-D25 point 6): the shim cannot rebuild it from a config.
+  # restart or reconfigure of a child instance (EO-D35 point 2): the shim cannot rebuild it from a config.
   NotRestartable:
     checked: true
     message: "The instance cannot be restarted or reconfigured"

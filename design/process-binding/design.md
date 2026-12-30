@@ -117,7 +117,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   3. The fields of the error are read from JSON on stderr by name, when it is JSON, and are absent or zero otherwise.
   4. The error is one that the method declares, which includes any member of the family of a listed error (`ES-D16`).
 
-- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12, EX-D14)* **A method may return an instance as a handle.**
+- **EX-D11** *(approved; modifies EX-D6; modified by EX-D12, EX-D14; revised 2026-12-30)* **A method may return an instance as a handle.**
   This completes `EX-D6` point 2, for a method whose result is a component (`ES-D20`, `P-C13` request 6):
   1. The `result` has `encoding: handle`. The handle is the trimmed stdout text, or the text at a dotted `path` into JSON
      on stdout.
@@ -125,7 +125,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
      (`ES-D19`). A child does not reuse the methods of its parent. `{handle}` is a placeholder in the `args`, the `env`
      and the `stdin` of those methods.
   3. The nested binding may have `release`, a command that frees the handle when the child stops.
-  4. A program that gives the same handle twice gets two children (`EO-D25`), and keeps the thing alive until both are
+  4. A program that gives the same handle twice gets two instances (`EO-D36` point 3), and keeps the thing alive until both are
      released.
 
 - **EX-D12** *(approved; modifies EX-D11; settles EX-Q2)* **Where the nested binding of a returned instance sits.**
@@ -146,7 +146,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   method in the contract has a parameter named `handle` makes the file be skipped with a logged warning, so that no
   value is shadowed (`P-C16`, as `EH-D9` point 2 does for the HTTP binding).
 
-- **EX-D15** *(approved; modifies JX-D11; modified by EX-D16, EX-D17)* **A binding may have a report entry.**
+- **EX-D15** *(approved; modifies JX-D11; modified by EX-D16, EX-D17; revised 2026-12-30)* **A binding may have a report entry.**
   This is the process side of `EO-D33` (`P-C28`), in place of a method `capabilities` in `methods`:
   1. The key `binding` may have `report`, beside `methods` or `service` and not in them: one command in the form of a
      method (`EX-D5`, `EX-D6`), with the parameter `described`, the typed record of the described values (`ES-D28`),
@@ -155,8 +155,8 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   2. The shim runs it after `start` (before it returns), `restart` and `reconfigure`, and after the start of a child.
      A binding with no `report` gives no answer, and the described values stand. A failed command, or an answer that
      does not fit the record, fails the call (`EO-D30`).
-  3. A nested binding of a returned instance (`EX-D11`) may have its own `report`, which is asked with the values of
-     the parent (`EO-D25` point 3).
+  3. A nested binding of a returned instance (`EX-D11`) may have its own `report`, which is asked with its own described
+     values (`EO-D36` point 4).
 
 - **EX-D16** *(approved; modifies EX-D15)* **A service binding has no working report in this version.**
   The user decided this during `P-C28`. A service has nothing specific to a kind of program, so how it reports values

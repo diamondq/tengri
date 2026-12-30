@@ -669,7 +669,7 @@ final class ProcessProxy
 
   /**
    * Reads the handle of a method whose result is a component (EX-D11 points 1 and 2) and makes the child that its commands
-   * run for. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D25).
+   * run for. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D35).
    */
   private Object handle(Method method, Map<?, ?> resultBinding, CommandRunner.Output out) {
     String name = BindingCheck.schemaName(method);

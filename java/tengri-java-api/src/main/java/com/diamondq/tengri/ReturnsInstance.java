@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
  *
  * <p>
  * The in-JVM shims put the {@link TengriProxy} around the instance of every contract (JH-D41). For a marked
- * contract the proxy also makes a component which a method returns a child instance (EO-D25); for an unmarked one it only
+ * contract the proxy also makes a component which a method returns a child instance (EO-D35); for an unmarked one it only
  * holds the swappable target.
  */
 @Documented

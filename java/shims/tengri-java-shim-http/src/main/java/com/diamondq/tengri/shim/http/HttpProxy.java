@@ -54,7 +54,7 @@ final class HttpProxy
   /** The {@code release} of the nested binding of a child (EH-D8 point 3), or null. */
   private final Map<?, ?> mRelease;
 
-  /** The transport that issued the handle of a child, to which its {@code release} goes (EO-D28), or null. */
+  /** The transport that issued the handle of a child, to which its {@code release} goes (EO-D36 point 3), or null. */
   private final HttpTransport mIssuer;
 
   /** Whether a method of the contract has an any, so that a call is checked (JH-D35 point 2). */
@@ -432,7 +432,7 @@ final class HttpProxy
 
   /**
    * Reads the handle of a method whose result is a component (EH-D8 points 1 and 2) and makes the child that its calls go
-   * to. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D25).
+   * to. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D35).
    */
   private Object handle(Method method, Map<?, ?> resultBinding, Map<?, ?> responseBinding, HttpResponse<byte[]> response,
     String body, HttpTransport issuer) {

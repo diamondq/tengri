@@ -654,7 +654,7 @@ public final class HttpShim
   /** The instances, by instance id, in the order of their start. */
   private final Map<String, Instance> mInstances = new LinkedHashMap<>();
 
-  /** The child instances: the components that a method returned as a handle (EO-D25, EH-D8, JP-D17). */
+  /** The child instances: the components that a method returned as a handle (EO-D35, EH-D8, JP-D17). */
   private final InstanceChildren mChildren = new InstanceChildren(() -> mTengri, () -> UUID.randomUUID().toString(),
     this::childCapabilities);
 
@@ -773,7 +773,7 @@ public final class HttpShim
   }
 
   /**
-   * Asks a new child for its capabilities (EO-D25 point 3, JP-D17 point 3), with the values of its parent as the
+   * Asks a new child for its capabilities (EO-D36 point 4, JP-D17 point 3), with the values of its parent as the
    * described ones. When the call fails the child is closed, which releases its handle, and the call that returned it
    * fails.
    */
@@ -939,7 +939,7 @@ public final class HttpShim
       folders();
     }
     String id = instance == null ? null : instance.instanceId();
-    // EO-D25 point 4: the children of an instance stop first, while its transport still works, and a child stops alone
+    // EO-D35 point 3: the children of an instance stop first, while its transport still works, and a child stops alone
     mChildren.stopChildrenOf(id);
     if (mChildren.stop(id)) return;
     synchronized (mLock) {
@@ -961,7 +961,7 @@ public final class HttpShim
   @Override
   public void restart(InstanceRef instance)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
-    // EO-D25 point 6, JP-D17 point 2: the shim cannot rebuild a child from a config
+    // EO-D35 point 2, JP-D17 point 2: the shim cannot rebuild a child from a config
     mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Map<String, String> config;
@@ -996,7 +996,7 @@ public final class HttpShim
   /**
    * Gives an instance the new config, services and transport, asks it for its capabilities (EO-D23 point 1) and, when
    * that fails, puts the old ones back and closes the new transport and the new services (EO-D30 point 2). On success
-   * the children stop first, while the old transport that issued their handles is still open (EO-D28), and then the old
+   * the children stop first, while the old transport that issued their handles is still open (EO-D35 point 3), and then the old
    * transport closes.
    */
   private void switchTo(Instance found, Map<String, String> config, HttpTransport made, List<Hold> holds,
@@ -1027,7 +1027,7 @@ public final class HttpShim
       releaseFresh(holds, live);
       throw ex;
     }
-    // EO-D28: the new object answered, so the children stop (deepest first, with their release to the transport that
+    // EO-D35 point 3: the new object answered, so the children stop (deepest first, with their release to the transport that
     // issued the handle)
     try {
       mChildren.stopChildrenOf(found.id);
@@ -1117,7 +1117,7 @@ public final class HttpShim
 
   /**
    * Makes the instance of an instance when it has none, and wraps it for a contract that is marked
-   * {@code @ReturnsInstance}, so that a component that a method returns becomes a child instance (EO-D25, JH-D31).
+   * {@code @ReturnsInstance}, so that a component that a method returns becomes a child instance (EO-D35, JH-D31).
    * Call it with the lock.
    */
   private void ensureObject(Instance instance) {
@@ -1213,7 +1213,7 @@ public final class HttpShim
   /** Drops every instance. The servers are not touched (JP-D3), but the services that an instance started are stopped. */
   @Override
   public void close() {
-    // EO-D25 point 4: the children end first, which releases their handles
+    // EO-D35 point 3: the children end first, which releases their handles
     mChildren.closeAll();
     List<Instance> dropped;
     synchronized (mLock) {
