@@ -1,4 +1,4 @@
-package com.diamondq.tengri.shim;
+package com.diamondq.tengri.common;
 
 /**
  * The record ConfigEntryDescription (ES-D2, JH-D12).

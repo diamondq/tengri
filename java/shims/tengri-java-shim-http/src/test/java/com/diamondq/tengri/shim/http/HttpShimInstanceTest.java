@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.shim.AuthenticationFailedException;
-import com.diamondq.tengri.shim.ConfigEntryDescription;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.diamondq.tengri.shim.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ComponentRef;

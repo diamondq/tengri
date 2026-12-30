@@ -9,11 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.TengriHostApiTest.FakeShim;
 import com.diamondq.tengri.TengriHostApiTest.Greeter;
 import com.diamondq.tengri.configuration.ConfigSource;
-import com.diamondq.tengri.configuration.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.configuration.Requester;
 import com.diamondq.tengri.configuration.RequesterKind;
 import com.diamondq.tengri.shim.CapabilityValue;
-import com.diamondq.tengri.shim.ConfigEntryKind;
+import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.InstanceRef;
@@ -62,14 +62,14 @@ class ConfigurationLookupTest {
   private static InstanceRef store(FakeShim shim, FakeStore store, Long priority) {
     Map<String, CapabilityValue> values =
       priority == null ? Map.of() : Map.of("priority", new CapabilityValue(null, priority, null, null));
-    InstanceRef made = shim.running("store" + (shim.counter + 1), "ConfigSource", values, "unused");
+    InstanceRef made = shim.running("store" + (shim.counter + 1), "com.diamondq.tengri.configsource.ConfigSource", values, "unused");
     shim.objects.put(made.instanceId(), store);
     return made;
   }
 
-  private static com.diamondq.tengri.shim.ConfigEntryDescription entry(String name, boolean required,
+  private static ConfigEntryDescription entry(String name, boolean required,
     boolean secret, String defaultValue) {
-    return new com.diamondq.tengri.shim.ConfigEntryDescription(name, name, ConfigEntryKind.text, required, secret,
+    return new ConfigEntryDescription(name, name, ConfigEntryKind.text, required, secret,
       defaultValue);
   }
 
@@ -240,7 +240,7 @@ class ConfigurationLookupTest {
   @Test
   void eo_d19_the_config_of_a_configuration_component_is_never_looked_up() {
     FakeShim shim = new FakeShim("c");
-    shim.component("cfgcomponent", "ConfigSource", Map.of());
+    shim.component("cfgcomponent", "com.diamondq.tengri.configsource.ConfigSource", Map.of());
     shim.componentEntries.add(entry("path", true, false, null));
     FakeStore other = new FakeStore().with("path", "fromStore");
     store(shim, other, null);

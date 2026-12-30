@@ -53,4 +53,16 @@ class SchemaZipTest {
     }
     assertEquals(List.copyOf(expected), List.copyOf(actual));
   }
+
+  @Test
+  void jh_d46_the_zip_has_the_folders_of_the_contract_ids() throws IOException {
+    String version = System.getProperty("tengri.project.version");
+    Path zip = Path.of("target", "tengri-schemas-" + version + "-schemas.zip");
+    TreeSet<String> actual = new TreeSet<>();
+    try (ZipFile z = new ZipFile(zip.toFile())) {
+      z.stream().filter(e -> !e.isDirectory()).map(ZipEntry::getName).forEach(actual::add);
+    }
+    assertEquals(List.of("com/diamondq/tengri/common/Common.yaml", "com/diamondq/tengri/configsource/ConfigSource.yaml",
+      "com/diamondq/tengri/service/Service.yaml", "com/diamondq/tengri/shim/Shim.yaml"), List.copyOf(actual));
+  }
 }

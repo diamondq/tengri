@@ -14,7 +14,7 @@ class ContractTest {
   @Test
   void jh_d20_the_generated_shim_contract_carries_its_schema_id() {
     Contract annotation = Shim.class.getAnnotation(Contract.class);
-    assertEquals("Shim", annotation.value());
+    assertEquals("com.diamondq.tengri.shim.Shim", annotation.value());
   }
 
   @Test

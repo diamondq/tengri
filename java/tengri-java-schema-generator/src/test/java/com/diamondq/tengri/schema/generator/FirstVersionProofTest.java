@@ -35,10 +35,7 @@ class FirstVersionProofTest {
   private static final String PACKAGE = "com.acme.proof";
 
   private static Schema read(String name) throws IOException {
-    try (InputStream in = FirstVersionProofTest.class.getResourceAsStream("/schemas/" + name + ".yaml")) {
-      assertTrue(in != null, "missing schema " + name + " in tengri-schemas (JH-D15)");
-      return SchemaReader.read(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-    }
+    return TengriSchemas.read(name);
   }
 
   @Test
@@ -47,7 +44,7 @@ class FirstVersionProofTest {
     assertEquals(List.of("describeShim", "configShim", "discover", "describe", "start", "stop", "restart",
       "reconfigure", "running"), schema.methods().stream().map(MethodDecl::name).toList());
     assertTrue(schema.capabilities().isEmpty(), "the shim contract has no capabilities (EO-D15)");
-    List<String> paths = JavaGenerator.generate(schema, PACKAGE).stream().map(GeneratedFile::path).toList();
+    List<String> paths = TengriSchemas.generate("Shim", PACKAGE).stream().map(GeneratedFile::path).toList();
     assertTrue(paths.contains("com/acme/proof/Shim.java"), paths.toString());
     assertTrue(paths.contains("com/acme/proof/ComponentRef.java"), paths.toString());
     assertTrue(paths.contains("com/acme/proof/AuthenticationFailedException.java"), paths.toString());
@@ -87,8 +84,11 @@ class FirstVersionProofTest {
   void eo_d15_the_shim_discovers_and_configures() throws IOException {
     Schema schema = read("Shim");
     assertEquals(List.of("seed", "components", "removed", "full"), fields(schema, "DiscoverResult"));
+    // JH-D46: the entry type is one of the Common contract, which the shim imports and does not declare.
     assertEquals(List.of("name", "description", "kind", "required", "secret", "defaultValue"),
-      fields(schema, "ConfigEntryDescription"));
+      fields(read("Common"), "ConfigEntryDescription"));
+    assertTrue(schema.types().stream().noneMatch(t -> t.name().equals("ConfigEntryDescription")
+      || t.name().equals("ConfigEntryKind")));
     assertEquals(List.of("settings"), fields(schema, "ComponentConfig"));
     assertEquals(List.of("settings"), fields(schema, "ShimConfig"));
     assertEquals(List.of("entries"), fields(schema, "ShimConfigDescription"));
@@ -166,7 +166,7 @@ class FirstVersionProofTest {
 
   @Test
   void ex_d4_the_service_generates_compiling_java(@TempDir Path classes) throws IOException {
-    List<GeneratedFile> files = JavaGenerator.generate(read("Service"), PACKAGE);
+    List<GeneratedFile> files = TengriSchemas.generate("Service", PACKAGE);
     assertTrue(files.stream().anyMatch(f -> f.path().equals("com/acme/proof/Service.java")), files.toString());
     List<String> errors = compile(files, classes);
     assertTrue(errors.isEmpty(), String.join("\n", errors));
@@ -201,7 +201,7 @@ class FirstVersionProofTest {
 
   @Test
   void es_d14_the_configuration_generates_compiling_java(@TempDir Path classes) throws IOException {
-    List<GeneratedFile> files = JavaGenerator.generate(read("ConfigSource"), PACKAGE);
+    List<GeneratedFile> files = TengriSchemas.generate("ConfigSource", PACKAGE);
     List<String> paths = files.stream().map(GeneratedFile::path).toList();
     assertTrue(paths.contains("com/acme/proof/ConfigSource.java"), paths.toString());
     assertTrue(paths.contains("com/acme/proof/ConfigSourceCapabilities.java"), paths.toString());
@@ -212,7 +212,7 @@ class FirstVersionProofTest {
 
   @Test
   void es_d10_the_shim_generates_compiling_java(@TempDir Path classes) throws IOException {
-    List<String> errors = compile(JavaGenerator.generate(read("Shim"), PACKAGE), classes);
+    List<String> errors = compile(TengriSchemas.generate("Shim", PACKAGE), classes);
     assertTrue(errors.isEmpty(), String.join("\n", errors));
     assertTrue(Files.exists(classes.resolve("com/acme/proof/Shim.class")));
   }

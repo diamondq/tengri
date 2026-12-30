@@ -3,7 +3,7 @@ package com.diamondq.tengri.shim;
 /**
  * The contract Shim (ES-D7).
  */
-@com.diamondq.tengri.Contract("Shim")
+@com.diamondq.tengri.Contract("com.diamondq.tengri.shim.Shim")
 public interface Shim {
 
   /**
