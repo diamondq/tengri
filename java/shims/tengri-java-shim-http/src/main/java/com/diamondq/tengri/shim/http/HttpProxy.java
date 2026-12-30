@@ -48,19 +48,36 @@ final class HttpProxy
 
   private final Supplier<HttpTransport> mTransport;
 
-  /** The handle of a child, which {@code {handle}} stands for in its requests (EH-D8), or null for a component. */
+  /** The handle of an instance made for a handle, which {@code {handle}} stands for in its requests (EH-D8), or null. */
   private final String mHandle;
 
-  /** The {@code release} of the nested binding of a child (EH-D8 point 3), or null. */
+  /** The {@code release} of the nested binding of an instance made for a handle (EH-D8 point 3), or null. */
   private final Map<?, ?> mRelease;
 
-  /** The transport that issued the handle of a child, to which its {@code release} goes (EO-D36 point 3), or null. */
-  private final HttpTransport mIssuer;
+  /** Makes the instance for a handle that a method returned (EO-D36 point 3). */
+  private final HandleMaker mMaker;
 
   /** Whether a method of the contract has an any, so that a call is checked (JH-D35 point 2). */
   private final boolean mChecksAny;
 
   private final AtomicBoolean mReleased = new AtomicBoolean();
+
+  /**
+   * Makes the ordinary, independent instance for a handle (EO-D36 point 3, JP-D17 point 1).
+   */
+  @FunctionalInterface
+  interface HandleMaker {
+
+    /**
+     * @param name the schema name of the method that returned the handle
+     * @param iface the contract of the new instance
+     * @param nestedBinding the nested binding of the result
+     * @param handle the handle
+     * @param release the {@code release} of the nested binding, or null
+     * @return the object of the new instance, which the host knows
+     */
+    Object make(String name, Class<?> iface, Map<?, ?> nestedBinding, String handle, Map<?, ?> release);
+  }
 
   /**
    * @param componentId the component id
@@ -70,12 +87,19 @@ final class HttpProxy
    *   {@link HttpShimUnavailableException} when the instance is stopped
    */
   HttpProxy(String componentId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport) {
-    this(componentId, iface, binding, transport, null, null, null);
+    this(componentId, iface, binding, transport, null, null, (name, type, nested, h, r) -> {
+      throw new TengriException("The component '" + componentId + "' cannot make an instance for a handle");
+    });
   }
 
-  private HttpProxy(String componentId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport, String handle,
-    Map<?, ?> release, HttpTransport issuer) {
-    mIssuer = issuer;
+  /**
+   * @param handle the handle of an instance made for a handle, or null for a component
+   * @param release the {@code release} of its nested binding, or null
+   * @param maker makes the instance for a handle that a method returns
+   */
+  HttpProxy(String componentId, Class<?> iface, Map<?, ?> binding, Supplier<HttpTransport> transport, String handle,
+    Map<?, ?> release, HandleMaker maker) {
+    mMaker = maker;
     mComponentId = componentId;
     mInterface = iface;
     mChecksAny = AnyCallCheck.hasAny(iface);
@@ -87,7 +111,7 @@ final class HttpProxy
   }
 
   /**
-   * @param binding a {@code binding} map, or the nested binding of a child
+   * @param binding a {@code binding} map, or the nested binding of a handle
    * @return whether the binding has a {@code report} entry (EH-D10), so that its proxy implements
    *   {@link TengriCapabilityReporter}
    */
@@ -159,16 +183,15 @@ final class HttpProxy
   }
 
   /**
-   * Sends the {@code release} request of a child (EH-D8 point 3), once. A failure is logged, because the child is gone
-   * for the caller in any case. A component, which has no handle, and a binding with no {@code release} send nothing.
+   * Sends the {@code release} request of an instance made for a handle (EH-D8 point 3, EO-D36 point 3), once, to the
+   * transport that the instance has now. A failure is logged, because the instance is gone in any case. A component,
+   * which has no handle, and a binding with no {@code release} send nothing.
    */
-  private void release() {
+  void release() {
     if (mHandle == null || !mReleased.compareAndSet(false, true) || mRelease == null) return;
     try {
       Map<?, ?> request = (Map<?, ?>) mRelease.get("request");
-      // the release goes to the transport that issued the handle; with a stopped instance it still raises as before
-      HttpTransport current = mTransport.get();
-      HttpTransport transport = mIssuer == null ? current : mIssuer;
+      HttpTransport transport = mTransport.get();
       HttpRequest httpRequest = transport.request(request, new HandleScope(transport, Map.of()));
       HttpResponse<byte[]> response = transport.send(httpRequest);
       int status = response.statusCode();
@@ -182,7 +205,7 @@ final class HttpProxy
     }
   }
 
-  /** The values of a request of a child: the config of the instance, the handle and the parameters of the method. */
+  /** The values of a request of an instance made for a handle: the config of the instance, the handle and the parameters of the method. */
   private final class HandleScope
     implements BindingRequest.Scope {
 
@@ -226,10 +249,6 @@ final class HttpProxy
       if (mReport == null) throw new TengriException("The binding of the component '" + mComponentId
         + "' has no report");
       return report(args[0]);
-    }
-    if (mHandle != null && method.getDeclaringClass() == AutoCloseable.class && method.getName().equals("close")) {
-      release();
-      return null;
     }
     String schemaName = schemaName(method);
     if (!(mMethods.get(schemaName) instanceof Map<?, ?> binding)) throw new TengriException(
@@ -441,7 +460,7 @@ final class HttpProxy
         return json(method, (Map<?, ?>) resultBinding, response, body);
       }
       case "handle" -> {
-        return handle(method, (Map<?, ?>) resultBinding, responseBinding, response, body, transport);
+        return handle(method, (Map<?, ?>) resultBinding, responseBinding, response, body);
       }
       default -> throw new TengriException("The result of the method '" + method.getName() + "' has the encoding '"
         + encoding + "', which is not supported");
@@ -449,11 +468,12 @@ final class HttpProxy
   }
 
   /**
-   * Reads the handle of a method whose result is a component (EH-D8 points 1 and 2) and makes the child that its calls go
-   * to. The proxy of the contract that wraps the instance (JH-D31) makes it an instance (EO-D35).
+   * Reads the handle of a method whose result is a component (EH-D8 points 1 and 2) and has the shim make the instance
+   * that its calls go to (EO-D36 point 3). The proxy of the contract that wraps the creator turns it into the proxy of
+   * that instance (JH-D49 point 1).
    */
   private Object handle(Method method, Map<?, ?> resultBinding, Map<?, ?> responseBinding, HttpResponse<byte[]> response,
-    String body, HttpTransport issuer) {
+    String body) {
     String name = schemaName(method);
     if (!TengriProxy.isMarked(mInterface)) throw new TengriException("The method '" + name + "' returns a handle, but "
       + mInterface.getName() + " is not marked with @ReturnsInstance");
@@ -497,9 +517,7 @@ final class HttpProxy
       throw new HttpFailureException("The answer to '" + method.getName() + "' gives no handle at '" + path + "'",
         status, body);
     }
-    HttpProxy child = new HttpProxy(mComponentId + "/" + name, mInterface, nestedBinding, mTransport, handle,
-      (Map<?, ?>) release, issuer);
-    Object object = newProxy(mInterface, nestedBinding, child, true);
+    Object object = mMaker.make(name, mInterface, nestedBinding, handle, (Map<?, ?>) release);
     return optional ? Optional.of(object) : object;
   }
 

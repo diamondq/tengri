@@ -34,9 +34,9 @@ final class BindingCheck {
       if (!(e.getValue() instanceof Map<?, ?> method)) continue;
       if (nested && iface != null && hasHandleParameter(iface, name)) throw new IllegalArgumentException(
         "the method '" + name + "' of a nested binding has a parameter named 'handle' in the contract (EH-D9 point 2)");
-      if (method.get("response") instanceof Map<?, ?> response && response.get("binding") instanceof Map<?, ?> child) {
-        checkRelease(name, child.get("release"));
-        checkMethods(child.get("methods"), iface, true);
+      if (method.get("response") instanceof Map<?, ?> response && response.get("binding") instanceof Map<?, ?> binding) {
+        checkRelease(name, binding.get("release"));
+        checkMethods(binding.get("methods"), iface, true);
       }
     }
   }

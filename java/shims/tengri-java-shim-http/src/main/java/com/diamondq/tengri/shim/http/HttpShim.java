@@ -2,11 +2,11 @@ package com.diamondq.tengri.shim.http;
 
 import com.diamondq.tengri.JavaShim;
 import com.diamondq.tengri.ComponentCapabilities;
-import com.diamondq.tengri.InstanceChildren;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.ComponentFinder;
@@ -30,7 +30,6 @@ import com.diamondq.tengri.shim.ShimNotConfiguredException;
 import java.io.IOException;
 import java.io.Reader;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLDecoder;
@@ -150,7 +149,7 @@ public final class HttpShim
   public ShimConfigDescription describeShim() {
     return new ShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDERS,
       "The folders whose *.yaml component files (not those of their sub-folders) are read, one folder on each line",
-      ConfigEntryKind.texts, true, false, null)));
+      ConfigEntryKind.texts, true, false, null, null)));
   }
 
   @Override
@@ -499,20 +498,20 @@ public final class HttpShim
     collect(def.binding, false, false, named);
     List<ConfigEntryDescription> result = new ArrayList<>();
     result.add(new ConfigEntryDescription(ENTRY_BASE_URL, "The base URL of the server, an absolute http or https URL",
-      ConfigEntryKind.text, def.requires.isEmpty(), false, def.defaults.get(ENTRY_BASE_URL)));
+      ConfigEntryKind.text, def.requires.isEmpty(), false, def.defaults.get(ENTRY_BASE_URL), null));
     result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE, "The path of the trust store file for TLS",
-      ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_TRUST_STORE)));
+      ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_TRUST_STORE), null));
     result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE_PASSWORD, "The password of the trust store file",
-      ConfigEntryKind.text, false, true, def.defaults.get(ENTRY_TRUST_STORE_PASSWORD)));
+      ConfigEntryKind.text, false, true, def.defaults.get(ENTRY_TRUST_STORE_PASSWORD), null));
     result.add(new ConfigEntryDescription(ENTRY_TIMEOUT_SECONDS, "The timeout of a request, in seconds",
       ConfigEntryKind.number, false, false, def.defaults.getOrDefault(ENTRY_TIMEOUT_SECONDS,
-        DEFAULT_TIMEOUT_SECONDS)));
+        DEFAULT_TIMEOUT_SECONDS), null));
     for (Map.Entry<String, Boolean> e : named.entrySet()) {
       String name = e.getKey();
       if (name.equals(ENTRY_BASE_URL) || name.equals(ENTRY_TRUST_STORE) || name.equals(ENTRY_TRUST_STORE_PASSWORD)
         || name.equals(ENTRY_TIMEOUT_SECONDS)) continue;
       result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding", ConfigEntryKind.text,
-        true, e.getValue(), def.defaults.get(name)));
+        true, e.getValue(), def.defaults.get(name), null));
     }
     return result;
   }
@@ -635,6 +634,15 @@ public final class HttpShim
     /** The services that the instance uses (JP-D13), started by this instance. */
     List<Hold> holds = List.of();
 
+    /** The handle of an instance made for a handle (EO-D36 point 3), or null for an instance of a component. */
+    String handle;
+
+    /** The proxy handler of an instance made for a handle, which sends its {@code release}, or null. */
+    HttpProxy handler;
+
+    /** The component reference of an instance made for a handle, or null for the reference of the component. */
+    ComponentRef ref;
+
     /** True when the {@code baseUrl} of the config came from the services and not from the config (JP-D13 point 2). */
     boolean derived;
 
@@ -654,16 +662,12 @@ public final class HttpShim
     }
 
     InstanceRef view() {
-      return new InstanceRef(id, def.ref(), new LinkedHashMap<>(capabilities), null);
+      return new InstanceRef(id, ref != null ? ref : def.ref(), new LinkedHashMap<>(capabilities));
     }
   }
 
   /** The instances, by instance id, in the order of their start. */
   private final Map<String, Instance> mInstances = new LinkedHashMap<>();
-
-  /** The child instances: the components that a method returned as a handle (EO-D35, EH-D8, JP-D17). */
-  private final InstanceChildren mChildren = new InstanceChildren(() -> mTengri, () -> UUID.randomUUID().toString(),
-    this::childCapabilities);
 
   /**
    * Makes the check of {@code start} (JP-D2): the health request of the binding, or a connection to the base URL.
@@ -780,28 +784,50 @@ public final class HttpShim
   }
 
   /**
-   * Asks a new child for its capabilities (EO-D36 point 4, JP-D17 point 3), with the values of its parent as the
-   * described ones. When the call fails the child is closed, which releases its handle, and the call that returned it
-   * fails.
+   * Makes the ordinary instance for a handle that a method of {@code issuer} returned (EO-D36 point 3, JP-D17 point 1).
+   * It has its own instance id, its own transport, made from the config of the instance that returned it, and the
+   * described values of the contract, which its {@code report} entry may replace (EO-D36 point 4). It is listed by
+   * {@code running}, and stopped, restarted and reconfigured as any other: the stop, restart and reconfigure of the
+   * instance that returned it do not touch it (EO-D35 point 3). When its capabilities call fails, the handle is
+   * released and the call that returned it fails.
+   *
+   * @return the object of the new instance, which the host knows
    */
-  private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
-    String id = Proxy.isProxyClass(child.getClass()) && Proxy.getInvocationHandler(child) instanceof HttpProxy
-      ? child.toString() : child.getClass().getName();
+  private Object newHandleInstance(Instance issuer, String name, Class<?> iface, Map<?, ?> nestedBinding,
+    String handle, Map<?, ?> release) {
+    Map<String, String> config;
+    synchronized (mLock) {
+      config = issuer.config;
+    }
+    HttpTransport transport;
     try {
-      return ComponentCapabilities.ask(id, child, parentValues);
+      transport = new HttpTransport(config);
+    }
+    catch (IOException | GeneralSecurityException | ConfigInvalidException | RuntimeException ex) {
+      throw new TengriException("The instance for the handle '" + handle + "' of " + issuer.def.id + " cannot be made: "
+        + ex, ex);
+    }
+    Instance made = new Instance(issuer.def, config, transport);
+    made.handle = handle;
+    made.ref = new ComponentRef(issuer.def.id + "/" + name, issuer.def.contractId);
+    HttpProxy handler = new HttpProxy(issuer.def.id + "/" + name, iface, nestedBinding, made::transportForCall, handle,
+      release, (n, type, nested, h, r) -> newHandleInstance(made, n, type, nested, h, r));
+    made.handler = handler;
+    made.target = HttpProxy.newProxy(iface, nestedBinding, handler, false);
+    made.object = wrap(iface, made.target, made);
+    try {
+      // EO-D33, EO-D36 point 4: the new instance answers with its own described values, before the call returns
+      askCapabilities(made);
     }
     catch (ComponentFailedException | RuntimeException ex) {
-      if (child instanceof AutoCloseable closeable) {
-        try {
-          closeable.close();
-        }
-        catch (Exception closeFailure) {
-          LOG.log(Level.WARNING, "The child " + id + " was not released: " + closeFailure);
-        }
-      }
+      release(made);
       if (ex instanceof RuntimeException runtime) throw runtime;
       throw new TengriException(ex.getMessage(), ex);
     }
+    synchronized (mLock) {
+      mInstances.put(made.id, made);
+    }
+    return made.target;
   }
 
   // ---- required services (JP-D13, JP-D14) ----
@@ -946,17 +972,19 @@ public final class HttpShim
       folders();
     }
     String id = instance == null ? null : instance.instanceId();
-    // EO-D35 point 3: the children of an instance stop first, while its transport still works, and a child stops alone
-    mChildren.stopChildrenOf(id);
-    if (mChildren.stop(id)) return;
+    // EO-D35 point 3: only this stop ends the instance, and no other instance stops with it
     synchronized (mLock) {
       if (id != null) removed = mInstances.remove(id);
     }
     if (removed != null) release(removed);
   }
 
-  /** Closes the transport of an instance that is no longer kept; its calls then raise HttpShimUnavailable. */
+  /**
+   * Sends the {@code release} of an instance made for a handle (EO-D36 point 3), closes the transport of an instance
+   * that is no longer kept, and stops its services; its calls then raise HttpShimUnavailable.
+   */
   private static void release(Instance instance) {
+    if (instance.handler != null) instance.handler.release();
     HttpTransport transport = instance.transport;
     instance.transport = null;
     if (transport != null) transport.close();
@@ -968,8 +996,6 @@ public final class HttpShim
   @Override
   public void restart(InstanceRef instance)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
-    // EO-D35 point 2, JP-D17 point 2: the shim cannot rebuild a child from a config
-    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     Map<String, String> config;
     List<Hold> live;
@@ -979,8 +1005,8 @@ public final class HttpShim
       live = found.holds;
       derived = found.derived;
     }
-    // JP-D13 point 4: a service that no longer runs is started again
-    List<Hold> holds = acquire(found.def, live);
+    // JP-D13 point 4: a service that no longer runs is started again; an instance for a handle uses none
+    List<Hold> holds = found.handle != null ? List.of() : acquire(found.def, live);
     HttpTransport made;
     try {
       if (derived) {
@@ -1003,8 +1029,7 @@ public final class HttpShim
   /**
    * Gives an instance the new config, services and transport, asks it for its capabilities (EO-D23 point 1) and, when
    * that fails, puts the old ones back and closes the new transport and the new services (EO-D30 point 2). On success
-   * the children stop first, while the old transport that issued their handles is still open (EO-D35 point 3), and then the old
-   * transport closes.
+   * the old transport closes (EO-D36 point 3).
    */
   private void switchTo(Instance found, Map<String, String> config, HttpTransport made, List<Hold> holds,
     boolean derived, List<Hold> live)
@@ -1034,27 +1059,20 @@ public final class HttpShim
       releaseFresh(holds, live);
       throw ex;
     }
-    // EO-D35 point 3: the new object answered, so the children stop (deepest first, with their release to the transport that
-    // issued the handle)
-    try {
-      mChildren.stopChildrenOf(found.id);
-    }
-    finally {
-      if (previous.transport != null) previous.transport.close();
-    }
+    // EO-D35 point 3: no instance stops with this one, and the old transport is no longer kept
+    if (previous.transport != null) previous.transport.close();
   }
 
   @Override
   public void reconfigure(InstanceRef instance, ComponentConfig config)
     throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
-    mChildren.requireRestartable(instance == null ? null : instance.instanceId());
     Instance found = instance(instance);
     List<Hold> live;
     synchronized (mLock) {
       live = found.holds;
     }
-    List<Hold> holds = acquire(found.def, live);
-    boolean derived = !found.def.requires.isEmpty() && !hasBase(found.def, config);
+    List<Hold> holds = found.handle != null ? List.of() : acquire(found.def, live);
+    boolean derived = found.handle == null && !found.def.requires.isEmpty() && !hasBase(found.def, config);
     Map<String, String> effective;
     HttpTransport made;
     try {
@@ -1105,7 +1123,6 @@ public final class HttpShim
       List<InstanceRef> result = new ArrayList<>();
       for (Instance i : mInstances.values())
         result.add(i.view());
-      result.addAll(mChildren.running());
       return result;
     }
   }
@@ -1113,8 +1130,6 @@ public final class HttpShim
   @Override
   public Object resolve(InstanceRef instance)
     throws InstanceNotFoundException {
-    Optional<Object> child = mChildren.resolve(instance == null ? null : instance.instanceId());
-    if (child.isPresent()) return child.get();
     Instance found = instance(instance);
     synchronized (mLock) {
       ensureObject(found);
@@ -1123,9 +1138,9 @@ public final class HttpShim
   }
 
   /**
-   * Makes the instance of an instance when it has none, and wraps it for a contract that is marked
-   * {@code @ReturnsInstance}, so that a component that a method returns becomes a child instance (EO-D35, JH-D31).
-   * Call it with the lock.
+   * Makes the object of an instance when it has none, and wraps it for a contract that is marked
+   * {@code @ReturnsInstance}, so that a component that a method returns is turned into the proxy of its instance, as
+   * the host knows it (EO-D36 point 1, JH-D49 point 1). Call it with the lock.
    */
   private void ensureObject(Instance instance) {
     if (instance.object != null) return;
@@ -1139,12 +1154,12 @@ public final class HttpShim
   private <T> Object wrap(Class<T> iface, Object target, Instance instance) {
     // JH-D41: the JT-I8 and JE-I8 shims keep one stable proxy per instance, but this shim has no in-place swap in
     // the design, so it keeps the real object for a contract with nothing to hand over or to check
-    if (!com.diamondq.tengri.TengriProxy.isMarked(iface)) return target;
-    return mChildren.wrap(iface, iface.cast(target), () -> {
+    if (!TengriProxy.isMarked(iface)) return target;
+    return TengriProxy.wrap(iface, iface.cast(target), () -> {
       synchronized (mLock) {
-        return mInstances.get(instance.id) == instance ? instance.view() : null;
+        return mInstances.get(instance.id) == instance;
       }
-    });
+    }, TengriProxy.known(() -> mTengri));
   }
 
   /**
@@ -1152,14 +1167,15 @@ public final class HttpShim
    *
    * @throws TengriException when the file names no usable class
    */
-  private static Object makeObject(Instance instance) {
+  private Object makeObject(Instance instance) {
     ComponentDef def = instance.def;
     Class<?> iface = null;
     if (def.javaInterface != null) iface = loadInterface(def, def.javaInterface);
     if (def.adapter != null) return makeAdapter(instance, iface);
     if (iface == null) throw new TengriException("The component file " + def.file.path() + " names neither '"
       + KEY_JAVA_INTERFACE + "' nor '" + KEY_ADAPTER + "', so the component has no Java object");
-    HttpProxy handler = new HttpProxy(def.id, iface, def.binding, instance::transportForCall);
+    HttpProxy handler = new HttpProxy(def.id, iface, def.binding, instance::transportForCall, null, null,
+      (name, type, nested, handle, release) -> newHandleInstance(instance, name, type, nested, handle, release));
     return HttpProxy.newProxy(iface, def.binding, handler, false);
   }
 
@@ -1220,8 +1236,7 @@ public final class HttpShim
   /** Drops every instance. The servers are not touched (JP-D3), but the services that an instance started are stopped. */
   @Override
   public void close() {
-    // EO-D35 point 3: the children end first, which releases their handles
-    mChildren.closeAll();
+    // EO-D35 point 3: the close of the host ends every instance, and each instance for a handle sends its release
     List<Instance> dropped;
     synchronized (mLock) {
       dropped = new ArrayList<>(mInstances.values());

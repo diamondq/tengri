@@ -3,14 +3,16 @@ package com.diamondq.tengri.shim.http;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TestHost;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.shim.ConfigInvalidException;
-import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.InstanceRef;
@@ -34,7 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A method that returns an instance as a handle gives a child instance (EH-D8, EO-D35, JP-D17). */
+/** A method that returns a handle gives an ordinary, independent instance (EH-D8, EO-D35, EO-D36, JP-D17, JH-D49). */
 class HttpShimHandleTest {
 
   private static final String HANDLES = """
@@ -107,6 +109,8 @@ class HttpShimHandleTest {
 
   private final HttpShim mShim = new HttpShim();
 
+  private Tengri mTengri;
+
   private HttpServer mServer;
 
   private final List<String> mSeen = new CopyOnWriteArrayList<>();
@@ -117,17 +121,18 @@ class HttpShimHandleTest {
 
   private volatile String mFixed;
 
-  private volatile String mParentCaps = "null";
+  private volatile String mCreatorCaps = "null";
 
-  private volatile String mChildCaps = "null";
+  private volatile String mHandleCaps = "null";
 
-  private volatile int mChildCapsStatus = 200;
+  private volatile int mHandleCapsStatus = 200;
 
-  private volatile int mParentCapsStatus = 200;
+  private volatile int mCreatorCapsStatus = 200;
 
   @BeforeEach
   void setUp() throws Exception {
-    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.toString())));
+    // the host knows the instances of the shim, so that a handle is turned into the proxy of its instance (JH-D49 point 1)
+    mTengri = TestHost.host("http", mShim, new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.toString())));
     mServer = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     mServer.createContext("/", ex -> {
       String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -141,19 +146,19 @@ class HttpShimHandleTest {
         reply = "{\"data\":{\"id\":\"" + (mFixed != null ? mFixed : (path.startsWith("/models/") ? "i" : "h") + mCounter
           .incrementAndGet()) + "\"}}";
       else if (verb.equals("POST") && path.equals("/maybe")) reply = "{\"data\":{}}";
-      else if (verb.equals("GET") && path.equals("/name")) reply = "parent";
+      else if (verb.equals("GET") && path.equals("/name")) reply = "creator";
       else if (verb.equals("GET") && path.endsWith("/name")) {
         String[] parts = path.split("/");
         reply = "name-" + parts[parts.length - 2];
       }
       else if (verb.equals("DELETE")) status = 204;
       else if (path.equals("/caps")) {
-        reply = mParentCaps;
-        status = mParentCapsStatus;
+        reply = mCreatorCaps;
+        status = mCreatorCapsStatus;
       }
       else if (path.endsWith("/caps")) {
-        reply = mChildCaps;
-        status = mChildCapsStatus;
+        reply = mHandleCaps;
+        status = mHandleCapsStatus;
       }
       byte[] out = reply.getBytes(StandardCharsets.UTF_8);
       ex.sendResponseHeaders(status, out.length == 0 ? -1 : out.length);
@@ -193,8 +198,31 @@ class HttpShimHandleTest {
     return (HandleApi) mShim.resolve(instance);
   }
 
-  private List<InstanceRef> children() {
-    return mShim.running().stream().filter(i -> i.parentInstanceId() != null).toList();
+  /** The instances that were made for a handle: those whose component is named after the method. */
+  private List<InstanceRef> handles() {
+    return mShim.running().stream().filter(i -> i.component().componentId().contains("/")).toList();
+  }
+
+  /** A second server, whose every answer is {@code other}, except the empty answers of a release and a report. */
+  private HttpServer otherServer(List<String> seen) throws IOException {
+    HttpServer other = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    other.createContext("/", ex -> {
+      ex.getRequestBody().readAllBytes();
+      String path = ex.getRequestURI().getPath();
+      seen.add(ex.getRequestMethod() + " " + path);
+      boolean delete = ex.getRequestMethod().equals("DELETE");
+      byte[] out = delete ? new byte[0] : (path.endsWith("/caps") ? "null" : "other").getBytes(StandardCharsets.UTF_8);
+      ex.sendResponseHeaders(delete ? 204 : 200, out.length == 0 ? -1 : out.length);
+      if (out.length > 0) ex.getResponseBody().write(out);
+      ex.close();
+    });
+    other.start();
+    return other;
+  }
+
+  private static ComponentConfig configOf(HttpServer server) {
+    return new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, "http://" + server.getAddress().getHostString() + ":"
+      + server.getAddress().getPort(), "token", "t0", "region", "eu"));
   }
 
   private long count(String request) {
@@ -206,257 +234,288 @@ class HttpShimHandleTest {
   }
 
   @Test
-  void eh_d8_a_handle_is_read_from_the_body_and_the_calls_of_the_child_carry_it() throws Exception {
-    HandleApi parent = object(start("handles"));
-    HandleApi child = parent.withModel("big");
+  void eh_d8_a_handle_is_read_from_the_body_and_the_calls_of_the_handle_instance_carry_it() throws Exception {
+    HandleApi creator = object(start("handles"));
+    HandleApi made = creator.withModel("big");
     assertEquals("{\"model\":\"big\"}", mBodies.get("/models"));
-    assertEquals("name-h1", child.name());
+    assertEquals("name-h1", made.name());
     assertTrue(mSeen.contains("GET /models/h1/name"));
-    // the parent keeps its own methods, and the child does not reuse them
-    assertEquals("parent", parent.name());
-    assertThrows(TengriException.class, () -> child.maybeModel("x"));
+    // the creator keeps its own methods, and the instance for the handle does not reuse them
+    assertEquals("creator", creator.name());
+    assertThrows(TengriException.class, () -> made.maybeModel("x"));
   }
 
   @Test
-  void eo_d35_the_child_is_an_instance_with_the_parent_id_and_the_component_id_of_the_method() throws Exception {
+  void eo_d35_the_instance_for_a_handle_is_an_ordinary_instance_with_its_own_id_and_component_ref() throws Exception {
     InstanceRef started = start("handles");
-    HandleApi child = object(started).withModel("big");
-    List<InstanceRef> children = children();
-    assertEquals(1, children.size());
-    InstanceRef instance = children.get(0);
-    assertEquals(started.instanceId(), instance.parentInstanceId());
+    HandleApi made = object(started).withModel("big");
+    List<InstanceRef> handles = handles();
+    assertEquals(1, handles.size());
+    InstanceRef instance = handles.get(0);
     assertEquals(new ComponentRef("handles/withModel", "com.diamondq.tengri.test.HandleApi"), instance.component());
     assertNotEquals(started.instanceId(), instance.instanceId());
+    // its capability values start from its own described values, and not from those of its creator
     assertEquals(values(false, 1), instance.capabilities());
     assertEquals(2, mShim.running().size());
-    assertEquals(child.name(), ((HandleApi) mShim.resolve(instance)).name());
+    assertEquals(made.name(), ((HandleApi) mShim.resolve(instance)).name());
+    // the host finds it, by the component id of the instance and as the instance of its object
+    assertEquals(1, mTengri.finder(HandleApi.class).find("(componentId=handles/withModel)").size());
+    assertEquals(instance.instanceId(), mTengri.instanceOf(made).orElseThrow().instanceId().replaceFirst("^[^:]*:", ""));
   }
 
   @Test
-  void jp_d17_the_stop_of_a_child_sends_the_release_request_once() throws Exception {
+  void jh_d49_the_result_is_the_proxy_of_the_instance_that_the_host_knows() throws Exception {
+    HandleApi made = object(start("handles")).withModel("big");
+    assertSame(made, mShim.resolve(handles().get(0)));
+    assertTrue(mTengri.knownInstance(made).isPresent());
+  }
+
+  @Test
+  void jp_d17_the_stop_of_an_instance_for_a_handle_sends_the_release_request_once() throws Exception {
     InstanceRef started = start("handles");
-    HandleApi parent = object(started);
-    HandleApi child = parent.withModel("big");
-    InstanceRef instance = children().get(0);
+    HandleApi creator = object(started);
+    HandleApi made = creator.withModel("big");
+    InstanceRef instance = handles().get(0);
     assertEquals(0, count("DELETE /models/h1"));
     mShim.stop(instance);
     mShim.stop(instance);
     assertEquals(1, count("DELETE /models/h1"));
-    assertTrue(children().isEmpty());
-    assertThrows(IllegalStateException.class, child::name);
-    // the parent goes on
-    assertEquals("parent", parent.name());
+    assertTrue(handles().isEmpty());
+    assertThrows(IllegalStateException.class, made::name);
+    // the creator goes on
+    assertEquals("creator", creator.name());
     assertEquals(1, mShim.running().size());
   }
 
   @Test
-  void jp_d17_the_stop_of_a_parent_releases_its_children_first() throws Exception {
-    InstanceRef started = start("handles");
-    HandleApi parent = object(started);
-    HandleApi first = parent.withModel("a");
-    HandleApi second = parent.withModel("b");
-    mShim.stop(started);
+  void eo_d36_the_instance_is_stopped_by_whoever_has_its_proxy_through_the_finder() throws Exception {
+    HandleApi made = object(start("handles")).withModel("big");
+    var finder = mTengri.finder(HandleApi.class);
+    finder.stop(finder.instanceOf(made).orElseThrow());
     assertEquals(1, count("DELETE /models/h1"));
-    assertEquals(1, count("DELETE /models/h2"));
-    assertTrue(mShim.running().isEmpty());
-    assertThrows(IllegalStateException.class, first::name);
-    assertThrows(IllegalStateException.class, second::name);
+    assertTrue(handles().isEmpty());
+    assertThrows(IllegalStateException.class, made::name);
   }
 
   @Test
-  void jp_d17_the_close_of_the_shim_releases_the_children() throws Exception {
+  void eo_d35_the_stop_of_the_creator_stops_no_instance_that_it_made() throws Exception {
+    InstanceRef started = start("handles");
+    HandleApi first = object(started).withModel("a");
+    HandleApi second = object(started).withModel("b");
+    mShim.stop(started);
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals(0, count("DELETE /models/h2"));
+    assertEquals(2, mShim.running().size());
+    assertEquals("name-h1", first.name());
+    assertEquals("name-h2", second.name());
+    // the instances end with the close of the host, which releases each
+    mShim.close();
+    assertEquals(1, count("DELETE /models/h1"));
+    assertEquals(1, count("DELETE /models/h2"));
+    assertThrows(IllegalStateException.class, first::name);
+  }
+
+  @Test
+  void eo_d36_the_close_of_the_shim_releases_the_instances_for_handles() throws Exception {
     object(start("handles")).withModel("a");
     mShim.close();
     assertEquals(1, count("DELETE /models/h1"));
   }
 
   @Test
-  void eh_d8_a_second_call_that_gives_the_same_handle_makes_a_second_child() throws Exception {
+  void eo_d36_a_second_call_that_gives_the_same_handle_makes_a_second_instance() throws Exception {
     mFixed = "same";
-    HandleApi parent = object(start("handles"));
-    HandleApi first = parent.withModel("a");
-    HandleApi second = parent.withModel("b");
-    List<InstanceRef> children = children();
-    assertEquals(2, children.size());
-    assertNotEquals(children.get(0).instanceId(), children.get(1).instanceId());
-    mShim.stop(children.get(0));
+    HandleApi creator = object(start("handles"));
+    HandleApi first = creator.withModel("a");
+    HandleApi second = creator.withModel("b");
+    List<InstanceRef> handles = handles();
+    assertEquals(2, handles.size());
+    assertNotEquals(handles.get(0).instanceId(), handles.get(1).instanceId());
+    mShim.stop(handles.get(0));
     assertEquals(1, count("DELETE /models/same"));
     assertThrows(IllegalStateException.class, first::name);
     assertEquals("name-same", second.name());
-    mShim.stop(children.get(1));
+    mShim.stop(handles.get(1));
     assertEquals(2, count("DELETE /models/same"));
   }
 
   @Test
-  void eh_d8_a_child_may_return_a_child_that_ends_with_it() throws Exception {
+  void eo_d35_an_instance_for_a_handle_may_make_another_and_each_is_independent() throws Exception {
     InstanceRef started = start("handles");
-    HandleApi child = object(started).withModel("a");
-    HandleApi inner = child.withModel("b");
+    HandleApi made = object(started).withModel("a");
+    HandleApi inner = made.withModel("b");
     assertEquals("name-i2", inner.name());
-    List<InstanceRef> children = children();
-    assertEquals(2, children.size());
-    assertEquals(children.get(0).instanceId(), children.get(1).parentInstanceId());
-    mShim.stop(children.get(0));
-    assertEquals(1, count("DELETE /inner/i2"));
+    List<InstanceRef> handles = handles();
+    assertEquals(2, handles.size());
+    mShim.stop(handles.get(0));
+    // the stop of the first sends its own release, and the second goes on
     assertEquals(1, count("DELETE /models/h1"));
-    assertTrue(children().isEmpty());
+    assertEquals(0, count("DELETE /inner/i2"));
+    assertEquals("name-i2", inner.name());
+    assertEquals(1, handles().size());
+    mShim.stop(handles.get(1));
+    assertEquals(1, count("DELETE /inner/i2"));
+    assertTrue(handles().isEmpty());
   }
 
   @Test
-  void eh_d8_a_binding_with_no_nested_methods_gives_a_child_whose_methods_are_unavailable() throws Exception {
-    HandleApi child = object(start("bare")).withModel("a");
-    assertEquals(1, children().size());
-    assertThrows(TengriException.class, child::name);
-    mShim.stop(children().get(0));
+  void eh_d8_a_binding_with_no_nested_methods_gives_an_instance_whose_methods_are_unavailable() throws Exception {
+    HandleApi made = object(start("bare")).withModel("a");
+    assertEquals(1, handles().size());
+    assertThrows(TengriException.class, made::name);
+    mShim.stop(handles().get(0));
     assertTrue(mSeen.stream().noneMatch(s -> s.startsWith("DELETE")));
   }
 
   @Test
   void eh_d8_a_missing_handle_is_an_http_failure_or_an_empty_optional() throws Exception {
-    HandleApi parent = object(start("handles"));
-    assertEquals(Optional.empty(), parent.maybeModel("x"));
-    assertTrue(children().isEmpty());
+    HandleApi creator = object(start("handles"));
+    assertEquals(Optional.empty(), creator.maybeModel("x"));
+    assertTrue(handles().isEmpty());
   }
 
   @Test
-  void eo_d35_restart_and_reconfigure_of_a_child_raise_not_restartable() throws Exception {
+  void eo_d35_an_instance_for_a_handle_is_restarted_as_any_other() throws Exception {
     InstanceRef started = start("handles");
-    object(started).withModel("a");
-    InstanceRef instance = children().get(0);
-    assertThrows(NotRestartableException.class, () -> mShim.restart(instance));
-    assertThrows(NotRestartableException.class, () -> mShim.reconfigure(instance, config()));
-    // the failed calls leave the child as it was
-    assertEquals(1, children().size());
+    HandleApi made = object(started).withModel("a");
+    InstanceRef instance = handles().get(0);
+    mShim.restart(instance);
+    // the handle stays, and nothing is released
     assertEquals(0, count("DELETE /models/h1"));
+    assertEquals("name-h1", made.name());
+    assertEquals(1, handles().size());
+    assertEquals(instance.instanceId(), handles().get(0).instanceId());
   }
 
   @Test
-  void eo_d35_a_restart_stops_and_releases_the_children_and_the_parent_makes_a_new_one() throws Exception {
-    InstanceRef started = start("handles");
-    HandleApi parent = object(started);
-    HandleApi child = parent.withModel("a");
-    HandleApi inner = child.withModel("b");
-    mShim.restart(started);
-    assertEquals(1, count("DELETE /models/h1"));
-    assertEquals(1, count("DELETE /inner/i2"));
-    // the deepest first
-    assertTrue(mSeen.indexOf("DELETE /inner/i2") < mSeen.indexOf("DELETE /models/h1"));
-    assertTrue(children().isEmpty());
-    assertThrows(IllegalStateException.class, child::name);
-    assertThrows(IllegalStateException.class, inner::name);
-    assertEquals(1, mShim.running().size());
-    // the parent serves calls and makes a new child
-    assertEquals("parent", object(started).name());
-    HandleApi again = object(started).withModel("c");
-    assertEquals(1, children().size());
-    assertEquals("name-" + mCounterHandle(), again.name());
-  }
-
-  @Test
-  void eo_d35_a_reconfigure_stops_and_releases_the_children() throws Exception {
-    InstanceRef started = start("handles");
-    HandleApi child = object(started).withModel("a");
-    mShim.reconfigure(started, config());
-    assertEquals(1, count("DELETE /models/h1"));
-    assertTrue(children().isEmpty());
-    assertThrows(IllegalStateException.class, child::name);
-    assertEquals("name-h2", object(started).withModel("b").name());
-  }
-
-  @Test
-  void eo_d35_a_failed_reconfigure_leaves_the_children_running() throws Exception {
-    InstanceRef started = start("handles");
-    HandleApi child = object(started).withModel("a");
-    ComponentConfig bad = new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, "ftp://nowhere"));
-    assertThrows(ConfigInvalidException.class, () -> mShim.reconfigure(started, bad));
-    assertEquals(1, children().size());
-    assertEquals(0, count("DELETE /models/h1"));
-    assertEquals("name-h1", child.name());
-  }
-
-  @Test
-  void eo_d30_a_reconfigure_whose_report_call_fails_leaves_the_children_running() throws Exception {
-    InstanceRef started = start("handles");
-    HandleApi child = object(started).withModel("a");
-    mParentCapsStatus = 500;
-    assertThrows(ComponentFailedException.class, () -> mShim.reconfigure(started, config()));
-    assertThrows(ComponentFailedException.class, () -> mShim.restart(started));
-    assertEquals(1, children().size());
-    assertEquals(0, count("DELETE /models/h1"));
-    assertEquals("name-h1", child.name());
-    assertEquals("parent", object(started).name());
-  }
-
-  @Test
-  void eo_d35_the_release_of_a_child_goes_to_the_transport_that_issued_its_handle() throws Exception {
-    InstanceRef started = start("handles");
-    object(started).withModel("a");
-    HttpServer other = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+  void eo_d35_an_instance_for_a_handle_is_reconfigured_and_its_release_goes_to_its_new_transport() throws Exception {
     List<String> otherSeen = new CopyOnWriteArrayList<>();
-    other.createContext("/", ex -> {
-      ex.getRequestBody().readAllBytes();
-      otherSeen.add(ex.getRequestMethod() + " " + ex.getRequestURI().getPath());
-      boolean caps = ex.getRequestURI().getPath().equals("/caps");
-      byte[] out = caps ? "null".getBytes(StandardCharsets.UTF_8) : new byte[0];
-      ex.sendResponseHeaders(200, out.length == 0 ? -1 : out.length);
-      if (out.length > 0) ex.getResponseBody().write(out);
-      ex.close();
-    });
-    other.start();
+    HttpServer other = otherServer(otherSeen);
     try {
-      mShim.reconfigure(started, new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, "http://" + other.getAddress()
-        .getHostString() + ":" + other.getAddress().getPort())));
-      assertEquals(1, count("DELETE /models/h1"));
-      assertTrue(otherSeen.stream().noneMatch(r -> r.startsWith("DELETE")));
-      assertTrue(children().isEmpty());
+      HandleApi made = object(start("handles")).withModel("a");
+      InstanceRef instance = handles().get(0);
+      mShim.reconfigure(instance, configOf(other));
+      assertEquals("other", made.name());
+      assertEquals(0, count("DELETE /models/h1"));
+      mShim.stop(instance);
+      assertTrue(otherSeen.contains("DELETE /models/h1"));
+      assertEquals(0, count("DELETE /models/h1"));
     }
     finally {
       other.stop(0);
     }
   }
 
-  private String mCounterHandle() {
-    return "h" + mCounter.get();
+  @Test
+  void eo_d35_a_failed_reconfigure_of_an_instance_for_a_handle_keeps_it_as_it_was() throws Exception {
+    HandleApi made = object(start("handles")).withModel("a");
+    InstanceRef instance = handles().get(0);
+    ComponentConfig bad = new ComponentConfig(Map.of(HttpShim.ENTRY_BASE_URL, "ftp://nowhere"));
+    assertThrows(ConfigInvalidException.class, () -> mShim.reconfigure(instance, bad));
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals("name-h1", made.name());
   }
 
   @Test
-  void eh_d10_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent() throws Exception {
-    mParentCaps = "{\"streaming\":true,\"limit\":5}";
-    mChildCaps = "{\"streaming\":false,\"limit\":9}";
+  void eo_d35_a_restart_of_the_creator_stops_and_releases_no_instance_that_it_made() throws Exception {
+    InstanceRef started = start("handles");
+    HandleApi creator = object(started);
+    HandleApi made = creator.withModel("a");
+    HandleApi inner = made.withModel("b");
+    mShim.restart(started);
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals(0, count("DELETE /inner/i2"));
+    assertEquals(2, handles().size());
+    assertEquals("name-h1", made.name());
+    assertEquals("name-i2", inner.name());
+    assertEquals("creator", creator.name());
+    // the creator makes a new one, and the others stay
+    assertEquals("name-h3", creator.withModel("c").name());
+    assertEquals(3, handles().size());
+  }
+
+  @Test
+  void eo_d35_a_reconfigure_of_the_creator_stops_and_releases_no_instance_that_it_made() throws Exception {
+    InstanceRef started = start("handles");
+    HandleApi made = object(started).withModel("a");
+    mShim.reconfigure(started, config());
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals(1, handles().size());
+    assertEquals("name-h1", made.name());
+    assertEquals("name-h2", object(started).withModel("b").name());
+  }
+
+  @Test
+  void eo_d36_the_release_goes_to_the_transport_of_the_instance_and_the_old_transport_of_the_creator_is_not_kept() throws Exception {
+    List<String> otherSeen = new CopyOnWriteArrayList<>();
+    HttpServer other = otherServer(otherSeen);
+    try {
+      InstanceRef started = start("handles");
+      HandleApi made = object(started).withModel("a");
+      mShim.reconfigure(started, configOf(other));
+      // the instance for the handle still calls the server that gave the handle, with its own transport
+      assertEquals("name-h1", made.name());
+      mShim.stop(handles().get(0));
+      assertEquals(1, count("DELETE /models/h1"));
+      assertTrue(otherSeen.stream().noneMatch(r -> r.startsWith("DELETE")));
+    }
+    finally {
+      other.stop(0);
+    }
+  }
+
+  @Test
+  void eo_d30_a_reconfigure_of_the_creator_whose_report_call_fails_leaves_the_instances_running() throws Exception {
+    InstanceRef started = start("handles");
+    HandleApi made = object(started).withModel("a");
+    mCreatorCapsStatus = 500;
+    assertThrows(ComponentFailedException.class, () -> mShim.reconfigure(started, config()));
+    assertThrows(ComponentFailedException.class, () -> mShim.restart(started));
+    assertEquals(1, handles().size());
+    assertEquals(0, count("DELETE /models/h1"));
+    assertEquals("name-h1", made.name());
+    assertEquals("creator", object(started).name());
+  }
+
+  @Test
+  void eo_d36_an_instance_for_a_handle_is_asked_for_its_capabilities_with_its_own_described_values() throws Exception {
+    mCreatorCaps = "{\"streaming\":true,\"limit\":5}";
+    mHandleCaps = "{\"streaming\":false,\"limit\":9}";
     InstanceRef started = start("handles");
     assertEquals(values(true, 5), started.capabilities());
     object(started).withModel("a");
-    assertEquals(Map.of("streaming", true, "limit", 5L), Json.parse(mBodies.get("/models/h1/caps")));
-    assertEquals(values(false, 9), children().get(0).capabilities());
-    // the parent keeps its own
+    // the described values of the contract, and not the values that its creator reported (EO-D36 point 4)
+    assertEquals(Map.of("streaming", false, "limit", 1L), Json.parse(mBodies.get("/models/h1/caps")));
+    assertEquals(values(false, 9), handles().get(0).capabilities());
+    // the creator keeps its own
     assertEquals(values(true, 5), mShim.running().get(0).capabilities());
   }
 
   @Test
-  void eh_d10_a_child_with_no_answer_keeps_the_values_of_its_parent() throws Exception {
-    mParentCaps = "{\"streaming\":true,\"limit\":5}";
+  void eo_d36_an_instance_with_no_answer_keeps_its_described_values_and_not_those_of_its_creator() throws Exception {
+    mCreatorCaps = "{\"streaming\":true,\"limit\":5}";
     object(start("handles")).withModel("a");
-    assertEquals(values(true, 5), children().get(0).capabilities());
+    assertEquals(values(false, 1), handles().get(0).capabilities());
   }
 
   @Test
-  void eh_d10_a_child_with_no_report_sends_no_request_and_keeps_the_values_of_its_parent() throws Exception {
-    mParentCaps = "{\"streaming\":true,\"limit\":5}";
-    mChildCaps = "{\"streaming\":false,\"limit\":9}";
-    HandleApi child = object(start("bare")).withModel("a");
-    assertEquals(1, children().size());
-    assertEquals(values(false, 1), children().get(0).capabilities());
+  void eh_d10_an_instance_with_no_report_sends_no_request_and_keeps_its_described_values() throws Exception {
+    mCreatorCaps = "{\"streaming\":true,\"limit\":5}";
+    mHandleCaps = "{\"streaming\":false,\"limit\":9}";
+    HandleApi made = object(start("bare")).withModel("a");
+    assertEquals(1, handles().size());
+    assertEquals(values(false, 1), handles().get(0).capabilities());
     assertTrue(mBodies.keySet().stream().noneMatch(p -> p.endsWith("/caps")));
-    assertThrows(TengriException.class, child::name);
+    assertThrows(TengriException.class, made::name);
   }
 
   @Test
-  void eh_d10_a_failing_report_of_a_child_releases_the_handle_and_makes_no_child() throws Exception {
-    mChildCapsStatus = 500;
-    mChildCaps = "{}";
-    HandleApi parent = object(start("handles"));
-    assertThrows(TengriException.class, () -> parent.withModel("a"));
-    assertTrue(children().isEmpty());
+  void eh_d10_a_failing_report_of_a_new_instance_releases_the_handle_and_makes_no_instance() throws Exception {
+    mHandleCapsStatus = 500;
+    mHandleCaps = "{}";
+    HandleApi creator = object(start("handles"));
+    assertThrows(TengriException.class, () -> creator.withModel("a"));
+    assertTrue(handles().isEmpty());
     assertEquals(1, count("DELETE /models/h1"));
   }
 
@@ -472,8 +531,8 @@ class HttpShimHandleTest {
     // and the release sends it
     InstanceRef started = start("secret");
     object(started).withModel("a");
-    assertEquals("name-h1", ((HandleApi) mShim.resolve(children().get(0))).name());
-    mShim.stop(children().get(0));
+    assertEquals("name-h1", ((HandleApi) mShim.resolve(handles().get(0))).name());
+    mShim.stop(handles().get(0));
     assertEquals(1, count("DELETE /models/h1"));
   }
 }

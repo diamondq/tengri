@@ -291,7 +291,7 @@ Summary: JP-I19 Status: done Blocked By: Desc: A name in `errors` that is not a 
 
 ### JP-I20 The HTTP shim makes an ordinary instance for a handle
 
-Summary: JP-I20 Status: todo Blocked By: Desc: The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
+Summary: JP-I20 Status: in progress Blocked By: Desc: The HTTP shim makes an ordinary, independent instance for a returned handle, with no `parentInstanceId`, and no longer stops it when the component that returned it stops, restarts or reconfigures.
 
 - *Covers:* `EO-D35`, `EO-D36`, `JH-D49`
 - *Deliverables:*
@@ -302,6 +302,7 @@ Summary: JP-I20 Status: todo Blocked By: Desc: The HTTP shim makes an ordinary, 
   - `./mvnw.cmd -q install` passes for the HTTP shim
   - nothing in the shim or its page names a child or `parentInstanceId`
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* `HttpShim.newHandleInstance` in `java/shims/tengri-java-shim-http` makes an `Instance` for a handle (its own id, its own `HttpTransport` made from the config of the instance that returned the handle, the component id `<component>/<method>`, no `parentInstanceId`) that `HttpProxy` asks for through its `HandleMaker`; it is in `running()`, is wrapped by `TengriProxy.wrap` with `TengriProxy.known`, sends `release` to its current transport when it stops or the shim closes, and is restarted and reconfigured as any other; `InstanceChildren` is no longer used and the old issuer transport is gone. `HttpShimHandleTest` is rewritten (`eo_d35_*`, `eo_d36_*`, `jh_d49_*`, `eh_d8_*`, `eh_d10_*`, with the test helper `com.diamondq.tengri.TestHost`); the section "A method that returns an instance" of `manual/http-binding.md`. 197 of the 208 tests of the module pass; the 11 of `HttpShimRequiresTest` fail only because the Tengri JAR shim, which `Tengri.builder()` loads, does not build until `JT-I11`
 - *Manual:* `manual/http-binding.md`
 
 ## Coverage
