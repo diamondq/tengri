@@ -1,10 +1,10 @@
 # P-C31 Test name and manual package name left over from the namespace work
 
-Summary: P-C31 Status: accepted Scope: project Desc: Rename the jh_d45_* refusal test in HttpShimErrorNamesTest that really checks JH-D46 and ES-D30, and settle the Java package the manual gives for ConfigSource.
+Summary: P-C31 Status: done Scope: project Desc: Rename the jh_d45_* refusal test in HttpShimErrorNamesTest that really checks JH-D46 and ES-D30, and settle the Java package the manual gives for ConfigSource.
 
 - *Created:* 2026-12-29
 - *Spawned:* `JH-D48`, `JH-I70`, `JH-I72`
-- *Outcome:*
+- *Outcome:* `JH-I72` renamed the refusal test of `HttpShimErrorNamesTest` to `jh_d46_*`. `JH-D48` and `JH-I70` settled the Java package of `ConfigSource` as `com.diamondq.tengri.configsource` and moved the classes, the tests and the manual to it.
 
 Source: observations of the child run of `P-C21`; the user asked for them to be recorded.
 
