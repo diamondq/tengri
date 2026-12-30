@@ -1,10 +1,10 @@
 # P-C21 Share types between contract schemas with an import
 
-Summary: P-C21 Status: accepted Scope: project Desc: Let a contract schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language.
+Summary: P-C21 Status: done Scope: project Desc: Let a contract schema import a type that another schema declares, so that a shared type such as ConfigEntryKind and ConfigEntryDescription is written once in the schema and is one type in every generated language.
 
 - *Created:* 2026-12-28
-- *Spawned:* `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `EH-D11`, `EX-D18`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19`
-- *Outcome:*
+- *Spawned:* `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `JH-D47`, `EH-D11`, `EX-D18`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19`
+- *Outcome:* A contract schema has a required namespace and imports types, errors and contracts (for `instance(...)`) from other contracts, found by id on a search path of folders and zips (`JH-I62` to `JH-I64`). The Java generator writes each contract in the package of its namespace and refers to imported classes without writing them, and an unknown enum name is the invalid-call error (`JH-I65`). `tengri-schemas` holds `Shim`, `ConfigSource`, `Service` and the new `Common` under the folders of their ids, and `ConfigEntryKind` and `ConfigEntryDescription` are one type each (`JH-I67`, `JH-I69`). Every contract id is the full id (`JH-I68`), the HTTP and process shims read an error name bare or qualified (`JP-I18`, `JX-I19`), and the mapping page covers the wire (`JH-I66`). `JH-D47` was added during `JH-I65`: a generated error class is never final.
 
 Source: the discussion of `P-C18` question 1 (a decimal kind for config entries), in which the user asked why `shim.ConfigEntryKind` and `configuration.ConfigEntryKind` are two definitions and whether there can be one.
 
