@@ -129,7 +129,7 @@ Summary: JE-I8 Status: done Blocked By: Desc: `EmbeddedShim` hands out one stabl
 
 ### JE-I9 The embedded shim asks through TengriCapabilityReporter
 
-Summary: JE-I9 Status: blocked Blocked By: JH-I61 Desc: The embedded shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
+Summary: JE-I9 Status: done Blocked By: Desc: The embedded shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
 
 - *Covers:* `EO-D33`, `JH-D43`
 - *Deliverables:*
@@ -139,6 +139,21 @@ Summary: JE-I9 Status: blocked Blocked By: JH-I61 Desc: The embedded shim asks a
 - *Done when:*
   - an embedded component that implements the interface shows its reported values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I61`
+- *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the test objects implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called`, `jh_d43_null_from_the_reporter_keeps_the_described_values` and the reworked `eo_d23_*`, `je_d4_*`, `eo_d25_*`, `eo_d28_*`, `es_d25_*` tests. The embedded shim tests all pass (72 tests, 0 failures). The suite `./mvnw.cmd -q install -fae -Dmaven.test.failure.ignore=true` leaves 11 failing tests, all in `tengri-java-shim-jar` (expected, fixed by `JT-I9`): `JarShimCapabilitiesTest` (6: `jt_d8_find_sees_the_answer_of_the_instance`, `jt_d8_a_failing_capabilities_call_fails_start_and_keeps_no_instance`, `eo_d23_a_reconfigure_with_no_answer_goes_back_to_the_described_values`, `eo_d23_an_answer_replaces_the_values_before_start_returns`, `eo_d23_reconfigure_gives_a_new_answer_and_restart_asks_again`, `jt_d8_a_failing_reconfigure_keeps_the_old_object_config_and_values`), `JarShimChildrenTest` (1: `eo_d25_a_child_starts_with_the_values_of_its_parent_and_its_own_answer_replaces_them`), `JarShimRulesTest` (4: `es_d25_an_answer_that_breaks_a_rule_fails_reconfigure_and_keeps_the_old_values`, `es_d26_an_absent_optional_value_in_an_answer_is_left_out`, `es_d25_an_answer_that_breaks_a_rule_fails_restart`, `es_d25_an_answer_that_breaks_a_rule_fails_start`). No other test fails.
+- *Manual:* `manual/embedded-components.md`
+
+### JE-I10 The embedded shim asks through TengriCapabilityReporter, as JE-D5 says
+
+Summary: JE-I10 Status: blocked Blocked By: JE-D5 Desc: Nothing is left to code: `JE-I9` already makes the embedded shim ask through `TengriCapabilityReporter`, and this item waits for the user to approve `JE-D5`, which says so in the design.
+
+- *Covers:* `JE-D5`
+- *Deliverables:*
+  - Code: none: `JE-I9` did it
+  - Unit tests: the tests of `JE-I9` (`eo_d33_*`, `jh_d43_*`), including that a method named `capabilities` is never called
+  - Manual: `manual/embedded-components.md`, already changed by `JE-I9`
+- *Done when:*
+  - `JE-D5` is approved, and the tests above pass
+- *Implementation Item Dependencies:* `JE-I9`
 - *Manual:* `manual/embedded-components.md`
 
 ## Coverage
@@ -147,6 +162,7 @@ Summary: JE-I9 Status: blocked Blocked By: JH-I61 Desc: The embedded shim asks a
 |---|---|---|
 | `EO-D33` | `JE-I9` | `eo_d33_*` |
 | `JH-D43` | `JE-I9` | `jh_d43_*` |
+| `JE-D5` | `JE-I10` | `eo_d33_*` |
 | `JE-D1` | `JE-I2` | `je_d1_*` |
 | `JE-D2` | `JE-I1`, `JE-I2` | `je_d2_*` |
 | `JE-D3` | `JE-I1`, `JE-I2` | `je_d3_*` |

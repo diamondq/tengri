@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -20,7 +20,7 @@ wins. A file that breaks a rule of this page is not a component: the shim skips 
 | `contractId` | required: the id of the YAML contract that the component implements |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
-| `binding` | required: a map with `program`, optional `health`, and either `methods` or `service` |
+| `binding` | required: a map with `program`, optional `health` and `report`, and either `methods` or `service` |
 | `javaInterface` | optional, for the Java shim only: the fully qualified name of the Java interface |
 | `adapter` | optional, for the Java shim only: the fully qualified name of an adapter class |
 
@@ -29,12 +29,41 @@ A `binding` that has both `methods` and `service`, or neither, is skipped. The J
 names neither `javaInterface` nor `adapter` has no Java object. A service component must name `javaInterface`: the `Service`
 class that the host generated from `tengri-schemas`.
 
-When the contract has `instanceCapabilities` and the binding maps a method `capabilities`, the shim runs it with the
-described values of the file after `start`, `restart` and `reconfigure`, and its answer replaces the described values
-(a null answer leaves them). A `capabilities` call that fails (the program fails, or its answer does not fit the typed
-record of the contract) fails the call with `ComponentFailed` (EO-D30). A failed `start` releases the instance it made. A
-failed `restart` or `reconfigure` keeps the old config, the old capability values and, for a service, a process of the
-old config, so the instance still answers calls; it stops no child.
+### The capabilities of an instance
+
+When the contract has `instanceCapabilities`, the binding may have a `report` entry (EX-D15, EO-D33). It sits under
+`binding`, beside `methods` or `service` and not in them, and has the form of a method (`args`, `env`, `cwd`, `stdin`,
+`timeoutSeconds`, `exitCodes`, `stderr` and `result`). Its one parameter is `described`, the typed record of the described
+values (ES-D28), and its result is the typed record of the contract, in `json` (or none):
+
+```yaml
+binding:
+  program: {name: python, config: python}
+  report:
+    args: [caps.py]
+    stdin: {encoding: json, param: described}
+    result: {encoding: json}
+  methods: {}
+```
+
+The shim runs the `report` command with the described values after `start` (before it returns), `restart` and
+`reconfigure`, and after the start of a child, and its answer replaces the capability values of the instance (a null
+answer leaves them). The contract has no method for it, so the entry is not listed in `methods`, and a method
+`capabilities` in `methods` is an ordinary method and is not asked. A binding with no `report` gives no answer, and the
+described values stand. A `report` whose result is not `json`, or one that takes a parameter other than `described`,
+makes the file be skipped with a logged warning. A `report` that fails (the program fails, or its answer does not fit the
+typed record of the contract) fails the call with `ComponentFailed` (EO-D30). A failed `start` releases the instance it
+made. A failed `restart` or `reconfigure` keeps the old config, the old capability values and, for a service, a process
+of the old config, so the instance still answers calls; it stops no child.
+
+The top-level `capabilities` of the file stay the static values of the descriptor: they are the described values that the
+shim sends in `described`, and what a host reads until an answer replaces them. A nested binding of a returned instance
+(see below) may have its own `report`, which sits in the `result` of the method that returns the handle, beside
+`encoding`, `methods` and `release` (EX-D17), and which the shim asks with the values of the parent.
+
+A service binding has no working `report` (EX-D16). A `report` beside `service` is ignored with a logged warning: the
+file still loads, nothing in the entry is checked, no command runs, and the instance keeps the described values. How a
+service reports values that it only learns at run time, such as a dynamic port, is not designed yet (P-C29).
 
 ## The program and its resolution
 
@@ -265,7 +294,7 @@ withModel:
   and is no error for the caller. With no `release`, nothing runs.
 - A program that gives the same handle twice makes two children, and each runs its own `release`; the program keeps the
   thing alive until both are released.
-- A new child is asked for its own capabilities, as an instance is. When that fails, the child is closed, which runs its
+- A new child is asked through its own `report`, when it has one, with the values of the parent. When that fails, the child is closed, which runs its
   `release`, and the call that returned it fails.
 - A child cannot be restarted or reconfigured on its own; it is made again by calling the method.
 - A `restart` or `reconfigure` of a parent that succeeds stops its children first, the deepest first, each running its
@@ -278,7 +307,7 @@ withModel:
 ### Example: a program with a `withModel`
 
 A contract whose methods return an instance of the contract itself (marked `@ReturnsInstance`, with `name`,
-`capabilities`, `withModel` and `maybeModel`), and the helper program of the tests, which prints its arguments (`args`),
+`withModel` and `maybeModel`, and the contract `instanceCapabilities`), and the helper program of the tests, which prints its arguments (`args`),
 prints stdin (`cat`) and writes stdin to a file (`capture`). This is the binding that the tests of the shim read (`HEAD`
 and `HANDLES` in `ProcessShimHandleTest`, with the contract `HandleApi` of its tests, to which the tests add the
 `componentId`, `contractId` and `javaInterface` lines; here `Tool` stands for the helper class
@@ -291,14 +320,14 @@ javaInterface: com.diamondq.tengri.shim.process.HandleApi
 capabilities: {streaming: false, limit: 1}
 binding:
   program: {name: java, config: java}
+  report:
+    args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.seen}", "{config.reply}"]
+    stdin: {encoding: json, param: described}
+    result: {encoding: json}
   methods:
     name:
       args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, parent]
       result: {encoding: text}
-    capabilities:
-      args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.seen}", "{config.reply}"]
-      stdin: {encoding: json, param: described}
-      result: {encoding: json}
     withModel:
       args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "h-{model}"]
       result:
@@ -306,14 +335,14 @@ binding:
         release:
           args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.rel}", "{config.relreply}"]
           stdin: {encoding: text, param: handle}
+        report:
+          args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.cseen}", "{config.creply}"]
+          stdin: {encoding: json, param: described}
+          result: {encoding: json}
         methods:
           name:
             args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "name-{handle}"]
             result: {encoding: text}
-          capabilities:
-            args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, capture, "{config.cseen}", "{config.creply}"]
-            stdin: {encoding: json, param: described}
-            result: {encoding: json}
           withModel:
             args: [-cp, "{config.cp}", com.diamondq.tengri.shim.process.ToolHelper, args, "i-{model}"]
             result:
@@ -332,7 +361,7 @@ binding:
 
 A call `withModel("big")` runs the helper with `h-big`, which prints that text, so the handle is `h-big` and the result is a
 child whose `name()` runs the helper with `name-h-big`. When the child stops, its `release` runs and writes `h-big` (its
-stdin) to the file of `config.rel`. The child's own `withModel("x")` makes a grandchild that ends with it. `maybeModel` has
+stdin) to the file of `config.rel`. The child has its own `report`, which runs with the values of the parent. The child's own `withModel("x")` makes a grandchild that ends with it, and the grandchild has no `report`, so its values stand. `maybeModel` has
 no nested `methods` and no `release`: it prints nothing here, so it returns an empty `Optional`, and a child that it made
 would have no callable method and free nothing.
 

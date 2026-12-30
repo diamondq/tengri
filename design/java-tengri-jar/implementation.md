@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -128,7 +128,7 @@ Summary: JT-I8 Status: done Blocked By: Desc: `JarShim` hands out one stable pro
 
 ### JT-I9 The JAR shim asks through TengriCapabilityReporter
 
-Summary: JT-I9 Status: blocked Blocked By: JH-I61 Desc: The Tengri JAR shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
+Summary: JT-I9 Status: done Blocked By: Desc: The Tengri JAR shim asks an instance that implements `TengriCapabilityReporter` for its reported values, and its tests and manual page no longer use a `capabilities` method of the contract.
 
 - *Covers:* `EO-D33`, `JH-D43`
 - *Deliverables:*
@@ -138,6 +138,7 @@ Summary: JT-I9 Status: blocked Blocked By: JH-I61 Desc: The Tengri JAR shim asks
 - *Done when:*
   - a JAR component that implements the interface shows its reported values in `running()` and in `find`
 - *Implementation Item Dependencies:* `JH-I61`
+- *Evidence:* The fixtures `CapApi`, `HandleApi` and `RuleApi` no longer declare a `capabilities` method; the generated test classes implement `TengriCapabilityReporter<...>` (`reported`). Tests: `eo_d33_a_method_named_capabilities_is_not_called` (a `CapApi` object with a method of that name that answers other values keeps the described values) and the reworked `eo_d23_*`, `jt_d8_*`, `eo_d25_*`, `es_d25_*` and `es_d26_*` tests. The jar shim tests all pass (66 tests, 0 failures: `JarShimCapabilitiesTest` 9, `JarShimChildrenTest` 15, `JarShimRulesTest` 5, `JarShimTest` 33, `JarShimAnyTest` 4). The plain `./mvnw.cmd -q install` passes for the whole reactor, with no failing test and no compile error.
 - *Manual:* `manual/jar-components.md`
 
 ## Coverage

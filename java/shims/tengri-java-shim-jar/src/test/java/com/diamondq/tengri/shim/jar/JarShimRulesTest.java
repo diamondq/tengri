@@ -57,8 +57,8 @@ class JarShimRulesTest {
   /** A RuleApi object that answers with lo, hi and label from its config. */
   private static String answering(String cls) {
     return "package p; import com.diamondq.tengri.shim.ComponentConfig; public class " + cls
-      + " implements com.diamondq.tengri.shim.jar.RuleApi { final ComponentConfig c; public " + cls
-      + "(ComponentConfig c) { this.c = c; } public String ping() { return \"pong\"; } public " + REC + " capabilities("
+      + " implements com.diamondq.tengri.shim.jar.RuleApi, com.diamondq.tengri.TengriCapabilityReporter<" + REC + "> { final ComponentConfig c; public " + cls
+      + "(ComponentConfig c) { this.c = c; } public String ping() { return \"pong\"; } public " + REC + " reported("
       + REC + " d) { if (\"true\".equals(System.getProperty(\"tengri.es_d25.break\"))) return new " + REC
       + "(9, 2, null); return new " + REC + "(Long.parseLong(c.settings().get(\"lo\")), Long.parseLong(c.settings()"
       + ".get(\"hi\")), c.settings().get(\"label\")); } }";

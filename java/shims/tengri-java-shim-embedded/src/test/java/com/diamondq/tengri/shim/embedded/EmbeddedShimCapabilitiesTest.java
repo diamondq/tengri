@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.EmbeddedComponent;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
+import com.diamondq.tengri.TengriCapabilityReporter;
 import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.ComponentFinder;
 import com.diamondq.tengri.shim.CapabilityValue;
@@ -19,12 +20,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The embedded shim asks an instance for its capabilities (EO-D23, JE-D4 point 3). */
+/** The embedded shim asks an instance through TengriCapabilityReporter (EO-D33, JH-D43, JE-D4 point 3). */
 class EmbeddedShimCapabilitiesTest {
 
   @TempDir
@@ -32,7 +32,7 @@ class EmbeddedShimCapabilitiesTest {
 
   /** An object that answers with the limit from the config, and records what it was asked with. */
   static final class Answering
-    implements CapApi {
+    implements CapApi, TengriCapabilityReporter<CapApi.CapApiCapabilities> {
 
     final List<CapApi.CapApiCapabilities> asked;
 
@@ -44,7 +44,7 @@ class EmbeddedShimCapabilitiesTest {
     }
 
     @Override
-    public CapApi.CapApiCapabilities capabilities(CapApi.CapApiCapabilities described) {
+    public CapApi.CapApiCapabilities reported(CapApi.CapApiCapabilities described) {
       asked.add(described);
       return answer;
     }
@@ -56,7 +56,7 @@ class EmbeddedShimCapabilitiesTest {
   }
 
 
-  /** An object that answers with an Optional-free null: the default method of the contract. */
+  /** An object that does not implement the reporter interface: the described values stand. */
   static final class Silent
     implements CapApi {
 
@@ -107,7 +107,7 @@ class EmbeddedShimCapabilitiesTest {
   }
 
   @Test
-  void je_d4_a_component_that_does_not_override_the_method_keeps_the_described_values() throws Exception {
+  void je_d4_a_component_that_does_not_implement_the_reporter_keeps_the_described_values() throws Exception {
     EmbeddedShim shim = shim(instance("a", c -> new Silent()));
     InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of()));
     assertEquals(values(false, 1), started.capabilities());
@@ -123,23 +123,34 @@ class EmbeddedShimCapabilitiesTest {
   }
 
   @Test
-  void eo_d23_an_empty_optional_gives_no_answer() throws Exception {
-    // the capabilities method may return an Optional (JH-D29): the described values stand
-    Object object = new OptionalAnswer();
+  void eo_d33_a_method_named_capabilities_is_not_called() throws Exception {
+    // JH-D44 point 3: only the interface is asked, so an object with a method of that name keeps the described values
+    MethodOnly object = new MethodOnly();
     EmbeddedShim shim = shim(instance("a", c -> object));
+    InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of()));
+    assertEquals(values(false, 1), started.capabilities());
+    assertEquals(0, object.calls);
+  }
+
+  @Test
+  void jh_d43_null_from_the_reporter_keeps_the_described_values() throws Exception {
+    EmbeddedShim shim = shim(instance("a", c -> new Answering(new ArrayList<>(), null)));
     InstanceRef started = shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of()));
     assertEquals(values(false, 1), started.capabilities());
   }
 
-  /** An object whose capabilities method answers with an empty Optional. */
-  public static final class OptionalAnswer {
+  /** An object with a method named capabilities, which does not implement the interface. */
+  public static final class MethodOnly {
+
+    int calls;
 
     /**
      * @param described the described values
-     * @return no answer
+     * @return an answer that must never be used
      */
-    public Optional<CapApi.CapApiCapabilities> capabilities(CapApi.CapApiCapabilities described) {
-      return Optional.empty();
+    public CapApi.CapApiCapabilities capabilities(CapApi.CapApiCapabilities described) {
+      calls++;
+      return new CapApi.CapApiCapabilities(true, 99);
     }
   }
 
@@ -169,10 +180,10 @@ class EmbeddedShimCapabilitiesTest {
 
   @Test
   void je_d4_a_failing_capabilities_call_fails_start_and_keeps_no_instance() throws Exception {
-    CapApi failing = new CapApi() {
+    class Failing implements CapApi, TengriCapabilityReporter<CapApi.CapApiCapabilities> {
 
       @Override
-      public CapApi.CapApiCapabilities capabilities(CapApi.CapApiCapabilities described) {
+      public CapApi.CapApiCapabilities reported(CapApi.CapApiCapabilities described) {
         throw new IllegalStateException("no");
       }
 
@@ -180,7 +191,8 @@ class EmbeddedShimCapabilitiesTest {
       public String ping() {
         return "x";
       }
-    };
+    }
+    CapApi failing = new Failing();
     EmbeddedShim shim = shim(instance("a", c -> failing));
     assertThrows(ComponentFailedException.class, () -> shim.start(new ComponentRef("a", "CapApi"), new ComponentConfig(Map.of())));
     assertTrue(shim.running().isEmpty());

@@ -57,9 +57,11 @@ final class BindingCheck {
    */
   static void check(Map<?, ?> binding, Class<?> iface) {
     if (binding.get("service") instanceof Map<?, ?> service && !(binding.get("methods") instanceof Map<?, ?>)) {
+      // EX-D16: a report beside a service is ignored, so it is not checked
       checkService(service);
       return;
     }
+    checkReport("the binding", binding, Map.of("described", Object.class), iface);
     if (!(binding.get("methods") instanceof Map<?, ?> methods)) return;
     for (Map.Entry<?, ?> e : methods.entrySet()) {
       String name = String.valueOf(e.getKey());
@@ -69,6 +71,24 @@ final class BindingCheck {
       if (iface != null) parameters = parametersOf(iface, name);
       checkMethod(name, method, parameters, iface);
     }
+  }
+
+  /**
+   * Checks the {@code report} entry of a binding, of a nested binding or of a service (EX-D15 point 1): a command in
+   * the form of a method with the parameter {@code described}, whose result is none or json.
+   *
+   * @param where what holds the entry, for an error
+   * @param holder the map that may have {@code report}
+   * @param parameters the parameters that the command may use
+   */
+  private static void checkReport(String where, Map<?, ?> holder, Map<String, Class<?>> parameters, Class<?> iface) {
+    Object report = holder.get("report");
+    if (report == null) return;
+    if (!(report instanceof Map<?, ?> command)) throw new IllegalArgumentException(where + " has a report that is not a map");
+    checkMethod("report", command, parameters, iface);
+    if (command.get("result") instanceof Map<?, ?> result && !"json".equals(result.get("encoding")) && !"none".equals(result
+      .get("encoding"))) throw new IllegalArgumentException(where + " has a report whose result is not json or none "
+        + "(EX-D15 point 1)");
   }
 
   // ---- the service (EX-D4, EX-D8, JX-D4, JX-D8) ----
@@ -587,6 +607,8 @@ final class BindingCheck {
         + " has a release that is not a map");
       checkMethod("release", command, handleParameters(null), null);
     }
+    // EX-D15 point 3: a nested binding may have its own report, beside the nested methods and the release
+    checkReport(where, map, handleParameters(Map.of("described", Object.class)), null);
   }
 
   private static void checkResult(String where, Object result, Map<String, Class<?>> parameters,
@@ -596,8 +618,8 @@ final class BindingCheck {
     if (!(map.get("encoding") instanceof String e) || !RESULT_ENCODINGS.contains(e)) throw new IllegalArgumentException(
       where + " has a result encoding that is not none, text, json, bytes, file or handle");
     if (e.equals("handle")) checkHandle(where, map, iface);
-    else if (map.containsKey("methods") || map.containsKey("release")) throw new IllegalArgumentException(where
-      + " has nested methods or a release, which only a handle result has (EX-D11)");
+    else if (map.containsKey("methods") || map.containsKey("release") || map.containsKey("report")) throw new IllegalArgumentException(
+      where + " has nested methods, a release or a report, which only a handle result has (EX-D11, EX-D15)");
     if (e.equals("json") && map.get("path") != null && !(map.get("path") instanceof String))
       throw new IllegalArgumentException(where + " has a json result path that is not text");
     if (e.equals("file")) {

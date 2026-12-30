@@ -14,6 +14,7 @@ import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.ComponentFinder;
+import com.diamondq.tengri.TengriCapabilityReporter;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.NotRestartableException;
@@ -46,14 +47,14 @@ class EmbeddedShimChildrenTest {
 
   /** An instance whose {@code withModel} returns a new object, itself, or an object that the test gives it. */
   static class Node
-    implements HandleApi, AutoCloseable {
+    implements HandleApi, TengriCapabilityReporter<HandleApi.HandleApiCapabilities>, AutoCloseable {
 
     final String name;
 
     /** What {@code withModel} returns for the model "other", set by the test. */
     Object other;
 
-    /** The values that {@code capabilities} was asked with. */
+    /** The values that {@code reported} was asked with. */
     final List<HandleApi.HandleApiCapabilities> asked = new ArrayList<>();
 
     Node(String name) {
@@ -61,7 +62,7 @@ class EmbeddedShimChildrenTest {
     }
 
     @Override
-    public HandleApi.HandleApiCapabilities capabilities(HandleApi.HandleApiCapabilities described) {
+    public HandleApi.HandleApiCapabilities reported(HandleApi.HandleApiCapabilities described) {
       asked.add(described);
       return name.startsWith("child") ? new HandleApi.HandleApiCapabilities(described.streaming(), described.limit()
         + 100) : null;
@@ -259,7 +260,7 @@ class EmbeddedShimChildrenTest {
     boolean[] fail = new boolean[1];
     EmbeddedShim shim = shim(instance("p", c -> fail[0] ? new Node("p") {
       @Override
-      public HandleApi.HandleApiCapabilities capabilities(HandleApi.HandleApiCapabilities described) {
+      public HandleApi.HandleApiCapabilities reported(HandleApi.HandleApiCapabilities described) {
         throw new IllegalStateException("no capabilities");
       }
     } : new Node("p")));

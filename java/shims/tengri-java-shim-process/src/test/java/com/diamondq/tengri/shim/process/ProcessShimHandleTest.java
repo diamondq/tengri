@@ -42,14 +42,14 @@ class ProcessShimHandleTest {
     capabilities: {streaming: false, limit: 1}
     binding:
       program: {name: java, config: java}
+      report:
+        args: [@T, capture, "{config.seen}", "{config.reply}"]
+        stdin: {encoding: json, param: described}
+        result: {encoding: json}
       methods:
         name:
           args: [@T, args, parent]
           result: {encoding: text}
-        capabilities:
-          args: [@T, capture, "{config.seen}", "{config.reply}"]
-          stdin: {encoding: json, param: described}
-          result: {encoding: json}
     """.replace("@T", T);
 
   private static final String HANDLES = HEAD + """
@@ -60,14 +60,14 @@ class ProcessShimHandleTest {
             release:
               args: [@T, capture, "{config.rel}", "{config.relreply}"]
               stdin: {encoding: text, param: handle}
+            report:
+              args: [@T, capture, "{config.cseen}", "{config.creply}"]
+              stdin: {encoding: json, param: described}
+              result: {encoding: json}
             methods:
               name:
                 args: [@T, args, "name-{handle}"]
                 result: {encoding: text}
-              capabilities:
-                args: [@T, capture, "{config.cseen}", "{config.creply}"]
-                stdin: {encoding: json, param: described}
-                result: {encoding: json}
               withModel:
                 args: [@T, args, "i-{model}"]
                 result:
@@ -435,7 +435,7 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void jx_d11_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent() throws Exception {
+  void ex_d17_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent() throws Exception {
     reply("reply.json", "{\"streaming\":true,\"limit\":5}");
     reply("creply.json", "{\"streaming\":false,\"limit\":9}");
     InstanceRef started = start("handles");
@@ -448,14 +448,25 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void jx_d11_a_child_with_no_answer_keeps_the_values_of_its_parent() throws Exception {
+  void ex_d15_a_child_with_no_answer_keeps_the_values_of_its_parent() throws Exception {
     reply("reply.json", "{\"streaming\":true,\"limit\":5}");
     object(start("handles")).withModel("a");
     assertEquals(values(true, 5), children().get(0).capabilities());
   }
 
   @Test
-  void jx_d11_a_failing_capabilities_run_of_a_child_releases_the_handle_and_makes_no_child() throws Exception {
+  void ex_d15_a_nested_binding_with_no_report_gives_no_answer_and_keeps_the_values_of_its_parent() throws Exception {
+    reply("reply.json", "{\"streaming\":true,\"limit\":5}");
+    reply("creply.json", "{\"streaming\":false,\"limit\":9}");
+    HandleApi child = object(start("handles")).withModel("a");
+    child.withModel("b");
+    assertEquals(2, children().size());
+    // the grandchild has no report: it has the values of the child that made it
+    assertEquals(values(false, 9), children().get(1).capabilities());
+  }
+
+  @Test
+  void ex_d15_a_failing_report_of_a_child_releases_the_handle_and_makes_no_child() throws Exception {
     reply("creply.json", "this is not json");
     HandleApi parent = object(start("handles"));
     assertThrows(TengriException.class, () -> parent.withModel("a"));

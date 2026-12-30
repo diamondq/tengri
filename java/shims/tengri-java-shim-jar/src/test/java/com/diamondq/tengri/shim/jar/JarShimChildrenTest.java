@@ -84,11 +84,11 @@ public class JarShimChildrenTest {
   /** A HandleApi object whose withModel returns a new object, itself ("self") or the one of the test ("other"). */
   private static String node(String cls) {
     return "package p; import com.diamondq.tengri.shim.ComponentConfig; public class " + cls + " implements " + HAPI
-      + ", AutoCloseable { final String name; public " + cls + "(ComponentConfig c) { this(\"" + cls + "\"); } " + cls
+      + ", com.diamondq.tengri.TengriCapabilityReporter<" + HCAP + ">, AutoCloseable { final String name; public " + cls + "(ComponentConfig c) { this(\"" + cls + "\"); } " + cls
       + "(String n) { name = n; } public String name() { return name; } public " + HAPI + " withModel(String m) { "
       + "if (m.equals(\"self\")) return this; if (m.equals(\"other\")) return (" + HAPI + ") " + TEST + ".OTHER; "
       + "return new " + cls + "(\"child-\" + m); } public java.util.Optional<" + HAPI + "> maybeModel(String m) { "
-      + "return java.util.Optional.of(withModel(m)); } public " + HCAP + " capabilities(" + HCAP + " d) { " + TEST
+      + "return java.util.Optional.of(withModel(m)); } public " + HCAP + " reported(" + HCAP + " d) { " + TEST
       + ".ASKED.add(name + \":\" + d.streaming() + \":\" + d.limit()); return name.startsWith(\"child\") ? new "
       + HCAP + "(d.streaming(), d.limit() + 100) : null; } public void close() { " + TEST
       + ".EVENTS.add(\"close \" + name); } }";

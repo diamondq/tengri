@@ -1,10 +1,10 @@
 # P-C28 Report capabilities through an optional Java interface
 
-Summary: P-C28 Status: accepted Scope: project Desc: Replace the schema key instanceCapabilities and the method capabilities(described) (ES-D18) with an optional Java interface that an instance implements, like TengriReconfigurable (JH-D42).
+Summary: P-C28 Status: done Scope: project Desc: Replace the schema key instanceCapabilities and the method capabilities(described) (ES-D18) with an optional Java interface that an instance implements, like TengriReconfigurable (JH-D42).
 
 - *Created:* 2026-12-29
 - *Spawned:* `ES-D28`, `EO-D33`, `JH-D43`, `EH-D10`, `EX-D15`, `JH-I60`, `JH-I61`, `JE-I9`, `JT-I9`, `JP-I17`, `JX-I17`, `EH-I3`, `EX-I3`
-- *Outcome:*
+- *Outcome:* the schema key `instanceCapabilities` and the method `capabilities(described)` are gone; an instance reports through `TengriCapabilityReporter` (Java, `JH-D43`) or the `report` entry of an HTTP or process binding (`EH-D10`, `EX-D15`); the schema generator, the API helper, the four shims and the manual pages follow, and the whole reactor passes
 
 Source: the user's request of 2026-12-29 to create a change that turns `instanceCapabilities: true` and `capabilities(described)` into a Java interface similar to `TengriReconfigurable`, made during the naming review of `P-C27`.
 

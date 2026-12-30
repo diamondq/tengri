@@ -314,6 +314,33 @@ class ProcessShimServiceTest {
     awaitDead(child);
   }
 
+  @Test
+  void ex_d15_a_service_binding_with_no_report_gives_no_answer() throws Exception {
+    writeWeb(launch(), READY_HTTP, EXPORTS);
+    InstanceRef started = start();
+    assertEquals(Map.of(), started.capabilities());
+    assertEquals(Map.of(), mShim.running().get(0).capabilities());
+    assertFalse(mShim.resolve(started) instanceof com.diamondq.tengri.TengriCapabilityReporter<?>);
+    mShim.restart(started);
+    assertEquals(Map.of(), mShim.running().get(0).capabilities());
+  }
+
+  @Test
+  void ex_d16_a_service_binding_with_a_report_starts_and_gives_the_described_values() throws Exception {
+    Path seen = mTemp.resolve("report-seen.txt");
+    // the report would write a file if it ran, and its result is not even json (it would make a method binding fail)
+    String report = "  report:\n    args: [-cp, \"{config.cp}\", " + HELPER + ", capture, \"" + seen.toString().replace("\\", "/")
+      + "\", \"x\"]\n    stdin: {encoding: json, param: described}\n    result: {encoding: text}\n";
+    write("web", file("web", ServiceApi.class.getName(), launch(), READY_HTTP, EXPORTS) + report);
+    InstanceRef started = start();
+    assertEquals(Map.of(), started.capabilities());
+    assertFalse(mShim.resolve(started) instanceof com.diamondq.tengri.TengriCapabilityReporter<?>);
+    assertTrue(get(api(started).endpoints().get("baseUrl") + "/x") > 0);
+    mShim.restart(started);
+    assertEquals(Map.of(), mShim.running().get(0).capabilities());
+    assertFalse(Files.exists(seen), "the report beside the service ran");
+  }
+
   // ---- EX-D8 point 5 and JX-D4: a process that dies, and the restart policy ----
 
   @Test

@@ -1,4 +1,4 @@
-<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35 -->
+<!-- covers: EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D28, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
@@ -158,13 +158,32 @@ fails or times out is `HttpShimUnavailableException`.
 
 ### The capabilities of an instance
 
-When the contract has `instanceCapabilities`, the shim calls the `capabilities` method of the binding with the
-described values after `start`, `restart` and `reconfigure`, and the answer replaces the capability values of the
-instance. A binding that does not map `capabilities`, or an answer that is empty, leaves the described values. When the
-call fails (an error status, a failed request, or an answer that does not fit the typed record of the contract), the
-call fails with `ComponentFailedException` (EO-D30): `start` releases the instance it made and returns none, and `restart`
-and `reconfigure` leave the instance with its old config, transport, capability values and children, so it still
-answers calls. The new transport and the services that the failed call started are closed.
+When the contract has `instanceCapabilities`, the binding may have a `report` entry (EH-D10, EO-D33). It sits under
+`binding`, beside `methods` and not in it, and has the form of a method entry (a `request` and a `response`, as above).
+Its one parameter is `described`, the typed record of the described values (ES-D28), and its result is the typed record
+of the contract:
+
+```yaml
+binding:
+  health: {request: {verb: GET, path: /health}}
+  report:
+    request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
+    response: {result: {encoding: json}}
+  methods: {}
+```
+
+The shim sends the `report` request with the described values after `start` (before it returns), `restart` and
+`reconfigure`, and after the start of a child, and the answer replaces the capability values of the instance. The
+contract has no method for it, so the entry is not listed in `methods`. A binding with no `report` gives no answer, and
+the described values stand. When the call fails (an error status, a failed request, or an answer that does not fit the
+typed record of the contract), the call fails with `ComponentFailedException` (EO-D30): `start` releases the instance it
+made and returns none, and `restart` and `reconfigure` leave the instance with its old config, transport, capability
+values and children, so it still answers calls. The new transport and the services that the failed call started are
+closed.
+
+The top-level `capabilities` of the file stay the static values of the descriptor: they are the described values that the
+shim sends in `described`, and what a host reads until an answer replaces them. A nested binding of a returned instance
+(see below) may have its own `report`, which the shim asks with the values of the parent.
 
 ### A method that returns an instance
 
@@ -201,15 +220,15 @@ withModel:
   error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of a
   `release` is secret, as in any request.
 - A successful `restart` or `reconfigure` of a parent stops its children, deepest first and each with its `release`
-  request, once the new transport is made and the instance has answered `capabilities`, and before it serves a call
+  request, once the new transport is made and the instance has answered `report`, and before it serves a call
   (EO-D28). The `release` of a child goes to the transport that issued its handle, which is the old one when a
   `reconfigure` changes the `baseUrl`. A call on a stopped child raises `IllegalStateException`, and the caller makes a
-  new child by calling the method again. A `restart` or `reconfigure` that fails, including one whose `capabilities`
+  new child by calling the method again. A `restart` or `reconfigure` that fails, including one whose `report`
   call fails (EO-D30), leaves the old transport, its config, its capability values and its children as they were. A
   child is not restarted or reconfigured itself: both raise `NotRestartable`.
 - A server that gives the same handle twice makes two children, and each sends its own `release`; the server keeps the
   thing until both are released.
-- When the call to `capabilities` of a new child fails, the child is closed, which releases its handle, and the call that
+- When the call to `report` of a new child fails, the child is closed, which releases its handle, and the call that
   returned it fails.
 
 ## Example
@@ -246,7 +265,7 @@ The instance needs the config entries `baseUrl` and `token`. A call `synthesize(
 ## Example: a server with a `withModel`
 
 A contract whose methods return an instance of the contract itself (marked `@ReturnsInstance`, with `name`,
-`capabilities`, `withModel` and `maybeModel`), and a server that makes a model on `POST /models` and frees it on
+`withModel` and `maybeModel`, and the contract `instanceCapabilities`), and a server that makes a model on `POST /models` and frees it on
 `DELETE /models/{id}`. This is the binding that the tests of the shim read (`HANDLES` in `HttpShimHandleTest` of
 `tengri-java-shim-http`, with the contract `HandleApi` of its tests, to which the tests add the `componentId`,
 `contractId` and `javaInterface` lines):
@@ -258,22 +277,22 @@ javaInterface: com.example.HandleApi
 capabilities: {streaming: false, limit: 1}
 binding:
   health: {request: {verb: GET, path: /health}}
+  report:
+    request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
+    response: {result: {encoding: json}}
   methods:
     name: {request: {verb: GET, path: /name}, response: {result: {encoding: text}}}
-    capabilities:
-      request: {verb: POST, path: /caps, body: {encoding: json, param: described}}
-      response: {result: {encoding: json}}
     withModel:
       request: {verb: POST, path: /models, body: {encoding: json, fields: {model: "{model}"}}}
       response:
         result: {encoding: handle, path: data.id}
         binding:
           release: {request: {verb: DELETE, path: "/models/{handle}"}}
+          report:
+            request: {verb: POST, path: "/models/{handle}/caps", body: {encoding: json, param: described}}
+            response: {result: {encoding: json}}
           methods:
             name: {request: {verb: GET, path: "/models/{handle}/name"}, response: {result: {encoding: text}}}
-            capabilities:
-              request: {verb: POST, path: "/models/{handle}/caps", body: {encoding: json, param: described}}
-              response: {result: {encoding: json}}
             withModel:
               request: {verb: POST, path: "/models/{handle}/models", body: {encoding: json, fields: {model: "{model}"}}}
               response:
@@ -293,8 +312,9 @@ binding:
 
 A call `withModel("m1")` sends `POST /models` with `{"model":"m1"}`; when the server answers `{"data": {"id": "7"}}`, the
 result is a child whose `name()` sends `GET /models/7/name`, and whose stop sends `DELETE /models/7`. The child's own
-`withModel` makes a grandchild with `release` at `/inner/{handle}`. `maybeModel` has no `release`, so its children free
-nothing, and it returns an empty `Optional` when `data.id` is null.
+`withModel` makes a grandchild with `release` at `/inner/{handle}`. The children of `withModel` have their own `report`; the
+grandchildren and the children of `maybeModel` have none, so their values stand. `maybeModel` has no `release`, so its
+children free nothing, and it returns an empty `Optional` when `data.id` is null.
 
 A server with an error that has a message, from the tests of the shim (`CLIP_BINDING` in `HttpShimCallTest`):
 

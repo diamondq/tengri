@@ -121,8 +121,8 @@ public final class JarShim
   }
 
   /**
-   * The capability values of a new child (EO-D25 point 3): its object answers {@code capabilities(parentValues)} when its
-   * contract has {@code instanceCapabilities}. The object is closed when the call fails, because no child is made.
+   * The capability values of a new child (EO-D25 point 3): its object answers {@code reported(parentValues)} when it
+   * implements {@code TengriCapabilityReporter} (EO-D33, JH-D43). The object is closed when the call fails, because no child is made.
    */
   private Map<String, CapabilityValue> childCapabilities(Object child, Map<String, CapabilityValue> parentValues) {
     try {
@@ -785,7 +785,7 @@ public final class JarShim
 
   /**
    * Gives the config to an object that takes it in place, with no swap and no wait (JH-D42 points 2 and 5). It is a
-   * {@link ComponentFailedException} when the method throws or the {@code capabilities} call fails, and the instance then
+   * {@link ComponentFailedException} when the method throws or the {@code reported} call fails, and the instance then
    * keeps its old config and values.
    */
   private void reconfigureInPlace(Instance inst, TengriReconfigurable object, ComponentConfig cfg)
@@ -853,7 +853,7 @@ public final class JarShim
 
   /**
    * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
-   * and the new one is made with the config of the instance, answers {@code capabilities}, and is installed after the
+   * and the new one is made with the config of the instance, answers {@code reported}, and is installed after the
    * children stop. A failure leaves the instance in {@code running()} with no object, and the proxy raises
    * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
    * do not finish in time) keeps it.

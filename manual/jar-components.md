@@ -1,4 +1,4 @@
-<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40 -->
+<!-- covers: JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D25, EO-D26, EO-D28, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -70,13 +70,15 @@ be enough. An object that implements `AutoCloseable` is closed when it is replac
 
 ## Capabilities of an instance
 
-An instance starts with the capability values of the `Capabilities` header. When the contract of the component has
-`instanceCapabilities`, the instance has a method `capabilities(described)`, where `described` is the typed record
-of the capabilities, filled with the values of the header. The shim calls it on the new object after `start` (before
-`start` returns), `restart` and `reconfigure`, and after the start of a child (with the values of its parent as
-`described`). The answer replaces the whole set of the values of the instance, with no merge; `running()`, `find` and
-the capability filter then see the answer. When the method returns `null` or an empty `Optional`, or the object does not
-override it, the values of the header stand, also after an earlier answer. The host adds `componentId` itself, so an answer
+An instance starts with the capability values of the `Capabilities` header. An instance that reports its own values
+implements the interface `TengriCapabilityReporter<C>` next to its contract, where `C` is the typed record of the
+capabilities of the contract (the class `<Contract>Capabilities`). Its method `reported(described)` gets `described`, the
+typed record filled with the values of the header. The shim calls it on the new object after `start` (before `start`
+returns), `restart` and `reconfigure`, and after the start of a child (with the values of its parent as `described`).
+The contract of the component has no method for it, and a method named `capabilities` is never called. The answer
+replaces the whole set of the values of the instance, with no merge; `running()`, `find` and the capability filter then
+see the answer. When the method returns `null`, or the object does not implement the interface, the values of the
+header stand, also after an earlier answer. The host adds `componentId` itself, so an answer
 never holds it. If the call throws, `start` fails with `ComponentFailedException` and no instance is made, and a failed
 `reconfigure` keeps the old object, config and values (a failed `restart` leaves the instance with no object, see "The
 entry class").
@@ -132,8 +134,8 @@ proxy" below). Then:
 
 - A method that returns a new object makes a child instance. Its component id is `<componentId>/<method>` (for example
   `a/withModel`), its contract is that of its parent, its `parentInstanceId` is the instance that made it, and its
-  capability values start as those of its parent. When the contract has `instanceCapabilities`, the new object is asked
-  `capabilities(parentValues)` and its answer replaces them. The caller gets the object, wrapped. The object comes from
+  capability values start as those of its parent. When the new object implements `TengriCapabilityReporter`, it is asked
+  `reported(parentValues)` and its answer replaces them. The caller gets the object, wrapped. The object comes from
   the class loader of the JAR, which stays open until the parent has stopped, because the stop of a parent stops its
   children first.
 - A method that returns the instance itself, or an object that the host already knows (an instance from the finder,
@@ -209,8 +211,8 @@ public final class Translator implements TranslatorApi, TengriReconfigurable {
 ```
 
 `reconfigure` of the instance then checks and fills the config (JH-D18, EO-D19) and calls this method on the object, with
-no swap and no wait, so the object handles its own concurrent calls. The shim then asks `capabilities` and stops the
-children (EO-D28). When the method throws, or `capabilities` fails, `reconfigure` raises `ComponentFailed` and the instance
+no swap and no wait, so the object handles its own concurrent calls. The shim then asks `reported` and stops the
+children (EO-D28). When the method throws, or `reported` fails, `reconfigure` raises `ComponentFailed` and the instance
 keeps its old config and values, so the object must stay consistent when its method throws. A class that does not
 implement the contract is replaced: the shim makes a new object with the new config, swaps it in behind the stable
 proxy and closes the old one. The proxy does not implement `TengriReconfigurable`; the shim asks the real object
