@@ -6,11 +6,11 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 7 | 1 | 26 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 179 | · | · | 8 | · | 136 | · | 1 | 4 | · | 96% |
-| &nbsp;&nbsp;Project-scoped |  | 6 | · | 18 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | 1 | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 94 | · | · | 4 | · | 6 | · | · | · | · | 100% |
+| **P: All of tengri** |  | 8 | 1 | 26 | · | · | · | · | 14 | · | 1 | · | · | 1 | · | · | · | 180 | · | · | 8 | · | 136 | · | 1 | 4 | · | 96% |
+| &nbsp;&nbsp;Project-scoped |  | 7 | · | 18 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **E: Ecosystem** |  | · | 1 | 2 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 95 | · | · | 4 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| &nbsp;&nbsp;[Overview](overview/design.md) ([archive](overview/archive.md)) | `EO-` | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 28 | · | · | 3 | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Overview](overview/design.md) ([archive](overview/archive.md)) | `EO-` | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 29 | · | · | 3 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 35 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 19 | · | · | · | · | 3 | · | · | · | · | 100% |
@@ -33,6 +33,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | accepted | EO | 5 done, `JH-I73`, `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21` | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
 | [P-C29 How a service reports capabilities that it only knows at run time](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | open | project |  | Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program. |
 | [P-C35 A remote host joins as one distributable system](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | open | project |  | Explore a remote Tengri host, a running process of its own with its own shims and components, that takes part with the local host as one distributable system, so that a component on either side finds, creates and uses a component on the other. |
+| [P-C36 Review the skip-with-warning decisions against the error rule](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | open | project |  | Review the fifteen approved decisions that skip or ignore a problem with a logged warning against the error rule of EO-D38 (a fault in the programming or the configuration is an exception, a transient problem warns and retries), and write the decisions that change. |
 
 ## Blocked items
 

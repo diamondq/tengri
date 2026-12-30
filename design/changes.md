@@ -6,7 +6,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (7)
+### open (8)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -17,6 +17,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  |  |
 | [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  |  |
 | [P-C35](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | A remote host joins as one distributable system | project | 2026-12-30 |  |  |
+| [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  |  |
 
 ### accepted (1)
 

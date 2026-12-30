@@ -283,4 +283,14 @@
   4. `EO-D33` point 2 changes: an instance that another component made is asked with its own described values, and not
      with those of its creator.
 
+- **EO-D38** *(approved)* **A fault is an exception, and a transient problem warns and retries.**
+  This is the rule for every error that the host, a shim or a component finds (`P-C23`):
+  1. A problem that shows a fault in the programming or in the configuration (a malformed manifest or binding file, a
+     class that is not what the manifest says, a contract class from the wrong class loader, a missing or invalid config
+     entry) is an exception. It is raised as early as it can be known (at build, `discover` or `start`, and not at the
+     first call). It is never a skip, and a warning does not take its place.
+  2. A problem that may be transient (a file that is being copied, an I/O or network failure, a busy resource) is
+     logged as a warning, retried where it can be, and what failed is skipped until a retry succeeds.
+  3. A problem that cannot be told apart from a fault is treated as a fault.
+
 ## Questions
