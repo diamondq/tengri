@@ -726,11 +726,11 @@ Summary: JH-I48 Status: done Blocked By: Desc: One helper in the core API asks a
 - *Covers:* `JH-D36`
 - *Deliverables:*
   - Code: in `tengri-java-core`, a public helper that finds the `capabilities` method taking the typed record (`JH-D43`), passes the values, and returns the values of the instance, with `ComponentFailed` for a failed or impossible call; the routine moved from `EmbeddedShim` with no change of behaviour
-  - Unit tests: a component with no `capabilities` method gives the passed values, one that answers gives its values, an `Optional` answer, an answer of null, a method that throws, and a record that does not fit (`jh_d36_*`)
+  - Unit tests: a component with no `capabilities` method gives the passed values, one that answers gives its values, an `Optional` answer, an answer of null, a method that throws, and a record that does not fit (`jh_d43_*`)
   - Manual: none: a host API
 - *Done when:*
   - the helper gives the same answers as the routine of the embedded shim for the tests of `JE-I3`
-- *Evidence:* `ComponentCapabilities.ask` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/ComponentCapabilities.java`, the routine of `EmbeddedShim` moved with no change of behaviour (the shims still hold their own copies until `JE-I7`, `JT-I7` and `JP-I12`); `ComponentCapabilitiesTest` (`jh_d36_*`: no method gives the passed values, an answer gives its values, an `Optional` answer, an empty `Optional` and a null answer give the passed values, a throwing method and a record that does not fit are `ComponentFailed`) passed with `./mvnw.cmd -q install`
+- *Evidence:* `ComponentCapabilities.ask` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/ComponentCapabilities.java`, the routine of `EmbeddedShim` moved with no change of behaviour (the shims still hold their own copies until `JE-I7`, `JT-I7` and `JP-I12`); `ComponentCapabilitiesTest` (`jh_d43_*`: no method gives the passed values, an answer gives its values, an `Optional` answer, an empty `Optional` and a null answer give the passed values, a throwing method and a record that does not fit are `ComponentFailed`) passed with `./mvnw.cmd -q install`
 - *Implementation Item Dependencies:* `JH-I43`
 - *Manual:* none: a host API
 
@@ -1132,13 +1132,13 @@ Summary: JH-I73 Status: blocked Blocked By: JH-I69 Desc: `Shim.yaml` loses `pare
 | `JH-D20` | `JH-I19`, `JH-I22` | `jh_d20_*` |
 | `EO-D17` | `JH-I21` | `eo_d17_*` |
 | `EO-D18` | `JH-I19` | `eo_d18_*` |
-| `EO-D16` | `JH-I20` | `jh_d15_*` |
+| `EO-D16` | `JH-I20` | `eo_d16_*` |
 | `ES-D14` | `JH-I23` | `es_d14_*` |
 | `EO-D19` | `JH-I24` | `eo_d19_*` |
 | `JH-D21` | `JH-I24` | `jh_d21_*` |
 | `EO-D20` | `JH-I25` | `eo_d20_*` |
-| `EO-D22` | `JH-I29`, `JH-I30` | `eo_d22_*` |
-| `JH-D23` | `JH-I29`, `JH-I30` | `jh_d23_*` |
+| `EO-D22` | `JH-I29`, `JH-I30` | none |
+| `JH-D23` | `JH-I29`, `JH-I30` | none |
 | `JH-D24` | `JH-I31` | `jh_d24_*` |
 | `ES-D15` | `JH-I32`, `JP-I14`, `JX-I14` | `es_d15_*` |
 | `JH-D25` | `JH-I32` | `jh_d25_*` |
@@ -1162,7 +1162,7 @@ Summary: JH-I73 Status: blocked Blocked By: JH-I69 Desc: `Shim.yaml` loses `pare
 | `EO-D23` | `JH-I43`, `JE-I3`, `JT-I3`, `JP-I9`, `JX-I9` | `eo_d23_*` |
 | `EO-D24` | `JH-I43` | `eo_d24_*` |
 | `EO-D29` | `JH-I47` | `eo_d29_*` |
-| `JH-D36` | `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12` | `jh_d36_*` |
+| `JH-D36` | `JH-I48`, `JE-I7`, `JT-I7`, `JP-I12` | `jh_d43_*` |
 | `JH-D37` | `JH-I1`, `JH-I52`, `JH-I53`, `JH-I54` | `jh_d37_*` |
 | `JH-D38` | `JH-I53` | `jh_d37_*` |
 | `JH-D39` | `JH-I53` | `jh_d37_*` |

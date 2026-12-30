@@ -295,30 +295,44 @@ class TengriHostApiTest {
     }
   }
 
-  @Test
-  void jh_d4_jh_d5_host_part_names_no_module_system_and_does_not_discover() throws Exception {
+  /** The code, with the comments stripped, of each class of the host part of the API, by file name. */
+  private static Map<String, String> hostPartCode() throws Exception {
     Path folder = Path.of("../tengri-java-api/src/main/java/com/diamondq/tengri");
     assertTrue(Files.isDirectory(folder));
-    assertFalse(Files.exists(folder.resolve("TengriComponentSource.java")), "JH-D16: TengriComponentSource is gone");
+    Map<String, String> code = new java.util.TreeMap<>();
     try (Stream<Path> files = Files.list(folder)) {
       for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
-        if (file.getFileName().toString().equals("package-info.java")) {
-          continue;
+        if (!file.getFileName().toString().equals("package-info.java")) {
+          code.put(file.getFileName().toString(), stripComments(Files.readString(file)));
         }
-        String code = stripComments(Files.readString(file));
-        // JH-D37 point 3 supersedes JH-D9 for the one class that finds the factory
-        if (!file.getFileName().toString().equals("TengriFactories.java")) {
-          assertFalse(code.contains("ServiceLoader"), file + " uses ServiceLoader");
-        }
-        assertFalse(code.contains("java.lang.module"), file + " uses the module system");
-        assertFalse(code.contains("org.osgi"), file + " uses OSGi");
-        assertFalse(code.contains("ModuleLayer"), file + " uses module layers");
-        assertFalse(code.contains("java.class.path"), file + " scans the class path");
-        assertFalse(code.contains("URLClassLoader"), file + " makes a class loader");
-        assertFalse(code.contains("TengriComponentSource"), file + " names TengriComponentSource");
       }
     }
+    return code;
+  }
+
+  @Test
+  void jh_d4_the_host_part_names_no_module_system() throws Exception {
+    for (Map.Entry<String, String> file : hostPartCode().entrySet()) {
+      assertFalse(file.getValue().contains("java.lang.module"), file.getKey() + " uses the module system");
+      assertFalse(file.getValue().contains("org.osgi"), file.getKey() + " uses OSGi");
+      assertFalse(file.getValue().contains("ModuleLayer"), file.getKey() + " uses module layers");
+    }
     assertFalse(Files.exists(Path.of("../tengri-java-api/src/main/java/module-info.java")), "no module-info.java");
+  }
+
+  @Test
+  void jh_d5_the_host_part_does_not_discover_components() throws Exception {
+    assertFalse(Files.exists(Path.of("../tengri-java-api/src/main/java/com/diamondq/tengri/TengriComponentSource.java")),
+      "JH-D16: TengriComponentSource is gone");
+    for (Map.Entry<String, String> file : hostPartCode().entrySet()) {
+      // JH-D37 point 3 supersedes JH-D9 for the one class that finds the factory
+      if (!file.getKey().equals("TengriFactories.java")) {
+        assertFalse(file.getValue().contains("ServiceLoader"), file.getKey() + " uses ServiceLoader");
+      }
+      assertFalse(file.getValue().contains("java.class.path"), file.getKey() + " scans the class path");
+      assertFalse(file.getValue().contains("URLClassLoader"), file.getKey() + " makes a class loader");
+      assertFalse(file.getValue().contains("TengriComponentSource"), file.getKey() + " names TengriComponentSource");
+    }
   }
 
   // ---- JH-D16, JH-D19: the builder and the shims

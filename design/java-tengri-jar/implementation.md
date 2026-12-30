@@ -103,7 +103,7 @@ Summary: JT-I7 Status: done Blocked By: Desc: `JarShim` asks capabilities throug
 - *Covers:* `JH-D36`
 - *Deliverables:*
   - Code: `askCapabilities` and `hasValues` of `JarShim` replaced by the helper of the core API
-  - Unit tests: the tests of `JT-I3` and `JT-I4` pass unchanged (`jh_d36_*` for any new one)
+  - Unit tests: the tests of `JT-I3` and `JT-I4` pass unchanged (`jh_d43_*` for any new one)
   - Manual: none: no change of behaviour
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
@@ -173,6 +173,6 @@ Summary: JT-I11 Status: blocked Blocked By: JH-I73 Desc: The Tengri JAR shim sto
 | `JT-D7` | `JT-I2` | `jt_d7_*` |
 | `JT-D8` | `JT-I3`, `JT-I4` | `jt_d8_*` |
 | `JH-D35` | `JT-I6` | `jh_d35_*` |
-| `JH-D36` | `JT-I7` | `jh_d36_*` |
+| `JH-D36` | `JT-I7` | `jh_d43_*` |
 | `JH-D41` | `JT-I8` | `jh_d41_*` |
 | `JH-D42` | `JT-I8` | `jh_d42_*` |

@@ -1,0 +1,132 @@
+package com.diamondq.tengri.shim.http;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.diamondq.tengri.shim.ComponentRef;
+import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.ShimConfig;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * JP-D6 and EH-D5: the folders text is one folder on each line, and a file with no binding map is not a component.
+ */
+class HttpShimFolderRulesTest {
+
+  @TempDir
+  Path mTemp;
+
+  private final HttpShim mShim = new HttpShim();
+
+  private final List<String> mWarnings = new CopyOnWriteArrayList<>();
+
+  private final Logger mLog = Logger.getLogger(HttpShim.class.getName());
+
+  private final Handler mHandler = new Handler() {
+
+    @Override
+    public void publish(LogRecord record) {
+      if (record.getLevel().intValue() >= Level.WARNING.intValue())
+        mWarnings.add(new java.util.logging.SimpleFormatter().formatMessage(record));
+    }
+
+    @Override
+    public void flush() {
+    }
+
+    @Override
+    public void close() {
+    }
+  };
+
+  @BeforeEach
+  void setUp() {
+    mLog.addHandler(mHandler);
+  }
+
+  @AfterEach
+  void tearDown() {
+    mLog.removeHandler(mHandler);
+  }
+
+  private Path folder(String name, String componentId) throws Exception {
+    Path folder = Files.createDirectory(mTemp.resolve(name));
+    Files.writeString(folder.resolve(componentId + ".yaml"), "componentId: " + componentId
+      + "\ncontractId: Greeter\nbinding:\n  methods: {}\n", StandardCharsets.UTF_8);
+    return folder;
+  }
+
+  private List<String> ids(String folders) throws Exception {
+    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, folders)));
+    return mShim.discover(null).components().stream().map(ComponentRef::componentId).sorted().toList();
+  }
+
+  @Test
+  void jp_d6_each_line_is_one_folder_and_blank_and_padded_lines_are_handled() throws Exception {
+    Path one = folder("one", "a");
+    Path two = folder("two", "b");
+    Path three = folder("three", "c");
+    assertEquals(List.of("a", "b", "c"), ids("  " + one + "  \n\n   \n\t" + two + "\t\r\n" + three + "\n"));
+  }
+
+  @Test
+  void jp_d6_a_folder_name_may_hold_a_path_separator_character() throws Exception {
+    String separator = File.pathSeparator;
+    Path odd = folder("odd" + separator + "name", "odd");
+    Path plain = folder("plain", "plain");
+    assertEquals(List.of("odd", "plain"), ids(odd + "\n" + plain));
+  }
+
+  @Test
+  void jp_d6_one_line_with_two_folders_is_one_path_and_not_two_folders() throws Exception {
+    Path one = folder("one", "a");
+    Path two = folder("two", "b");
+    assertThrows(ConfigInvalidException.class, () -> mShim
+      .configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, one + File.pathSeparator + two))));
+  }
+
+  @Test
+  void eh_d5_a_file_with_no_binding_key_is_skipped_with_a_warning() throws Exception {
+    Path folder = Files.createDirectory(mTemp.resolve("f"));
+    Files.writeString(folder.resolve("nokey.yaml"), "componentId: nokey\ncontractId: Greeter\n",
+      StandardCharsets.UTF_8);
+    assertEquals(List.of(), ids(folder.toString()));
+    assertTrue(mWarnings.stream().anyMatch(w -> w.contains("nokey.yaml") && w.contains("binding")),
+      mWarnings.toString());
+  }
+
+  @Test
+  void eh_d5_a_file_whose_binding_is_not_a_map_is_skipped_with_a_warning_and_the_others_stay() throws Exception {
+    Path folder = folder("f", "good");
+    Files.writeString(folder.resolve("text.yaml"), "componentId: text\ncontractId: Greeter\nbinding: text\n",
+      StandardCharsets.UTF_8);
+    Files.writeString(folder.resolve("list.yaml"), "componentId: list\ncontractId: Greeter\nbinding: [a]\n",
+      StandardCharsets.UTF_8);
+    assertEquals(List.of("good"), ids(folder.toString()));
+    assertTrue(mWarnings.stream().anyMatch(w -> w.contains("text.yaml")), mWarnings.toString());
+    assertTrue(mWarnings.stream().anyMatch(w -> w.contains("list.yaml")), mWarnings.toString());
+  }
+
+  @Test
+  void eh_d5_an_empty_binding_map_is_still_a_component() throws Exception {
+    Path folder = Files.createDirectory(mTemp.resolve("f"));
+    Files.writeString(folder.resolve("empty.yaml"), "componentId: empty\ncontractId: Greeter\nbinding: {}\n",
+      StandardCharsets.UTF_8);
+    assertEquals(List.of("empty"), ids(folder.toString()));
+  }
+}

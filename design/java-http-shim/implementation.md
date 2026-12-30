@@ -173,7 +173,7 @@ Summary: JP-I12 Status: done Blocked By: Desc: `HttpShim` asks capabilities thro
 - *Covers:* `JH-D36`
 - *Deliverables:*
   - Code: the reflection routine of `HttpShim` that finds the `capabilities` method and its `hasValues` replaced by the helper of the core API
-  - Unit tests: the tests of `JP-I9` and `JP-I10` pass unchanged (`jh_d36_*` for any new one)
+  - Unit tests: the tests of `JP-I9` and `JP-I10` pass unchanged (`jh_d43_*` for any new one)
   - Manual: none: no change of behaviour
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
@@ -319,7 +319,7 @@ Summary: JP-I20 Status: blocked Blocked By: JH-I73 Desc: The HTTP shim makes an 
 | `EH-D7` | `JP-I8` | `eh_d7_*` |
 | `JP-D16` | `JP-I8` | `jp_d16_*` |
 | `JP-D17` | `JP-I9`, `JP-I10` | `jp_d17_*` |
-| `JH-D36` | `JP-I12` | `jh_d36_*` |
+| `JH-D36` | `JP-I12` | `jh_d43_*` |
 | `JH-D35` | `JP-I16` | `jh_d35_*` |
 | `EO-D30` | `JP-I13` | `eo_d30_*` |
 | `EH-D9` | `JP-I15` | `eh_d9_*` |

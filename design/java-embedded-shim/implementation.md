@@ -104,7 +104,7 @@ Summary: JE-I7 Status: done Blocked By: Desc: `EmbeddedShim` asks capabilities t
 - *Covers:* `JH-D36`
 - *Deliverables:*
   - Code: `askCapabilities` and `hasValues` of `EmbeddedShim` replaced by the helper of the core API
-  - Unit tests: the tests of `JE-I3` and `JE-I4` pass unchanged (`jh_d36_*` for any new one)
+  - Unit tests: the tests of `JE-I3` and `JE-I4` pass unchanged (`jh_d43_*` for any new one)
   - Manual: none: no change of behaviour
 - *Done when:*
   - the shim has no reflection routine of its own for capabilities
@@ -187,6 +187,6 @@ Summary: JE-I11 Status: blocked Blocked By: JH-I73 Desc: The embedded shim stops
 | `JE-D3` | `JE-I1`, `JE-I2` | `je_d3_*` |
 | `JE-D4` | `JE-I3`, `JE-I4` | `je_d4_*` |
 | `JH-D35` | `JE-I6` | `jh_d35_*` |
-| `JH-D36` | `JE-I7` | `jh_d36_*` |
+| `JH-D36` | `JE-I7` | `jh_d43_*` |
 | `JH-D41` | `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JE-I8` | `jh_d42_*` |

@@ -9,6 +9,8 @@ import com.diamondq.tengri.schema.generator.model.Position;
 import com.diamondq.tengri.schema.generator.model.Schema;
 import com.diamondq.tengri.schema.generator.reader.SchemaException;
 import com.diamondq.tengri.schema.generator.reader.SchemaReader;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -62,14 +64,27 @@ class NamesTest {
     assertTrue(refusal(Names.Kind.MEMBER, "").contains("character set"));
   }
 
-  @ParameterizedTest
-  @CsvSource({"Java,synchronized", "Python,lambda", "JavaScript,function", "C,typedef", "C++,namespace", "C#,delegate",
-    "Go,chan", "Rust,fn", "Kotlin,fun", "Swift,guard"})
-  void es_d3_a_reserved_word_of_any_listed_language_is_refused(String language, String word) {
-    assertTrue(ReservedWords.of(language).contains(word));
-    String message = refusal(Names.Kind.MEMBER, word);
-    assertTrue(message.contains("reserved word"), message);
-    assertTrue(message.contains(language), message);
+  @Test
+  void es_d3_a_reserved_word_of_any_listed_language_is_refused() {
+    Map<String, String> words = new LinkedHashMap<>();
+    words.put("Java", "synchronized");
+    words.put("Python", "lambda");
+    words.put("JavaScript", "function");
+    words.put("C", "typedef");
+    words.put("C++", "namespace");
+    words.put("C#", "delegate");
+    words.put("Go", "chan");
+    words.put("Rust", "fn");
+    words.put("Kotlin", "fun");
+    words.put("Swift", "guard");
+    for (Map.Entry<String, String> entry : words.entrySet()) {
+      String language = entry.getKey();
+      String word = entry.getValue();
+      assertTrue(ReservedWords.of(language).contains(word), language + " " + word);
+      String message = refusal(Names.Kind.MEMBER, word);
+      assertTrue(message.contains("reserved word"), message);
+      assertTrue(message.contains(language), message);
+    }
   }
 
   @Test

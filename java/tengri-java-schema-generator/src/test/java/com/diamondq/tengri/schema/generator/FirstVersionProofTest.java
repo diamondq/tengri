@@ -148,6 +148,13 @@ class FirstVersionProofTest {
   }
 
   @Test
+  void jh_d15_the_contract_schemas_are_resources_of_the_tengri_schemas_module() throws IOException {
+    for (String name : List.of("Shim", "ConfigSource", "Service")) {
+      assertEquals(name, read(name).name(), "the schema " + name + " is in tengri-schemas (JH-D15)");
+    }
+  }
+
+  @Test
   void eo_d16_the_tengri_provider_is_not_a_schema() {
     assertTrue(FirstVersionProofTest.class.getResource("/schemas/ComponentFinder.yaml") == null,
       "the ComponentFinder is a host API and not a schema in tengri-schemas (EO-D16)");
