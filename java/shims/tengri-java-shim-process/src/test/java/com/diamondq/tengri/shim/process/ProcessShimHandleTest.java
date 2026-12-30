@@ -435,7 +435,7 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void ex_d15_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent() throws Exception {
+  void ex_d17_a_child_is_asked_for_its_capabilities_with_the_values_of_its_parent() throws Exception {
     reply("reply.json", "{\"streaming\":true,\"limit\":5}");
     reply("creply.json", "{\"streaming\":false,\"limit\":9}");
     InstanceRef started = start("handles");

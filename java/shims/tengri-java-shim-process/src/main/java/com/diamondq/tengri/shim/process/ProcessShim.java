@@ -258,6 +258,9 @@ public final class ProcessShim
     String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
     Class<?> known = javaInterface == null ? null : knownInterface(javaInterface, contractId);
     BindingCheck.check(binding, known);
+    // EX-D16: a report beside a service is ignored, with a warning, and the file still loads
+    if (hasService && binding.containsKey("report")) LOG.log(Level.WARNING, "Component file {0}: the report beside the "
+      + "service is ignored, because a service binding has no working report (EX-D16)", info.path());
     Map<String, CapabilityValue> caps = capabilities(map.get(KEY_CAPABILITIES));
     // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
     String broken = com.diamondq.tengri.ComponentCapabilities.check(known, caps);
@@ -1219,11 +1222,9 @@ public final class ProcessShim
     if (isService(def)) {
       if (iface == null) throw new TengriException("The component file " + def.file.path() + " is a service and names no '"
         + KEY_JAVA_INTERFACE + "'; it must name the Service class that the host generated (JX-D8 point 3)");
-      // EX-D15: a service binding with a report entry is asked through a proxy that implements the reporter
-      ProcessProxy reporter = ProcessProxy.hasReport(def.binding) ? new ProcessProxy(def.id, iface, def.binding,
-        instance.id, () -> stateForCall(instance)) : null;
-      return ProcessProxy.newProxy(iface, def.binding, new ServiceProxy(def.id, iface, () -> processForCall(instance),
-        reporter), false);
+      // EX-D16: a service binding has no working report, so its proxy is no reporter and the described values stand
+      return ProcessProxy.newProxy(iface, def.binding, new ServiceProxy(def.id, iface, () -> processForCall(instance)),
+        false);
     }
     if (def.adapter != null) return makeAdapter(instance, iface);
     if (iface == null) throw new TengriException("The component file " + def.file.path() + " names neither '"

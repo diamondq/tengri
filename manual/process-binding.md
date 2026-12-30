@@ -1,4 +1,4 @@
-<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33 -->
+<!-- covers: EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D28, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -58,8 +58,12 @@ of the old config, so the instance still answers calls; it stops no child.
 
 The top-level `capabilities` of the file stay the static values of the descriptor: they are the described values that the
 shim sends in `described`, and what a host reads until an answer replaces them. A nested binding of a returned instance
-(see below) may have its own `report`, which sits in its `result` beside `methods` and `release`, and which the shim asks
-with the values of the parent.
+(see below) may have its own `report`, which sits in the `result` of the method that returns the handle, beside
+`encoding`, `methods` and `release` (EX-D17), and which the shim asks with the values of the parent.
+
+A service binding has no working `report` (EX-D16). A `report` beside `service` is ignored with a logged warning: the
+file still loads, nothing in the entry is checked, no command runs, and the instance keeps the described values. How a
+service reports values that it only learns at run time, such as a dynamic port, is not designed yet (P-C29).
 
 ## The program and its resolution
 

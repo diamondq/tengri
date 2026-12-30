@@ -6,7 +6,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (8)
+### open (9)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -18,6 +18,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C23](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | One component finds and uses another component | project | 2026-12-29 |  |  |
 | [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  |  |
 | [P-C26](changes/2026/P-C26-revisit-returned-components-as-children.md) | Revisit whether a returned instance is a child that is tied to its producer | EO | 2026-12-29 |  |  |
+| [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  |  |
 
 ### done (20)
 

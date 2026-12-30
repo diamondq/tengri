@@ -56,11 +56,12 @@ final class BindingCheck {
    * @throws IllegalArgumentException with the reason, when the binding is not right
    */
   static void check(Map<?, ?> binding, Class<?> iface) {
-    checkReport("the binding", binding, Map.of("described", Object.class), iface);
     if (binding.get("service") instanceof Map<?, ?> service && !(binding.get("methods") instanceof Map<?, ?>)) {
+      // EX-D16: a report beside a service is ignored, so it is not checked
       checkService(service);
       return;
     }
+    checkReport("the binding", binding, Map.of("described", Object.class), iface);
     if (!(binding.get("methods") instanceof Map<?, ?> methods)) return;
     for (Map.Entry<?, ?> e : methods.entrySet()) {
       String name = String.valueOf(e.getKey());

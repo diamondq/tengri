@@ -6,20 +6,20 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 8 | · | 20 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 159 | · | · | 5 | · | 117 | · | 1 | · | · | 99% |
-| &nbsp;&nbsp;Project-scoped |  | 5 | · | 13 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 80 | · | · | 1 | · | 6 | · | · | · | · | 100% |
+| **P: All of tengri** |  | 9 | · | 20 | · | · | · | · | 14 | · | · | · | · | 1 | · | · | · | 161 | 1 | · | 5 | · | 118 | · | 1 | 1 | · | 98% |
+| &nbsp;&nbsp;Project-scoped |  | 6 | · | 13 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| **E: Ecosystem** |  | 1 | · | 2 | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 82 | · | · | 1 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | &nbsp;&nbsp;[Overview](overview/design.md) | `EO-` | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 28 | · | · | · | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 27 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 10 | · | · | · | · | 3 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 15 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | 2 | · | 5 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 79 | · | · | 4 | · | 111 | · | 1 | · | · | 99% |
+| &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 17 | · | · | · | · | 3 | · | · | · | · | 100% |
+| **J: Java** |  | 2 | · | 5 | · | · | · | · | 11 | · | · | · | · | · | · | · | · | 79 | 1 | · | 4 | · | 112 | · | 1 | 1 | · | 98% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | 2 | · | 3 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 40 | · | · | 4 | · | 59 | · | 1 | · | · | 98% |
-| &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | · | · | · | · | 9 | · | · | · | · | 100% |
+| &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 4 | 1 | · | · | · | 9 | · | · | 1 | · | 90% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | · | · | 7 | · | · | · | · | 9 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 17 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 17 | · | · | · | · | 100% |
+| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 18 | · | · | · | · | 100% |
 
 ## Changes: open and accepted
 
@@ -33,18 +33,29 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C23 One component finds and uses another component](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | open | project |  | Explore and verify, with a real test, that one component can find another component through the host and use it, for the Java components of the Tengri JAR shim and the embedded shim, and record what the design still lacks. |
 | [P-C24 The host exports its code as components](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | open | project |  | Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code. |
 | [P-C26 Revisit whether a returned instance is a child that is tied to its producer](changes/2026/P-C26-revisit-returned-components-as-children.md) | open | EO |  | Decide whether a component that a method returns should be tied to the instance that made it (stopped with it, stopped on its restart or reconfigure), or be an independent instance, and whether "child" is the right concept. |
+| [P-C29 How a service reports capabilities that it only knows at run time](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | open | project |  | Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program. |
 
 ## Blocked items
 
-Nothing is blocked.
+<details><summary>Embedded Shim (<code>JE-</code>): 1 blocked</summary>
+
+- `JE-I10` waits on `JE-D5` (proposed decision): Nothing is left to code: `JE-I9` already makes the embedded shim ask through `TengriCapabilityReporter`, and this item waits for the user to approve `JE-D5`, which says so in the design.
+
+</details>
 
 ## Waiting on a person
 
-Nothing is waiting on a person.
+<details><summary>Proposed decisions: Embedded Shim (<code>JE-</code>): 1</summary>
+
+- `JE-D5` (`design/java-embedded-shim/design.md:53`) The embedded shim asks through TengriCapabilityReporter.
+
+</details>
 
 ## Decide next: what blocks the most implementation items
 
-Nothing blocked waits on a person.
+| Blocker | Kind | Blocks | Items | Defined at |
+|---|---|---:|---|---|
+| `JE-D5` | proposed decision | 1 | `JE-I10` | `design/java-embedded-shim/design.md:53` |
 
 ## Build order
 
@@ -53,10 +64,10 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
 | 1 | `JH` | nothing | 59 / 60 |
-| 2 | `JE` | `JH` | 9 / 9 |
+| 2 | `JE` | `JH` | 9 / 10 |
 | 3 | `JP` | `JH` | 17 / 17 |
 | 4 | `JT` | `JH` | 9 / 9 |
-| 5 | `JX` | `JH` | 17 / 17 |
+| 5 | `JX` | `JH` | 18 / 18 |
 | 6 | `EH` | `JP` | 3 / 3 |
 | 7 | `EX` | `JX` | 3 / 3 |
 

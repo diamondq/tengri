@@ -1,6 +1,5 @@
 package com.diamondq.tengri.shim.process;
 
-import com.diamondq.tengri.TengriCapabilityReporter;
 import com.diamondq.tengri.TengriException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -28,30 +27,14 @@ final class ServiceProxy
    *   instance is stopped
    */
   ServiceProxy(String componentId, Class<?> iface, Supplier<ServiceProcess> process) {
-    this(componentId, iface, process, null);
-  }
-
-  /**
-   * @param reporter the proxy that runs the {@code report} entry of the binding (EX-D15), or null for a binding with
-   *   none
-   */
-  ServiceProxy(String componentId, Class<?> iface, Supplier<ServiceProcess> process, ProcessProxy reporter) {
     mComponentId = componentId;
     mInterface = iface;
     mProcess = process;
-    mReporter = reporter;
   }
-
-  private final ProcessProxy mReporter;
 
   @Override
   public Object invoke(Object proxy, Method method, Object[] args)
     throws Throwable {
-    if (method.getDeclaringClass() == TengriCapabilityReporter.class) {
-      if (mReporter == null) throw new TengriException("The binding of the component '" + mComponentId
-        + "' has no report");
-      return mReporter.invoke(proxy, method, args);
-    }
     if (method.getDeclaringClass() == Object.class) {
       return switch (method.getName()) {
         case "toString" -> "ServiceComponent[" + mComponentId + ", " + mInterface.getSimpleName() + "]";

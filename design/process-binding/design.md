@@ -146,7 +146,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   method in the contract has a parameter named `handle` makes the file be skipped with a logged warning, so that no
   value is shadowed (`P-C16`, as `EH-D9` point 2 does for the HTTP binding).
 
-- **EX-D15** *(approved; modifies JX-D11)* **A binding may have a report entry.**
+- **EX-D15** *(approved; modifies JX-D11; modified by EX-D16, EX-D17)* **A binding may have a report entry.**
   This is the process side of `EO-D33` (`P-C28`), in place of a method `capabilities` in `methods`:
   1. The key `binding` may have `report`, beside `methods` or `service` and not in them: one command in the form of a
      method (`EX-D5`, `EX-D6`), with the parameter `described`, the typed record of the described values (`ES-D28`),
@@ -157,6 +157,19 @@ instance. It is kept in one file with the descriptor of the component. Every lan
      does not fit the record, fails the call (`EO-D30`).
   3. A nested binding of a returned instance (`EX-D11`) may have its own `report`, which is asked with the values of
      the parent (`EO-D25` point 3).
+
+- **EX-D16** *(approved; modifies EX-D15)* **A service binding has no working report in this version.**
+  The user decided this during `P-C28`. A service has nothing specific to a kind of program, so how it reports values
+  that it only learns at run time needs a design of its own (`P-C29`). Until then:
+  1. The shim gives the described values back unchanged for a service binding, and does not run a `report` command
+     for it. EX-D15 point 1 stands for the other bindings, and its words `or service` no longer hold.
+  2. A `report` beside `service` is ignored with a logged warning, not refused: the file loads, nothing in it is
+     checked, and no start fails because of it.
+
+- **EX-D17** *(approved; modifies EX-D15)* **A nested report sits in the result, beside the nested methods.**
+  The `report` of a nested binding of a returned instance (`EX-D15` point 3) sits in the `result` of the method that
+  returns the handle, beside `encoding`, `methods` and `release` (`EX-D12` point 1), and not in the `binding` of the
+  file. The user approved the place that `JX-I17` already uses, during `P-C28`.
 
 ## Questions
 
