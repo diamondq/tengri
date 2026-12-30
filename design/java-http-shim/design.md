@@ -112,7 +112,7 @@ the server by the binding of each component (`EH-`).
      text is that field.
   3. The result `text` is a `String`, `bytes` a `byte[]`, and `none` a `void` method or a null.
 
-- **JP-D10** *(approved)* **The proxy: the declared errors and the errors of the shim.**
+- **JP-D10** *(approved; modified by JH-D45)* **The proxy: the declared errors and the errors of the shim.**
   This completes `EH-D4` point 2 and `JP-D3` point 3 for the Java proxy of `JP-D4`:
   1. An error named in `errors` is the generated class `<package of the contract>.<name>Exception`. The shim calls
      its public constructor and gives each declared field the field of the same name of a JSON body (null, or the zero

@@ -35,7 +35,7 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
      parameter is a file part) or `bytes` (`param`, sent as it is). The shim sets `Content-Type` from the encoding
      unless `headers` sets it.
 
-- **EH-D4** *(approved; settles P-C7 question 6; modified by EH-D7, EH-D8)* **The response of a method and the health check in a binding.**
+- **EH-D4** *(approved; settles P-C7 question 6; modified by EH-D7, EH-D8, EH-D11)* **The response of a method and the health check in a binding.**
   1. `response` has `ok` (the statuses that succeed, `200` when absent), `result` and `errors`. `result` has an
      `encoding`: `json` (a record made from the fields of the JSON body by name, or from `path`, a dotted path into the
      body, and `headers` may add fields from response headers), `text`, `bytes`, or `none` for no result.
@@ -75,7 +75,7 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
   Any other parameter is a text part of its text (the rule for a text in a placeholder, `EH-D3` point 1), with no
   `Content-Type`. A part whose parameter is absent (null) is left out. The parts are sent in the order of the list.
 
-- **EH-D7** *(approved; modifies EH-D4)* **The error of a status has a message and may name a family.**
+- **EH-D7** *(approved; modifies EH-D4; modified by EH-D11)* **The error of a status has a message and may name a family.**
   This completes `EH-D4` point 2, with `ES-D16` and `ES-D17` (`P-C13` requests 2 and 9):
   1. An entry of `errors` is a bare error name (`400: InvalidText`) or an object `{error: Name, message: path}`, where
      `path` is a dotted path into the JSON body, as `result.path` is.
@@ -114,5 +114,11 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
      does not fit the record, fails the call (`EO-D30`).
   3. A nested binding of a returned instance (`EH-D8`) may have its own `report`, which is asked with the values of the
      parent (`EO-D25` point 3).
+
+- **EH-D11** *(approved; modifies EH-D4, EH-D7)* **An error in a binding is named as in the contract.**
+  This completes `EH-D4` point 2 and `EH-D7` point 1 with `ES-D29` and `ES-D30` (`P-C21`). A name in `errors` is written
+  as the schema of the contract writes it: bare for an error that the contract declares or imports with a list, and
+  `Contract.Name` for another error of an imported contract. The `contractId` of the file is the full id of the
+  contract (`ES-D30`). The shim resolves the name against the contract and not against the file.
 
 ## Questions

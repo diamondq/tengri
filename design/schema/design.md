@@ -17,13 +17,13 @@
 
   Unions and generics are not allowed.
 
-- **ES-D3** *(approved; settles P-C3 question 3)* **Names.**
+- **ES-D3** *(approved; settles P-C3 question 3; modified by ES-D30)* **Names.**
   Methods, parameters and fields are written in lower camelCase, and types in UpperCamelCase. A name is ASCII letters
   and digits and starts with a letter, and is not a reserved word of any major language. A call that breaks these rules
   is the error that tengri raises for an invalid call. Each language's generator converts a name to that language's
   style.
 
-- **ES-D4** *(approved; settles P-C3 question 4; modified by ES-D16, ES-D17)* **Errors.**
+- **ES-D4** *(approved; settles P-C3 question 4; modified by ES-D16, ES-D17, ES-D35)* **Errors.**
   An error has a name, a message and optional fields of the allowed value types. A method lists the errors it may
   raise. Tengri has one built-in error, which every language maps, for an invalid call or an unknown method. A declared
   error says whether it is checked or unchecked, as decided in `P-C4` question 6.
@@ -32,7 +32,7 @@
   A capability is a name with a single value, which is a boolean, an integer, text or a list of text. The contract
   fixes the type of each capability name.
 
-- **ES-D6** *(approved; settles P-C3 question 6; modified by ES-D27)* **Descriptor file.**
+- **ES-D6** *(approved; settles P-C3 question 6; modified by ES-D27, ES-D30)* **Descriptor file.**
   The descriptor of a component is a file of its own, kept next to the component. It names the component id, the contract id and
   the capabilities, so that it can be read for a component that is not started. Each shim says how it finds the file.
 
@@ -46,7 +46,7 @@
 - **ES-D9** *(approved; settles P-C3 question 9)* **No streaming yet.**
   A method does not stream in the first version. The model must not prevent adding streaming later.
 
-- **ES-D10** *(approved; settles P-C3 question 10; modified by EO-D16)* **Proof of the first version.**
+- **ES-D10** *(approved; settles P-C3 question 10; modified by EO-D16, ES-D31)* **Proof of the first version.**
   The shim contract and the `ComponentFinder` of `P-C2` are written in the schema. Each is shown, on paper, to
   map to OpenAPI and to Protobuf.
 
@@ -99,7 +99,7 @@
   5. A binding may carry a rule: Protobuf as protovalidate, which takes CEL, and OpenAPI as the extension `x-cel`. The
      receiver enforces it whether the binding carries it or not.
 
-- **ES-D16** *(approved; modifies ES-D4)* **An error may extend another error.**
+- **ES-D16** *(approved; modifies ES-D4; modified by ES-D35)* **An error may extend another error.**
   A family of errors has a common base that a caller can catch (`P-C13` request 2):
   1. A declared error may have `extends: Name`, which names another declared error of the same schema. The base is an
      error that can itself be raised. Inheritance is single, has no cycles and has no limit of depth.
@@ -130,7 +130,7 @@
   4. A language without overloads uses the schema name and treats `as:` as a hint. The bindings stay keyed by the
      schema name.
 
-- **ES-D20** *(approved; modifies ES-D2; modified by ES-D27)* **A method may return an instance.**
+- **ES-D20** *(approved; modifies ES-D2; modified by ES-D27, ES-D32)* **A method may return an instance.**
   A method result may be a component of a contract, written `instance(Name)` (`P-C13` request 6):
   1. It is allowed only as the result of a method, plain or optional (`instance(Name)?`). A parameter, a field, a list or a
      map cannot hold a component.
@@ -139,7 +139,7 @@
   3. In OpenAPI and Protobuf the result is an opaque `handle` of type text. `EO-D25` says what the host makes of the
      returned instance, and `EH-D8` and `EX-D11` how a remote shim carries it.
 
-- **ES-D21** *(approved; modifies ES-D5, ES-D11)* **An enum may be a capability type.**
+- **ES-D21** *(approved; modifies ES-D5, ES-D11; modified by ES-D33)* **An enum may be a capability type.**
   A capability may have the type of an enum that the schema declares, or a list of one (`P-C13` request 7):
   1. The value is the name of the enum value. It is text in the descriptor, in `CapabilityValue.text` and, for a list,
      in `CapabilityValue.texts` (`ES-D13`). The receiver checks it against the enum, and an unknown name is the
@@ -229,4 +229,84 @@
      rules hold for it (`ES-D25` point 3).
   3. Whether an instance reports its values is decided by its language or its binding (`EO-D33`), and not by the schema.
 
+- **ES-D29** *(approved)* **A schema imports the types and errors of other contracts.**
+  This is the import of `P-C21`:
+  1. A top-level `imports:` is a map from the id of a contract (`ES-D30`) to an optional list of the type and error
+     names that it takes, or to `{as: Alias, names: [...]}`. A contract appears once, and a repeated key is an error.
+  2. A listed name may be written bare. Any name of an imported contract may be written `Contract.Name`, where
+     `Contract` is its short name or its alias. The key alone, with no list, is enough for that. A qualified name of a
+     contract that is not imported is an error that names the missing import.
+  3. Types and errors share one namespace in a contract, so an import needs no section label. Two bare names that
+     clash, or two imports with one short name and no alias, are an error at the import line. An alias is the qualifier
+     in the schema that writes it, and renames nothing in the other contract.
+  4. Imports are not transitive: a schema imports each name that it writes. A declaration imported more than once, by
+     any path, is one declaration.
+  5. A period is not allowed in a declared name (`ES-D3`), so `Contract.Name` is free syntax.
+
+- **ES-D30** *(approved; modifies ES-D3, ES-D6)* **A contract has a namespace, and every declaration has a full id.**
+  This puts a namespace above the contract name, so that contracts of different projects do not collide (`P-C21`):
+  1. A schema starts with `namespace:` and `contract:`. The namespace is required, with no default. It is dotted, in
+     lower-case ASCII letters and digits, with a period between segments. It is the one name that may have periods.
+  2. The id of a declaration (a type, an error or the contract) is the namespace, a period, the contract name in lower
+     case, a period and the name: `com.diamondq.tengri.common.ConfigEntryKind`, and for the contract
+     `com.diamondq.tengri.shim.Shim`. By default it is the Java fully qualified name. It does not change when the
+     generator is given another Java package.
+  3. The id of the contract is the id in a descriptor (`ES-D6`), in `ComponentRef.contractId` and in the key of an
+     import.
+  4. The path of a schema file, in a folder or in a zip, is the contract id with its periods as folders and `.yaml`
+     (`com/diamondq/tengri/shim/Shim.yaml`), and the reader checks that the path and the two lines agree.
+  5. Two contracts of one namespace whose names differ only in case are refused, because they have one id form.
+
+- **ES-D31** *(approved; modifies ES-D10)* **A schema is read with the files that it imports.**
+  This replaces the rule that each schema is read alone (`P-C21`):
+  1. The reader finds each imported contract by its id (`ES-D30` point 4). A contract that is missing, or a name that
+     it does not declare, is an error that names both.
+  2. A cycle of imports through types and errors, which are used by value, is an error. A cycle that goes only through
+     `instance(...)` results (`ES-D32`) is allowed. All declarations are loaded before they are linked.
+  3. A contract may have only `types:` and `errors:`, with no `methods:` or `capabilities:`. It cannot be the
+     `contractId` of a component, and the generator writes no interface for it.
+
+- **ES-D32** *(approved; modifies ES-D20)* **A method may return an instance of an imported contract.**
+  This modifies point 2 of `ES-D20`. In `instance(Name)`, `Name` may be the contract that the schema declares or a
+  contract that it imports, by its short name or its alias (`ES-D29`). It stays a method result only (`ES-D20`
+  point 1). The wire form is the opaque handle of `ES-D20` point 3, and there is no other spelling: a contract name
+  alone is not a type.
+
+- **ES-D33** *(approved; modifies ES-D21)* **A capability may have an imported enum.**
+  This modifies point 1 of `ES-D21`: the enum of a capability, or the item of a list of one, may be declared by the
+  schema or imported by it (`ES-D29`). The value, the check and the filter are as `ES-D21` says.
+
+- **ES-D34** *(approved)* **An unknown enum name is the invalid-call error.**
+  A reader that meets a name that an enum does not have, for any enum and in any binding, raises the invalid-call error
+  of `ES-D3` with a message that names the enum and the name. It never fails with the message of the language. This
+  makes the rule of `ES-D21` point 1 and `ES-D22` point 2 the rule of every enum (`P-C21`).
+
+- **ES-D35** *(approved; modifies ES-D4, ES-D16)* **An error has its full id on the wire.**
+  1. An error is named by its full id (`ES-D30` point 2) on the wire, and a reader matches the full id. This modifies
+     `ES-D4` and point 5 of `ES-D16`, which say that the wire carries the name of the error.
+  2. In OpenAPI and Protobuf a type that a contract imports is written into the document of each contract that uses
+     it, with no reference across documents. The Java type is still one, and the wire format does not change. The
+     Protobuf package is the namespace and the lower-case contract name.
+
 ## Questions
+
+- **ES-Q1** *(deferred)* **Versioning of contract libraries.**
+  Deferred until `EO-D11` (no versioning in the first version) is reopened. It was discussed in `P-C21`, which keeps
+  versions out of scope. The opinion that was reached there, for when the question is taken up:
+  1. The unit is the library (the zip of contracts, `P-C21`), not each contract. The contracts of one library change
+     together, and a shared type such as `Common` affects every importer anyway, so one library version (semver) is
+     simpler than a version for each contract.
+  2. The library says its name, its version and the oldest version that it stays compatible with, in a manifest in the
+     zip. The Java package needs no manifest, because it comes from the namespace (`P-C21`, agreed point 11).
+  3. An import can pin a major version. The map form of `imports:` leaves room: `Common: [x, y]` stays valid, and a
+     later form such as `Common: {version: 1, names: [x, y]}` is allowed, so that adding it breaks no file.
+  4. The rules of compatibility are written once. Compatible: a new method, a new optional field, a new enum value, a
+     new error. Breaking: removing or renaming anything, changing a type, making a field required. The generator can
+     then compare two versions of a library and report the kind of change from the manifest and the two sets of YAML.
+  5. At run time the contract id can carry the version (`ComponentRef.contractId` with a version), so that a host
+     knows which version of a contract a component implements. This is the question that `P-C2` question 10 asked and
+     `EO-D11` deferred.
+  6. Questions to answer then: where the manifest lives and what it holds, how a contract that is in no library is
+     versioned, what a host does with a component of an older or newer version, and whether an old receiver may
+     ignore an enum value that it does not know (the rule of `P-C21` that an unknown value is a clear error is the
+     first step).

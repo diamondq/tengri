@@ -255,10 +255,26 @@ Summary: JP-I17 Status: blocked Blocked By: JH-I60, JH-I61 Desc: The HTTP shim a
 - *Implementation Item Dependencies:* `JH-I60`, `JH-I61`
 - *Manual:* `manual/http-binding.md`
 
+### JP-I18 The HTTP shim resolves the error names of a binding against the contract
+
+Summary: JP-I18 Status: blocked Blocked By: JH-I65 Desc: The HTTP shim reads a name in `errors` as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+
+- *Covers:* `EH-D11`, `JH-D45`
+- *Deliverables:*
+  - Code: the binding reader resolves a name in `errors` (an entry of a status, or of a family) against the contract: a bare name that the contract declares or imports with a list, or `Contract.Name` for another error of an imported contract; the proxy raises `<package of the contract that declares it>.<name>Exception` (`JP-D10`); the `contractId` of a file is the full id (`ES-D30`) and a file with another form is skipped with a logged warning
+  - Unit tests: a bare declared error, a bare imported error, a qualified imported error, an unknown name, and a file with a short contract id (`eh_d11_*`, `jh_d45_*`)
+  - Manual: `manual/http-binding.md`
+- *Done when:*
+  - an HTTP component whose binding maps a status to an error of an imported contract raises that error
+- *Implementation Item Dependencies:* `JH-I65`
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EH-D11` | `JP-I18` | `eh_d11_*` |
+| `JH-D45` | `JP-I18` | `jh_d45_*` |
 | `EO-D33` | `JP-I17` | `eo_d33_*` |
 | `EH-D10` | `JP-I17` | `eh_d10_*` |
 | `EH-D1` | `JP-I1` | `eh_d1_*` |

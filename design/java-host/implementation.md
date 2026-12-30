@@ -928,10 +928,134 @@ Summary: JH-I61 Status: blocked Blocked By: JH-I60 Desc: The core API gets `Teng
 - *Implementation Item Dependencies:* `JH-I60`
 - *Manual:* none: the pages of the shims are changed by `JE-I9` and `JT-I9`
 
+### JH-I62 The reader takes the namespace and checks the ids and the path
+
+Summary: JH-I62 Status: todo Blocked By: Desc: The schema reader requires `namespace:`, builds the full id of the contract and of each declaration, and checks the path of the file and the two lines.
+
+- *Covers:* `ES-D30`
+- *Deliverables:*
+  - Code: the reader of the schema generator requires the key `namespace` (dotted, lower-case ASCII letters and digits, a period between segments) before `contract`, and refuses a schema without it, with no default; the model gets the full id of the contract and of each type and error (`namespace.<contract in lower case>.<name>`); the reader checks that the path of the file is the id with its periods as folders and `.yaml`, and refuses two contracts of one namespace whose names differ only in case; a period in a declared name stays refused
+  - Unit tests: a schema with and without a namespace, a bad namespace, the ids of a contract, a type and an error, a path that disagrees, and two contracts that differ only in case (`es_d30_*`)
+  - Manual: `manual/contract-schema-mappings.md` names the namespace and the form of the id
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the generator module
+  - a schema with no namespace is refused with an error that says so
+- *Manual:* `manual/contract-schema-mappings.md`
+
+### JH-I63 The generator resolves imports from a search path
+
+Summary: JH-I63 Status: blocked Blocked By: JH-I62 Desc: The generator reads the `imports:` map and loads the imported contracts from an ordered search path of folders and zips, with the checks for a missing name, a cycle and a duplicate.
+
+- *Covers:* `ES-D29`, `ES-D31`, `JH-D45`
+- *Deliverables:*
+  - Code: the reader takes `imports:` as a map from a contract id to a list of names or to `{as, names}`, and refuses a repeated key; the generator takes the contracts to generate and a repeatable ordered search path of folders and `.zip` files (the zip is read in memory, and an entry with an absolute path or `..` is refused); an imported contract is found by its id and is not generated; a missing contract or name is an error that names both; a cycle through types and errors is an error and a cycle through `instance(...)` results is allowed, with the declarations loaded first and linked after; the same contract id on two entries is fine if identical and an error if not; a contract with no `methods:` is allowed; the command line option of the search path is added to `Main`
+  - Unit tests: a folder and a zip on the path, a missing contract, a missing name, a repeated key, two entries with the same file and with different files, a zip entry with `..`, a cycle through a record and a cycle through `instance(...)`, a types-only contract (`es_d29_*`, `es_d31_*`, `jh_d45_*`)
+  - Manual: `manual/contract-schema-mappings.md` shows `imports:` and the search path
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the generator module
+  - a schema that imports `Common` from a zip on the path loads its types
+- *Implementation Item Dependencies:* `JH-I62`
+- *Manual:* `manual/contract-schema-mappings.md`
+
+### JH-I64 The type checker takes qualified names, aliases and imported declarations
+
+Summary: JH-I64 Status: blocked Blocked By: JH-I63 Desc: A type expression may name a listed name bare or any name of an imported contract qualified or by alias, `instance(...)` may name an imported contract, and a capability or a raised error may be imported.
+
+- *Covers:* `ES-D29`, `ES-D32`, `ES-D33`
+- *Deliverables:*
+  - Code: `TypeParser` takes at most one period in a type name and keeps the qualifier; `TypeChecker` resolves a bare name (declared, or listed in an import) and a qualified name (short name or alias of an import key), refuses a clash of two bare names and of two imports with one short name and no alias, and a qualified name of a contract that is not imported; `instance(Contract)` may name an imported contract, as a result only; the type of a capability may be an imported enum or a list of one; `raises` may name an imported error; the family of an imported error (`extends`) is read
+  - Unit tests: a bare and a qualified name, an alias, each refusal, `instance(...)` of the own and of an imported contract, an imported capability enum with the filter, an imported error in `raises` and in a family (`es_d29_*`, `es_d32_*`, `es_d33_*`)
+  - Manual: `manual/contract-schema-mappings.md` shows the qualified form and the alias
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the generator module
+  - the example of the alias in `P-C21` loads and its two `Common` types are different
+- *Implementation Item Dependencies:* `JH-I63`
+- *Manual:* `manual/contract-schema-mappings.md`
+
+### JH-I65 The Java generator writes the namespace, the imports and the unknown-enum error
+
+Summary: JH-I65 Status: blocked Blocked By: JH-I64 Desc: The generator writes each contract in the package of its namespace, refers to the classes of imported contracts without writing them, writes no interface for a contract with no methods, and reads an unknown enum name as the invalid-call error.
+
+- *Covers:* `ES-D30`, `ES-D31`, `ES-D34`, `JH-D45`
+- *Deliverables:*
+  - Code: the package of a contract is the namespace, a period and the contract name in lower case, and the package option maps a contract id to a package; the generated code refers to the class of an imported type or error in the package of the contract that declares it and writes no class for it; `@Contract` carries the full contract id; a contract with no `methods:` gets its types and errors and no interface; the reader of every generated enum raises `TengriInvalidCallException` that names the enum and the name, and not `valueOf` of the language
+  - Unit tests: the package of a contract and the option, a record that uses an imported enum, an error of an imported contract, a types-only contract, `@Contract` with the full id, an unknown enum name on read (`jh_d45_*`, `es_d30_*`, `es_d34_*`)
+  - Manual: `manual/contract-schema-mappings.md` says the package rule and the unknown enum name
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the generator module
+  - the generated source of a contract that imports `Common` compiles against the classes of `Common` only
+- *Implementation Item Dependencies:* `JH-I64`
+- *Manual:* `manual/contract-schema-mappings.md`
+
+### JH-I66 The manual writes the mappings for an imported type and the id of an error
+
+Summary: JH-I66 Status: blocked Blocked By: JH-I64 Desc: The mapping page says that an imported type is written into each OpenAPI and Protobuf document, that an error has its full id on the wire, and what the Protobuf package is, and the proof test checks it.
+
+- *Covers:* `ES-D35`
+- *Deliverables:*
+  - Manual: `manual/contract-schema-mappings.md` gets the mapping of an imported type into each OpenAPI and Protobuf document, the full id of an error, and the Protobuf package, with an example of `ConfigSource` and `Common`
+  - Unit tests: the proof test of the first version (`FirstVersionProofTest`) maps `ConfigSource` with its imported types into each document and checks the full id of an error (`es_d35_*`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the generator module
+- *Implementation Item Dependencies:* `JH-I64`
+- *Manual:* `manual/contract-schema-mappings.md`
+
+### JH-I67 The tengri schemas are in one namespace and share Common
+
+Summary: JH-I67 Status: blocked Blocked By: JH-I65 Desc: `tengri-schemas` holds `Shim`, `ConfigSource`, `Service` and the new `Common` in the namespace `com.diamondq.tengri`, under the folders of their ids, and the core API is made again.
+
+- *Covers:* `JH-D46`
+- *Deliverables:*
+  - Code: the YAML of `tengri-schemas` moves to `com/diamondq/tengri/<name in lower case>/<Name>.yaml` with `namespace: com.diamondq.tengri`; the new `Common.yaml` holds `ConfigEntryKind` and `ConfigEntryDescription`, and `Shim.yaml` and `ConfigSource.yaml` import them and declare neither; the `schemas` zip keeps the folders; the tests of the generator read the schemas from the new path; the generated sources of the core API are made again, so that there is one `ConfigEntryKind` and one `ConfigEntryDescription`
+  - Unit tests: the generator tests that read the tengri schemas, and a test that the zip has the folders of the ids (`jh_d46_*`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor, with the host changed only as far as the move of the two types needs
+  - the generated sources of the core API equal what the generator writes from the schemas
+- *Implementation Item Dependencies:* `JH-I65`
+- *Manual:* none: the pages of the shims are changed by `JH-I68`
+
+### JH-I68 The contract ids are the full ids in the host, the shims and the tests
+
+Summary: JH-I68 Status: blocked Blocked By: JH-I67 Desc: The id of every contract in a descriptor, a manifest header, an annotation, the host, the shims and the tests is the full id, with no alias.
+
+- *Covers:* `JH-D46`, `ES-D30`
+- *Deliverables:*
+  - Code: every descriptor and fixture that names a contract id (`Shim`, `ConfigSource`, `Service`, a test contract) uses the full id; the manifest headers `Tengri-Component-<id>-ContractId` of the Tengri JAR shim carry it; `@Contract` in the code written by hand carries it; the code that matches `ComponentRef.contractId` compares the full id; the old short id is not read
+  - Unit tests: the existing tests that name a contract id pass with the full id, and a descriptor with a short id is refused (`jh_d46_*`, `es_d30_*`)
+  - Manual: `manual/http-binding.md`, `manual/process-binding.md` and `manual/jar-components.md` show the full id in each `contractId`
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+  - no short contract id is left in the code, in a descriptor, in a test or in a manual page, but the test of its refusal
+- *Implementation Item Dependencies:* `JH-I67`
+- *Manual:* `manual/jar-components.md`, `manual/http-binding.md`, `manual/process-binding.md`
+
+### JH-I69 The host uses the shared config entry types
+
+Summary: JH-I69 Status: blocked Blocked By: JH-I67 Desc: `Tengri.fillSettings` and the code around it use the one `ConfigEntryDescription`, and the conversion between the `shim` and `configuration` copies is removed.
+
+- *Covers:* `JH-D46`
+- *Deliverables:*
+  - Code: the conversion of `ConfigEntryDescription` and `ConfigEntryKind` in `Tengri.fillSettings` is removed, and the shims and the tests use the one type; the wire format of the two contracts stays as it is
+  - Unit tests: a store that answers `lookup` for the entries of a shim and of a component, with the same `ConfigEntryDescription` and no conversion (`jh_d46_*`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+  - no code copies one `ConfigEntryDescription` into another
+- *Implementation Item Dependencies:* `JH-I67`
+- *Manual:* none
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `ES-D29` | `JH-I63`, `JH-I64` | `es_d29_*` |
+| `ES-D30` | `JH-I62`, `JH-I65`, `JH-I68` | `es_d30_*` |
+| `ES-D31` | `JH-I63`, `JH-I65` | `es_d31_*` |
+| `ES-D32` | `JH-I64` | `es_d32_*` |
+| `ES-D33` | `JH-I64` | `es_d33_*` |
+| `ES-D34` | `JH-I65` | `es_d34_*` |
+| `ES-D35` | `JH-I66` | `es_d35_*` |
+| `JH-D45` | `JH-I63`, `JH-I65` | `jh_d45_*` |
+| `JH-D46` | `JH-I67`, `JH-I68`, `JH-I69` | `jh_d46_*` |
 | `EO-D33` | `JH-I61` | `eo_d33_*` |
 | `EO-D21` | `JH-I27` | `eo_d21_*` |
 | `EO-D32` | `JH-I57`, `JH-I58`, `JH-I59` | none |

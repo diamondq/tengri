@@ -49,6 +49,7 @@ Summary: EX-I3 Status: blocked Blocked By: JX-I17 Desc: The manual page of the p
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EX-D18` | `JX-I19` | `ex_d18_*` |
 | `EX-D15` | `EX-I3` | `ex_d15_*` |
 | `EX-D1` | `JX-I2` | `ex_d1_*` |
 | `EX-D2` | `JX-I3`, `JX-I4` | `ex_d2_*` |

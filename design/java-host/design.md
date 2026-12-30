@@ -66,7 +66,7 @@
   `List<T> select(String filter)` (`EO-D9`, `ES-D11`). The host gets a finder for a contract from the Tengri
   object (`JH-D6`) by naming the interface class.
 
-- **JH-D15** *(approved; modifies JH-D37; modified by EO-D16; revised 2026-12-28)* **The contract schemas of tengri are in a module of their own.**
+- **JH-D15** *(approved; modifies JH-D37; modified by EO-D16, JH-D46; revised 2026-12-28)* **The contract schemas of tengri are in a module of their own.**
   This modifies `JH-D37`. The reactor has one more module, `tengri-schemas`, in the folder `tengri-schemas` at the
   root of the repository, with the group id `com.diamondq.tengri`. It is not part of the Java tree, so its artifact id
   does not start with `tengri-java` (`JH-D37`). It holds the contract schemas that tengri itself defines (the shim contract and the `ComponentFinder`, `ES-D10`) as YAML files (`ES-D1`) in `src/main/resources`, so that a
@@ -295,6 +295,31 @@
      impossible call is `ComponentFailed`.
   4. The embedded and JAR shims ask through the helper where `JE-D4` and `JT-D8` point 3 say. The HTTP and process
      shims ask through the `report` entry of the binding (`EH-D10`, `EX-D15`).
+
+- **JH-D45** *(approved; modifies JP-D10)* **The generator reads imports from a path and writes its own contracts.**
+  This is the Java side of `ES-D29` to `ES-D31` (`P-C21`):
+  1. The generator takes the contracts to generate and, apart from them, an ordered, repeatable search path of folders
+     and `.zip` files that only resolves imports. An imported contract is never generated again: its classes come from
+     the JAR of its library, so there is one Java type.
+  2. The same contract id on two entries of the path is fine if the files are identical and an error if they differ.
+     A zip is read in memory, and an entry whose path is absolute or has `..` is refused.
+  3. The Java package of a contract is its namespace, a period and the contract name in lower case
+     (`com.diamondq.tengri.shim`). The option that sets a package maps a contract id to a package, and a project that
+     imports a contract built with such an option gives the same option.
+  4. A type or an error of an imported contract is the class of the contract that declares it. The class of an error
+     of `JP-D10` is `<package of the contract that declares it>.<name>Exception`.
+  5. A reader of an enum raises the invalid-call error of `ES-D34`, and never `valueOf` of the language.
+
+- **JH-D46** *(approved; modifies JH-D15)* **The tengri schemas are in one namespace and share ConfigEntryKind.**
+  This is the use of `ES-D29` to `ES-D31` by the module `tengri-schemas` (`P-C21`):
+  1. `Shim`, `ConfigSource` and `Service` are in the namespace `com.diamondq.tengri`, and a new types-only contract
+     `Common` holds `ConfigEntryKind` and `ConfigEntryDescription`. The YAML is under the folders of the contract id
+     (`com/diamondq/tengri/common/Common.yaml`), in `src/main/resources/schemas` and in the `schemas` zip.
+  2. `Shim` and `ConfigSource` import `Common` and declare neither type. The generated Java has one
+     `ConfigEntryKind` and one `ConfigEntryDescription`, and the conversion between the two copies in
+     `Tengri.fillSettings` is removed.
+  3. The contract ids change to the full id (`com.diamondq.tengri.shim.Shim`) in the descriptors, in the manifest
+     headers of the Tengri JAR shim, in `@Contract`, in the host, the shims and the tests, with no alias (`EO-D22`).
 
 ## Questions
 

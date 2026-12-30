@@ -258,10 +258,25 @@ Summary: JX-I17 Status: blocked Blocked By: JH-I60, JH-I61 Desc: The process shi
 - *Implementation Item Dependencies:* `JH-I60`, `JH-I61`
 - *Manual:* `manual/process-binding.md`
 
+### JX-I19 The process shim resolves the error names of a binding against the contract
+
+Summary: JX-I19 Status: blocked Blocked By: JH-I65 Desc: The process shim reads a name in `exitCodes.errors` and in a `stderr` pattern as the contract writes it, bare or qualified, and raises the class of the contract that declares the error.
+
+- *Covers:* `EX-D18`
+- *Deliverables:*
+  - Code: the binding reader resolves a name in `exitCodes.errors` and in a pattern of `stderr` against the contract, as the HTTP shim does (`JP-I18`); the proxy raises the class of the contract that declares the error; the `contractId` of a file is the full id (`ES-D30`) and a file with another form is skipped with a logged warning
+  - Unit tests: a bare declared error, a bare imported error, a qualified imported error, an unknown name, a pattern that names an imported error, and a file with a short contract id (`ex_d18_*`)
+  - Manual: `manual/process-binding.md`
+- *Done when:*
+  - a process component whose binding maps an exit code to an error of an imported contract raises that error
+- *Implementation Item Dependencies:* `JH-I65`, `JP-I18`
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EX-D18` | `JX-I19` | `ex_d18_*` |
 | `EO-D33` | `JX-I17` | `eo_d33_*` |
 | `EX-D15` | `JX-I17` | `ex_d15_*` |
 | `EX-D1` | `JX-I2` | `ex_d1_*` |

@@ -48,6 +48,7 @@ Summary: EH-I3 Status: blocked Blocked By: JP-I17 Desc: The manual page of the H
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EH-D11` | `JP-I18` | `eh_d11_*` |
 | `EH-D10` | `EH-I3` | `eh_d10_*` |
 | `EH-D1` | `EH-I1` | `eh_d1_*` |
 | `EH-D2` | `EH-I1` | `eh_d2_*` |

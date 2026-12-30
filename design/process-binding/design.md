@@ -71,7 +71,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
      the path and holds the tail of stderr.
   4. A file reference parameter (`ES-D8`) passes through as a path, and a relative one resolves against `cwd`.
 
-- **EX-D7** *(approved; settles EX-Q1; modified by EX-D10)* **Exit codes and stderr.**
+- **EX-D7** *(approved; settles EX-Q1; modified by EX-D10, EX-D18)* **Exit codes and stderr.**
   This completes `EX-D2` point 1 and `P-C9` direction 6.
   1. `exitCodes` has `ok`, a list (`[0]` when absent), and `errors`, a map from an exit code to an error that the
      method declares (`ES-D4`), with stderr as its message.
@@ -107,7 +107,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   2. A `match` that is not a valid regex, or that uses a look-behind, a back-reference, an atomic group or a
      possessive quantifier (what Java, Python and Rust `regex` do not share), skips the file with a logged warning.
 
-- **EX-D10** *(approved; modifies EX-D7)* **The error of an exit code has a message and may name a family.**
+- **EX-D10** *(approved; modifies EX-D7; modified by EX-D18)* **The error of an exit code has a message and may name a family.**
   This completes `EX-D7` points 1 and 2 and `EX-D9` point 1, with `ES-D16` and `ES-D17` (`P-C13` requests 2 and 9):
   1. An entry of `exitCodes.errors` is a bare error name or an object `{error: Name, message: path}`, where `path` is a
      dotted path into JSON on stderr. A pattern of `stderr` may have the same `message` key.
@@ -157,6 +157,12 @@ instance. It is kept in one file with the descriptor of the component. Every lan
      does not fit the record, fails the call (`EO-D30`).
   3. A nested binding of a returned instance (`EX-D11`) may have its own `report`, which is asked with the values of
      the parent (`EO-D25` point 3).
+
+- **EX-D18** *(approved; modifies EX-D7, EX-D10)* **An error in a binding is named as in the contract.**
+  This completes `EX-D7` point 1 and `EX-D10` point 1 with `ES-D29` and `ES-D30` (`P-C21`). A name in `exitCodes.errors`
+  or in a pattern of `stderr` is written as the schema of the contract writes it: bare for an error that the contract
+  declares or imports with a list, and `Contract.Name` for another error of an imported contract. The `contractId` of the
+  file is the full id of the contract (`ES-D30`). The shim resolves the name against the contract and not against the file.
 
 ## Questions
 

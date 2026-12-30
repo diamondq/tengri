@@ -19,6 +19,10 @@ Source: the user, while `P-C25` was accepted: calling a returned instance a "chi
 - Look again at `EO-D25` (the child instance), `EO-D26` (a returned instance that is already known), `EO-D28` and `EO-D31` (the stop and the release of children on a restart or reconfigure), `EO-D30`, `JH-D31` point 4 and `JH-D34` point 1, and at the same rules in the shims (`JE-I5`, `JT-I5`, `JP-I11`, `JX-I12`).
 - The outcome may leave the rules as they are, keep the instance but drop the tie, or rename the concept.
 
+## Note: every component reference is a proxy
+
+Said by the user while `P-C21` was discussed, and not recorded before: a component that a caller holds, and a contract-typed parameter or result of a method (`P-C21`), is a proxy object that implements the contract through a Java interface. In the embedded shim it is the same proxy, with no network behind it. The stable proxy of `P-C25` is part of this. It was discussed in an agent conversation, and no change or decision records it yet, so the decision that makes the proxy the only form of a reference has to be written down when this change is accepted. It bears on the questions below, because a proxy can outlive the instance behind it (question 1), and on `P-C21`, which relies on it to give a contract-typed value a meaning.
+
 ## Not in this change
 
 - The stable proxy and the in-place reconfigure (`P-C25`), which keeps `EO-D28` as it is.
