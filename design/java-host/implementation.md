@@ -1225,6 +1225,35 @@ Summary: JH-I80 Status: todo Blocked By: Desc: A module `tengri-java-integration
 - *Implementation Item Dependencies:* `JH-I73`
 - *Manual:* none
 
+### JH-I81 Install the style tools, all off
+
+Summary: JH-I81 Status: todo Blocked By: Desc: Spotless with the Eclipse formatter, Checkstyle, Error Prone with NullAway and the Javadoc lint are installed in the shared POM with their configuration files, and no module runs them yet.
+
+- *Covers:* `JH-D61`, `JH-D62`, `JH-D63`
+- *Deliverables:*
+  - Code: plugin management and the profiles of the four tools in `tengri-masterparent`, each activated by a marker file; `config/spotless/eclipse-formatter.xml`, `config/checkstyle/checkstyle.xml` and `checkstyle-suppressions.xml`; the Error Prone and NullAway flags; the `.mvn/jvm.config` flags that JDK 21 needs; the exclusion of generated sources in each tool
+  - Unit tests: a build test that runs each tool on one module with its marker file and sees a seeded finding fail the build, and a generated file that is not reported (`jh_d62_*`)
+  - Manual: none
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor with no marker file added
+  - Error Prone runs on the JDK 21 toolchain with the `eisop` profile off, which settles question 6 of `P-C22`
+- *Implementation Item Dependencies:*
+- *Manual:* none
+
+### JH-I82 Enable the style tools in steps
+
+Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled module by module, with the formatter applied once in its own commit and each rule switched on when the code passes it.
+
+- *Covers:* `JH-D63`, `JH-D64`, `JH-D65`
+- *Deliverables:*
+  - Code: the marker files of the modules, step by step in the order of `JH-D65`; the one formatting commit and `.git-blame-ignore-revs`; the renames that the `m`, `s` and `p` rules need (`JH-D64`) before their Checkstyle rules are switched on; the fixes and suppressions that each step needs
+  - Unit tests: `./mvnw -q install` passes after each step (`jh_d63_*`)
+  - Manual: none
+- *Done when:*
+  - Every module that `P-C22` question 5 names runs the tools that it names, and `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I81`
+- *Manual:* none
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -1240,6 +1269,11 @@ Summary: JH-I80 Status: todo Blocked By: Desc: A module `tengri-java-integration
 | `JH-D54` | `JH-I76` | `jh_d54_*` |
 | `JH-D55` | `JH-I79` | `jh_d55_*` |
 | `JH-D56` | `JH-I80` | `jh_d56_*` |
+| `JH-D61` | `JH-I81` | `jh_d61_*` |
+| `JH-D62` | `JH-I81` | `jh_d62_*` |
+| `JH-D63` | `JH-I81`, `JH-I82` | `jh_d63_*` |
+| `JH-D64` | `JH-I82` | `jh_d64_*` |
+| `JH-D65` | `JH-I82` | `jh_d65_*` |
 | `EO-D34` | `JH-I73` | `eo_d34_*` |
 | `EO-D36` | `JH-I73` | `eo_d36_*` |
 | `ES-D36` | `JH-I73` | `es_d36_*` |

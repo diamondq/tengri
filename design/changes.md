@@ -6,20 +6,20 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (5)
+### open (4)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-component-ecosystem-concepts.md) | Component ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C18](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | Test support, config forms, a list of available components and a host restart | project | 2026-12-28 |  |  |
-| [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  |  |
 | [P-C35](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | A remote host joins as one distributable system | project | 2026-12-30 |  |  |
 | [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  |  |
 
-### accepted (2)
+### accepted (3)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
+| [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  | `JH-D61`, `JH-D62`, `JH-D63`, `JH-D64`, `JH-D65`, `JH-I81`, `JH-I82` |
 | [P-C23](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | One component finds and uses another component | project | 2026-12-29 |  | `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14` |
 | [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  | `EX-D21`, `EX-D22`, `JX-I23` |
 

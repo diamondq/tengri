@@ -429,6 +429,48 @@
      and embedded components are registered in code.
   3. Each implementation item of `P-C23` brings its rows of the matrix.
 
+- **JH-D61** *(approved)* **Spotless formats with the Eclipse formatter.**
+  This is the formatter of `P-C22`:
+  1. Spotless runs the Eclipse formatter, with a pinned version, from `config/spotless/eclipse-formatter.xml`, which is
+     written by hand from the `hub-next` style (2 spaces for an indent and a continuation, 120 columns, `catch` and
+     `finally` on a new line). google-java-format and Palantir are not used, as they cannot put `catch` on a new line.
+  2. Spotless also trims trailing whitespace, ends each file with a newline, keeps LF line endings, orders the imports
+     and removes the unused ones.
+  3. `spotless:check` runs in the `validate` phase of `./mvnw install`, and `./mvnw spotless:apply` fixes a finding. The
+     plugin version is pinned in `tengri-masterparent`.
+
+- **JH-D62** *(approved)* **Generated sources are excluded from the style tools.**
+  Spotless, Checkstyle, Error Prone with NullAway and the Javadoc lint skip the Java that the schema generator writes.
+  The generator is not changed to write code that passes them. Each tool excludes the generated path in its own
+  configuration (Spotless `includes`, the Checkstyle excludes, Error Prone `-XepExcludedPaths`, and the Javadoc source
+  path), and a test of the build checks that a generated file is not reported.
+
+- **JH-D63** *(approved)* **The tools are installed off and enabled module by module, rule by rule.**
+  1. Spotless, Checkstyle, Error Prone with NullAway and the Javadoc lint are installed with their configuration files
+     in the shared POM, and no module runs one until its profile marker file is added.
+  2. A tool is enabled in steps, each a module or a group of modules, and each step builds, fixes what the tool finds
+     and passes `./mvnw -q install` before the next one starts.
+  3. A tool that is enabled fails the build on a finding. The baseline is a ratchet by rule: a rule is switched on only
+     when the code passes it, and a rule that cannot pass yet is left off, or suppressed for named files with a comment
+     that names the item that removes the suppression.
+  4. The formatter is applied once in a commit of its own, which is added to `.git-blame-ignore-revs`. Spotless
+     `ratchetFrom` is not used.
+
+- **JH-D64** *(approved)* **Fields and parameters carry the m, s and p prefixes.**
+  Handwritten Java code names an instance field `m<Name>`, a static field `s<Name>` and a parameter `p<Name>`.
+  Checkstyle enforces it with `MemberName`, `StaticVariableName` and `ParameterName`. Generated code is excluded
+  (`JH-D62`). The rules follow `JH-D63`: they are switched on for a module when its code passes them, which needs the
+  existing fields and parameters renamed first.
+
+- **JH-D65** *(approved)* **The order of the modules for the style tools.**
+  `JH-D63` enables the tools in this order, a step for each:
+  1. `tengri-java-api`, with all four tools.
+  2. `tengri-java-impl`.
+  3. The shims: jar, embedded, http and process.
+  4. `tengri-java-schema-generator`, `tengri-java-test-support` and the cross-shim test module.
+  The test modules and the test sources of every module skip the Javadoc lint and the Javadoc rules of Checkstyle.
+  `tengri-schemas` has no Java and runs none.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**

@@ -1,9 +1,9 @@
 # P-C22 A style guide and linters in the build
 
-Summary: P-C22 Status: open Scope: JH Desc: Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build.
+Summary: P-C22 Status: accepted Scope: JH Desc: Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build.
 
 - *Created:* 2026-12-28
-- *Spawned:*
+- *Spawned:* JH-D61, JH-D62, JH-D63, JH-D64, JH-D65, JH-I81, JH-I82
 - *Outcome:*
 
 Source: the user's request of 2026-12-28 to add "a decent style guide / linter" to the project, and the choice of the four tools below after a discussion of the options (Spotless, Error Prone with NullAway, Checkstyle, Javadoc lint, with PMD and SpotBugs left out).
@@ -54,9 +54,9 @@ A formatter cannot copy every setting of the IntelliJ style (for example its ali
 
 ## Questions to settle when accepted
 
-1. Which formatter does Spotless run: google-java-format with the AOSP style (4 spaces, so a setting is needed for 2), the Eclipse formatter with a configuration file that matches the `hub-next` style as closely as it can, or Palantir Java Format? The Eclipse formatter is the closest to the `hub-next` settings, and google-java-format has the fewest settings to keep.
-2. Are generated sources excluded from the tools, or does the generator write code that passes them (for example with `@SuppressWarnings` or a header that the tools skip)?
-3. Does the `m` / `s` / `p` prefix rule apply here? About 450 field declarations in the project match it now, but the generated records and much of the newer code do not. Checkstyle can enforce it with `MemberName`, `StaticVariableName` and `ParameterName`.
-4. Does a Checkstyle or Error Prone finding fail the build from the first day (with the baseline), or does it only warn for a time?
-5. Which modules run which tool? The API modules need the Javadoc lint, and the test modules might skip it and Checkstyle's Javadoc rules.
-6. Does Error Prone work with the JDK 21 toolchain and the Checker Framework processors that `master-parent` enables in some profiles, or does one have to be turned off? This is checked when the item is written.
+1. *(done; by JH-D61)* Which formatter does Spotless run: google-java-format with the AOSP style (4 spaces, so a setting is needed for 2), the Eclipse formatter with a configuration file that matches the `hub-next` style as closely as it can, or Palantir Java Format? The Eclipse formatter is the closest to the `hub-next` settings, and google-java-format has the fewest settings to keep.
+2. *(done; by JH-D62)* Are generated sources excluded from the tools, or does the generator write code that passes them (for example with `@SuppressWarnings` or a header that the tools skip)?
+3. *(done; by JH-D64)* Does the `m` / `s` / `p` prefix rule apply here? About 450 field declarations in the project match it now, but the generated records and much of the newer code do not. Checkstyle can enforce it with `MemberName`, `StaticVariableName` and `ParameterName`.
+4. *(done; by JH-D63)* Does a Checkstyle or Error Prone finding fail the build from the first day (with the baseline), or does it only warn for a time?
+5. *(done; by JH-D65)* Which modules run which tool? The API modules need the Javadoc lint, and the test modules might skip it and Checkstyle's Javadoc rules.
+6. *(done; by JH-I81)* Does Error Prone work with the JDK 21 toolchain and the Checker Framework processors that `master-parent` enables in some profiles, or does one have to be turned off? This is checked when the item is written.
