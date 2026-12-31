@@ -1163,7 +1163,7 @@ Summary: JH-I75 Status: done Blocked By: Desc: The jar and embedded shims run co
 
 Summary: JH-I76 Status: todo Blocked By: Desc: `acquire` goes on to the next candidate when one fails to start, raises one error with the others suppressed when none starts, and reports what it passed over to a listener of the builder.
 
-- *Covers:* `EO-D39`, `JH-D54`
+- *Covers:* `EO-D39`, `JH-D54`, `JH-D59`
 - *Deliverables:*
   - Code: the order of "the first match" (shims in order, instances by start, components by id); `acquire` goes on after a failure to describe or start, raises one error with the first failure as cause and the others suppressed, and raises a `ConfigInvalid` of the caller's config at once; `Tengri.Builder` takes a listener with `startFailed` and `unreadable`, logged at error level and as a warning when none is set; the core API gives a shim a way to report to it
   - Unit tests: the order across two shims; a first candidate that fails and a second that starts, with the failure reported; all candidates fail; a `ConfigInvalid` raised at once (`eo_d39_*`, `jh_d54_*`), rows 2, 3 and 4
@@ -1241,6 +1241,7 @@ Summary: JH-I80 Status: done Blocked By: Desc: A module `tengri-java-integration
 | `ES-D37` | `JH-I77` | `es_d37_*` |
 | `JH-D51` | `JH-I74` | `jh_d51_*` |
 | `JH-D58` | `JH-I77` | `jh_d58_*` |
+| `JH-D59` | `JH-I76` | `jh_d59_*` |
 | `JH-D52` | `JH-I75` | `jh_d52_*` |
 | `JH-D57` | `JH-I75` | `jh_d57_*` |
 | `JH-D53` | `JH-I78` | `jh_d53_*` |

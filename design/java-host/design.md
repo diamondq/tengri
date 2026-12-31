@@ -448,6 +448,17 @@
      closes the control after the `close()` of the object returns (`JH-D51` point 4). A `restart` reuses the control.
   3. A call on the handle or on its finders after `close()` raises `IllegalStateException`.
 
+- **JH-D59** *(approved)* **The listener is `TengriListener`, and a shim reports to `Tengri.listener()`.**
+  `JH-D54` leaves the names of the listener and of the way a shim reports to confirm. This adds to the public API of
+  `P-C23`:
+  1. The listener is the interface `TengriListener` of the core API, with the default methods
+     `startFailed(String componentId, Throwable error)` and `unreadable(String source, Throwable error)`, which do
+     nothing. `Tengri.Builder` has `Builder listener(TengriListener listener)`; a null listener raises
+     `TengriInvalidCallException` and the default is the logging of `JH-D54` point 2.
+  2. `Tengri` has `TengriListener listener()`, which gives a shim the listener of the host (the logging one when none
+     was set), so a shim reports an unreadable source with `tengri.listener().unreadable(source, error)`.
+  3. An error that a listener method throws is logged and does not change the call that reported it.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**
