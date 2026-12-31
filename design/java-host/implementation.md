@@ -1129,9 +1129,9 @@ Summary: JH-I73 Status: done Blocked By: Desc: `Shim.yaml` loses `parentInstance
 
 ### JH-I74 The handle of a component
 
-Summary: JH-I74 Status: blocked Blocked By: JH-I80 Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
+Summary: JH-I74 Status: done Blocked By: Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
 
-- *Covers:* `EO-D41`, `JH-D51`
+- *Covers:* `EO-D41`, `JH-D51`, `JH-D58`
 - *Deliverables:*
   - Code: `TengriHandle` (`finder(Class)`, `handOver(Object)`) and `TengriHandleAware` (`attach(TengriHandle)`) in the core API; the host keeps the instances that each handle started and checks `stop` and `reconfigure` through it, raising `TengriInvalidCallException` for any other instance that has not been handed over; the jar and embedded shims call `attach` on the real object (`TengriProxy.unwrap`) after it is made and before `start` returns, with the same handle after a `restart`; a handle raises `IllegalStateException` once the `close()` of its object has returned
   - Unit tests: a component that acquires with `ALWAYS` and stops what it made in its `close()`; `stop` of an instance that another handle started, or that the host started; `handOver` and a stop by a holder; the handle after `close()` (`eo_d41_*`, `jh_d51_*`), in the pairs of `P-C23` ("Direction on the tests"), rows 6 and 7
@@ -1139,13 +1139,15 @@ Summary: JH-I74 Status: blocked Blocked By: JH-I80 Desc: `TengriHandle` and `Ten
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor, with the rows above in `tengri-java-integration-test`
 - *Implementation Item Dependencies:* `JH-I73`, `JH-I80`
+- *Evidence:* `TengriHandle`, `TengriHandleAware` and `TengriHandleControl` (what a shim holds for one handle: `handle()` and `close()`) in `tengri-java-api`, and `Tengri.newHandle()`, which a shim calls once for an instance whose object implements `TengriHandleAware`. `TengriImpl` keeps `startedBy` (the handle that started each instance, filled by the finder of a handle when it starts one) and `handedOver`; the finder of a handle checks `stop` and `reconfigure` against them and raises `TengriInvalidCallException` for any other running instance (the host's own included), and the finder of the host is not limited; a stopped instance leaves both records. `handOver` accepts only an instance that the handle started. `JarShim` and `EmbeddedShim` call `attach` on `TengriProxy.unwrap` of the object after it is made and before `start` returns, with the same handle after `restart` and after a `reconfigure` that makes a new object (none for one in place), and close the control after the `close()` of the object returns, after which every call on the handle raises `IllegalStateException`. Tests in `tengri-java-integration-test`: `HandleOwnershipTest` (`eo_d41_*`, `jh_d51_*`, in the four pairs of shims, rows 6 and 7 for the imperative way of use) and `HandleRestartTest` (`jh_d51_*`). `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
 - *Manual:* none
 
 ### JH-I75 No lock around component code, the reservation, and cycles
 
-Summary: JH-I75 Status: blocked Blocked By: JH-I74 Desc: The jar and embedded shims run component code outside their locks, the host reserves a starting instance, `IF_NONE` is atomic, a cycle is a failure of the candidate, and the wait for another caller's start has a limit.
+Summary: JH-I75 Status: done Blocked By: Desc: The jar and embedded shims run component code outside their locks, the host reserves a starting instance, `IF_NONE` is atomic, a cycle is a failure of the candidate, and the wait for another caller's start has a limit.
 
-- *Covers:* `EO-D40`, `JH-D52`
+- *Covers:* `EO-D40`, `JH-D52`, `JH-D57`
 - *Deliverables:*
   - Code: `start` of `JarShim` and `EmbeddedShim` runs the constructor, `attach`, `reported`, `reconfigure` and `close` outside the lock of the shim; the host keeps the reserved instances with the handle and the thread that asked; the check and the reservation of `IF_NONE` are atomic for a contract; a request for a component that the same thread is starting raises a failure that names the chain; an `ALWAYS` of the component itself in its own start is refused; the wait of another caller's start ends at the limit that the builder sets (5 seconds by default)
   - Unit tests: two threads of `IF_NONE` get one instance; a slow start does not block `find` on another thread; a declared cycle, a cycle in a start and an `ALWAYS` of itself are failures that name the chain; a lazy cycle works; the wait ends at the limit (`eo_d40_*`, `jh_d52_*`), rows 5, 8 and 12
@@ -1153,13 +1155,15 @@ Summary: JH-I75 Status: blocked Blocked By: JH-I74 Desc: The jar and embedded sh
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I74`
+- *Evidence:* `Tengri.Builder.waitLimit(Duration)` (JH-D57; null or negative is `TengriInvalidCallException`, 5 seconds by default) in `tengri-java-api`; `TengriImpl` passes the limit to the `TengriProxy.Handle` of each instance it resolves (`resolveWithLimit`), reserves each start in a `Reservation` (shim, component, handle, thread) per contract, makes the check of the running instances and the reservation of `IF_NONE` one step under the monitor of the contract, makes the waiter wait for another thread's matching reservation up to the limit (then the instance, the failure of that start, or a `TengriException` past the limit), and refuses a request for a component that the same thread is starting (the chain, `ALWAYS` included) with a `TengriException` that names it as `shim:component -> ... -> shim:component`. `embeddedComponent` and `removeEmbeddedComponent` of the host no longer hold a lock while the shim runs component code. `JarShim` and `EmbeddedShim` start (also the auto start), `restart`, `reconfigure`, `stop`, `remove` and `close` with the lock held only for bookkeeping (`detach` under it, `finish` outside it); a restart or reconfigure of an instance that another call is changing fails with `ComponentFailed`, and one that is stopped meanwhile closes its new object. Tests in `tengri-java-integration-test`: `ReservationTest` (`eo_d40_*`, `jh_d52_*`: rows 5, 8 and 12 in the pairs of shims, imperative way) and `WaitLimitTest` (`jh_d57_*`). `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
 - *Manual:* none
 
 ### JH-I76 The finder order, a failed start, and the listener
 
-Summary: JH-I76 Status: blocked Blocked By: JH-I75 Desc: `acquire` goes on to the next candidate when one fails to start, raises one error with the others suppressed when none starts, and reports what it passed over to a listener of the builder.
+Summary: JH-I76 Status: done Blocked By: Desc: `acquire` goes on to the next candidate when one fails to start, raises one error with the others suppressed when none starts, and reports what it passed over to a listener of the builder.
 
-- *Covers:* `EO-D39`, `JH-D54`
+- *Covers:* `EO-D39`, `JH-D54`, `JH-D59`
 - *Deliverables:*
   - Code: the order of "the first match" (shims in order, instances by start, components by id); `acquire` goes on after a failure to describe or start, raises one error with the first failure as cause and the others suppressed, and raises a `ConfigInvalid` of the caller's config at once; `Tengri.Builder` takes a listener with `startFailed` and `unreadable`, logged at error level and as a warning when none is set; the core API gives a shim a way to report to it
   - Unit tests: the order across two shims; a first candidate that fails and a second that starts, with the failure reported; all candidates fail; a `ConfigInvalid` raised at once (`eo_d39_*`, `jh_d54_*`), rows 2, 3 and 4
@@ -1167,11 +1171,12 @@ Summary: JH-I76 Status: blocked Blocked By: JH-I75 Desc: `acquire` goes on to th
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I75`
+- *Evidence:* `TengriListener` (default `startFailed` and `unreadable`, JH-D59 point 1), `Tengri.listener()` and `Tengri.Builder.listener(TengriListener)` (null is `TengriInvalidCallException`) in `tengri-java-api`. `TengriImpl` keeps the listener of the builder, or a logging one (`startFailed` at error level, `unreadable` as a warning), behind a wrapper that logs an error the listener throws (JH-D59 point 3). `ShimProvider.candidates` sorts the components of each shim by id (the shims keep their order); `ShimProvider.start` goes on to the next candidate after a failure to describe, a `ComponentFailed`, a cycle or a failed wait, reports the passed-over failures with `startFailed` when a later candidate starts (or `IF_NONE` finds a running instance), raises one `TengriException` with the first failure as cause and the others suppressed when none starts, and raises a `ConfigInvalid` of the caller's config, a shim that is not configured or an authentication failure at once. Tests: `FinderOrderAndFailureTest` (`eo_d39_*`, `jh_d54_*`, `jh_d59_*`); `ProviderDescribeOneTest` and `TengriHostApiTest` follow the new rule. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* none
 
 ### JH-I77 A declared dependency
 
-Summary: JH-I77 Status: blocked Blocked By: JH-I74, JH-I76 Desc: `Shim.yaml` gets the filter and the shared flag of a config entry of kind `instance`, `ComponentFailed` on `describe` and `DiscoverFailed` on `discover`, and the host fills a declared dependency before it starts the component.
+Summary: JH-I77 Status: done Blocked By: Desc: `Shim.yaml` gets the filter and the shared flag of a config entry of kind `instance`, `ComponentFailed` on `describe` and `DiscoverFailed` on `discover`, and the host fills a declared dependency before it starts the component.
 
 - *Covers:* `EO-D42`, `ES-D37`
 - *Deliverables:*
@@ -1181,11 +1186,13 @@ Summary: JH-I77 Status: blocked Blocked By: JH-I74, JH-I76 Desc: `Shim.yaml` get
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the API, the implementation and the generator
 - *Implementation Item Dependencies:* `JH-I74`, `JH-I76`
+- *Evidence:* `Common.yaml` gives `ConfigEntryDescription` the fields `filter: text?` and `shared: bool?` (the schema type is `bool`), and `Shim.yaml` the checked error `DiscoverFailed` (`reason`) on `discover` and `ComponentFailed` on `describe`; the generated `ConfigEntryDescription`, `Shim` and `DiscoverFailedException` in `tengri-java-api` are made again with the generator (every `new ConfigEntryDescription(...)` of the shims and the tests takes two more arguments, `null, null`). `TengriImpl.fillDependencies` runs in `startReserved` after the store lookup: for an entry of kind `instance` with a `filter` and no value (caller, store or default) it acquires the contract of the entry through a `ShimProvider` of the host (`IF_NONE`, or `ALWAYS` for `shared` false), puts the instance id of the provider in the settings (the shim hands over the proxy, EO-D34), raises `ConfigInvalid` naming the entry for a missing provider, a filter that does not parse or an entry with no `contractId`, lets the failures of the provider (EO-D39) and a cycle (EO-D40) fail the start, and records the edge from the instance to its providers in `TengriImpl.dependencies` (`providersOf`, removed when the instance stops, cleared on `close()`). `ShimProvider.candidates` treats `DiscoverFailed` as a shim that cannot discover. Tests: `DeclaredDependencyTest` (`eo_d42_*`, `es_d37_*`, 11 tests, with the dependency starting before its consumer, shared and not shared, a value of the caller, a missing provider, a failing provider, a cycle, no filter, a bad filter), `ShimChangesTest` (`es_d37_*`) and `FirstVersionProofTest` for the schema. The page `manual/contract-schema-mappings.md` names the two fields and the two errors. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
 - *Manual:* `manual/contract-schema-mappings.md`
 
 ### JH-I78 The close order and a failing close
 
-Summary: JH-I78 Status: blocked Blocked By: JH-I77 Desc: `close()` stops consumers before the providers they acquired or were given, and a `close()` of a component that throws surfaces from `stop`.
+Summary: JH-I78 Status: done Blocked By: Desc: `close()` stops consumers before the providers they acquired or were given, and a `close()` of a component that throws surfaces from `stop`.
 
 - *Covers:* `JH-D53`
 - *Deliverables:*
@@ -1195,11 +1202,12 @@ Summary: JH-I78 Status: blocked Blocked By: JH-I77 Desc: `close()` stops consume
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I77`
+- *Evidence:* `TengriImpl` records the order in which the instances that it started finished starting (`startOrder`), makes each handle remember the providers that it acquired (`HandleState.acquired`, also a provider that already ran) and learns the instance that holds a handle from the handles that `newHandle` made during `shim.start` (`HandleState.ownerId`). `close()` lists the running instances of all shims and stops them in `closeOrder`: a consumer before the providers of its config edges (`dependencies`) and of its handle, the reverse of the start for ties, and the next one in that order when only a cycle is left. `EmbeddedShim.stop` and `JarShim.stop` raise `ComponentFailed` for a `close()` that throws, after the handle is closed and the instance is removed; the close of the shim and the removal of a component log it. Tests: `CloseOrderTest` (`jh_d53_*`, 8 tests: the plain reverse, a provider that started first, a provider that started late, a config edge, a cycle, edges forgotten on stop, a failing stop, a failing close in the close of the host), `EmbeddedShimTest` and `JarShimTest` (`jh_d53_*`, a close that throws). `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* none
 
 ### JH-I79 A shared contract and the mismatch error
 
-Summary: JH-I79 Status: blocked Blocked By: JH-I80 Desc: The finder raises a `TengriException` that names the contract and the loaders when a result is not an instance of the caller's class, and no call changes the thread context class loader.
+Summary: JH-I79 Status: done Blocked By: Desc: The finder raises a `TengriException` that names the contract and the loaders when a result is not an instance of the caller's class, and no call changes the thread context class loader.
 
 - *Covers:* `JH-D55`
 - *Deliverables:*
@@ -1209,11 +1217,12 @@ Summary: JH-I79 Status: blocked Blocked By: JH-I80 Desc: The finder raises a `Te
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I80`
+- *Evidence:* `resultOf` and `ContractMismatchException` in `ShimProvider` of `java/tengri-java-impl/src/main/java/com/diamondq/tengri/TengriImpl.java` (used by `running` and `startReserved`; `start` does not pass the mismatch over to the next candidate), and `ContractLoaderTest` (`jh_d55_*`, 3 tests) in `java/tengri-java-integration-test`; `./mvnw.cmd -q install` passed
 - *Manual:* none
 
 ### JH-I80 The cross-shim test module
 
-Summary: JH-I80 Status: todo Blocked By: Desc: A module `tengri-java-integration-test` with the implementation and both shims, and a helper in the test-support module that compiles a component JAR from source strings and a manifest map.
+Summary: JH-I80 Status: done Blocked By: Desc: A module `tengri-java-integration-test` with the implementation and both shims, and a helper in the test-support module that compiles a component JAR from source strings and a manifest map.
 
 - *Covers:* `JH-D56`
 - *Deliverables:*
@@ -1223,6 +1232,7 @@ Summary: JH-I80 Status: todo Blocked By: Desc: A module `tengri-java-integration
 - *Done when:*
   - `./mvnw.cmd -q install` builds the module and its test passes
 - *Implementation Item Dependencies:* `JH-I73`
+- *Evidence:* the module `java/tengri-java-integration-test` (in the root POM and the bom; the parent imports the bom) with `CrossShimTest` (`jh_d56_*`, 1 test: a component JAR built at test time and an embedded component run through one `Tengri` object), and `ComponentJars.build` in `java/tengri-java-test-support/src/main/java/com/diamondq/tengri/test/ComponentJars.java`; `./mvnw.cmd -q install` passed
 - *Manual:* none
 
 ### JH-I81 Install the style tools, all off
@@ -1264,7 +1274,10 @@ Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled mo
 | `EO-D42` | `JH-I77` | `eo_d42_*` |
 | `ES-D37` | `JH-I77` | `es_d37_*` |
 | `JH-D51` | `JH-I74` | `jh_d51_*` |
+| `JH-D58` | `JH-I74` | `jh_d51_*` |
+| `JH-D59` | `JH-I76` | `jh_d59_*` |
 | `JH-D52` | `JH-I75` | `jh_d52_*` |
+| `JH-D57` | `JH-I75` | `jh_d57_*` |
 | `JH-D53` | `JH-I78` | `jh_d53_*` |
 | `JH-D54` | `JH-I76` | `jh_d54_*` |
 | `JH-D55` | `JH-I79` | `jh_d55_*` |

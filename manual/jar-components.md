@@ -12,14 +12,15 @@ path.
 |---|---|
 | `Tengri-Components` | a comma-separated list of component ids (letters, digits, `.`, `_` and `-`) |
 | `Tengri-Component-<id>-Interface` | the fully qualified name of the Java contract |
-| `Tengri-Component-<id>-ContractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a component with another form, such as a short name, is skipped with a logged warning |
+| `Tengri-Component-<id>-ContractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a component with another form, such as a short name, makes `discover` raise `DiscoverFailed` |
 | `Tengri-Component-<id>-Class` | the entry class: it implements the contract and has a public constructor with one `ComponentConfig` parameter |
 | `Tengri-Component-<id>-Capabilities` | optional: a comma-separated list of `name=value` |
 | `Tengri-Component-<id>-Config` | optional: a comma-separated list of the names of the config entries of the component |
 | `Tengri-Component-<id>-AutoStart` | optional: `true` starts one instance when the shim is configured |
 
 The component id of the component is the `<id>`. When two JARs list the same `<id>`, the first JAR by file name wins and the
-other is skipped with a logged warning.
+other is a failing candidate (its `describe` and `start` raise `ComponentFailed`) when its contract id differs, and is
+dropped with a logged warning when it is the same ref.
 
 A capability value is `true` or `false` (a boolean), an integer, or else text; with no header the component has no
 capabilities. A long line is wrapped at 72 bytes with the standard manifest continuation (a new line that starts with one
@@ -47,7 +48,10 @@ Tengri-Component-small-AutoStart: true
 | Header | Meaning |
 |---|---|
 | `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text`, `texts` or `instance` |
-| `Tengri-Component-<id>-Config-<n>-ContractId` | the id of the contract of the instance that the entry takes; required for the kind `instance` (a component without it is skipped with a logged warning), ignored for any other kind |
+| `Tengri-Component-<id>-Config-<n>-ContractId` | the id of the contract of the instance that the entry takes; required for the kind `instance` (a component without it is a failing candidate), ignored for any other kind |
+| `Tengri-Component-<id>-Config-<n>-Interface` | for the kind `instance`: the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
+| `Tengri-Component-<id>-Config-<n>-Filter` | for the kind `instance`: the capability filter of the dependency; with no value of the caller, the host starts or finds a matching instance first (EO-D42) |
+| `Tengri-Component-<id>-Config-<n>-Shared` | for the kind `instance`: `true` (when absent) takes a running instance, `false` always starts a new one |
 | `Tengri-Component-<id>-Config-<n>-Description` | required: what the entry is |
 | `Tengri-Component-<id>-Config-<n>-Required` | `true` or `false` (`false` when absent) |
 | `Tengri-Component-<id>-Config-<n>-Secret` | `true` or `false` (`false` when absent) |
@@ -60,7 +64,7 @@ With no `Config` header the component has no entries. The shim checks the value 
 ## The entry class
 
 The entry class has a public constructor with one parameter, a `ComponentConfig`. A constructor without parameters is not
-used, and a class that has only that is skipped with a logged warning. `start` makes a new object with the config of the
+used, and a class that has only that is a failing candidate. `start` makes a new object with the config of the
 call; `restart` closes the old object first and then makes a new one with the config that the instance had; `reconfigure`
 makes a new object with the new config under the same instance id, unless the object takes the config in place (see "A
 component that takes its config in place"). Both swap the object behind the stable proxy, so the host keeps the same instance (see "The stable proxy"). If the constructor fails in `reconfigure`, the instance keeps its old object and config
@@ -90,13 +94,23 @@ A component whose `AutoStart` is `true` is started once, when the shim is config
 config. Its instance is in `running()`. If it does not start, a warning is logged and the component stays discoverable. Any
 other value, or no header, means no auto start, and so does a JAR that a later `discover` finds.
 
-## What the shim skips
+## What the shim skips or reports
 
 - A JAR with no `Tengri-Components` header holds no component and is skipped without a message.
-- A component whose header is missing or malformed (no `Interface`, `InterfaceId` or `Class`, an unknown class, a class that
+- A JAR that cannot be read now (it may be being copied) is reported to the listener of the host (`unreadable`), is not
+  listed, and is read again at the next scan. Nothing raises.
+
+## What a broken component does
+
+- A component whose `ContractId` is given but that is broken (no `Interface` or `Class`, an unknown class, a class that
   does not implement the contract or has no `ComponentConfig` constructor, a malformed capability or config entry, a
-  malformed or repeated id) is skipped with a logged warning. The other components of the JAR and of the folder are still
-  loaded.
+  contract class that the JAR defines in its own loader, or the JAR that loses a duplicate component id) is still listed
+  by `discover`. Its `describe` and `start` raise `ComponentFailed`, whose reason names the JAR, the component and the
+  fault, so `acquire` goes on to the next candidate.
+- A malformed list of ids in `Tengri-Components` (a malformed or repeated id), or a component with no `ContractId` or one
+  that is not a full id, makes `discover` raise `DiscoverFailed`, whose reason names the JAR. The other components of the
+  JAR can still be described and started.
+- `discover` lists the components by JAR file name, then by component id.
 
 ## Class loading
 

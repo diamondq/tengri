@@ -175,7 +175,7 @@ Summary: JE-I11 Status: done Blocked By: Desc: The embedded shim stops registeri
 
 ### JE-I12 An object is exported in one call
 
-Summary: JE-I12 Status: blocked Blocked By: JH-I74, JH-I77, JH-I80 Desc: `export` on the builder and the Tengri object, in both forms, as an embedded component with the defaults of `JE-D6`.
+Summary: JE-I12 Status: todo Blocked By: Desc: `export` on the builder and the Tengri object, in both forms, as an embedded component with the defaults of `JE-D6`.
 
 - *Covers:* `JE-D6`
 - *Deliverables:*
@@ -190,7 +190,7 @@ Summary: JE-I12 Status: blocked Blocked By: JH-I74, JH-I77, JH-I80 Desc: `export
 
 ### JE-I13 An export checks its object and can be withdrawn
 
-Summary: JE-I13 Status: blocked Blocked By: JE-I12, JH-I78 Desc: The checks of `export` at the call, the `TengriExport` that it returns, and the manual note on the close order.
+Summary: JE-I13 Status: blocked Blocked By: JE-I12 Desc: The checks of `export` at the call, the `TengriExport` that it returns, and the manual note on the close order.
 
 - *Covers:* `JE-D7`
 - *Deliverables:*

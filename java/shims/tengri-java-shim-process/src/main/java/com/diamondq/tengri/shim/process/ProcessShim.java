@@ -140,7 +140,7 @@ public final class ProcessShim
   public ShimConfigDescription describeShim() {
     return new ShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDERS,
       "The folders whose *.yaml component files (not those of their sub-folders) are read, one folder on each line",
-      ConfigEntryKind.texts, true, false, null, null)));
+      ConfigEntryKind.texts, true, false, null, null, null, null)));
   }
 
   @Override
@@ -477,24 +477,24 @@ public final class ProcessShim
     String program = programEntry(def);
     if (program != null) result.add(new ConfigEntryDescription(program, "The program to run: an absolute path, or a "
       + "name searched in " + ENTRY_PROGRAM_SEARCH_PATH + " and, with " + ENTRY_INHERIT_PATH + ", in the host's PATH",
-      ConfigEntryKind.text, true, false, def.defaults.get(program), null));
+      ConfigEntryKind.text, true, false, def.defaults.get(program), null, null, null));
     result.add(new ConfigEntryDescription(ENTRY_WORK_DIR, "The working directory of the program; with none, each call "
-      + "has a fresh temporary directory", ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_WORK_DIR), null));
+      + "has a fresh temporary directory", ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_WORK_DIR), null, null, null));
     result.add(new ConfigEntryDescription(ENTRY_PROGRAM_SEARCH_PATH, "The folders searched for a bare program name, "
       + "one folder on each line", ConfigEntryKind.texts, false, false, def.defaults.get(
-        ENTRY_PROGRAM_SEARCH_PATH), null));
+        ENTRY_PROGRAM_SEARCH_PATH), null, null, null));
     result.add(new ConfigEntryDescription(ENTRY_INHERIT_PATH, "Whether the PATH of the host is searched for a bare "
-      + "program name", ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_INHERIT_PATH, "false"), null));
+      + "program name", ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_INHERIT_PATH, "false"), null, null, null));
     if (isService(def)) result.add(new ConfigEntryDescription(ENTRY_SHARED, "Whether other instances of the component with "
       + "the same config use the one process of the service; false gives the instance its own process",
-      ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_SHARED, "true"), null));
+      ConfigEntryKind.flag, false, false, def.defaults.getOrDefault(ENTRY_SHARED, "true"), null, null, null));
     Map<String, Boolean> named = new LinkedHashMap<>();
     collect(def.binding, false, named);
     for (Map.Entry<String, Boolean> e : named.entrySet()) {
       String name = e.getKey();
       if (isReserved(name) || name.equals(program) || (isService(def) && name.equals(ENTRY_SHARED))) continue;
       result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding",
-        ConfigEntryKind.text, true, e.getValue(), def.defaults.get(name), null));
+        ConfigEntryKind.text, true, e.getValue(), def.defaults.get(name), null, null, null));
     }
     return result;
   }

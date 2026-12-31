@@ -59,6 +59,25 @@ public interface Tengri
   <T> ComponentFinder<T> finder(Class<T> componentContract);
 
   /**
+   * Makes the handle of a new component instance (JH-D51 point 1). A shim calls it once for an instance whose object
+   * implements {@link TengriHandleAware}, gives the object {@link TengriHandleControl#handle()}, and closes the control
+   * after the {@code close()} of the object has returned. The finder of the handle records what it starts (EO-D41 point 1).
+   *
+   * @return the control of a new handle
+   */
+  TengriHandleControl newHandle();
+
+  /**
+   * Gives a shim the listener of the host (JH-D59 point 2): the one that {@link Builder#listener} set, or the logging
+   * one when none was set (JH-D54 point 2). A shim reports an unreadable source with
+   * {@code tengri.listener().unreadable(source, error)}. An error that the listener throws is logged and does not reach
+   * the caller.
+   *
+   * @return the listener
+   */
+  TengriListener listener();
+
+  /**
    * Closes the host (JH-D34 point 1): stops every running instance of every shim (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
    * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
    * (the first failure is its cause, the others are suppressed). A second call does nothing.
@@ -134,6 +153,27 @@ public interface Tengri
      * @throws TengriInvalidCallException when the config is null
      */
     Builder jarShimConfig(ShimConfig config);
+
+    /**
+     * Sets the one limit of the two waits (JH-D57): the wait of {@code IF_NONE} for the start of another caller (EO-D40
+     * point 3), and the wait of a call on a swapping proxy (JH-D41 point 5), which the host passes to the handle of each
+     * proxy that a shim makes. It is 5 seconds ({@link TengriProxy#DEFAULT_WAIT_LIMIT}) when not called.
+     *
+     * @param limit the limit
+     * @return this builder
+     * @throws TengriInvalidCallException when the limit is null or negative
+     */
+    Builder waitLimit(java.time.Duration limit);
+
+    /**
+     * Sets the listener of what the host passes over (JH-D54 point 1, JH-D59 point 1). With none, the host logs
+     * {@code startFailed} at error level and {@code unreadable} as a warning (JH-D54 point 2).
+     *
+     * @param listener the listener
+     * @return this builder
+     * @throws TengriInvalidCallException when the listener is null
+     */
+    Builder listener(TengriListener listener);
 
     /**
      * Makes the shims, checks their configs (JH-D18) and calls {@code configShim} on each.

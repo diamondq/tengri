@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.diamondq.tengri</groupId>
+    <artifactId>tengri-parent</artifactId>
+    <version>${revision}</version>
+    <relativePath>../../tengri-parent</relativePath>
+  </parent>
+  <groupId>com.diamondq.tengri.java</groupId>
+  <artifactId>tengri-java-integration-test</artifactId>
+  <name>DiamondQ: Tengri: Integration Tests</name>
+  <description>The tests that use more than one shim (JH-D56)</description>
+  <dependencies>
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-impl</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.diamondq.tengri.java.shims</groupId>
+      <artifactId>tengri-java-shim-jar</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.diamondq.tengri.java.shims</groupId>
+      <artifactId>tengri-java-shim-embedded</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.diamondq.tengri.java</groupId>
+      <artifactId>tengri-java-test-support</artifactId>
+    </dependency>
+  </dependencies>
+</project>

@@ -1,6 +1,6 @@
 # P-C24 The host exports its code as components
 
-Summary: P-C24 Status: blocked; by JH-I74, JH-I77, JH-I78, JH-I80 Scope: project Desc: Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code.
+Summary: P-C24 Status: open Scope: project Desc: Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code.
 
 - *Created:* 2026-12-29
 - *Spawned:* `JE-D6`, `JE-D7`, `JE-I12`, `JE-I13`

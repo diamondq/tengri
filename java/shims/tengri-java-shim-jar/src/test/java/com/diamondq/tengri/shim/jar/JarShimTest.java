@@ -16,6 +16,7 @@ import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.DiscoverFailedException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
@@ -292,19 +293,59 @@ class JarShimTest {
   // ---- JT-D3 ----
 
   @Test
-  void jh_d46_a_component_with_a_short_contract_id_is_skipped() throws Exception {
+  void jh_d46_a_component_with_a_short_contract_id_makes_discover_fail() throws Exception {
     Map<String, byte[]> classes = compile(sources("Good", greeter("Good", "good"), "Short", greeter("Short", "short")));
     jar("s.jar", classes, cat(components("good,short"), greeterHeaders("good", "Good"),
       componentHeaders("short", Greeter.class.getName(), "Greeter", "Short")));
     shim();
-    assertEquals(List.of("good"), ids(mShim.discover(null)));
+    DiscoverFailedException ex = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("s.jar") && ex.reason().contains("short"), ex.reason());
+    // the other component of the JAR still works
+    assertEquals("good", startAndGreet("good"));
+  }
+
+  private ComponentFailedException broken(String id) {
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(greeterRef(id)));
+    assertThrows(ComponentFailedException.class, () -> mShim.start(greeterRef(id), settings()));
+    assertEquals(id, ex.componentId());
+    return ex;
   }
 
   @Test
-  void jt_d3_malformed_components_are_skipped_and_others_load() throws Exception {
-    Map<String, byte[]> classes = compile(sources("Good", greeter("Good", "good"), "Bad",
-      "package p; public class Bad { }", "Caps", greeter("Caps", "c")));
-    jar("m.jar", classes, cat(components("good,noiface,noclass,unknown,notimpl,badcaps,bad id,good"),
+  void jt_d10_a_malformed_list_of_ids_makes_discover_fail() throws Exception {
+    Map<String, byte[]> classes = compile(sources("Good", greeter("Good", "good")));
+    jar("a.jar", classes, cat(components("good,bad id"), greeterHeaders("good", "Good")));
+    shim();
+    DiscoverFailedException ex = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("a.jar") && ex.reason().contains("bad id"), ex.reason());
+    // nothing is named, and describe and start do not raise DiscoverFailed
+    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(greeterRef("good")));
+  }
+
+  @Test
+  void jt_d10_an_id_listed_twice_makes_discover_fail() throws Exception {
+    Map<String, byte[]> classes = compile(sources("Good", greeter("Good", "good")));
+    jar("a.jar", classes, cat(components("good,good"), greeterHeaders("good", "Good")));
+    shim();
+    DiscoverFailedException ex = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("a.jar") && ex.reason().contains("twice"), ex.reason());
+  }
+
+  @Test
+  void jt_d10_a_missing_contract_id_makes_discover_fail() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "a"))), cat(components("noid"),
+      new String[] {"Tengri-Component-noid-Interface", Greeter.class.getName(), "Tengri-Component-noid-Class", "p.A"}));
+    shim();
+    DiscoverFailedException ex = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("a.jar") && ex.reason().contains("noid") && ex.reason().contains("ContractId"),
+      ex.reason());
+  }
+
+  @Test
+  void jt_d10_a_broken_component_is_listed_and_describe_and_start_fail_with_the_fault() throws Exception {
+    Map<String, byte[]> classes = compile(sources("Good", greeter("Good", "good"), "Bad", "package p; public class Bad { }",
+      "Caps", greeter("Caps", "c")));
+    jar("m.jar", classes, cat(components("good,noiface,noclass,unknown,notimpl,badcaps"),
       greeterHeaders("good", "Good"),
       new String[] {"Tengri-Component-noiface-Class", "p.Good", "Tengri-Component-noiface-ContractId", "com.diamondq.tengri.test.Greeter"},
       new String[] {"Tengri-Component-noclass-Interface", Greeter.class.getName(), "Tengri-Component-noclass-ContractId",
@@ -313,9 +354,98 @@ class JarShimTest {
       greeterHeaders("badcaps", "Caps", "Capabilities", "gpu")));
     jar("zz.jar", compile(sources("B", greeter("B", "later"))), cat(components("b"), greeterHeaders("b", "B")));
     shim();
-    assertEquals(List.of("b", "good"), ids(mShim.discover(null)));
+    assertEquals(List.of("b", "badcaps", "good", "noclass", "noiface", "notimpl", "unknown"), ids(mShim.discover(null)));
     assertEquals("good", startAndGreet("good"));
     assertEquals("later", startAndGreet("b"));
+    for (String id : List.of("noiface", "noclass", "unknown", "notimpl", "badcaps")) {
+      String reason = broken(id).reason();
+      assertTrue(reason.contains("m.jar") && reason.contains("'" + id + "'"), reason);
+    }
+    assertTrue(broken("noiface").reason().contains("Interface"));
+    assertTrue(broken("noclass").reason().contains("Class"));
+    assertTrue(broken("unknown").reason().contains("Missing"));
+    assertTrue(broken("notimpl").reason().contains("does not implement"));
+    assertTrue(broken("badcaps").reason().contains("capabilit"));
+  }
+
+  @Test
+  void jt_d10_the_components_are_listed_by_jar_file_name_and_then_by_component_id() throws Exception {
+    jar("b.jar", compile(sources("B", greeter("B", "b"), "C", greeter("C", "c"))), cat(components("z,m"),
+      greeterHeaders("z", "B"), greeterHeaders("m", "C")));
+    jar("a.jar", compile(sources("A", greeter("A", "a"), "D", greeter("D", "d"))), cat(components("y,n"),
+      greeterHeaders("y", "A"), greeterHeaders("n", "D")));
+    shim();
+    List<String> order = mShim.discover(null).components().stream().map(ComponentRef::componentId).toList();
+    assertEquals(List.of("n", "y", "m", "z"), order);
+  }
+
+  @Test
+  void jt_d10_a_duplicate_id_that_loses_is_a_failing_candidate() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"), greeterHeaders("x", "A")));
+    jar("b.jar", compile(sources("B", namer("B", "second"))), cat(components("x"),
+      componentHeaders("x", Namer.class.getName(), "com.diamondq.tengri.test.Namer", "B")));
+    shim();
+    DiscoverResult found = mShim.discover(null);
+    assertEquals(List.of(greeterRef("x"), new ComponentRef("x", "com.diamondq.tengri.test.Namer")), found.components());
+    assertEquals("first", startAndGreet("x"));
+    ComponentRef loser = new ComponentRef("x", "com.diamondq.tengri.test.Namer");
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(loser));
+    assertTrue(ex.reason().contains("b.jar") && ex.reason().contains("'x'") && ex.reason().contains("a.jar"), ex.reason());
+    assertThrows(ComponentFailedException.class, () -> mShim.start(loser, settings()));
+  }
+
+  @Test
+  void jt_d10_a_contract_class_defined_by_the_jar_is_a_failing_candidate() throws Exception {
+    String api = "package q; @com.diamondq.tengri.Contract(\"my.acme.Own\") public interface Own { String hi(); }";
+    String impl = PRE + "Impl implements q.Own { public Impl(ComponentConfig c) { } public String hi() { return \"x\"; } }";
+    Map<String, String> src = new LinkedHashMap<>();
+    src.put("q.Own", api);
+    src.put("p.Impl", impl);
+    jar("own.jar", compile(src), cat(components("own"), componentHeaders("own", "q.Own", "my.acme.Own", "Impl")));
+    shim();
+    ComponentRef ref = new ComponentRef("own", "my.acme.Own");
+    assertEquals(List.of(ref), mShim.discover(null).components());
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref));
+    assertTrue(ex.reason().contains("own.jar") && ex.reason().contains("q.Own"), ex.reason());
+    assertThrows(ComponentFailedException.class, () -> mShim.start(ref, settings()));
+  }
+
+  @Test
+  void jt_d10_an_unreadable_jar_goes_to_the_listener_and_is_read_again() throws Exception {
+    Path good = mFolder.resolve("a.jar");
+    jar("a.jar", compile(sources("A", greeter("A", "a"))), cat(components("a"), greeterHeaders("a", "A")));
+    byte[] bytes = Files.readAllBytes(good);
+    Files.write(good, java.util.Arrays.copyOf(bytes, bytes.length / 2));
+    List<String> sources = new ArrayList<>();
+    shim();
+    mShim.attach(tengriWith(new com.diamondq.tengri.TengriListener() {
+
+      @Override
+      public void unreadable(String source, Throwable error) {
+        sources.add(source);
+      }
+    }));
+    // nothing raises, the JAR is not listed, and the report names it
+    assertTrue(mShim.discover(null).components().isEmpty());
+    assertEquals(1, sources.size());
+    assertTrue(sources.get(0).endsWith("a.jar"), sources.toString());
+    // the same file is still unreadable at the next scan, and is reported again
+    assertTrue(mShim.discover(null).components().isEmpty());
+    assertEquals(2, sources.size());
+    // once it is complete (even with the same name), the next scan reads it
+    Files.write(good, bytes);
+    DiscoverResult found = mShim.discover(null);
+    assertEquals(List.of("a"), ids(found));
+    assertEquals(2, sources.size());
+    assertEquals("a", startAndGreet("a"));
+  }
+
+  private static Tengri tengriWith(com.diamondq.tengri.TengriListener listener) {
+    return (Tengri) java.lang.reflect.Proxy.newProxyInstance(Tengri.class.getClassLoader(), new Class<?>[] {Tengri.class},
+      (proxy, method, args) -> {
+        if (method.getName().equals("listener")) return listener;
+        throw new UnsupportedOperationException(method.getName());
+      });
   }
 
   @Test
@@ -375,11 +505,13 @@ class JarShimTest {
       componentHeaders("withid", Greeter.class.getName(), "my.acme.GreeterV2", "A"),
       new String[] {"Tengri-Component-noid-Interface", Greeter.class.getName(), "Tengri-Component-noid-Class", "p.B"}));
     shim();
-    DiscoverResult found = mShim.discover(null);
-    assertEquals(List.of("withid"), ids(found));
-    assertEquals(new ComponentRef("withid", "my.acme.GreeterV2"), found.components().get(0));
+    // JT-D10 point 2: a missing ContractId leaves no name for the component, and discover raises
+    DiscoverFailedException ex = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("noid"), ex.reason());
     assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("withid", "com.diamondq.tengri.test.Greeter")));
     assertThrows(ComponentNotFoundException.class, () -> mShim.describe(greeterRef("noid")));
+    assertEquals(new ComponentRef("withid", "my.acme.GreeterV2"),
+      mShim.describe(new ComponentRef("withid", "my.acme.GreeterV2")).component());
   }
 
   @Test
@@ -394,14 +526,14 @@ class JarShimTest {
     shim();
     assertEquals(List.of(), mShim.describe(greeterRef("b")).entries());
     List<ConfigEntryDescription> e = mShim.describe(greeterRef("a")).entries();
-    assertEquals(List.of(new ConfigEntryDescription("host", "The host", ConfigEntryKind.text, true, false, "localhost", null),
-      new ConfigEntryDescription("port", "The port", ConfigEntryKind.number, false, false, null, null),
-      new ConfigEntryDescription("debug", "Debug", ConfigEntryKind.flag, false, true, null, null),
-      new ConfigEntryDescription("tags", "Tags", ConfigEntryKind.texts, false, false, null, null)), e);
+    assertEquals(List.of(new ConfigEntryDescription("host", "The host", ConfigEntryKind.text, true, false, "localhost", null, null, null),
+      new ConfigEntryDescription("port", "The port", ConfigEntryKind.number, false, false, null, null, null, null),
+      new ConfigEntryDescription("debug", "Debug", ConfigEntryKind.flag, false, true, null, null, null, null),
+      new ConfigEntryDescription("tags", "Tags", ConfigEntryKind.texts, false, false, null, null, null, null)), e);
   }
 
   @Test
-  void jt_d4_a_malformed_config_entry_skips_the_component() throws Exception {
+  void jt_d4_a_malformed_config_entry_makes_the_component_a_failing_candidate() throws Exception {
     Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
     jar("m.jar", classes, cat(components("ok,nokind,badkind,nodesc,badreq,badsecret,missing,twice"),
       greeterHeaders("ok", "A", "Config", "x", "Config-x-Kind", "text", "Config-x-Description", "d"),
@@ -415,7 +547,11 @@ class JarShimTest {
       greeterHeaders("missing", "A", "Config", "x,y", "Config-x-Kind", "text", "Config-x-Description", "d"),
       greeterHeaders("twice", "A", "Config", "x,x", "Config-x-Kind", "text", "Config-x-Description", "d")));
     shim();
-    assertEquals(List.of("ok"), ids(mShim.discover(null)));
+    assertEquals(List.of("badkind", "badreq", "badsecret", "missing", "nodesc", "nokind", "ok", "twice"),
+      ids(mShim.discover(null)));
+    assertEquals(List.of(), mShim.describe(greeterRef("ok")).entries().stream().filter(e -> !e.name().equals("x")).toList());
+    for (String id : List.of("badkind", "badreq", "badsecret", "missing", "nodesc", "nokind", "twice"))
+      assertTrue(broken(id).reason().contains("m.jar"), id);
   }
 
   @Test
@@ -428,10 +564,11 @@ class JarShimTest {
       greeterHeaders("other", "A", "Config", "x", "Config-x-Kind", "text", "Config-x-Description", "d",
         "Config-x-ContractId", "com.acme.Store")));
     shim();
-    assertEquals(List.of("other", "with"), ids(mShim.discover(null)).stream().sorted().toList());
+    assertEquals(List.of("other", "with", "without"), ids(mShim.discover(null)));
+    assertTrue(broken("without").reason().contains("ContractId"));
     assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.instance, false, false, null,
-      "com.acme.Store")), mShim.describe(greeterRef("with")).entries());
-    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null)),
+      "com.acme.Store", null, null)), mShim.describe(greeterRef("with")).entries());
+    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null, null, null)),
       mShim.describe(greeterRef("other")).entries());
   }
 
@@ -441,33 +578,11 @@ class JarShimTest {
     jar("m.jar", classes, cat(components("ok,badkind"),
       greeterHeaders("ok", "A", "Config", "x", "Config-x-Kind", "texts", "Config-x-Description", "d"),
       greeterHeaders("badkind", "A", "Config", "x", "Config-x-Kind", "Text", "Config-x-Description", "d")));
-    java.util.List<String> messages = new java.util.ArrayList<>();
-    java.util.logging.Handler handler = new java.util.logging.Handler() {
-
-      @Override
-      public void publish(java.util.logging.LogRecord record) {
-        messages.add(java.text.MessageFormat.format(record.getMessage(), record.getParameters()));
-      }
-
-      @Override
-      public void flush() {
-      }
-
-      @Override
-      public void close() {
-      }
-    };
-    java.util.logging.Logger logger = java.util.logging.Logger.getLogger(JarShim.class.getName());
-    logger.addHandler(handler);
-    try {
-      shim();
-      assertEquals(List.of("ok"), ids(mShim.discover(null)));
-    }
-    finally {
-      logger.removeHandler(handler);
-    }
-    assertTrue(messages.stream().anyMatch(m -> m.contains("component badkind")
-      && m.contains("The name 'Text' is not a value of the enum 'ConfigEntryKind'")), messages.toString());
+    shim();
+    assertEquals(List.of("badkind", "ok"), ids(mShim.discover(null)));
+    String reason = broken("badkind").reason();
+    assertTrue(reason.contains("'badkind'") && reason.contains("The name 'Text' is not a value of the enum 'ConfigEntryKind'"),
+      reason);
   }
 
   // ---- JT-D5 ----
@@ -528,7 +643,7 @@ class JarShimTest {
     mShim = new JarShim();
     List<ConfigEntryDescription> entries = mShim.describeShim().entries();
     assertEquals(List.of(new ConfigEntryDescription("folder", entries.get(0).description(), ConfigEntryKind.text,
-      true, false, null, null)), entries);
+      true, false, null, null, null, null)), entries);
     assertThrows(ShimNotConfiguredException.class, () -> mShim.discover(null));
     assertThrows(ShimNotConfiguredException.class, () -> mShim.running());
     ConfigInvalidException missing = assertThrows(ConfigInvalidException.class,
@@ -657,13 +772,15 @@ class JarShimTest {
   // ---- JT-D7 ----
 
   @Test
-  void jt_d7_a_class_without_the_config_constructor_is_skipped() throws Exception {
+  void jt_d7_a_class_without_the_config_constructor_is_a_failing_candidate() throws Exception {
     String old = "package p; public class Old implements com.diamondq.tengri.shim.jar.Greeter { public Old() { } "
       + "public String greet() { return \"old\"; } }";
     jar("a.jar", compile(sources("Old", old, "New", greeter("New", "new"))), cat(components("old,new"),
       greeterHeaders("old", "Old"), greeterHeaders("new", "New")));
     shim();
-    assertEquals(List.of("new"), ids(mShim.discover(null)));
+    assertEquals(List.of("new", "old"), ids(mShim.discover(null)));
+    assertTrue(broken("old").reason().contains("constructor"));
+    assertEquals("new", startAndGreet("new"));
   }
 
   @Test
@@ -792,6 +909,23 @@ class JarShimTest {
     assertTrue(mShim.running().isEmpty());
     assertEquals(0, mShim.openLoaders());
     assertThrows(IllegalStateException.class, object::greet);
+  }
+
+  @Test
+  void jh_d53_a_close_that_throws_is_component_failed_from_stop_and_the_instance_is_gone() throws Exception {
+    String bad = PRE + "A implements com.diamondq.tengri.shim.jar.Greeter, AutoCloseable { public A(ComponentConfig c) { } "
+      + "public String greet() { return \"a\"; } public void close() throws Exception { throw new Exception(\"no close\"); } }";
+    jar("a.jar", compile(sources("A", bad)), cat(components("a"), greeterHeaders("a", "A")));
+    shim();
+    InstanceRef inst = mShim.start(greeterRef("a"), settings());
+    Greeter object = (Greeter) mShim.resolve(inst);
+    ComponentFailedException e = assertThrows(ComponentFailedException.class, () -> mShim.stop(inst));
+    assertTrue(e.reason().contains("no close"), e.reason());
+    assertTrue(mShim.running().isEmpty());
+    assertEquals(0, mShim.openLoaders());
+    assertThrows(IllegalStateException.class, object::greet);
+    // a second stop does nothing
+    mShim.stop(inst);
   }
 
   @Test
