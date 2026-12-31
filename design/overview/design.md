@@ -366,7 +366,7 @@
   one that gives none, and `discover` raises `DiscoverFailed`, which names the file. The HTTP, process and Tengri JAR
   shims do this already (`JT-D10` point 2).
 
-- **EO-D50** *(approved; modifies EO-D39, EO-D47; revised 2026-12-31)* **A duplicate loses as a failing candidate, and a failed discover fails the call.**
+- **EO-D50** *(approved; modifies EO-D39, EO-D47; modified by EO-D52; revised 2026-12-31)* **A duplicate loses as a failing candidate, and a failed discover fails the call.**
   This settles points 1 and 5 of `P-C39` under `EO-D38`:
   1. A second file or manifest with the same component id and the same contract id as an earlier one (the order of
      `EO-D39` point 1) loses. It stays listed as a failing candidate: `describe` and `start` of it raise
@@ -386,5 +386,15 @@
   3. `reconfigure` fills a declared dependency that the new config leaves out in the same way as `start` does
      (`EO-D42` point 1); a value of the caller wins. A missing provider raises `ConfigInvalid`, a provider that fails
      to start raises the failures of `EO-D39`, and the instance keeps its old object and config (`EO-D14` point 4).
+
+- **EO-D52** *(approved; modifies EO-D50)* **A ref that two files or manifests define is listed once and fails.**
+  This replaces point 1 of `EO-D50`, which cannot be met: a `ComponentRef` is the component id and the contract id
+  only, so two definitions of one ref cannot be listed apart, and `describe`, `start` and the seed address a ref
+  (`P-C39`):
+  1. A shim that reads component files or manifests lists such a ref once. `describe` and `start` of it raise
+     `ComponentFailed`, whose reason names every file or manifest that defines it. No definition wins.
+  2. A third definition is named in the same reason, and so is a definition that is itself broken.
+  3. A second definition with the same component id and another contract id has another ref, and stays as `EO-D47`
+     point 1 says.
 
 ## Questions

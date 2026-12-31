@@ -355,12 +355,12 @@ Summary: JP-I24 Status: done Blocked By: Desc: The HTTP shim lists a component f
 
 ### JP-I25 A duplicate component id with the same contract id is a failing candidate
 
-Summary: JP-I25 Status: todo Blocked By: Desc: The HTTP shim keeps the second file with the same component id and contract id as a failing candidate, in place of dropping it with a logged warning.
+Summary: JP-I25 Status: todo Blocked By: Desc: The HTTP shim lists a ref that two files define once, and `describe` and `start` of it raise `ComponentFailed` that names every file, in place of dropping the second file with a logged warning.
 
-- *Covers:* `EO-D50`
+- *Covers:* `EO-D52`
 - *Deliverables:*
-  - Code: the second file (the order of `EO-D39` point 1) stays listed, and `describe` and `start` of it raise `ComponentFailed` whose reason names both files
-  - Unit tests: `eo_d50_*` in the HTTP shim tests; the existing test that expects the second file to be dropped changes (to list in the Evidence)
+  - Code: a component id and contract id that two or more files give is listed once; `describe` and `start` of it raise `ComponentFailed` whose reason names every file that defines it, a broken one too; no file wins; the warning that drops the second file goes
+  - Unit tests: `eo_d52_*` in the HTTP shim tests: two files, three files, a broken first file, and the same id with another contract id (a separate ref, as `EO-D47` says)
   - Manual: `manual/http-binding.md` says what a duplicate does
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the HTTP shim
@@ -414,4 +414,4 @@ Summary: JP-I25 Status: todo Blocked By: Desc: The HTTP shim keeps the second fi
 | `EO-D30` | `JP-I13` | `eo_d30_*` |
 | `EH-D9` | `JP-I15` | `eh_d9_*` |
 | `ES-D15` | `JP-I14` | `es_d15_*` |
-| `EO-D50` | `JP-I25` | `eo_d50_*` |
+| `EO-D52` | `JP-I25` | `eo_d52_*` |

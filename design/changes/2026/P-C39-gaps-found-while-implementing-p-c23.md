@@ -3,7 +3,7 @@
 Summary: P-C39 Status: accepted Scope: project Desc: Settle nine behaviours of the host, the embedded shim and the Tengri JAR shim that the approved decisions do not cover, found while implementing P-C23.
 
 - *Created:* 2026-12-30
-- *Spawned:* `EO-D50`, `EO-D51`, `JT-D14`, `JE-D9`, `JH-D68`, `JH-I89`, `JH-I90`, `JH-I91`, `JH-I92`, `JT-I19`, `JE-I16`, `JP-I25`, `JX-I29`, `JE-D10`, `JE-I17`, `JH-D69`, `JE-I18`, `JT-I20`, `JH-D70`, `JH-I93`
+- *Spawned:* `EO-D50`, `EO-D51`, `JT-D14`, `JE-D9`, `JH-D68`, `JH-I89`, `JH-I90`, `JH-I91`, `JH-I92`, `JT-I19`, `JE-I16`, `JP-I25`, `JX-I29`, `JE-D10`, `JE-I17`, `JH-D69`, `JE-I18`, `JT-I20`, `JH-D70`, `JH-I93`, `EO-D52`
 - *Outcome:*
 
 Source: the observations returned by the child that implemented `P-C23`, which the user asked to keep as one open change on 2026-12-30.

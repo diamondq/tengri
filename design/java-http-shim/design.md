@@ -197,6 +197,8 @@ the server by the binding of each component (`EH-`).
      reason names the name.
   4. A folder or a file that cannot be read is reported to the host and read again at the next scan (`EO-D47` point 3).
 
+- **JP-D20** *(superseded; by EO-D52)* **Two files with one id and one contract id make that ref a failing candidate.** Archived: see archive.md.
+
 ## Questions
 
 - **JP-Q1** *(done; by EO-D30)* **A failing capabilities call.**

@@ -266,10 +266,10 @@ Summary: JT-I18 Status: done Blocked By: Desc: The Tengri JAR shim lists a compo
 
 Summary: JT-I19 Status: todo Blocked By: Desc: The Tengri JAR shim keeps a JAR that loses a duplicate component id with the same contract id as a failing candidate, and an `instance` entry without `-Interface` makes the component one.
 
-- *Covers:* `EO-D50`, `JT-D14`
+- *Covers:* `EO-D52`, `JT-D14`
 - *Deliverables:*
-  - Code: a second JAR with the same component id and contract id as an earlier one (the order of `JT-D10` point 4) stays listed, and `describe` and `start` of it raise `ComponentFailed` whose reason names both JARs, where the shim now drops it with a logged warning; an `instance` entry with no `-Interface` is a malformed header, a failing candidate under `JT-D10` point 1; the comments cite `JT-D14`
-  - Unit tests: `eo_d50_*` for the duplicate and `jt_d14_*` for the missing `-Interface` in `JarShimDependencyTest` and `JarShimRulesTest`; the existing test that expects the duplicate to be dropped changes (to list in the Evidence)
+  - Code: a component id and contract id that two or more JARs give is listed once, and `describe` and `start` of it raise `ComponentFailed` whose reason names every JAR that defines it, a broken one too, where the shim now drops the later one with a logged warning; no JAR wins; an `instance` entry with no `-Interface` is a malformed header, a failing candidate under `JT-D10` point 1; the comments cite `JT-D14`
+  - Unit tests: `eo_d52_*` for the duplicate (two JARs, three, a broken first one, and the same id with another contract id, which is a separate ref) and `jt_d14_*` for the missing `-Interface` in `JarShimDependencyTest` and `JarShimRulesTest`; the existing test that expects the duplicate to be dropped changes (to list in the Evidence)
   - Manual: `manual/jar-components.md` says that `-Interface` is required and what a duplicate does
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the Tengri JAR shim
@@ -320,6 +320,6 @@ Summary: JT-I20 Status: todo Blocked By: Desc: A `restart` of the Tengri JAR shi
 | `JH-D36` | `JT-I7` | `jh_d43_*` |
 | `JH-D41` | `JT-I8` | `jh_d41_*` |
 | `JH-D42` | `JT-I8` | `jh_d42_*` |
-| `EO-D50` | `JT-I19` | `eo_d50_*` |
+| `EO-D52` | `JT-I19` | `eo_d52_*` |
 | `JT-D14` | `JT-I19` | `jt_d14_*` |
 | `JH-D69` | `JT-I20` | `jh_d69_*` |

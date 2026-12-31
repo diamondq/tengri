@@ -1276,7 +1276,7 @@ Summary: JH-I89 Status: done Blocked By: Desc: A shim whose `discover` raises `D
   - `./mvnw.cmd -q install` passes for the host
 - *Implementation Item Dependencies:* `JH-I76`
 - *Evidence:* `TengriImpl.candidates()` (used by `acquire`) already wraps the `DiscoverFailed` of a shim in a `TengriException` that names the shim and has it as the cause, and stops at the first failing shim; there was no skip-and-report path and no test that expected one, so no code and no existing test changed. New `DiscoverFailedTest` in `tengri-java-impl` (`eo_d50_*`): `acquire` with `ALWAYS`, `IF_NONE` and with a config fails with the shim name and the cause, and the second shim gets no `discover`, `describe` or `start`; `find` does not call `discover`. `./mvnw.cmd -q install` passes.
-- *Known gaps:* [accepted: EO-D50 point 2 applies to the call that lists the candidates, and `find` lists none] `find` lists only running instances (`running()`) and never calls `discover`, so a failed `discover` does not fail `find`; the item and EO-D50 say "`find` or `acquire`", but `find` lists no candidates.
+- *Known gaps:*
 - *Manual:* none: the manual pages of the shims already say that `discover` raises for a fault
 
 ### JH-I90 A failed start releases what it took, and reconfigure fills dependencies
@@ -1469,7 +1469,8 @@ Summary: JH-I93 Status: done Blocked By: Desc: The handle takes the proxy of eac
 | `JH-D40` | `JH-I55` | `jh_d40_*` |
 | `JH-D41` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d42_*` |
-| `EO-D50` | `JH-I89`, `JT-I19`, `JP-I25`, `JX-I29` | `eo_d50_*` |
+| `EO-D50` | `JH-I89` | `eo_d50_*` |
+| `EO-D52` | `JT-I19`, `JP-I25`, `JX-I29` | `eo_d52_*` |
 | `EO-D51` | `JH-I90` | `eo_d51_*` |
 | `JH-D68` | `JH-I91` | `jh_d68_*` |
 | `JH-D69` | `JE-I18`, `JT-I20` | `jh_d69_*` |
