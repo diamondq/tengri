@@ -1,4 +1,4 @@
-<!-- covers: JT-I12, JT-D9, JT-I11, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30 -->
+<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -91,7 +91,10 @@ entry class").
 ## Auto start
 
 A component whose `AutoStart` is `true` is started once, when the shim is configured for the first time, with an empty
-config. Its instance is in `running()`. If it does not start, a warning is logged and the component stays discoverable. Any
+config. Its instance is in `running()`. If it does not start because of a fault of the component (its constructor throws, or an empty config is not valid), the
+component stays listed and `configShim` still succeeds, but `describe` and `start` of it raise `ComponentFailedException`
+with the cause, as for any broken component. If it does not start because the JAR cannot be opened (an I/O failure), a
+warning is logged, the component stays as it is and the next `start` tries again. Any
 other value, or no header, means no auto start, and so does a JAR that a later `discover` finds.
 
 ## What the shim skips or reports

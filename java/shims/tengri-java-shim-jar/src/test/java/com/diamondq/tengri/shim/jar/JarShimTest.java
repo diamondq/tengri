@@ -601,13 +601,45 @@ class JarShimTest {
   }
 
   @Test
-  void jt_d5_an_auto_start_that_fails_leaves_the_component_discoverable_and_config_shim_succeeds() throws Exception {
+  void jt_d13_an_auto_start_whose_constructor_throws_is_a_failing_candidate() throws Exception {
     jar("a.jar", compile(sources("A", failing("A"))), cat(components("bad"), greeterHeaders("bad", "A", "AutoStart",
       "true")));
     shim();
     assertTrue(mShim.running().isEmpty());
     assertEquals(List.of("bad"), ids(mShim.discover(null)));
     assertEquals(0, mShim.openLoaders());
+    ComponentFailedException ex = broken("bad");
+    assertTrue(ex.reason().contains("a.jar"), ex.reason());
+    assertTrue(ex.reason().contains("never"), ex.reason());
+  }
+
+  @Test
+  void jt_d13_an_auto_start_with_an_invalid_config_is_a_failing_candidate() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "a"))), cat(components("bad"), greeterHeaders("bad", "A",
+      "AutoStart", "true", "Config", "host", "Config-host-Kind", "text", "Config-host-Description", "The host",
+      "Config-host-Required", "true")));
+    shim();
+    assertTrue(mShim.running().isEmpty());
+    assertEquals(List.of("bad"), ids(mShim.discover(null)));
+    ComponentFailedException ex = broken("bad");
+    assertTrue(ex.reason().contains("host"), ex.reason());
+  }
+
+  @Test
+  void jt_d13_an_io_failure_at_the_auto_start_is_retried_by_the_next_start() throws Exception {
+    jar("a.jar", compile(sources("A", counter("A"))), cat(components("a"), greeterHeaders("a", "A", "AutoStart",
+      "true")));
+    mShim = new JarShim();
+    mShim.mOpener = (urls, parent) -> {
+      throw new IOException("disk gone");
+    };
+    mShim.configShim(config(mFolder));
+    assertTrue(mShim.running().isEmpty());
+    assertEquals(List.of("a"), ids(mShim.discover(null)));
+    assertEquals(greeterRef("a"), mShim.describe(greeterRef("a")).component());
+    mShim.mOpener = (urls, parent) -> new java.net.URLClassLoader(urls, parent);
+    InstanceRef started = mShim.start(greeterRef("a"), settings());
+    assertEquals(List.of(started), mShim.running());
   }
 
   @Test

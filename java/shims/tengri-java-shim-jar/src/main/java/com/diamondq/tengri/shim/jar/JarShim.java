@@ -100,6 +100,9 @@ public final class JarShim
 
   private boolean mAutoStartDone;
 
+  /** The faults of the auto starts that failed (JT-D13 point 2), by the key of the JAR and of the component. */
+  private final Map<String, String> mAutoFaults = new HashMap<>();
+
   private final Map<String, JarLoad> mJarCache = new HashMap<>();
 
   private final Map<String, Loader> mLoaders = new HashMap<>();
@@ -187,11 +190,39 @@ public final class JarShim
       try {
         startInternal(def, new ComponentConfig(Map.of()));
       }
-      catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
+      catch (IoFailure ex) {
+        // JT-D13 point 3: an I/O failure is transient, so the component stays as it is and the next start tries again
         LOG.log(Level.WARNING, "The component " + def.id + " did not auto start: " + describe(ex));
+      }
+      catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
+        // JT-D13 point 2: any other failure is a fault of the component: it stays listed, and describe and start raise
+        String text = faultText(def.jar, def.id, "it did not auto start: " + describe(ex));
+        synchronized (mLock) {
+          mAutoFaults.put(def.jar.key() + "|" + def.key(), text);
+        }
+        LOG.log(Level.WARNING, text);
       }
     }
   }
+
+  /** A failure to open the JAR, which JT-D13 point 3 calls transient. */
+  private static final class IoFailure extends ComponentFailedException {
+
+    private static final long serialVersionUID = 1L;
+
+    IoFailure(String componentId, String reason, Throwable cause) {
+      super(componentId, reason, null, cause);
+    }
+  }
+
+  /** The class loader of a JAR; a test replaces it to make the open fail. */
+  @FunctionalInterface
+  interface LoaderOpener {
+
+    URLClassLoader open(URL[] urls, ClassLoader parent) throws IOException;
+  }
+
+  volatile LoaderOpener mOpener = (urls, parent) -> new URLClassLoader(urls, parent);
 
   private static String describe(Exception ex) {
     if (ex instanceof ComponentFailedException pf) return pf.reason();
@@ -474,7 +505,8 @@ public final class JarShim
       boolean required = bool(main.getValue(p + "Required"), name, "Required");
       boolean secret = bool(main.getValue(p + "Secret"), name, "Secret");
       String def = main.getValue(p + "Default");
-      // JT-D9: the ContractId header is required for the kind instance and ignored for any other kind
+      // JT-D9: the ContractId header is required for the kind instance and ignored for any other kind; JT-D13 point 1:
+      // a missing one makes the component a failing candidate (the exception below is turned into its fault), not a skip
       String entryContractId = null;
       String filter = null;
       Boolean shared = null;
@@ -631,6 +663,9 @@ public final class JarShim
     if (def == null) throw new ComponentNotFoundException(component.componentId());
     // JT-D10 point 1: a broken component is listed, and describe and start of it fail
     if (def.fault != null) throw new ComponentFailedException(def.id, def.fault);
+    // JT-D13 point 2: an auto start that failed is a fault of the component
+    String auto = mAutoFaults.get(def.jar.key() + "|" + def.key());
+    if (auto != null) throw new ComponentFailedException(def.id, auto);
     return def;
   }
 
@@ -730,10 +765,10 @@ public final class JarShim
     Loader l = mLoaders.get(jar.key());
     if (l == null) {
       try {
-        l = new Loader(new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader()));
+        l = new Loader(mOpener.open(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader()));
       }
       catch (IOException ex) {
-        throw new ComponentFailedException(null, "Cannot open the component JAR " + jar.path() + ": " + ex);
+        throw new IoFailure(null, "Cannot open the component JAR " + jar.path() + ": " + ex, ex);
       }
       mLoaders.put(jar.key(), l);
     }
