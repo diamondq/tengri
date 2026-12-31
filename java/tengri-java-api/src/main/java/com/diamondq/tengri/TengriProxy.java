@@ -189,7 +189,7 @@ public final class TengriProxy {
 
     /**
      * Puts the new object behind the proxy and sets it running, which lets the waiting calls go on. A null object
-     * leaves the instance with no object (JH-D42 point 4): a call raises {@link IllegalStateException} at once. It does
+     * leaves the proxy with no object: a call raises {@link IllegalStateException} at once. It does
      * nothing on a stopped proxy.
      *
      * @param newTarget the new real object, or null

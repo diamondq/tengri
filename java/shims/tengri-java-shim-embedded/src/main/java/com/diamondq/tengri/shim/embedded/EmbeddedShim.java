@@ -341,7 +341,7 @@ public final class EmbeddedShim
 
     ComponentConfig config;
 
-    /** The real instance, which the factory made; null after a failed restart (JH-D42 point 4). */
+    /** The real instance, which the factory made; null while a restart has closed the old one (a failed one removes the instance, JH-D69). */
     volatile Object target;
 
     /** The object that the host gets: the stable proxy (JH-D41), which never changes. */
@@ -522,6 +522,17 @@ public final class EmbeddedShim
     if (inst.handle != null) inst.handle.stop();
   }
 
+  /**
+   * Detaches an instance as {@code stop} does: the end of the instance of an exported object ends the export, as removing
+   * the component does (JE-D10 point 1), and the other instances of it go into {@code others}. Call it with the lock.
+   */
+  private void detachWithExport(Instance inst, List<Instance> others) {
+    detach(inst);
+    EmbeddedComponent component = inst.component;
+    if (component.heldObject() != null && mComponents.get(component.componentId()) == component)
+      unregister(component, others);
+  }
+
   /** Closes the object of a detached instance, which runs component code, so call it without the lock. */
   private void finish(Instance inst) throws ComponentFailedException {
     try {
@@ -609,11 +620,7 @@ public final class EmbeddedShim
       configured();
       inst = instance == null ? null : mInstances.get(instance.instanceId());
       if (inst == null) return;
-      detach(inst);
-      // JE-D10 point 1: the end of the instance of an exported object ends the export, as removing the component does
-      EmbeddedComponent component = inst.component;
-      if (component.heldObject() != null && mComponents.get(component.componentId()) == component)
-        unregister(component, others);
+      detachWithExport(inst, others);
     }
     // JH-D52 point 1: close() of the object runs outside the lock
     try {
@@ -749,9 +756,10 @@ public final class EmbeddedShim
 
   /**
    * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
-   * and the new one is made with the config of the instance, answers {@code reported}, and is installed. A failure leaves the instance in {@code running()} with no object, and the proxy raises
-   * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
-   * do not finish in time) keeps it.
+   * and the new one is made with the config of the instance, answers {@code reported}, and is installed. A failure after
+   * the old object is closed removes the instance as {@code stop} does (JH-D69 point 1), and its proxy raises
+   * {@link IllegalStateException}. A failure before the old object is closed (the running calls do not finish in time)
+   * keeps the old object and the instance (JH-D69 point 3).
    */
   private void restartInstance(Instance inst) throws ComponentFailedException {
     TengriProxy.Handle handle = inst.handle;
@@ -791,9 +799,26 @@ public final class EmbeddedShim
     }
     catch (ComponentFailedException | RuntimeException ex) {
       if (made != null && made != old) closeObject(inst.component, made, inst.id);
-      if (handle != null) handle.install(null);
+      removeAfterFailedRestart(inst);
       throw ex;
     }
+  }
+
+  /**
+   * Removes the instance of a restart that failed after the old object was closed, as {@code stop} does (JH-D69 point 1):
+   * it leaves {@code running()}, its proxy is stopped, and its handle and children are closed. An instance that a
+   * {@code stop} has removed already is left to that stop.
+   */
+  private void removeAfterFailedRestart(Instance inst) {
+    List<Instance> others = new ArrayList<>();
+    synchronized (mLock) {
+      if (inst.stopped) return;
+      detachWithExport(inst, others);
+    }
+    // JH-D52 point 1: close() runs outside the lock
+    finishQuietly(inst);
+    for (Instance other : others)
+      finishQuietly(other);
   }
 
   @Override

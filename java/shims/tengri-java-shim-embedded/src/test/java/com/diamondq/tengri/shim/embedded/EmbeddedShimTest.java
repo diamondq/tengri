@@ -287,7 +287,8 @@ class EmbeddedShimTest {
     assertEquals("own", ((Greeter) shim.resolve(other)).greet());
     ComponentFailedException restarted = assertThrows(ComponentFailedException.class, () -> shim.restart(other));
     assertTrue(restarted.reason().contains(first.instanceId()), restarted.reason());
-    assertEquals(2, shim.running().size());
+    // JH-D69: the failed restart removed the instance
+    assertEquals(1, shim.running().size());
     // the first instance is untouched, and its own restart gives the same object back
     shim.restart(first);
     assertSame(shared, TengriProxy.unwrap(shim.resolve(first)));

@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -255,7 +255,7 @@ Summary: JE-I17 Status: done Blocked By: Desc: `stop` of the instance of an expo
 
 ### JE-I18 A failed restart removes the instance
 
-Summary: JE-I18 Status: todo Blocked By: Desc: A `restart` of the embedded shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
+Summary: JE-I18 Status: done Blocked By: Desc: A `restart` of the embedded shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
 
 - *Covers:* `JH-D69`
 - *Deliverables:*
@@ -266,7 +266,7 @@ Summary: JE-I18 Status: todo Blocked By: Desc: A `restart` of the embedded shim 
   - `./mvnw.cmd -q install` passes for the embedded shim
 - *Implementation Item Dependencies:* `JE-I8`
 - *Builds On:* `JE-I17`
-- *Evidence:*
+- *Evidence:* `EmbeddedShim.restartInstance` removes the instance when it fails after the old object is closed: the new `removeAfterFailedRestart` detaches it as `stop` does (through the new `detachWithExport`, shared with `stop`, so it leaves `running()`, its proxy is stopped, an exported object ends its export, and the handle control is closed), closes the stray new object, and raises the original `ComponentFailed`; an instance that a `stop` removed during the call is left to that stop. A failure before the old object is closed (the running calls do not finish) keeps the old object and the instance, as before. The comments of `restartInstance` and of `Instance.target` cite `JH-D69`; the comment of `TengriProxy.Handle.install` no longer cites `JH-D42` point 4. Tests `jh_d69_*` in `EmbeddedShimSwapTest` (the factory throws, returns no object, the object is held by another instance, the handle fails, the running calls do not finish) and `EmbeddedShimRulesTest` (`capabilities` breaks a rule); each failure leaves no instance, a call raises `IllegalStateException`, `resolve`, `restart` and `reconfigure` raise `InstanceNotFound`, `stop` raises nothing and a fresh `start` works. Changed tests: `EmbeddedShimSwapTest.jh_d42_a_failed_restart_leaves_an_instance_with_no_object_and_stop_removes_it` (now `jh_d69_a_failed_restart_removes_the_instance`), `EmbeddedShimRulesTest.es_d25_an_answer_that_breaks_a_rule_fails_a_restart_and_keeps_the_old_values` (now `jh_d69_an_answer_that_breaks_a_rule_fails_a_restart_and_removes_the_instance`), and `EmbeddedShimTest.je_d9_a_factory_that_returns_a_shared_object_at_restart_and_at_reconfigure_is_refused` (the failed `restart` leaves one instance). `manual/embedded-components.md` says what a failed `restart` does. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* `manual/embedded-components.md`
 
