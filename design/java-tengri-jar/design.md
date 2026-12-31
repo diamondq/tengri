@@ -25,7 +25,7 @@ further shims, so that more shims can be installed.
   `Class`, an unknown class, a class that does not implement the contract, a malformed capability) is skipped with a
   logged warning and does not stop the other components of the JAR or of the folder. Each JAR gets its own class loader
   whose parent is the class loader of the shim, so the contract classes are shared with the host.
-- **JT-D4** *(approved; modifies JT-D3; modified by JT-D9, JT-D10, JT-D11)* **The component id, its contract id and its config entries.**
+- **JT-D4** *(approved; modifies JT-D3; modified by JT-D9, JT-D10, JT-D11, JT-D12)* **The component id, its contract id and its config entries.**
   This adds to the headers of `JT-D3` (`P-C6`):
   1. The `componentId` of a `ComponentRef` (`EO-D14`) is the `<id>` of the manifest. When two JARs list the same `<id>`, the
      first JAR by file name wins and the other is skipped with a logged warning.
@@ -108,7 +108,7 @@ further shims, so that more shims can be installed.
   2. For any other kind it is ignored. An `instance` entry without it is malformed, so the component is skipped with a
      logged warning, as `JT-D4` point 3 says of a malformed entry.
 
-- **JT-D12** *(proposed; modifies JT-D4)* **The manifest accepts the decimal kind.**
+- **JT-D12** *(approved; modifies JT-D4)* **The manifest accepts the decimal kind.**
   This completes `JT-D4` point 3 (`P-C18`): the `-Kind` header of a config entry may be `decimal` as well (`ES-D38`),
   and the shim reads it with the generated `fromName` (`JH-D45`). A `-Default` of a `texts` entry is one text in the
   encoding of `EO-D43`.

@@ -15,6 +15,12 @@
      the shim cannot rebuild it from a config.
   7. A binding that does not map the method makes it unavailable, which is the invalid-call error.
 
+## EO-D27
+
+- **EO-D27** *(superseded; by EO-D45)* **NotRestartable is a checked error.**
+  The declared error `NotRestartable` of the shim contract is checked, as `ES-D4` lets each
+  declared error say. Whether a declared error is checked stays the choice of its schema, with no general rule.
+
 ## EO-D28
 
 - **EO-D28** *(superseded; by EO-D35)* **A restart or a reconfigure stops the children of the instance.**

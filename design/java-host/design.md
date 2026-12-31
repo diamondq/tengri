@@ -420,7 +420,7 @@
      the class that the caller passed, and not a raw `ClassCastException`.
   4. A call does not change the thread context class loader. A provider that needs its own sets it itself.
 
-- **JH-D56** *(approved; modifies JH-D38)* **The cross-shim tests are in a module of their own.**
+- **JH-D56** *(approved; modifies JH-D38; modified by JH-D67)* **The cross-shim tests are in a module of their own.**
   This holds the matrix of `P-C23` ("Direction on the tests"):
   1. `java/tengri-java-integration-test` depends on the implementation and both shims, with the profiles
      `type-java-21` and `junit5`, and holds the tests that use more than one shim.
@@ -501,7 +501,7 @@
      was set), so a shim reports an unreadable source with `tengri.listener().unreadable(source, error)`.
   3. An error that a listener method throws is logged and does not change the call that reported it.
 
-- **JH-D66** *(proposed; modifies JH-D40, JH-D41, JH-D42)* **The typed finder lists components and restarts an instance.**
+- **JH-D66** *(approved; modifies JH-D40, JH-D41, JH-D42)* **The typed finder lists components and restarts an instance.**
   This is the Java side of `EO-D43` to `EO-D46` (`P-C18`):
   1. `tengri-java-api` has `ConfigTexts` in `com.diamondq.tengri` with `String encode(List<String>)` and
      `List<String> decode(String)`, which raises an error for a bad escape. The host uses `decode` to check a `texts`
@@ -515,7 +515,7 @@
   5. `restart` has no wait (`EO-D44`). This replaces the wait for the running calls in `JH-D41` point 4 and in
      `JH-D42` point 4, for `restart` only. `reconfigure` keeps the wait of `JH-D42` point 3.
 
-- **JH-D67** *(proposed; modifies JH-D56)* **The test support has a fake component and a conformance test.**
+- **JH-D67** *(approved; modifies JH-D56)* **The test support has a fake component and a conformance test.**
   This fills `tengri-java-test-support` (`P-C18`):
   1. It depends on the API and on JUnit 5, and not on the implementation. The author puts `tengri-java-impl` in the
      test scope, and `Tengri.builder()` finds it (`JH-D37`). The manual page of the test support says so.
@@ -620,7 +620,7 @@
   the thread context class loader. When that finds none, it uses the class loader of the API classes. A factory that
   both loaders can see is one factory. The errors of point 4 apply to the loader that was used last.
 
-- **JH-D40** *(approved; modifies JH-D19, JH-D20, JH-D31; modified by JH-D51; revised 2026-12-30)* **The instance operations are on the typed finder.**
+- **JH-D40** *(approved; modifies JH-D19, JH-D20, JH-D31; modified by JH-D51, JH-D66; revised 2026-12-30)* **The instance operations are on the typed finder.**
   This moves `stop` and `reconfigure` from `Tengri` to `ComponentFinder<T>` (`P-C20`):
   1. `ComponentFinder<T>` has `void stop(InstanceEntry<T>)` and `void reconfigure(InstanceEntry<T>, ComponentConfig)`.
      `Tengri` has neither, and the finder has no `stop(InstanceRef)`: a caller with only an instance id finds the
@@ -633,7 +633,7 @@
      of its contract that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
   5. `Tengri.requireMethod` is deleted, with its test: no code calls it.
 
-- **JH-D41** *(approved; modifies JH-D31, JH-D35; modified by JH-D52, JH-D69; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
+- **JH-D41** *(approved; modifies JH-D31, JH-D35; modified by JH-D52, JH-D69, JH-D66; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
   This is the Java side of `P-C25` for the jar and embedded shims. It modifies `JH-D31` and `JH-D35`:
   1. They make one proxy per instance at `start`, for every contract, marked or not, with an `any` or without.
      It implements the contract only. It keeps the handling of the marked methods and of an `any` (`JH-D31`
@@ -647,7 +647,7 @@
   6. A call on a stopped proxy (a child too) or on an instance with no object (`JH-D42` point 4) raises
      `IllegalStateException` at once (`EO-D34` point 4).
 
-- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30; modified by JH-D49, JH-D69; revised 2026-12-30)* **A reconfigure may be in place, and a restart closes first.**
+- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30; modified by JH-D49, JH-D69, JH-D66; revised 2026-12-30)* **A reconfigure may be in place, and a restart closes first.**
   This is the Java side of `P-C25`, for the jar and embedded shims. It modifies `JT-D7`, `JE-D3`, `EO-D14` and `EO-D30`:
   1. The core API has `TengriReconfigurable` with `void reconfigure(ComponentConfig config) throws Exception`, which a
      instance may implement.

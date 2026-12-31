@@ -8,7 +8,7 @@ The Java shim for components that are local executables, read from the process b
 
 ## Decisions
 
-- **JX-D1** *(approved; modified by JX-D13)* **The shim is configured with a list of folders.**
+- **JX-D1** *(approved; modified by JX-D13, JX-D12)* **The shim is configured with a list of folders.**
   This is for the process shim what `JP-D1` and `JP-D6` are for the HTTP shim. The shim implements the shim contract (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, a required `texts`, read as one folder on each
   line, and `configShim` raises `ConfigInvalid` for `folders` when it is empty or when an item is not a folder.
   `discover` reads the `*.yaml` files of each folder, not its sub-folders. A file is a component (`EX-D1`) when it has the
@@ -16,7 +16,7 @@ The Java shim for components that are local executables, read from the process b
   files have one component id, the first by the order of `folders` and then by file name wins. The seed of `discover`
   stands for the file names and modification times.
 
-- **JX-D2** *(approved)* **The config entries and the instances of a component.**
+- **JX-D2** *(approved; modified by JX-D12)* **The config entries and the instances of a component.**
   This is for the process shim what `JP-D2` and `JP-D5` are for the HTTP shim.
   1. `describe` returns the entries of a component: the one that `program.config` names (text, required); `workDir`
      (optional text, `EX-D2`); `programSearchPath` (optional `texts`, one folder on each line) and `inheritPath`
@@ -110,7 +110,7 @@ The Java shim for components that are local executables, read from the process b
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
 
-- **JX-D12** *(proposed; modifies JX-D1, JX-D2)* **The folder lists of the process shim follow the rule of every list.**
+- **JX-D12** *(approved; modifies JX-D1, JX-D2)* **The folder lists of the process shim follow the rule of every list.**
   This is for the process shim what `JP-D18` is for the HTTP shim (`P-C18`): `folders` and `programSearchPath` are
   read with `ConfigTexts.decode` (`EO-D43`), with the same escapes, the same forward slash and the same
   `ConfigInvalid` for a bad escape.

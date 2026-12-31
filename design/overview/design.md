@@ -50,7 +50,7 @@
   use other components, fake components and conformance tests, and guides for component authors) are left to the shims and to
   later changes, which record their decisions when they are taken on.
 
-- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20, EO-D35 and JH-D42; revised 2026-12-30)* **A component is separate from its running instances.**
+- **EO-D14** *(approved; modifies EO-D10, ES-D12; modified by EO-D17, EO-D20, EO-D35 and JH-D42, EO-D44; revised 2026-12-30)* **A component is separate from its running instances.**
   The shim contract (`EO-D10`) works on components and on their instances (`P-C5`):
   1. A `ComponentRef` is a `componentId` and a `contractId`, the contract that the component implements (`ES-D6`). A component
      implements one contract; a shim that finds an object with several presents separate components.
@@ -67,7 +67,7 @@
   8. The operation that delegates to another shim (`handOver`, `ES-D12`) is dropped: a shim asks the
      `ComponentFinder` for the other shim and calls it in the normal way.
 
-- **EO-D15** *(approved; modifies EO-D10; modified by JH-D18, EO-D19, ES-D36)* **Discovery and configuration of the shim and of a component.**
+- **EO-D15** *(approved; modifies EO-D10; modified by JH-D18, EO-D19, ES-D36, EO-D43)* **Discovery and configuration of the shim and of a component.**
   The shim contract (`EO-D10`) also has these operations (`P-C5`):
   1. `describeShim()` returns the config entries that the shim needs, and `configShim(config)` sets them. Every other
      operation raises `ShimNotConfigured` until `configShim` has been called. A later `configShim` replaces the shim
@@ -188,13 +188,11 @@
   2. This applies to a shim that runs in the host process. A remote component returns a handle (`EH-D8`, `EX-D11`), and
      the shim makes a child for each call.
 
-- **EO-D27** *(approved; modifies EO-D35; revised 2026-12-30)* **NotRestartable is a checked error.**
-  The declared error `NotRestartable` of the shim contract is checked, as `ES-D4` lets each
-  declared error say. Whether a declared error is checked stays the choice of its schema, with no general rule.
+- **EO-D27** *(superseded; by EO-D45)* **NotRestartable is a checked error.** Archived: see archive.md.
 
 - **EO-D28** *(superseded; by EO-D35)* **A restart or a reconfigure stops the children of the instance.** Archived: see archive.md.
 
-- **EO-D29** *(approved; modifies EO-D24; modified by EO-D39; settles JH-Q4)* **The finder describes one candidate at a time.**
+- **EO-D29** *(approved; modifies EO-D24; modified by EO-D39, EO-D46; settles JH-Q4)* **The finder describes one candidate at a time.**
   This completes `EO-D24` point 2 (`P-C16`):
   1. At the start of a call the finder takes the components of the contract from each shim once, in the order of the
      shims. It does not describe them then.
@@ -256,7 +254,7 @@
      `this`) is replaced by the proxy of its instance. The shim finds the instance of an object that it made.
   4. A call on the proxy of a stopped instance raises the error of the language for an instance that is gone.
 
-- **EO-D35** *(approved; supersedes EO-D25, EO-D28, EO-D31; modifies EO-D14; modified by EO-D27, EO-D33, EO-D41)* **A component made by another component is independent.**
+- **EO-D35** *(approved; supersedes EO-D25, EO-D28, EO-D31; modifies EO-D14; modified by EO-D45, EO-D33 and EO-D41; revised 2026-12-31)* **A component made by another component is independent.**
   Its creator owns it. This supersedes `EO-D25`, `EO-D28` and `EO-D31`, and drops the child instance (`P-C26`):
   1. A component is made only by a shim, at a `start`: the host starts it, or another component asks the finder for it
      (`acquire` with `StartPolicy.ALWAYS`). Code does not make one by hand, and a shim does not make an instance of a
@@ -293,7 +291,7 @@
      logged as a warning, retried where it can be, and what failed is skipped until a retry succeeds.
   3. A problem that cannot be told apart from a fault is treated as a fault.
 
-- **EO-D39** *(approved; modifies EO-D18, EO-D21, EO-D29; modified by EO-D50)* **A finder has a fixed order, and a failed start does not end the call.**
+- **EO-D39** *(approved; modifies EO-D18, EO-D21, EO-D29; modified by EO-D50, EO-D46)* **A finder has a fixed order, and a failed start does not end the call.**
   This adds to `EO-D18` (`P-C23`):
   1. "The first match" follows the shims in their order (`EO-D21`). Within a shim, running instances follow the order in
      which they started, and components the order of their ids.
@@ -347,7 +345,7 @@
   2. The only differences are the ones of `EO-D36` point 3: the instance comes from a handle, its stop sends `release`,
      and whoever received its proxy stops it.
 
-- **EO-D43** *(proposed; modifies EO-D15)* **A config value reads as its kind, and a list is one item on each line.**
+- **EO-D43** *(approved; modifies EO-D15)* **A config value reads as its kind, and a list is one item on each line.**
   This completes `EO-D15` point 4 (`P-C18`):
   1. The host checks every value of a `ComponentConfig` against the kind of its entry, for every shim: `flag` is
      `true` or `false`, `number` a whole number, `decimal` the text of `ES-D38` (read as a `BigDecimal`), `texts` a
@@ -360,7 +358,7 @@
      newline, and a final newline is not an extra empty item.
   3. A path in a `texts` entry may use a forward slash on every system. A backslash in a path is written doubled.
 
-- **EO-D44** *(proposed; modifies EO-D14)* **A restart does not wait for the running calls.**
+- **EO-D44** *(approved; modifies EO-D14)* **A restart does not wait for the running calls.**
   This completes `EO-D14` point 4 (`P-C18`):
   1. `restart` closes the old object at once, makes the new one with the config of the instance and installs it.
      It has no wait, no flag and no polite form, so an instance that hangs in a call can be restarted.
@@ -372,11 +370,11 @@
      keeps the old object and the instance.
   4. An entry of kind `instance` that the caller leaves empty is filled as `reconfigure` fills it (`EO-D51` point 3).
 
-- **EO-D45** *(proposed; supersedes EO-D27)* **NotRestartable is removed.**
+- **EO-D45** *(approved; supersedes EO-D27; modifies EO-D35)* **NotRestartable is removed.**
   Only a child instance raised `NotRestartable`, and the child is gone (`EO-D35`, `P-C18`). The error is dropped
   from the shim contract and from its operations `restart` and `reconfigure`, and no shim or host raises it.
 
-- **EO-D46** *(proposed; modifies EO-D29, EO-D39)* **A finder lists the components that it could start.**
+- **EO-D46** *(approved; modifies EO-D29, EO-D39)* **A finder lists the components that it could start.**
   This adds the list of `P-C18`:
   1. The finder of a contract lists its components, running or not, with the `describe` of each. It starts nothing and
      does not say whether an instance runs.

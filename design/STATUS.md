@@ -6,27 +6,27 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 2 | 2 | 33 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 227 | 10 | · | 9 | · | 176 | · | 8 | 5 | · | 93% |
+| **P: All of tengri** |  | 2 | 2 | 33 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 236 | · | · | 10 | · | 176 | · | 8 | 5 | · | 93% |
 | &nbsp;&nbsp;Project-scoped |  | 2 | 1 | 24 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| **E: Ecosystem** |  | · | · | 3 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 112 | 5 | · | 4 | · | 6 | · | · | · | · | 100% |
+| **E: Ecosystem** |  | · | · | 3 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 116 | · | · | 5 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| &nbsp;&nbsp;[Overview](overview/design.md) ([archive](overview/archive.md)) | `EO-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 39 | 4 | · | 3 | · | · | · | · | · | · | no items |
-| &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 37 | 1 | · | 1 | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Overview](overview/design.md) ([archive](overview/archive.md)) | `EO-` | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | 42 | · | · | 4 | · | · | · | · | · | · | no items |
+| &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 38 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 23 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 115 | 5 | · | 5 | · | 170 | · | 8 | 5 | · | 93% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 63 | 2 | · | 4 | · | 84 | · | 6 | 2 | · | 91% |
+| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 120 | · | · | 5 | · | 170 | · | 8 | 5 | · | 93% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 65 | · | · | 4 | · | 84 | · | 6 | 2 | · | 91% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | 2 | · | · | · | · | · | · | 10 | · | · | · | · | 17 | · | 1 | · | · | 94% |
-| &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | 1 | · | · | · | · | · | · | 12 | 1 | · | · | · | 18 | · | 1 | 1 | · | 90% |
-| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) ([archive](java-http-shim/archive.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 18 | 1 | · | 1 | · | 24 | · | · | 1 | · | 96% |
-| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 12 | 1 | · | · | · | 27 | · | · | 1 | · | 96% |
+| &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | 1 | · | · | · | · | · | · | 13 | · | · | · | · | 18 | · | 1 | 1 | · | 90% |
+| &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) ([archive](java-http-shim/archive.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 19 | · | · | 1 | · | 24 | · | · | 1 | · | 96% |
+| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 27 | · | · | 1 | · | 96% |
 
 ## Changes: open, accepted and blocked
 
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Component ecosystem: concepts and direction](changes/2026/P-C1-component-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source component ecosystem that lets host languages use components written in any language, embedded, local or remote. |
-| [P-C18 Test support, config forms, a list of available components and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | accepted | project | `ES-D38`, `EO-D43`, `EO-D44`, `EO-D45`, `EO-D46`, `JH-D66`, `JH-D67`, `JT-D12`, `JP-D18`, `JX-D12`, `JH-I83`, `JH-I84`, `JH-I85`, `JH-I86`, `JH-I87`, `JH-I88`, `JT-I15`, `JT-I16`, `JE-I14`, `JP-I22`, `JX-I26` | Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
+| [P-C18 Test support, config forms, a list of available components and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | accepted | project | 10 done, `JH-I83`, `JH-I84`, `JH-I85`, `JH-I86`, `JH-I87`, `JH-I88`, `JT-I15`, `JT-I16`, `JE-I14`, `JP-I22`, `JX-I26` | Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | accepted | JH | 5 done, `JH-I81`, `JH-I82` | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C35 A remote host joins as one distributable system](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | open | project |  | Explore a remote Tengri host, a running process of its own with its own shims and components, that takes part with the local host as one distributable system, so that a component on either side finds, creates and uses a component on the other. |
 
@@ -59,45 +59,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 ## Waiting on a person
 
-<details><summary>Proposed decisions: Overview (<code>EO-</code>): 4</summary>
-
-- `EO-D43` (`design/overview/design.md:350`) A config value reads as its kind, and a list is one item on each line.
-- `EO-D44` (`design/overview/design.md:363`) A restart does not wait for the running calls.
-- `EO-D45` (`design/overview/design.md:375`) NotRestartable is removed.
-- `EO-D46` (`design/overview/design.md:379`) A finder lists the components that it could start.
-
-</details>
-
-<details><summary>Proposed decisions: Contract Schema (<code>ES-</code>): 1</summary>
-
-- `ES-D38` (`design/schema/design.md:311`) A config entry may be a decimal number.
-
-</details>
-
-<details><summary>Proposed decisions: Host (<code>JH-</code>): 2</summary>
-
-- `JH-D66` (`design/java-host/design.md:504`) The typed finder lists components and restarts an instance.
-- `JH-D67` (`design/java-host/design.md:518`) The test support has a fake component and a conformance test.
-
-</details>
-
-<details><summary>Proposed decisions: Tengri JAR Shim (<code>JT-</code>): 1</summary>
-
-- `JT-D12` (`design/java-tengri-jar/design.md:111`) The manifest accepts the decimal kind.
-
-</details>
-
-<details><summary>Proposed decisions: HTTP Shim (<code>JP-</code>): 1</summary>
-
-- `JP-D18` (`design/java-http-shim/design.md:190`) The folders text follows the rule of every list.
-
-</details>
-
-<details><summary>Proposed decisions: Process Shim (<code>JX-</code>): 1</summary>
-
-- `JX-D12` (`design/java-process-shim/design.md:113`) The folder lists of the process shim follow the rule of every list.
-
-</details>
+Nothing is waiting on a person.
 
 ## Decide next: what blocks the most implementation items
 

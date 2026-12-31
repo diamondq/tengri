@@ -640,7 +640,7 @@ Summary: JH-I42 Status: done Blocked By: Desc: `parentInstanceId` of `InstanceRe
   - the build of `tengri-schemas` passes with the three changes
 - *Evidence:* `parentInstanceId`, `NotRestartable` and the rule `exactlyOne` in `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml`; `ShimChangesTest` (`es_d24_*`, `eo_d35_*`, with the schema generated, compiled and a `CapabilityValue` made with one, two and no field set) and `FirstVersionProofTest` passed with `./mvnw.cmd -q install`; the shim section of `manual/contract-schema-mappings.md` names the new field and error, as `FirstVersionProofTest` requires. The generated types committed in `java/tengri-java-api` (`com.diamondq.tengri.shim`) are not regenerated here: that changes the constructor of `InstanceRef` for the core API and the shims, which `JH-I44` does.
 - *Known gaps:*
-  - `NotRestartable` is a checked error, which `EO-D27` now says [accepted: the schema was built as `EO-D27` decides]
+  - `NotRestartable` is a checked error, which `EO-D27` said and `EO-D45` has since superseded [accepted: the schema was built as `EO-D45` decides]
 - *Implementation Item Dependencies:* `JH-I32`
 - *Manual:* none: the shim contract has no manual page
 

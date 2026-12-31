@@ -288,7 +288,7 @@
      it, with no reference across documents. The Java type is still one, and the wire format does not change. The
      Protobuf package is the namespace and the lower-case contract name.
 
-- **ES-D36** *(approved; modifies EO-D15; modified by EO-D42, ES-D37)* **A config entry may be a component reference.**
+- **ES-D36** *(approved; modifies EO-D15; modified by EO-D42, ES-D37, ES-D38)* **A config entry may be a component reference.**
   This adds a type of config entry to `EO-D15` point 4 (`P-C26`):
   1. `ConfigEntryKind` has the value `instance`, and `ConfigEntryDescription` has `contractId: text?`, which an entry of
      kind `instance` must give: the contract of the instance that it takes.
@@ -308,7 +308,7 @@
   3. `Shim.discover` raises a new checked error, `DiscoverFailed` with `reason: text`, for a fault that leaves no
      component to attach to. A fault is an exception (`EO-D38`).
 
-- **ES-D38** *(proposed; modifies ES-D36)* **A config entry may be a decimal number.**
+- **ES-D38** *(approved; modifies ES-D36)* **A config entry may be a decimal number.**
   This adds a kind to `ConfigEntryKind` (`P-C18`):
   1. `ConfigEntryKind` has the value `decimal`, written once in `Common.yaml` (`ES-D29`). `number` stays a whole number.
   2. The value of a `decimal` entry is text: digits with an optional sign and an optional decimal point, with no

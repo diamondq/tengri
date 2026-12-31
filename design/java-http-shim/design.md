@@ -71,7 +71,7 @@ the server by the binding of each component (`EH-`).
      and is required raises `ConfigInvalid` for it. A `timeoutSeconds` that is not a positive whole number, and a
      `baseUrl` that is not an absolute `http` or `https` URL, raise `ConfigInvalid` for that entry.
 
-- **JP-D6** *(approved)* **The folders text is one folder on each line.**
+- **JP-D6** *(approved; modified by JP-D18)* **The folders text is one folder on each line.**
   This completes `JP-D1`. The schema gives a config value of kind `texts` as one text and leaves the way a
   shim reads the list to the shim. The `folders` text is read as one folder on each line: a line is trimmed, a blank
   line is ignored, and a line is not split at a path separator, because a folder name may hold any other character.
@@ -187,7 +187,7 @@ the server by the binding of each component (`EH-`).
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
 
-- **JP-D18** *(proposed; modifies JP-D6)* **The folders text follows the rule of every list.**
+- **JP-D18** *(approved; modifies JP-D6)* **The folders text follows the rule of every list.**
   This replaces the reading of `JP-D6` (`P-C18`): `folders` is read with `ConfigTexts.decode` (`EO-D43`), so a newline
   in a name is escaped and a backslash is doubled. A line is not trimmed. A path may use a forward slash on every system
   (`C:/data`), which the manual recommends. A single backslash before a character that is not an escape is
