@@ -481,14 +481,36 @@ public final class TengriImpl
       handedOver.add(id);
     }
 
-    /** The entries and the current config of the instance, which the shim gives (JH-D68). */
+    /** The entries of the instance, which the shim gives (JH-D68). */
     private volatile List<ConfigEntryDescription> entries = List.of();
 
-    private volatile ComponentConfig config = new ComponentConfig(Map.of());
+    /** What the config gave for one valued {@code instance} entry: the value, and the proxy or null when it was gone. */
+    private record Resolved(String value, Object proxy) {
+    }
+
+    /** The valued {@code instance} entries of the bound config, by name (JH-D70 point 1). */
+    private volatile Map<String, Resolved> resolved = Map.of();
 
     void bind(List<ConfigEntryDescription> newEntries, ComponentConfig newConfig) {
-      entries = newEntries == null ? List.of() : List.copyOf(newEntries);
-      config = newConfig == null ? new ComponentConfig(Map.of()) : newConfig;
+      List<ConfigEntryDescription> boundEntries = newEntries == null ? List.of() : List.copyOf(newEntries);
+      ComponentConfig boundConfig = newConfig == null ? new ComponentConfig(Map.of()) : newConfig;
+      Map<String, String> settings = boundConfig.settings() == null ? Map.of() : boundConfig.settings();
+      Map<String, Resolved> found = new java.util.HashMap<>();
+      for (ConfigEntryDescription each : boundEntries) {
+        if (each.kind() != ConfigEntryKind.instance) {
+          continue;
+        }
+        String value = settings.get(each.name());
+        if (value == null) {
+          value = each.defaultValue();
+        }
+        if (value != null) {
+          Optional<InstanceEntry<Object>> provider = instanceById(value);
+          found.put(each.name(), new Resolved(value, provider.isEmpty() ? null : provider.get().instance()));
+        }
+      }
+      entries = boundEntries;
+      resolved = Map.copyOf(found);
     }
 
     @Override
@@ -512,19 +534,15 @@ public final class TengriImpl
         throw new TengriInvalidCallException(contract.getName() + " is not the contract " + described.contractId()
           + " of the entry " + entry);
       }
-      Map<String, String> settings = config.settings();
-      String value = settings == null ? null : settings.get(entry);
-      if (value == null) {
-        value = described.defaultValue();
-      }
-      if (value == null) {
+      Resolved bound = resolved.get(entry);
+      if (bound == null) {
         return null;
       }
-      Optional<InstanceEntry<Object>> provider = instanceById(value);
-      if (provider.isEmpty()) {
+      String value = bound.value();
+      Object proxy = bound.proxy();
+      if (proxy == null) {
         throw new IllegalStateException("The instance " + value + " of the entry " + entry + " is gone");
       }
-      Object proxy = provider.get().instance();
       if (!contract.isInstance(proxy)) {
         throw new ContractMismatchException("The instance " + value + " of the contract " + described.contractId()
           + " is not an instance of " + contract.getName() + " (loader " + describe(contract.getClassLoader())

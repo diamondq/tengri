@@ -314,13 +314,37 @@ class DeclaredDependencyTest {
   }
 
   @Test
-  void jh_d68_a_provider_that_has_stopped_is_an_instance_that_is_gone() {
+  void jh_d70_a_provider_that_stopped_before_the_first_call_still_gives_its_proxy() {
     DepShim shim = shim();
     TengriImpl tengri = host(shim);
     InstanceEntry<Greeter> provider = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
     TengriHandle handle = handleOf(tengri, shim, new ComponentConfig(Map.of("dep", provider.ref().instanceId())));
     tengri.finder(Greeter.class).stop(provider);
-    assertThrows(IllegalStateException.class, () -> handle.dependency("dep", Greeter.class));
+    Greeter proxy = handle.dependency("dep", Greeter.class);
+    // the fake shim's object is no stable proxy; the error of the next call is in DependencyHandleTest
+    assertEquals(provider.instance(), proxy);  }
+
+  @Test
+  void jh_d70_an_entry_with_no_value_gives_null() {
+    DepShim shim = shim();
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, null, null, false)));
+    TengriImpl tengri = host(shim);
+    TengriHandle handle = handleOf(tengri, shim, new ComponentConfig(Map.of()));
+    assertNull(handle.dependency("dep", Greeter.class));
+  }
+
+  @Test
+  void jh_d70_a_rebind_after_a_reconfigure_gives_the_proxy_of_the_new_value() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> first = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    InstanceEntry<Greeter> second = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    TengriHandleControl control = tengri.newHandle();
+    control.bind(shim.entriesOf.get("cons"), new ComponentConfig(Map.of("dep", first.ref().instanceId())));
+    tengri.finder(Greeter.class).stop(first);
+    assertEquals(first.instance(), control.handle().dependency("dep", Greeter.class), "the proxy stays until the next bind");
+    control.bind(shim.entriesOf.get("cons"), new ComponentConfig(Map.of("dep", second.ref().instanceId())));
+    assertEquals(second.instance(), control.handle().dependency("dep", Greeter.class));
   }
 
   @Test

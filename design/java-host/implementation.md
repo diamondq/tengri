@@ -1327,7 +1327,7 @@ Summary: JH-I92 Status: done Blocked By: Desc: `ComponentJars` makes its tempora
 
 ### JH-I93 The handle resolves a dependency when the config is bound
 
-Summary: JH-I93 Status: todo Blocked By: Desc: The handle takes the proxy of each valued `instance` entry when the config is bound, so a provider that stops later still gives its proxy, and an entry with no value gives null.
+Summary: JH-I93 Status: done Blocked By: Desc: The handle takes the proxy of each valued `instance` entry when the config is bound, so a provider that stops later still gives its proxy, and an entry with no value gives null.
 
 - *Covers:* `JH-D70`
 - *Deliverables:*
@@ -1337,7 +1337,7 @@ Summary: JH-I93 Status: todo Blocked By: Desc: The handle takes the proxy of eac
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I91`
-- *Evidence:*
+- *Evidence:* `HandleState.bind` in `TengriImpl` resolves the proxy of each valued `instance` entry (a provider already gone gives a marker that raises the gone error) and `dependency` reads it; `DeclaredDependencyTest` `jh_d70_a_provider_that_stopped_before_the_first_call_still_gives_its_proxy` (replaces `jh_d68_a_provider_that_has_stopped_is_an_instance_that_is_gone`), `jh_d70_an_entry_with_no_value_gives_null`, `jh_d70_a_rebind_after_a_reconfigure_gives_the_proxy_of_the_new_value`; the error of the next call through the proxy is checked by `DependencyHandleTest` `jh_d68_a_stopped_provider_raises_the_error_of_an_instance_that_is_gone_on_the_next_call`; `./mvnw.cmd -q install` passes for the whole reactor
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`, `manual/embedded-components.md`
 

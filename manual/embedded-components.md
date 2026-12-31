@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68, JH-I93, JH-D70 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -259,8 +259,9 @@ public void attach(TengriHandle handle) {
   is not the contract of the entry. It gives null for an entry that has no value in the config.
 - After a `reconfigure` it gives the proxy of the new value. An object that takes its config in place
   (`TengriReconfigurable`) asks again; one that the factory makes again gets `attach` with the new config.
-- A provider that has stopped raises `IllegalStateException` on the next call through its proxy, and `dependency` raises it
-  for an instance that is gone.
+- The handle takes the proxy of each `instance` entry that has a value when the host binds the config to it, before
+  `attach` and before a `reconfigure`, and `dependency` gives that proxy until the next bind. A provider that stops later
+  still gives its proxy, and the next call through it raises `IllegalStateException`, the error of an instance that is gone.
 
 The test `DependencyHandleTest` in `tengri-java-integration-test` runs these cases with a consumer of this shim.
 
