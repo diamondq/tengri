@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -244,7 +244,7 @@ Summary: JT-I17 Status: done Blocked By: Desc: A JAR component with `AutoStart` 
 
 ### JT-I18 A JAR component whose capabilities break a contract rule is a failing candidate
 
-Summary: JT-I18 Status: todo Blocked By: Desc: The Tengri JAR shim lists a component whose capability values break a rule of the contract, which it already keeps as a failing candidate under `JT-D10`, and the words of the decisions say so.
+Summary: JT-I18 Status: done Blocked By: Desc: The Tengri JAR shim lists a component whose capability values break a rule of the contract, which it already keeps as a failing candidate under `JT-D10`, and the words of the decisions say so.
 
 - *Covers:* `ES-D39`
 - *Deliverables:*
@@ -254,7 +254,11 @@ Summary: JT-I18 Status: todo Blocked By: Desc: The Tengri JAR shim lists a compo
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the Tengri JAR shim
 - *Implementation Item Dependencies:* `JT-I17`
-- *Evidence:*
+- *Evidence:* `./mvnw.cmd -q install` from the repository root passes. The code already kept such a component as a
+  failing candidate (`JarShim.check`, `JT-D10` point 1) and needed no change. The test
+  `es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` in `JarShimRulesTest` became
+  `es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` and now checks that the reasons of `describe` and
+  `start` name the JAR, the component and the rule.
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 

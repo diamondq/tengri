@@ -1,4 +1,4 @@
-<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30 -->
+<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -106,7 +106,8 @@ other value, or no header, means no auto start, and so does a JAR that a later `
 ## What a broken component does
 
 - A component whose `ContractId` is given but that is broken (no `Interface` or `Class`, an unknown class, a class that
-  does not implement the contract or has no `ComponentConfig` constructor, a malformed capability or config entry, a
+  does not implement the contract or has no `ComponentConfig` constructor, a malformed capability or config entry,
+  `Capabilities` values that break a rule of the contract (`capabilityRules`, ES-D25, ES-D39; the reason names the rule), a
   contract class that the JAR defines in its own loader, or the JAR that loses a duplicate component id) is still listed
   by `discover`. Its `describe` and `start` raise `ComponentFailed`, whose reason names the JAR, the component and the
   fault, so `acquire` goes on to the next candidate.

@@ -127,7 +127,7 @@ class JarShimRulesTest {
   }
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
+  void es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
     jar("bad", "low=5,high=1");
     jar("good", "low=1,high=5");
     shim();
@@ -135,8 +135,14 @@ class JarShimRulesTest {
     assertEquals(2, mShim.discover(null).components().size());
     assertEquals("bad", mShim.discover(null).components().get(0).componentId());
     assertEquals("good", mShim.discover(null).components().get(1).componentId());
-    assertThrows(ComponentFailedException.class, () -> mShim.describe(ref("bad")));
-    assertThrows(ComponentFailedException.class, () -> mShim.start(ref("bad"), cfg(1, 5, null)));
+    // ES-D39 point 1: the reason names the JAR, the component and the rule
+    ComponentFailedException described = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref("bad")));
+    assertTrue(described.reason().contains("Plbad.jar") && described.reason().contains("'bad'")
+      && described.reason().contains("ordered"), described.reason());
+    ComponentFailedException started = assertThrows(ComponentFailedException.class,
+      () -> mShim.start(ref("bad"), cfg(1, 5, null)));
+    assertTrue(started.reason().contains("Plbad.jar") && started.reason().contains("'bad'")
+      && started.reason().contains("ordered"), started.reason());
     assertEquals(values(1, 5, null), mShim.describe(ref("good")).capabilities());
   }
 
