@@ -1,10 +1,10 @@
 # P-C36 Review the skip-with-warning decisions against the error rule
 
-Summary: P-C36 Status: accepted Scope: project Desc: Review the approved decisions that skip or ignore a problem with a logged warning (the Tengri JAR shim ones are settled by `JT-D10`, the rest are open) against the error rule of EO-D38 (a fault in the programming or the configuration is an exception, a transient problem warns and retries), and write the decisions that change.
+Summary: P-C36 Status: done Scope: project Desc: Review the approved decisions that skip or ignore a problem with a logged warning (the Tengri JAR shim ones are settled by `JT-D10`, the rest are open) against the error rule of EO-D38 (a fault in the programming or the configuration is an exception, a transient problem warns and retries), and write the decisions that change.
 
 - *Created:* 2026-12-30
 - *Spawned:* `EO-D47`, `JP-D19`, `EH-D13`, `JX-D13`, `EX-D23`, `JE-D8`, `JT-D13`, `JP-I23`, `JX-I27`, `JE-I15`, `JT-I17`
-- *Outcome:*
+- *Outcome:* The HTTP, process, Tengri JAR and embedded shims now raise the fault of a component in place of a skip or a logged warning (`JP-I23`, `JX-I27`, `JT-I17`, `JE-I15`, from `EO-D47`, `JP-D19`, `EH-D13`, `JX-D13`, `EX-D23`, `JE-D8`, `JT-D13`): a broken file or an auto start that fails is a failing candidate, a file with no usable id raises `DiscoverFailed`, an unreadable file is reported and reread, and a `report` beside `service` is refused. A second file or JAR with the same component id and contract id stays with `P-C39` point 1.
 
 Source: the user's request of 2026-12-30, after the user gave the general rule that became the proposed `EO-D38` (while `P-C23` was settling what the Tengri JAR shim does with a broken component): create a separate change that reviews the decisions that say the opposite.
 
