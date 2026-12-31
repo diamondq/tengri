@@ -34,12 +34,12 @@ class ContractLoaderTest {
     + " public JarGreeter(ComponentConfig c) { com.diamondq.tengri.integration.Probe.see(); }"
     + " public String greet() { return \"from the jar\"; } }";
 
-  /** The jar defines a contract of its own, with the id of the Greeter, in its own loader (a fault, JT-D10). */
+  /** The jar defines a contract of its own, with the id of the Greeter, in its own loader, as a second contract of a class (as the Interface header of a component it is a fault, JT-D10). */
   private static final String OWN_CONTRACT = "package p; @com.diamondq.tengri.Contract(\"com.diamondq.tengri.test.Greeter\")"
     + " public interface OwnGreeter { String greet(); }";
 
   private static final String OWN_SOURCE = "package p; import com.diamondq.tengri.shim.ComponentConfig;"
-    + " public class OwnJarGreeter implements OwnGreeter {"
+    + " public class OwnJarGreeter implements OwnGreeter, com.diamondq.tengri.integration.Greeter {"
     + " public OwnJarGreeter(ComponentConfig c) { } public String greet() { return \"own\"; } }";
 
   private static Map<String, String> headers(String id, String iface, String cls) {
@@ -93,8 +93,10 @@ class ContractLoaderTest {
     Map<String, String> sources = new LinkedHashMap<>();
     sources.put("p.OwnGreeter", OWN_CONTRACT);
     sources.put("p.OwnJarGreeter", OWN_SOURCE);
-    ComponentJars.build(folder.resolve("own-greeter.jar"), sources, headers("own-greeter", "p.OwnGreeter",
-      "p.OwnJarGreeter"));
+    // the header names the contract of the host (so the shim lists a working component), and the class also implements
+    // a contract of its own with the same id, which the proxy of the shim picks first (the mismatch that JH-D55 point 3 names)
+    ComponentJars.build(folder.resolve("own-greeter.jar"), sources, headers("own-greeter", Greeter.class.getName(),
+      "p.OwnJarGreeter"), Greeter.class);
     Tengri tengri = Tengri.builder().jarShimConfig(new ShimConfig(Map.of("folder", folder.toString()))).build();
     try {
       var finder = tengri.finder(Greeter.class);

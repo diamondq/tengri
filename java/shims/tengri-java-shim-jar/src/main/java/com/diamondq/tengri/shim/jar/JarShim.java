@@ -15,6 +15,7 @@ import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.DiscoverFailedException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentDescription;
@@ -61,7 +62,11 @@ import java.util.regex.Pattern;
  * A JAR lists its components in the main-section header {@code Tengri-Components}. For each id, the headers
  * {@code Tengri-Component-<id>-Interface}, {@code -ContractId}, {@code -Class}, {@code -Capabilities}, {@code -Config},
  * {@code -Config-<n>-Kind} (and {@code -Description}, {@code -Required}, {@code -Secret}, {@code -Default}) and
- * {@code -AutoStart} describe it. A component with a missing or malformed header is skipped with a logged warning. Each
+ * {@code -AutoStart} describe it. A component with a missing or malformed header, or another fault, is still listed, and
+ * its {@code describe} and {@code start} raise {@link ComponentFailedException}; a malformed list of ids or a missing
+ * {@code ContractId} makes {@code discover} raise {@link DiscoverFailedException}; a JAR that cannot be read is
+ * reported to the listener of the host and read again at the next scan; the components are listed by JAR file name and
+ * then by component id (JT-D10). Each
  * JAR has its own class loader whose parent is the class loader of this shim; it is opened with the first instance of
  * a component of the JAR and closed with the last. The entry class has a public constructor with one {@link ComponentConfig}
  * parameter.
@@ -95,7 +100,7 @@ public final class JarShim
 
   private boolean mAutoStartDone;
 
-  private final Map<String, List<ComponentDef>> mJarCache = new HashMap<>();
+  private final Map<String, JarLoad> mJarCache = new HashMap<>();
 
   private final Map<String, Loader> mLoaders = new HashMap<>();
 
@@ -175,7 +180,7 @@ public final class JarShim
       if (mAutoStartDone) return;
       mAutoStartDone = true;
       for (ComponentDef def : scan(false).components.values())
-        if (def.autoStart) auto.add(def);
+        if (def.autoStart && def.fault == null) auto.add(def);
     }
     // JH-D52 point 1: the starts run component code, so they run outside the lock
     for (ComponentDef def : auto) {
@@ -209,22 +214,53 @@ public final class JarShim
     }
   }
 
+  /**
+   * A component of a JAR. A broken one (JT-D10 point 1) has a {@code fault}: the text that {@code describe} and
+   * {@code start} raise as {@link ComponentFailedException}, which names the JAR, the component and what is wrong.
+   */
   private record ComponentDef(String id, String contractId, String contractName, String className,
-    Map<String, CapabilityValue> capabilities, List<ConfigEntryDescription> entries, boolean autoStart, JarInfo jar) {
+    Map<String, CapabilityValue> capabilities, List<ConfigEntryDescription> entries, boolean autoStart, JarInfo jar,
+    String fault) {
 
     ComponentRef ref() {
       return new ComponentRef(id, contractId);
     }
+
+    /** The key of the ref: the component id and the contract id. */
+    String key() {
+      return keyOf(id, contractId);
+    }
+
+    ComponentDef withFault(String text) {
+      return new ComponentDef(id, contractId, contractName, className, capabilities, entries, autoStart, jar, text);
+    }
+  }
+
+  private static String keyOf(String id, String contractId) {
+    return id + "\u0000" + contractId;
+  }
+
+  /** What a JAR gave: its components by component id, and what stops {@code discover} (JT-D10 point 2). */
+  private record JarLoad(List<ComponentDef> defs, List<String> errors) {
   }
 
   private static final class Scan {
 
     final Map<String, JarInfo> jars = new LinkedHashMap<>();
 
+    /** The components by ref key, in the order of the JAR file names and then of the component ids (JT-D10 point 4). */
     final Map<String, ComponentDef> components = new LinkedHashMap<>();
+
+    /** What makes {@code discover} raise {@link DiscoverFailedException}, each naming its JAR. */
+    final List<String> errors = new ArrayList<>();
   }
 
-  private Scan scan(boolean warnDuplicates) {
+  /**
+   * Reads the folder.
+   *
+   * @param discovering true for {@code discover}, which reports a JAR that cannot be read now to the listener
+   */
+  private Scan scan(boolean discovering) {
     Path folder = folder();
     List<Path> files = new ArrayList<>();
     try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "*.jar")) {
@@ -232,91 +268,124 @@ public final class JarShim
         if (Files.isRegularFile(p)) files.add(p);
     }
     catch (IOException ex) {
-      LOG.log(Level.WARNING, "Cannot read the component folder " + folder, ex);
+      unreadable(folder, ex, discovering);
     }
-    Collections.sort(files);
+    // JT-D10 point 4: by the JAR file name, which is the same on every platform
+    files.sort((a, b) -> a.getFileName().toString().compareTo(b.getFileName().toString()));
     Scan result = new Scan();
     Set<String> keys = new LinkedHashSet<>();
+    Map<String, ComponentDef> byId = new HashMap<>();
     for (Path file : files) {
       JarInfo info;
+      JarLoad load;
       try {
         info = new JarInfo(file.getFileName().toString(), file, Files.getLastModifiedTime(file).toMillis(),
           Files.size(file));
+        load = mJarCache.get(info.key());
+        if (load == null) load = loadJar(info);
       }
       catch (IOException ex) {
-        LOG.log(Level.WARNING, "Cannot read the component JAR " + file, ex);
+        // JT-D10 point 3: it may be being copied, so it is not kept and is read again at the next scan
+        unreadable(file, ex, discovering);
         continue;
       }
+      mJarCache.put(info.key(), load);
       result.jars.put(info.name(), info);
       keys.add(info.key());
-      List<ComponentDef> defs = mJarCache.get(info.key());
-      if (defs == null) {
-        defs = loadJar(info);
-        mJarCache.put(info.key(), defs);
-      }
-      for (ComponentDef def : defs) {
-        ComponentDef first = result.components.get(def.id);
-        if (first == null) result.components.put(def.id, def);
-        else if (warnDuplicates)
-          warn(file, "the component id '" + def.id + "' is already defined by the JAR " + first.jar.name()
-            + ", which wins; this one is skipped");
+      result.errors.addAll(load.errors);
+      for (ComponentDef def : load.defs) {
+        ComponentDef first = byId.putIfAbsent(def.id, def);
+        ComponentDef kept = def;
+        if (first != null && first != def) {
+          // JT-D10 point 1: the JAR that loses a duplicate component id is a failing candidate
+          if (def.fault == null) kept = def.withFault(faultText(info, def.id, "the component id is already defined by the JAR '"
+            + first.jar.name() + "', which wins"));
+          if (def.key().equals(first.key())) {
+            if (discovering) warn(file, "the component id '" + def.id + "' is already defined by the JAR " + first.jar.name()
+              + ", which wins");
+            continue;
+          }
+        }
+        result.components.putIfAbsent(kept.key(), kept);
       }
     }
     mJarCache.keySet().retainAll(keys);
     return result;
   }
 
-  private List<ComponentDef> loadJar(JarInfo jar) {
+  private void unreadable(Path source, IOException ex, boolean report) {
+    if (!report) return;
+    Tengri tengri = mTengri;
+    if (tengri == null) LOG.log(Level.WARNING, "Cannot read " + source, ex);
+    else tengri.listener().unreadable(source.toString(), ex);
+  }
+
+  private static String faultText(JarInfo jar, String id, String what) {
+    return "The component '" + id + "' of the JAR '" + jar.name() + "' is broken: " + what;
+  }
+
+  /**
+   * Reads a JAR.
+   *
+   * @throws IOException when the JAR cannot be read now
+   */
+  private JarLoad loadJar(JarInfo jar) throws IOException {
     Attributes main;
     try (JarFile jf = new JarFile(jar.path().toFile())) {
       Manifest mf = jf.getManifest();
-      if (mf == null) return List.of();
+      if (mf == null) return new JarLoad(List.of(), List.of());
       main = mf.getMainAttributes();
     }
-    catch (IOException ex) {
-      LOG.log(Level.WARNING, "Cannot read the component JAR " + jar.path(), ex);
-      return List.of();
-    }
     String list = main.getValue(HEADER_COMPONENTS);
-    if (list == null) return List.of();
+    if (list == null) return new JarLoad(List.of(), List.of());
+    List<String> errors = new ArrayList<>();
+    List<String> ids = new ArrayList<>();
+    for (String raw : list.split(",", -1)) {
+      String id = raw.trim();
+      if (!ID.matcher(id).matches()) {
+        errors.add("The JAR '" + jar.name() + "' lists a malformed component id '" + id + "' in " + HEADER_COMPONENTS);
+        return new JarLoad(List.of(), errors);
+      }
+      if (ids.contains(id)) {
+        errors.add("The JAR '" + jar.name() + "' lists the component id '" + id + "' twice in " + HEADER_COMPONENTS);
+        return new JarLoad(List.of(), errors);
+      }
+      ids.add(id);
+    }
+    Collections.sort(ids);
     List<ComponentDef> result = new ArrayList<>();
-    List<String> seen = new ArrayList<>();
     URLClassLoader loader = null;
     try {
-      for (String raw : list.split(",", -1)) {
-        String id = raw.trim();
-        if (!ID.matcher(id).matches()) {
-          warn(jar.path(), "the component id '" + id + "' is malformed");
+      for (String id : ids) {
+        String contractId = trimmed(main.getValue("Tengri-Component-" + id + "-ContractId"));
+        if (contractId == null) {
+          errors.add("The component '" + id + "' of the JAR '" + jar.name() + "' has no ContractId header");
           continue;
         }
-        if (seen.contains(id)) {
-          warn(jar.path(), "the component id '" + id + "' is listed twice");
+        if (!FULL_CONTRACT_ID.matcher(contractId).matches()) {
+          errors.add("The component '" + id + "' of the JAR '" + jar.name() + "' has a ContractId header '" + contractId
+            + "' that is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, JH-D46)");
           continue;
         }
-        seen.add(id);
         ComponentDef def;
         try {
-          def = parseComponent(jar, main, id);
+          def = parseComponent(jar, main, id, contractId);
         }
         catch (IllegalArgumentException | TengriInvalidCallException ex) {
-          warn(jar.path(), "component " + id + ": " + ex.getMessage());
+          result.add(new ComponentDef(id, contractId, null, null, Map.of(), List.of(), false, jar,
+            faultText(jar, id, ex.getMessage())));
           continue;
         }
-        if (loader == null) {
-          try {
-            loader = new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader());
-          }
-          catch (IOException ex) {
-            LOG.log(Level.WARNING, "Cannot open the component JAR " + jar.path(), ex);
-            return result;
-          }
-        }
+        if (loader == null)
+          loader = new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader());
         try {
           check(def, loader);
         }
+        catch (NoSuchMethodException ex) {
+          def = def.withFault(faultText(jar, id, def.className + " has no public constructor that takes a ComponentConfig"));
+        }
         catch (IllegalArgumentException | ReflectiveOperationException | LinkageError ex) {
-          warn(jar.path(), "component " + id + " cannot be loaded: " + ex);
-          continue;
+          def = def.withFault(faultText(jar, id, ex instanceof IllegalArgumentException ? ex.getMessage() : ex.toString()));
         }
         result.add(def);
       }
@@ -331,36 +400,35 @@ public final class JarShim
         }
       }
     }
-    return result;
+    return new JarLoad(result, errors);
   }
 
   private static void check(ComponentDef def, ClassLoader loader)
     throws ClassNotFoundException, NoSuchMethodException {
     Class<?> iface = Class.forName(def.contractName, false, loader);
+    // JH-D55 point 2: the contract classes are on the class path of the host, and the loader of the JAR looks there first
+    if (iface.getClassLoader() == loader) throw new IllegalArgumentException("the contract class " + def.contractName
+      + " is defined by the JAR in its own class loader, and must be on the class path of the host");
     Class<?> impl = Class.forName(def.className, false, loader);
     if (!iface.isAssignableFrom(impl))
       throw new IllegalArgumentException(def.className + " does not implement " + def.contractName);
     if (!Modifier.isPublic(impl.getModifiers())) throw new IllegalArgumentException(def.className + " is not public");
     impl.getConstructor(ComponentConfig.class);
-    // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
+    // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is a fault of the component
     String broken = ComponentCapabilities.check(iface, def.capabilities);
     if (broken != null) throw new IllegalArgumentException("the capabilities break the contract: " + broken);
   }
 
-  private ComponentDef parseComponent(JarInfo jar, Attributes main, String id) {
+  private ComponentDef parseComponent(JarInfo jar, Attributes main, String id, String contractId) {
     String prefix = "Tengri-Component-" + id + "-";
     String ifaceName = trimmed(main.getValue(prefix + "Interface"));
     String className = trimmed(main.getValue(prefix + "Class"));
-    String contractId = trimmed(main.getValue(prefix + "ContractId"));
-    if (ifaceName == null) throw new IllegalArgumentException("no Contract header");
+    if (ifaceName == null) throw new IllegalArgumentException("no Interface header");
     if (className == null) throw new IllegalArgumentException("no Class header");
-    if (contractId == null) throw new IllegalArgumentException("no ContractId header");
-    if (!FULL_CONTRACT_ID.matcher(contractId).matches()) throw new IllegalArgumentException("the ContractId header '"
-      + contractId + "' is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, JH-D46)");
     Map<String, CapabilityValue> caps = parseCapabilities(main.getValue(prefix + "Capabilities"));
     List<ConfigEntryDescription> entries = parseEntries(main, prefix);
     boolean autoStart = "true".equals(trimmed(main.getValue(prefix + "AutoStart")));
-    return new ComponentDef(id, contractId, ifaceName, className, caps, entries, autoStart, jar);
+    return new ComponentDef(id, contractId, ifaceName, className, caps, entries, autoStart, jar, null);
   }
 
   private static List<ConfigEntryDescription> parseEntries(Attributes main, String prefix) {
@@ -450,9 +518,11 @@ public final class JarShim
   // ---- discover and describe ----
 
   @Override
-  public DiscoverResult discover(String seed) {
+  public DiscoverResult discover(String seed) throws DiscoverFailedException {
     synchronized (mLock) {
       Scan scan = scan(true);
+      // JT-D10 point 2: a component that cannot be named is a fault that discover raises, with the JAR in the reason
+      if (!scan.errors.isEmpty()) throw new DiscoverFailedException(String.join("; ", scan.errors));
       String newSeed = encodeSeed(folder(), scan);
       Seed old = decodeSeed(seed, folder());
       List<ComponentRef> components = new ArrayList<>();
@@ -463,14 +533,13 @@ public final class JarShim
         return new DiscoverResult(newSeed, components, removed, true);
       }
       for (ComponentDef def : scan.components.values()) {
-        SeedComponent before = old.components.get(def.id);
+        SeedComponent before = old.components.get(def.key());
         if (before == null || !before.equals(new SeedComponent(def.id, def.contractId, def.jar.key())))
           components.add(def.ref());
-        if (before != null && !before.contractId.equals(def.contractId))
-          removed.add(new ComponentRef(before.id, before.contractId));
       }
       for (SeedComponent before : old.components.values())
-        if (!scan.components.containsKey(before.id)) removed.add(new ComponentRef(before.id, before.contractId));
+        if (!scan.components.containsKey(keyOf(before.id, before.contractId)))
+          removed.add(new ComponentRef(before.id, before.contractId));
       return new DiscoverResult(newSeed, components, removed, false);
     }
   }
@@ -515,7 +584,7 @@ public final class JarShim
         String[] c = lines[i].split("\t", -1);
         if (c[0].equals("P") && c.length == 4) {
           String id = dec(c[1]);
-          components.put(id, new SeedComponent(id, dec(c[2]), dec(c[3])));
+          components.put(keyOf(id, dec(c[2])), new SeedComponent(id, dec(c[2]), dec(c[3])));
         }
         else if (!(c[0].equals("J") && c.length == 4)) return null;
       }
@@ -526,15 +595,18 @@ public final class JarShim
     }
   }
 
-  private ComponentDef find(ComponentRef component) throws ComponentNotFoundException {
+  private ComponentDef find(ComponentRef component) throws ComponentNotFoundException, ComponentFailedException {
     if (component == null) throw new ComponentNotFoundException(null);
-    ComponentDef def = scan(false).components.get(component.componentId());
-    if (def == null || !def.contractId.equals(component.contractId())) throw new ComponentNotFoundException(component.componentId());
+    ComponentDef def = scan(false).components.get(keyOf(component.componentId(), component.contractId()));
+    if (def == null) throw new ComponentNotFoundException(component.componentId());
+    // JT-D10 point 1: a broken component is listed, and describe and start of it fail
+    if (def.fault != null) throw new ComponentFailedException(def.id, def.fault);
     return def;
   }
 
   @Override
-  public ComponentDescription describe(ComponentRef component) throws ComponentNotFoundException {
+  public ComponentDescription describe(ComponentRef component)
+    throws ComponentNotFoundException, ComponentFailedException {
     synchronized (mLock) {
       folder();
       ComponentDef def = find(component);

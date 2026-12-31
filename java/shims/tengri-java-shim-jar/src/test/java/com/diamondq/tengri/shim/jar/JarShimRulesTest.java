@@ -127,13 +127,16 @@ class JarShimRulesTest {
   }
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_not_offered() throws Exception {
+  void es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
     jar("bad", "low=5,high=1");
     jar("good", "low=1,high=5");
     shim();
-    assertEquals(1, mShim.discover(null).components().size());
-    assertEquals("good", mShim.discover(null).components().get(0).componentId());
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(ref("bad")));
+    // JT-D10 point 1: the component that breaks a rule is listed, and its describe and start fail
+    assertEquals(2, mShim.discover(null).components().size());
+    assertEquals("bad", mShim.discover(null).components().get(0).componentId());
+    assertEquals("good", mShim.discover(null).components().get(1).componentId());
+    assertThrows(ComponentFailedException.class, () -> mShim.describe(ref("bad")));
+    assertThrows(ComponentFailedException.class, () -> mShim.start(ref("bad"), cfg(1, 5, null)));
     assertEquals(values(1, 5, null), mShim.describe(ref("good")).capabilities());
   }
 

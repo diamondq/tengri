@@ -175,7 +175,7 @@ Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKin
 
 ### JT-I13 A broken component is a failing candidate
 
-Summary: JT-I13 Status: todo Blocked By: Desc: The Tengri JAR shim lists a broken component and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, reports and rereads an unreadable JAR, and sorts its components.
+Summary: JT-I13 Status: done Blocked By: Desc: The Tengri JAR shim lists a broken component and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, reports and rereads an unreadable JAR, and sorts its components.
 
 - *Covers:* `JT-D10`
 - *Deliverables:*
@@ -185,11 +185,13 @@ Summary: JT-I13 Status: todo Blocked By: Desc: The Tengri JAR shim lists a broke
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I76`, `JH-I77`, `JH-I79`
+- *Evidence:* `JarShim` keeps a `fault` text on a `ComponentDef`: a component whose manifest gives a valid id and a full `ContractId` and that is broken (no `Interface` or `Class`, an unknown class, a class that does not implement the contract or is not public, no `ComponentConfig` constructor, a malformed capability, config entry or kind, capabilities that break a contract rule, a contract class whose loader is the loader of the JAR, `JH-D55`, or the JAR that loses a duplicate id with another contract id) is listed, and `describe` and `start` raise `ComponentFailed` with a reason that names the JAR, the component and the fault. A malformed or repeated id in `Tengri-Components`, and a missing or short `ContractId`, are collected per JAR and make `discover` raise `DiscoverFailed` (the reason names the JAR); `describe` and `start` do not raise it, and the other components of a JAR with a missing `ContractId` still work. A JAR that throws `IOException` on reading is passed to `tengri.listener().unreadable` at `discover` (logged as a warning when no Tengri is attached), is not cached, and is read again at the next scan. The scan sorts by JAR file name (a string compare, the same on every platform) and then component id; the seed and the lookups key a component by its id and contract id. A duplicate that loses with the same id and contract id is the same ref, so it is dropped with a logged warning. Tests in `JarShimTest` (`jt_d10_*`: malformed list, repeated id, missing `ContractId`, each fault, order, a losing duplicate, a contract class of the JAR, an unreadable JAR that becomes readable), and these tests now expect a failing candidate or a raise instead of a skip: `jh_d46_a_component_with_a_short_contract_id_makes_discover_fail`, `jt_d3_*` (now `jt_d10_a_broken_component_is_listed_and_describe_and_start_fail_with_the_fault`), `jt_d4_the_contract_id_is_required_and_is_the_contract_of_the_component_ref`, `jt_d4_a_malformed_config_entry_makes_the_component_a_failing_candidate`, `jt_d9_an_instance_entry_has_a_contract_id`, `jh_d45_an_unknown_config_entry_kind_is_refused_with_the_invalid_call_error`, `jt_d7_a_class_without_the_config_constructor_is_a_failing_candidate`, and `JarShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate`; `ContractLoaderTest.jh_d55_a_contract_class_of_another_loader_*` (JH-I79) in `tengri-java-integration-test` keeps its mismatch with a class that implements the contract of the host and a contract of its own with the same id, because a JAR whose `Interface` is its own class is now a fault. `manual/jar-components.md` is updated. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
 - *Manual:* none
 
 ### JT-I14 A manifest declares a dependency
 
-Summary: JT-I14 Status: blocked Blocked By: JT-I13 Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
+Summary: JT-I14 Status: todo Blocked By: Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
 
 - *Covers:* `JT-D11`
 - *Deliverables:*
