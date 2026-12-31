@@ -49,6 +49,9 @@ Tengri-Component-small-AutoStart: true
 |---|---|
 | `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text`, `texts` or `instance` |
 | `Tengri-Component-<id>-Config-<n>-ContractId` | the id of the contract of the instance that the entry takes; required for the kind `instance` (a component without it is a failing candidate), ignored for any other kind |
+| `Tengri-Component-<id>-Config-<n>-Interface` | for the kind `instance`: the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
+| `Tengri-Component-<id>-Config-<n>-Filter` | for the kind `instance`: the capability filter of the dependency; with no value of the caller, the host starts or finds a matching instance first (EO-D42) |
+| `Tengri-Component-<id>-Config-<n>-Shared` | for the kind `instance`: `true` (when absent) takes a running instance, `false` always starts a new one |
 | `Tengri-Component-<id>-Config-<n>-Description` | required: what the entry is |
 | `Tengri-Component-<id>-Config-<n>-Required` | `true` or `false` (`false` when absent) |
 | `Tengri-Component-<id>-Config-<n>-Secret` | `true` or `false` (`false` when absent) |

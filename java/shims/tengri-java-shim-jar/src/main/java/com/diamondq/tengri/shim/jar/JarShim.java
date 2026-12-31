@@ -219,8 +219,8 @@ public final class JarShim
    * {@code start} raise as {@link ComponentFailedException}, which names the JAR, the component and what is wrong.
    */
   private record ComponentDef(String id, String contractId, String contractName, String className,
-    Map<String, CapabilityValue> capabilities, List<ConfigEntryDescription> entries, boolean autoStart, JarInfo jar,
-    String fault) {
+    Map<String, CapabilityValue> capabilities, List<ConfigEntryDescription> entries, Map<String, String> entryClasses,
+    boolean autoStart, JarInfo jar, String fault) {
 
     ComponentRef ref() {
       return new ComponentRef(id, contractId);
@@ -232,7 +232,8 @@ public final class JarShim
     }
 
     ComponentDef withFault(String text) {
-      return new ComponentDef(id, contractId, contractName, className, capabilities, entries, autoStart, jar, text);
+      return new ComponentDef(id, contractId, contractName, className, capabilities, entries, entryClasses, autoStart,
+        jar, text);
     }
   }
 
@@ -372,7 +373,7 @@ public final class JarShim
           def = parseComponent(jar, main, id, contractId);
         }
         catch (IllegalArgumentException | TengriInvalidCallException ex) {
-          result.add(new ComponentDef(id, contractId, null, null, Map.of(), List.of(), false, jar,
+          result.add(new ComponentDef(id, contractId, null, null, Map.of(), List.of(), Map.of(), false, jar,
             faultText(jar, id, ex.getMessage())));
           continue;
         }
@@ -417,6 +418,25 @@ public final class JarShim
     // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is a fault of the component
     String broken = ComponentCapabilities.check(iface, def.capabilities);
     if (broken != null) throw new IllegalArgumentException("the capabilities break the contract: " + broken);
+    // JT-D11 point 2: the Java contract class of a declared dependency is found, is a contract and has the contract id
+    for (ConfigEntryDescription e : def.entries) {
+      String name = def.entryClasses.get(e.name());
+      if (name == null) continue;
+      String what = "the config entry '" + e.name() + "' has the Interface " + name + ", which ";
+      Class<?> dep;
+      try {
+        dep = Class.forName(name, false, loader);
+      }
+      catch (ClassNotFoundException | LinkageError ex) {
+        throw new IllegalArgumentException(what + "is not found (" + ex + ")");
+      }
+      Contract contract = dep.isInterface() ? dep.getAnnotation(Contract.class) : null;
+      if (contract == null) throw new IllegalArgumentException(what + "is not a contract: it is not an interface with @Contract");
+      if (!contract.value().equals(e.contractId())) throw new IllegalArgumentException(what + "has the @Contract '"
+        + contract.value() + "' and not the ContractId '" + e.contractId() + "' of the entry");
+      if (dep.getClassLoader() == loader) throw new IllegalArgumentException(what + "is defined by the JAR in its own "
+        + "class loader, and must be on the class path of the host");
+    }
   }
 
   private ComponentDef parseComponent(JarInfo jar, Attributes main, String id, String contractId) {
@@ -426,12 +446,14 @@ public final class JarShim
     if (ifaceName == null) throw new IllegalArgumentException("no Interface header");
     if (className == null) throw new IllegalArgumentException("no Class header");
     Map<String, CapabilityValue> caps = parseCapabilities(main.getValue(prefix + "Capabilities"));
-    List<ConfigEntryDescription> entries = parseEntries(main, prefix);
+    Map<String, String> entryClasses = new LinkedHashMap<>();
+    List<ConfigEntryDescription> entries = parseEntries(main, prefix, entryClasses);
     boolean autoStart = "true".equals(trimmed(main.getValue(prefix + "AutoStart")));
-    return new ComponentDef(id, contractId, ifaceName, className, caps, entries, autoStart, jar, null);
+    return new ComponentDef(id, contractId, ifaceName, className, caps, entries, entryClasses, autoStart, jar, null);
   }
 
-  private static List<ConfigEntryDescription> parseEntries(Attributes main, String prefix) {
+  private static List<ConfigEntryDescription> parseEntries(Attributes main, String prefix,
+    Map<String, String> entryClasses) {
     String list = trimmed(main.getValue(prefix + "Config"));
     List<ConfigEntryDescription> result = new ArrayList<>();
     if (list == null) return result;
@@ -454,12 +476,20 @@ public final class JarShim
       String def = main.getValue(p + "Default");
       // JT-D9: the ContractId header is required for the kind instance and ignored for any other kind
       String entryContractId = null;
+      String filter = null;
+      Boolean shared = null;
       if (kind == ConfigEntryKind.instance) {
         entryContractId = trimmed(main.getValue(p + "ContractId"));
         if (entryContractId == null)
           throw new IllegalArgumentException("the config entry '" + name + "' is of kind instance and has no ContractId");
+        // JT-D11 point 1: the Java contract class, the filter and the shared flag (true when absent) of a dependency
+        String iface = trimmed(main.getValue(p + "Interface"));
+        if (iface != null) entryClasses.put(name, iface);
+        filter = trimmed(main.getValue(p + "Filter"));
+        if (trimmed(main.getValue(p + "Shared")) != null) shared = bool(main.getValue(p + "Shared"), name, "Shared");
       }
-      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def, entryContractId, null, null));
+      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def, entryContractId, filter,
+        shared));
     }
     return result;
   }

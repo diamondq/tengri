@@ -191,16 +191,18 @@ Summary: JT-I13 Status: done Blocked By: Desc: The Tengri JAR shim lists a broke
 
 ### JT-I14 A manifest declares a dependency
 
-Summary: JT-I14 Status: todo Blocked By: Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
+Summary: JT-I14 Status: in progress Blocked By: Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
 
 - *Covers:* `JT-D11`
 - *Deliverables:*
   - Code: `JarShim` reads `-Kind: instance` with `-ContractId`, `-Interface`, `-Filter` and `-Shared`, and treats an `-Interface` that is not found, is not a contract or has another `@Contract` as a fault of the component (`JT-D10`)
-  - Unit tests: a declared dependency that is filled and handed over as a proxy; each fault of the `-Interface` (`jt_d11_*`), rows 1 and 2 in the declared way
+  - Unit tests: a declared dependency that is filled and handed over as a proxy; each fault of the `-Interface` (`jt_d11_*`); the declared way of use, from the manifest of a JAR, of the rows 1, 2, 5, 6, 7, 8 and 12 of the matrix and a declared cycle, in `tengri-java-integration-test` (the Known gaps of `JH-I74`, `JH-I75` and `JH-I77` track them here)
   - Manual: none
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I77`, `JT-I13`
+- *Evidence:* `JarShim.parseEntries` reads, for an entry of kind `instance`, `-ContractId` (required, as `JT-D9`), `-Interface`, `-Filter` and `-Shared` (`true` or `false`; anything else is a malformed entry, a fault of the component) into the `filter` and `shared` of the `ConfigEntryDescription` (`shared` is null when absent, which the host reads as true, `ES-D37`), and keeps the `-Interface` of each entry in `ComponentDef.entryClasses`; for any other kind the three headers are ignored, as `-ContractId` is. `JarShim.check` loads each `-Interface` with the loader of the JAR and makes the component a failing candidate (`JT-D10`) when the class is not found, is not an interface with `@Contract`, has a `@Contract` other than the `-ContractId` of the entry, or is defined by the JAR in its own loader (`JH-D55`). Tests in `JarShimDependencyTest` (`jt_d11_*`): the filter and shared flag are read; `shared` true, false and absent; a bad `Shared`; the headers ignored for another kind; each fault of the `-Interface`; a provider that the host starts before its consumer from a manifest filter, whose instance id is the value of the entry and resolves to the proxy of the core API (`Tengri.instanceById`); a value of the caller that wins.
+- *Known gaps:*
 - *Manual:* none
 
 ### JT-I12 The JAR shim reads the contract id of an instance config entry
