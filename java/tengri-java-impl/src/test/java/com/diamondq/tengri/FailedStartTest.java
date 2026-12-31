@@ -80,6 +80,27 @@ class FailedStartTest {
   }
 
   @Test
+  void eo_d51_a_start_that_fails_closes_the_handles_it_made() {
+    DepShim shim = shim();
+    shim.failing.add("cons");
+    TengriImpl tengri = host(shim);
+    shim.handleMaker = tengri::newHandle;
+    assertThrows(TengriException.class, () -> consumer(tengri, new ComponentConfig(Map.of())));
+    TengriHandleControl failed = shim.handlesMade.get(shim.handlesMade.size() - 1);
+    assertThrows(IllegalStateException.class, () -> failed.handle().finder(Greeter.class));
+  }
+
+  @Test
+  void eo_d51_an_instance_that_the_contract_check_refuses_closes_its_handle() {
+    DepShim shim = shim();
+    shim.wrong.add("prov");
+    TengriImpl tengri = host(shim);
+    shim.handleMaker = tengri::newHandle;
+    assertThrows(TengriException.class, () -> tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS));
+    assertThrows(IllegalStateException.class, () -> shim.handlesMade.get(0).handle().finder(Greeter.class));
+  }
+
+  @Test
   void eo_d51_a_provider_that_already_ran_stays_when_the_consumer_fails() {
     DepShim shim = shim();
     shim.failing.add("cons");

@@ -453,6 +453,10 @@ public final class TengriImpl
     return result == null ? List.of() : List.copyOf(result);
   }
 
+  /** The result of an acquire: the instance, and whether this call started it (EO-D51 point 2). */
+  private record Acquired<T>(Optional<InstanceEntry<T>> entry, boolean started) {
+  }
+
   /**
    * The state of one handle (JH-D51): it works until its control is closed, and then every call raises an
    * {@link IllegalStateException} (JH-D51 point 4, EO-D34 point 4).
@@ -897,15 +901,16 @@ public final class TengriImpl
           + " is of kind instance and does not give the contract id of the instance");
       }
       StartPolicy policy = entry.shared() == null || entry.shared() ? StartPolicy.IF_NONE : StartPolicy.ALWAYS;
-      Optional<InstanceEntry<Object>> provider;
-      long before = startCounter.get();
+      Acquired<Object> acquired;
       try {
-        provider = new ShimProvider<>(Object.class, entry.contractId(), null).acquire(entry.filter(), policy);
+        acquired = new ShimProvider<>(Object.class, entry.contractId(), null).acquireTracked(entry.filter(), policy,
+          new ComponentConfig(Map.of()));
       }
       catch (TengriInvalidCallException e) {
         throw new ConfigInvalidException(entry.name(), "The filter " + entry.filter() + " of the entry " + entry.name()
           + " is not valid: " + e.getMessage());
       }
+      Optional<InstanceEntry<Object>> provider = acquired.entry();
       if (provider.isEmpty()) {
         throw new ConfigInvalidException(entry.name(), "No component of the contract " + entry.contractId()
           + " matches the filter " + entry.filter() + " of the entry " + entry.name());
@@ -920,8 +925,7 @@ public final class TengriImpl
       String providerId = provider.get().ref().instanceId();
       providers.add(providerId);
       // EO-D51 point 2: a provider that this call started is the one that a failure stops; one that already ran stays
-      Long order = startOrder.get(providerId);
-      if (order != null && order > before) {
+      if (acquired.started()) {
         started.add(providerId);
       }
     }
@@ -1359,7 +1363,7 @@ public final class TengriImpl
 
     @Override
     public Optional<InstanceEntry<T>> acquire(String filter, StartPolicy policy, ComponentConfig config) {
-      Optional<InstanceEntry<T>> result = acquireInstance(filter, policy, config);
+      Optional<InstanceEntry<T>> result = acquireTracked(filter, policy, config).entry();
       if (owner != null && result.isPresent()) {
         // JH-D53 point 2: the edge from the instance of the handle to the provider, also one that already ran
         owner.acquired.add(result.get().ref().instanceId());
@@ -1367,7 +1371,8 @@ public final class TengriImpl
       return result;
     }
 
-    private Optional<InstanceEntry<T>> acquireInstance(String filter, StartPolicy policy, ComponentConfig config) {
+    /** An acquire that also says whether this call started the instance, so a failure can stop what it made (EO-D51). */
+    private Acquired<T> acquireTracked(String filter, StartPolicy policy, ComponentConfig config) {
       live();
       CapabilityFilter parsed = parse(filter);
       if (policy == null || config == null) {
@@ -1376,11 +1381,11 @@ public final class TengriImpl
       if (policy != StartPolicy.ALWAYS) {
         List<InstanceEntry<T>> running = running(parsed);
         if (!running.isEmpty()) {
-          return Optional.of(running.get(0));
+          return new Acquired<>(Optional.of(running.get(0)), false);
         }
       }
       if (policy == StartPolicy.NEVER) {
-        return Optional.empty();
+        return new Acquired<>(Optional.empty(), false);
       }
       return start(parsed, config, policy == StartPolicy.IF_NONE);
     }
@@ -1613,7 +1618,7 @@ public final class TengriImpl
       }
     }
 
-    private Optional<InstanceEntry<T>> start(CapabilityFilter filter, ComponentConfig config, boolean ifNone) {
+    private Acquired<T> start(CapabilityFilter filter, ComponentConfig config, boolean ifNone) {
       // EO-D39 point 3: the failures that were passed over, in the order of the candidates
       List<TengriException> passedOver = new ArrayList<>();
       List<String> passedOverIds = new ArrayList<>();
@@ -1637,7 +1642,7 @@ public final class TengriImpl
           Optional<InstanceEntry<T>> existing = reserve(reservation, filter, ifNone);
           if (existing.isPresent()) {
             report(passedOver, passedOverIds);
-            return existing;
+            return new Acquired<>(existing, false);
           }
           Optional<InstanceEntry<T>> started;
           try {
@@ -1652,7 +1657,7 @@ public final class TengriImpl
             continue;
           }
           report(passedOver, passedOverIds);
-          return started;
+          return new Acquired<>(started, true);
         }
         catch (ConfigInvalidException e) {
           // EO-D39 point 4: the next candidate would refuse the same config
@@ -1683,7 +1688,7 @@ public final class TengriImpl
         }
         throw result;
       }
-      return Optional.empty();
+      return new Acquired<>(Optional.empty(), false);
     }
 
     /** Reports each failure that the call passed over to the listener (EO-D39 point 3, JH-D54 point 1). */
@@ -1723,6 +1728,28 @@ public final class TengriImpl
       List<HandleState> previousHandles = handlesMade.get();
       List<HandleState> madeHandles = new ArrayList<>();
       handlesMade.set(madeHandles);
+      boolean finished = false;
+      try {
+        Optional<InstanceEntry<T>> result = startMade(shim, component, filter, filled, providers, previousHandles,
+          madeHandles);
+        finished = result.isPresent();
+        return result;
+      }
+      finally {
+        if (!finished) {
+          // a start that did not give an instance leaves no handle open (EO-D51)
+          for (HandleState handle : madeHandles) {
+            handle.ended = true;
+            openHandles.remove(handle);
+          }
+        }
+      }
+    }
+
+    private Optional<InstanceEntry<T>> startMade(Shim shim, ComponentRef component, CapabilityFilter filter,
+      ComponentConfig filled, List<String> providers, List<HandleState> previousHandles, List<HandleState> madeHandles)
+      throws ConfigInvalidException, ShimNotConfiguredException, ComponentNotFoundException, ComponentFailedException,
+      AuthenticationFailedException, InstanceNotFoundException {
       InstanceRef made;
       try {
         made = shim.shim().start(component, filled);

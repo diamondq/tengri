@@ -47,6 +47,9 @@ class DeclaredDependencyTest {
     /** The components whose object is not an instance of their contract class (JH-D55). */
     final Set<String> wrong = new HashSet<>();
     boolean failReconfigure;
+    /** When set, each start makes a handle first, as the shim of a Tengri aware component does (JH-D58). */
+    java.util.function.Supplier<TengriHandleControl> handleMaker;
+    final List<TengriHandleControl> handlesMade = new ArrayList<>();
 
     @Override
     public void reconfigure(InstanceRef instance, ComponentConfig config) {
@@ -68,6 +71,9 @@ class DeclaredDependencyTest {
 
     @Override
     public InstanceRef start(ComponentRef component, ComponentConfig config) throws ComponentFailedException {
+      if (handleMaker != null) {
+        handlesMade.add(handleMaker.get());
+      }
       if (failing.contains(component.componentId())) {
         throw new ComponentFailedException(component.componentId(), "boom " + component.componentId());
       }
