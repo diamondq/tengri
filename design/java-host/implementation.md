@@ -1287,7 +1287,7 @@ Coverage rows:
 
 ### JH-I84 The restart of the typed finder
 
-Summary: JH-I84 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `restart(InstanceEntry<T>)`, which closes the old object at once, with the ownership check of a handle.
+Summary: JH-I84 Status: done Blocked By: Desc: `ComponentFinder<T>` has `restart(InstanceEntry<T>)`, which closes the old object at once, with the ownership check of a handle.
 
 - *Covers:* `EO-D44`, `JH-D66`, `JH-D71`
 - *Deliverables:*
@@ -1298,6 +1298,7 @@ Summary: JH-I84 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `restart
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I55`, `JH-I74`
 - *Known gaps:*
+- *Evidence:* `ComponentFinder.restart(InstanceEntry<T>)` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/ComponentFinder.java`; `ShimProvider.restart` and `TengriImpl.restartInstance` in `java/tengri-java-impl/src/main/java/com/diamondq/tengri/TengriImpl.java` (`live`, `requireOwn`, `checkControl`, then `shim.restart(located.instance)` with no config, no fill and no provider, `JH-D71`; a shim failure is a `TengriException` with the cause, and a failed restart that removed the instance makes the host forget it, `JH-D69`); the tests `RestartTest` (`eo_d44_*`, `jh_d66_*`, `jh_d71_*`) in `java/tengri-java-impl/src/test/java/com/diamondq/tengri/`, with `restart` and `failRestart` in the `FakeShim` of `TengriHostApiTest`; the note on `close()` with a call still running in `manual/embedded-components.md`, section "Restarting an instance".
 - *Manual:* `manual/embedded-components.md`
 
 Coverage rows:
@@ -1362,7 +1363,7 @@ Coverage rows:
 
 ### JH-I88 The conformance test of the test support
 
-Summary: JH-I88 Status: blocked Blocked By: JH-I84, JH-I87 Desc: `ComponentConformanceTest<T>` is a JUnit 5 base class that a component author subclasses to run the checks that hold for every component.
+Summary: JH-I88 Status: blocked Blocked By: JH-I87 Desc: `ComponentConformanceTest<T>` is a JUnit 5 base class that a component author subclasses to run the checks that hold for every component.
 
 - *Covers:* `JH-D67`
 - *Deliverables:*

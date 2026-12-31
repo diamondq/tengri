@@ -387,6 +387,39 @@ public final class TengriImpl
   }
 
   /**
+   * Restarts an instance through the shim that made it (EO-D44, JH-D66 point 3). The host passes no config, fills no
+   * entry and acquires or starts no provider (JH-D71): the shim holds the config of the instance.
+   *
+   * @param instance the instance, named by its instance id alone
+   * @throws TengriInvalidCallException when the instance is null
+   * @throws TengriException when the instance is not found, or when the shim fails (the cause is the error of the shim)
+   */
+  private void restartInstance(InstanceRef instance) {
+    requireInstance(instance);
+    Located located = locate(instance);
+    if (located == null) {
+      throw new TengriException("The instance " + instance.instanceId() + " is not found");
+    }
+    try {
+      located.shim.shim().restart(located.instance);
+    }
+    catch (InstanceNotFoundException e) {
+      forget(instance.instanceId());
+      throw new TengriException("The instance " + instance.instanceId() + " is not found", e);
+    }
+    catch (ComponentFailedException e) {
+      // JH-D69 point 1: a restart that failed after the old object closed removed the instance
+      if (locate(instance) == null) {
+        forget(instance.instanceId());
+      }
+      throw new TengriException("The instance " + instance.instanceId() + " was not restarted", e);
+    }
+    catch (ShimNotConfiguredException | NotRestartableException | AuthenticationFailedException | ConfigInvalidException e) {
+      throw new TengriException("The instance " + instance.instanceId() + " was not restarted", e);
+    }
+  }
+
+  /**
    * Stops an instance through the shim that made it (JH-D19 point 3). An instance that is gone, or whose shim is not
    * known, raises no error (EO-D14 point 4).
    *
@@ -1506,6 +1539,14 @@ public final class TengriImpl
       }
       checkControl(instance.ref());
       reconfigureInstance(instance.ref(), config);
+    }
+
+    @Override
+    public void restart(InstanceEntry<T> instance) {
+      live();
+      requireOwn(instance);
+      checkControl(instance.ref());
+      restartInstance(instance.ref());
     }
 
     @Override

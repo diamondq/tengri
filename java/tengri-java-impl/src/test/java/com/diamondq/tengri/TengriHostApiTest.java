@@ -79,6 +79,7 @@ class TengriHostApiTest {
     final String prefix;
     int counter;
     boolean failStart;
+    boolean failRestart;
     ShimConfig shimConfig;
     ComponentConfig lastStartConfig;
     ComponentConfig lastReconfigure;
@@ -145,8 +146,14 @@ class TengriHostApiTest {
     }
 
     @Override
-    public void restart(InstanceRef instance) {
-      calls.add("restart");
+    public void restart(InstanceRef instance) throws ComponentFailedException {
+      calls.add("restart " + instance.instanceId());
+      if (failRestart) {
+        // JH-D69: the shim removes the instance when the restart fails after the old object closed
+        instances.remove(instance.instanceId());
+        objects.remove(instance.instanceId());
+        throw new ComponentFailedException(instance.instanceId(), "restart boom");
+      }
     }
 
     @Override

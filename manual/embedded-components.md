@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68, JH-I93, JH-D70 -->
+<!-- covers: JH-I84, JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68, JH-I93, JH-D70 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -296,6 +296,18 @@ that `TengriProxy.handle(object)` gives:
 - A call on a stopped proxy, or on an instance that has no object, raises `IllegalStateException` at once.
 
 The tests `TengriProxyTest` (`jh_d41_*`) in `tengri-java-api` run these cases.
+
+### Restarting an instance
+
+`ComponentFinder<T>.restart(InstanceEntry<T>)` restarts an instance (EO-D44, JH-D66). It does not wait for the running
+calls: the old object is closed at once, so **`close()` may run while a call is still running** on that object, and the
+component has to allow it (a call that had begun stays on the old object and is not interrupted). The host passes no
+config, fills no entry and acquires or starts no provider at a restart (JH-D71): the shim keeps the config of the
+instance, and the values of the instance keep naming the same providers. The proxy that the caller holds stays the same.
+A null entry or an entry of another contract raises `TengriInvalidCallException`; through the finder of a handle only
+an instance that the handle started, or was handed over, can be restarted. When the restart fails after the old
+object closed, the instance is removed (JH-D69) and the call raises a `TengriException` with the error of the shim as
+its cause.
 
 ## A component that takes its config in place
 

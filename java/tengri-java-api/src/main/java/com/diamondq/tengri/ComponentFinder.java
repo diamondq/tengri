@@ -81,6 +81,21 @@ public interface ComponentFinder<T> {
   void reconfigure(InstanceEntry<T> instance, ComponentConfig config);
 
   /**
+   * Restarts a running instance (EO-D44, JH-D66 point 3). The old object is closed at once and the call does not wait for
+   * the calls that still run; a call that had begun stays on the old object, so {@code close()} of the component may run
+   * while a call is still running. The shim makes the new object with the config that it holds for the instance: the
+   * host passes no config, fills nothing and acquires or starts no provider (JH-D71). The proxy that the caller holds
+   * stays the same (JH-D41). Through the finder of a handle only an instance that the handle started, or that was handed
+   * over to it, can be restarted (EO-D41 point 1); the finder of the host restarts any instance.
+   *
+   * @param instance the instance of this contract
+   * @throws TengriInvalidCallException when the instance is null, is an instance of another contract, or is one that the
+   *         handle of this finder does not control
+   * @throws TengriException when the instance is not found, or when the shim fails (the cause is the error of the shim)
+   */
+  void restart(InstanceEntry<T> instance);
+
+  /**
    * Gives the instance of an instance of this contract that the host knows (JH-D40 point 4,
    * JH-D31 point 2). It is {@link Tengri#instanceOf(Object)} limited to this contract.
    *
