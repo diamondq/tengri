@@ -1,4 +1,4 @@
-<!-- covers: JX-I24, JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22, JX-I27, JX-D13, EX-D23, EO-D47 -->
+<!-- covers: JX-I24, JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22, JX-I27, JX-D13, EX-D23, EO-D47, JX-I28, ES-D39 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -34,7 +34,8 @@ A broken file is a failing candidate, and the shim no longer skips it with a log
   with no `cwdFromParameter: true`, has the placeholder of an optional parameter outside a group, has
   `error-if-nonempty` with no `error`, has a `match` that is not portable, has a nested method with a parameter named
   `handle`, has a `{found.<name>}` outside `exports` or of a name that `values` lacks, has a `report` beside `service`
-  (refused, and the reason names the key `report`), has a `defaults` or `capabilities` of the wrong form, or has a
+  (refused, and the reason names the key `report`), has a `defaults` or `capabilities` of the wrong form, has
+  `capabilities` that break a rule of the contract (`capabilityRules`, `ES-D25`, `ES-D39`; the reason names the rule), or has a
   component id that another file with another contract id already holds (the first by the order of `folders` and then by
   file name wins).
 - A file that gives no component id or no usable contract id, and a `*.yaml` file with no descriptor (a file that is not
