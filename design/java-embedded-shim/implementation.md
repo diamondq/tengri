@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -239,6 +239,39 @@ Summary: JE-I16 Status: done Blocked By: Desc: The embedded shim refuses to regi
   - A failed `restart` that is refused for a shared object leaves the instance with no object, as every failed `restart` does. [accepted: JH-D42 point 4 settles the state after a failed restart]
 - *Manual:* `manual/embedded-components.md`
 
+### JE-I17 Stopping the instance of an exported object ends the export
+
+Summary: JE-I17 Status: todo Blocked By: Desc: `stop` of the instance of an exported object removes the component, so it cannot be started again and the object can be exported afresh, and the refusals of `JE-D9` carry a message that names the object and the instance that holds it.
+
+- *Covers:* `JE-D10`
+- *Deliverables:*
+  - Code: `stop` of the instance of a component made by `export(Class, Object)` also removes the component, as `removeEmbeddedComponent` does, so a later `start` raises `ComponentNotFoundException` and a later `export` of the same object makes a fresh component under a free id; the `ComponentFailedException` of a refused shared object (`JE-D9` points 2 and 3) is made with a message of its own, in place of the declared one, that names the component, the object and the running instance that holds it
+  - Unit tests: `je_d10_*`: `start` after the `stop` raises `ComponentNotFoundException`; the same object exported again after the `stop` works and runs; `stop` of the instance of a factory component keeps the component; the message of a refusal names the holding instance; the existing `je_d9_*` tests that expect a second `start` after a `stop` to work change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says that the end of the instance of an exported object ends the export
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I16`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
+### JE-I18 A failed restart removes the instance
+
+Summary: JE-I18 Status: todo Blocked By: Desc: A `restart` of the embedded shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
+
+- *Covers:* `JH-D69`
+- *Deliverables:*
+  - Code: in `EmbeddedShim`, a `restart` that fails after the old object is closed (the factory throws or returns no object, the object is held by another instance, `capabilities` fails, the handle fails) raises `ComponentFailed` and removes the instance as `stop` does: it leaves `running()`, its proxy is stopped, and its handle and children are closed; `restart` and `reconfigure` of its `InstanceRef` raise `InstanceNotFound` and `stop` raises no error; a `restart` that fails before the old object is closed keeps the old object and the instance; the comments of `restartInstance` and of the proxy state cite `JH-D69`
+  - Unit tests: `jh_d69_*` in `EmbeddedShimTest`: each failure above leaves no instance, a call through the old proxy raises the error of an instance that is gone, `stop` raises nothing, and a fresh `start` works; the running calls that do not finish keep the instance; the existing `jh_d42_*` tests that expect an instance with no object after a failed `restart` change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says what a failed `restart` does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I8`
+- *Builds On:* `JE-I17`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -261,3 +294,5 @@ Summary: JE-I16 Status: done Blocked By: Desc: The embedded shim refuses to regi
 | `JH-D41` | `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JE-I8` | `jh_d42_*` |
 | `JE-D9` | `JE-I16` | `je_d9_*` |
+| `JE-D10` | `JE-I17` | `je_d10_*` |
+| `JH-D69` | `JE-I18`, `JT-I20` | `jh_d69_*` |

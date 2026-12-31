@@ -95,7 +95,7 @@ available, but it loads only embedded components, so it cannot have new shims ad
   3. Registering a component whose capabilities break the contract (`ES-D25` point 3) raises the invalid call error
      at the registration. It is no longer left out with a logged warning.
 
-- **JE-D9** *(approved; modifies JE-D3, JE-D6)* **One object is behind one instance.**
+- **JE-D9** *(approved; modifies JE-D3, JE-D6; modified by JE-D10)* **One object is behind one instance.**
   This settles point 7 of `P-C39` under `EO-D38`: the shim tells instances apart by their object, so one object behind
   two instances would look like two identical ones.
   1. Registering an object that another registration already holds (`export(Class, Object)`, `JE-D6`) raises the
@@ -105,6 +105,14 @@ available, but it loads only embedded components, so it cannot have new shims ad
      names that instance. No new instance is made.
   3. An exported object has one instance. A second `start` of it raises `ComponentFailed`. This replaces "every
      instance over it shares it" in `JE-D6` point 2.
+
+- **JE-D10** *(approved; modifies JE-D9)* **Stopping the instance of an exported object ends the export.**
+  This settles what `JE-D9` point 3 leaves open after the `stop` (`P-C39`):
+  1. `stop` of the instance of an exported object (`export(Class, Object)`, `JE-D6`) also removes the component, as
+     `removeEmbeddedComponent` does (`JE-D1` point 2), so the object cannot be started again: `start` of it raises
+     `ComponentNotFoundException`.
+  2. A later `export` of the same object is a fresh export. The component id is free again (`JE-D1` point 3), and
+     `JE-D9` point 1 finds no registration that holds the object.
 
 ## Questions
 

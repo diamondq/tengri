@@ -515,6 +515,17 @@
      that is gone (`ES-D36` point 4, `EO-D34` point 4). The HTTP and process shims are not Tengri aware and have no
      handle.
 
+- **JH-D69** *(approved; modifies JH-D41, JH-D42)* **A restart that fails after the old object closed removes the instance.**
+  This replaces the end of `JH-D42` point 4, for the jar and embedded shims (`P-C39`):
+  1. A `restart` that fails after the old object is closed raises `ComponentFailed` and removes the instance as `stop`
+     does: it is no longer in `running()`, its proxy is stopped (a call raises the error of an instance that is gone,
+     `EO-D34` point 4), and its handle and children are closed. `restart` and `reconfigure` of its `InstanceRef` raise
+     `InstanceNotFound`, and `stop` of it raises no error (`EO-D14` point 4).
+  2. The only way back is to fix the cause and acquire a new instance. There is no instance with no object, so the
+     words "or on an instance with no object (`JH-D42` point 4)" of `JH-D41` point 6 no longer apply.
+  3. A `restart` that fails before the old object is closed (the running calls do not finish in time) keeps the old
+     object and the instance, as `JH-D42` point 4 says.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**
@@ -584,7 +595,7 @@
      of its contract that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
   5. `Tengri.requireMethod` is deleted, with its test: no code calls it.
 
-- **JH-D41** *(approved; modifies JH-D31, JH-D35; modified by JH-D52; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
+- **JH-D41** *(approved; modifies JH-D31, JH-D35; modified by JH-D52, JH-D69; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
   This is the Java side of `P-C25` for the jar and embedded shims. It modifies `JH-D31` and `JH-D35`:
   1. They make one proxy per instance at `start`, for every contract, marked or not, with an `any` or without.
      It implements the contract only. It keeps the handling of the marked methods and of an `any` (`JH-D31`
@@ -598,7 +609,7 @@
   6. A call on a stopped proxy (a child too) or on an instance with no object (`JH-D42` point 4) raises
      `IllegalStateException` at once (`EO-D34` point 4).
 
-- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30; modified by JH-D49; revised 2026-12-30)* **A reconfigure may be in place, and a restart closes first.**
+- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30; modified by JH-D49, JH-D69; revised 2026-12-30)* **A reconfigure may be in place, and a restart closes first.**
   This is the Java side of `P-C25`, for the jar and embedded shims. It modifies `JT-D7`, `JE-D3`, `EO-D14` and `EO-D30`:
   1. The core API has `TengriReconfigurable` with `void reconfigure(ComponentConfig config) throws Exception`, which a
      instance may implement.

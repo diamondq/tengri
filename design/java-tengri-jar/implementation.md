@@ -278,6 +278,22 @@ Summary: JT-I19 Status: todo Blocked By: Desc: The Tengri JAR shim keeps a JAR t
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 
+### JT-I20 A failed restart removes the instance
+
+Summary: JT-I20 Status: todo Blocked By: Desc: A `restart` of the Tengri JAR shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
+
+- *Covers:* `JH-D69`
+- *Deliverables:*
+  - Code: in `JarShim`, a `restart` that fails after the old object is closed (the constructor throws, `capabilities` fails, the handle fails) raises `ComponentFailed` and removes the instance as `stop` does: it leaves `running()`, its proxy is stopped, and its handle and children are closed; `restart` and `reconfigure` of its `InstanceRef` raise `InstanceNotFound` and `stop` raises no error; a `restart` that fails before the old object is closed keeps the old object and the instance; the comments cite `JH-D69`
+  - Unit tests: `jh_d69_*` in `JarShimTest`: each failure above leaves no instance, a call through the old proxy raises the error of an instance that is gone, `stop` raises nothing, and a fresh `start` works; the running calls that do not finish keep the instance; the existing `jh_d42_*` tests that expect an instance with no object after a failed `restart` change (to list in the Evidence)
+  - Manual: `manual/jar-components.md` says what a failed `restart` does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I8`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -306,3 +322,4 @@ Summary: JT-I19 Status: todo Blocked By: Desc: The Tengri JAR shim keeps a JAR t
 | `JH-D42` | `JT-I8` | `jh_d42_*` |
 | `EO-D50` | `JT-I19` | `eo_d50_*` |
 | `JT-D14` | `JT-I19` | `jt_d14_*` |
+| `JH-D69` | `JT-I20` | `jh_d69_*` |
