@@ -1,9 +1,9 @@
 # P-C29 How a service reports capabilities that it only knows at run time
 
-Summary: P-C29 Status: open Scope: project Desc: Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program.
+Summary: P-C29 Status: accepted Scope: project Desc: Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program.
 
 - *Created:* 2026-12-29
-- *Spawned:*
+- *Spawned:* `EX-D21`, `EX-D22`, `JX-I23`
 - *Outcome:*
 
 Source: the user's request during `P-C28`, on the observation that a `report` entry beside a `service` binding cannot work (`EX-D15` point 1). `EX-D15` point 1 is left as limited by `EX-D16`: until this change is settled, the process shim gives the described values back unchanged for a service binding and ignores a `report` beside `service` with a warning.
@@ -27,7 +27,7 @@ Source: the user's request during `P-C28`, on the observation that a `report` en
 
 ## Questions to settle when accepted
 
-1. *(todo)* How does the shim learn a value that a service only knows at run time (a dynamic port, an address)?
-2. *(todo)* Is the report of a service a command, a file, a port probe or something else?
-3. *(todo)* What is the typed record of the `Service` contract, given that `ES-D28` says a contract declares no report?
-4. *(todo)* Does `EX-D16` stay as the rule for a service binding without a report, or does the new design replace it?
+1. *(done; by EX-D21)* How does the shim learn a value that a service only knows at run time (a dynamic port, an address)?
+2. *(done; by EX-D21)* Is the report of a service a command, a file, a port probe or something else?
+3. *(done; by EX-D21)* What is the typed record of the `Service` contract, given that `ES-D28` says a contract declares no report?
+4. *(done; by EX-D21)* Does `EX-D16` stay as the rule for a service binding without a report, or does the new design replace it?

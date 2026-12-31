@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -338,10 +338,28 @@ Summary: JX-I22 Status: done Blocked By: Desc: In the commands of a handle, `{in
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
+### JX-I23 The process shim runs the discovery command of a service
+
+Summary: JX-I23 Status: todo Blocked By: Desc: The process shim runs `discover` after the `ready` check of a service and fills `{found.<name>}` in its `exports`.
+
+- *Covers:* `EX-D21`, `EX-D22`
+- *Deliverables:*
+  - Code: the binding reader reads `discover` and its `values`; the service proxy runs it after `ready`, on each launch, and fills the placeholders of `exports`
+  - Unit tests: a value from stdout by `match` and by `path`, a failed or timed-out command, a missing value, and a restart that runs it again (`ex_d21_*`)
+  - Manual: `manual/process-binding.md` describes `discover`
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I18`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `EX-D21` | `JX-I23` | `ex_d21_*` |
+| `EX-D22` | `JX-I23` | `ex_d22_*` |
 | `EO-D37` | `JX-I22` | `eo_d37_*` |
 | `EX-D20` | `JX-I22` | `ex_d20_*` |
 | `EO-D35` | `JX-I10`, `JX-I12`, `JX-I21` | `eo_d35_*` |

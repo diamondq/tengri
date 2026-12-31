@@ -70,3 +70,5 @@ Summary: EX-I3 Status: done Blocked By: Desc: The manual page of the process bin
 | `EX-D12` | `EX-I2` | none |
 | `EX-D14` | `JX-I15` | `ex_d14_*` |
 | `EX-D13` | `JX-I11` | `ex_d13_*` |
+| `EX-D21` | `JX-I23` | `ex_d21_*` |
+| `EX-D22` | `JX-I23` | `ex_d22_*` |

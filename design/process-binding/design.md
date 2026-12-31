@@ -85,7 +85,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   5. `health` is `args` and `ok`, with no result, and a `timeoutSeconds` of 10 by default. It is the check of `EH-D4`
      point 3, run with the resolved program (`EX-D3`).
 
-- **EX-D8** *(approved; settles EX-Q1)* **The launch, readiness, stop and exports of a service.**
+- **EX-D8** *(approved; settles EX-Q1; modified by EX-D21)* **The launch, readiness, stop and exports of a service.**
   This completes `EX-D4`. `binding.service` has:
   1. `launch`, with `args`, `env` and `cwd` as in `EX-D5`.
   2. `ready`: exactly one of `health` (a command and `ok`), `tcp` (`{port}`, a connection to `127.0.0.1` is accepted),
@@ -187,6 +187,29 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   This completes `EX-D11` (`P-C34`). In the nested `methods` and the `release` of a handle, `{instanceId}` is the
   `instanceId` of the instance that the shim made for that handle (`EO-D36` point 3), and not the id of the instance
   whose method returned the handle. `{handle}` stays the handle (`EX-D11` point 2).
+
+- **EX-D21** *(approved; modifies EX-D8)* **A service finds run-time values with a discovery command.**
+  This settles `P-C29`. A service may know a value only when it runs (a port that the program chooses, an address):
+  1. `binding.service` may have `discover`, a command of the resolved program (`EX-D3`) that the shim runs after the
+     `ready` check passes and before `start` returns. It gives named values that `exports` uses as placeholders.
+     It is generic: nothing in it belongs to one kind of program (`docker port <name>` is one use of it).
+  2. The values are shown only through `endpoints()` (`EX-D4` point 2). They are not capabilities: the `Service`
+     contract declares none, so a service has no typed record to report into (`ES-D28`). Whether a service may show
+     such a value as a capability is left for a later change, if a case for filtering on it appears.
+  3. `EX-D16` stands: a `report` beside `service` is still ignored with a logged warning.
+
+- **EX-D22** *(approved)* **The form of the discovery command.**
+  This is the format that `EX-D21` leaves open:
+  1. `discover` has `args`, `env` and `cwd` as in `EX-D5`, a `timeoutSeconds` (10) and `values`, a map from a name to
+     either `{match: <regex>}` (the first capture group of the first match in stdout, in the portable subset of
+     `EX-D9` point 2) or `{path: <dotted path>}` (into JSON on stdout).
+  2. A value is the placeholder `{found.<name>}`, allowed in `exports` only. `discover` itself may use `{port}`,
+     `{instanceId}` and `{config.name}`. A `{found.<name>}` anywhere else, or a name that `values` lacks, makes the shim
+     skip the file with a logged warning, as in `EX-D5` point 3.
+  3. A non-zero exit, a timeout, or a value that does not match fails `start` with the tail of stdout and stderr, as a
+     failed `ready` does (`EX-D8` point 2).
+  4. The shim runs it again after each launch, including a restart after a failure (`EX-D8` point 5), and
+     `endpoints()` gives the values of the last run. A value that changes while the process runs is not seen.
 
 ## Questions
 
