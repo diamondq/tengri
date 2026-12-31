@@ -1,4 +1,4 @@
-<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68, JH-I93, JH-D70, JT-I19, EO-D52, JT-D14, JT-I20, JH-D69, JH-I86, JT-I15, EO-D44, JH-D66 -->
+<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68, JH-I93, JH-D70, JT-I19, EO-D52, JT-D14, JT-I20, JH-D69, JH-I86, JT-I15, EO-D44, JH-D66, JT-I16, JT-D12 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -47,7 +47,7 @@ Tengri-Component-small-AutoStart: true
 
 | Header | Meaning |
 |---|---|
-| `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text`, `texts`, `instance` or `decimal` |
+| `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `decimal`, `text`, `texts` or `instance` (JT-D12); any other name makes the component a failing candidate |
 | `Tengri-Component-<id>-Config-<n>-ContractId` | the id of the contract of the instance that the entry takes; required for the kind `instance` (a component without it is a failing candidate), ignored for any other kind |
 | `Tengri-Component-<id>-Config-<n>-Interface` | required for the kind `instance` (a missing one makes the component a failing candidate, JT-D14): the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
 | `Tengri-Component-<id>-Config-<n>-Filter` | for the kind `instance`: the capability filter of the dependency; with no value of the caller, the host starts or finds a matching instance first (EO-D42) |
@@ -55,7 +55,7 @@ Tengri-Component-small-AutoStart: true
 | `Tengri-Component-<id>-Config-<n>-Description` | required: what the entry is |
 | `Tengri-Component-<id>-Config-<n>-Required` | `true` or `false` (`false` when absent) |
 | `Tengri-Component-<id>-Config-<n>-Secret` | `true` or `false` (`false` when absent) |
-| `Tengri-Component-<id>-Config-<n>-Default` | the default, as text (none when absent) |
+| `Tengri-Component-<id>-Config-<n>-Default` | the default, as text (none when absent); it is handed over as written and the host reads it as the kind says: for `decimal` the decimal text, for `texts` the list encoding of EO-D43 (one item on each line, `\n`, `\r` and `\\` as escapes), so one item is written as that item alone and a backslash in it is doubled (JT-D12) |
 
 With no `Config` header the component has no entries. The host checks the value of an entry that is given against its kind (EO-D43; see
 `contract-schema-mappings.md`), and the shim checks that a required entry with no default has a value; a failure is a

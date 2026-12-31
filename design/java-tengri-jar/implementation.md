@@ -242,7 +242,7 @@ Coverage rows:
 
 ### JT-I16 The manifest takes the decimal kind
 
-Summary: JT-I16 Status: todo Blocked By: Desc: A manifest entry of kind `decimal` is read, and a default of a `texts` entry is in the list encoding.
+Summary: JT-I16 Status: done Blocked By: Desc: A manifest entry of kind `decimal` is read, and a default of a `texts` entry is in the list encoding.
 
 - *Covers:* `JT-D12`
 - *Deliverables:*
@@ -252,6 +252,7 @@ Summary: JT-I16 Status: todo Blocked By: Desc: A manifest entry of kind `decimal
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I83`
+- *Evidence:* `JarShim.parseEntries` already reads the kind with the generated `ConfigEntryKind.fromName` (`JH-D45`), which takes `decimal`, and passes `-Default` through as written, so no code change was needed; `JarShimTest.jt_d12_the_decimal_kind_and_the_texts_default` and `jt_d12_a_bad_kind_is_still_refused_next_to_decimal`; `manual/jar-components.md`, section "Config entries" (the `Kind` and `Default` rows)
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 

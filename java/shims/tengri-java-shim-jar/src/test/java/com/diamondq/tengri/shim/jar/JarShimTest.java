@@ -567,6 +567,27 @@ class JarShimTest {
   }
 
   @Test
+  void jt_d12_a_bad_kind_is_still_refused_next_to_decimal() throws Exception {
+    jar("d.jar", compile(sources("A", greeter("A", "a"))), cat(components("bad"),
+      greeterHeaders("bad", "A", "Config", "x", "Config-x-Kind", "Decimal", "Config-x-Description", "d")));
+    shim();
+    assertEquals(List.of("bad"), ids(mShim.discover(null)));
+    assertTrue(broken("bad").reason().contains("The name 'Decimal' is not a value of the enum 'ConfigEntryKind'"));
+  }
+
+  @Test
+  void jt_d12_the_decimal_kind_and_the_texts_default() throws Exception {
+    jar("d.jar", compile(sources("A", greeter("A", "a"))), cat(components("a"),
+      greeterHeaders("a", "A", "Config", "rate,tags", "Config-rate-Kind", "decimal", "Config-rate-Description",
+        "The rate", "Config-rate-Default", "1.25", "Config-tags-Kind", "texts", "Config-tags-Description", "Tags",
+        "Config-tags-Default", "a\\\\b")));
+    shim();
+    assertEquals(List.of(new ConfigEntryDescription("rate", "The rate", ConfigEntryKind.decimal, false, false, "1.25", null,
+      null, null), new ConfigEntryDescription("tags", "Tags", ConfigEntryKind.texts, false, false, "a\\\\b", null, null,
+      null)), mShim.describe(greeterRef("a")).entries());
+  }
+
+  @Test
   void jt_d4_a_malformed_config_entry_makes_the_component_a_failing_candidate() throws Exception {
     Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
     jar("m.jar", classes, cat(components("ok,nokind,badkind,nodesc,badreq,badsecret,missing,twice"),
