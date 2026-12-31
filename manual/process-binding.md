@@ -1,4 +1,4 @@
-<!-- covers: JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22 -->
+<!-- covers: JX-I24, JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -603,6 +603,10 @@ service:
   exports:
     baseUrl: "http://127.0.0.1:{found.hostPort}"
 ```
+
+**Quote a name that YAML reads as a boolean.** A bare `on`, `off`, `yes`, `no`, `y` or `n` as a name in `values` is a
+boolean to the YAML parser, not text, so the shim skips the file with a warning that says to write the name in quotes
+(`"on": {path: state}`).
 
 A value is the placeholder `{found.<name>}`, allowed in `exports` only; `discover` itself may use `{port}`, `{instanceId}`
 and `{config.name}`. A `{found.<name>}` anywhere else, or a name that `values` lacks, makes the shim skip the file with a

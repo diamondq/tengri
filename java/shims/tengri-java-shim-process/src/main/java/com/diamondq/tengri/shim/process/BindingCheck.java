@@ -176,8 +176,11 @@ final class BindingCheck {
       + " has values that are not a non-empty map (EX-D22 point 1)");
     Set<String> names = new HashSet<>();
     for (Map.Entry<?, ?> e : values.entrySet()) {
-      if (!(e.getKey() instanceof String name) || !PORT_NAME.matcher(name).matches()) throw new IllegalArgumentException(
-        at + " has a value name that is not a plain name (EX-D22 point 2)");
+      if (!(e.getKey() instanceof String name)) throw new IllegalArgumentException(at + " has a value name " + e.getKey()
+        + " that YAML reads as " + (e.getKey() instanceof Boolean ? "a boolean" : "a value that is not text")
+        + ", not as a name: write the name in quotes, such as \"on\" (JX-I24, EX-D22 point 2)");
+      if (!PORT_NAME.matcher(name).matches()) throw new IllegalArgumentException(at
+        + " has a value name that is not a plain name (EX-D22 point 2)");
       if (!(e.getValue() instanceof Map<?, ?> how) || how.size() != 1 || !(how.get("match") instanceof String
         || how.get("path") instanceof String)) throw new IllegalArgumentException(at + " value '" + name
           + "' is not exactly one of match and path, as text (EX-D22 point 1)");

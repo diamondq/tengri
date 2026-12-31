@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 5 | 1 | 31 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 209 | · | · | 8 | · | 156 | · | 1 | 1 | · | 99% |
+| **P: All of tengri** |  | 5 | 1 | 31 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 209 | · | · | 8 | · | 157 | · | 1 | 1 | · | 99% |
 | &nbsp;&nbsp;Project-scoped |  | 5 | · | 22 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 3 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 104 | · | · | 4 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,12 +14,12 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 36 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 12 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 22 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 105 | · | · | 4 | · | 150 | · | 1 | 1 | · | 99% |
+| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 105 | · | · | 4 | · | 151 | · | 1 | 1 | · | 99% |
 | &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 60 | · | · | 4 | · | 79 | · | 1 | 1 | · | 98% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | 2 | · | · | · | · | · | · | 7 | · | · | · | · | 13 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | 1 | · | · | · | · | · | · | 10 | · | · | · | · | 14 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 17 | · | · | · | · | 21 | · | · | · | · | 100% |
-| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 23 | · | · | · | · | 100% |
+| &nbsp;&nbsp;[Process Shim](java-process-shim/design.md) ([impl](java-process-shim/implementation.md)) | `JX-` | · | · | · | · | · | · | · | 2 | · | · | · | · | · | · | · | · | 11 | · | · | · | · | 24 | · | · | · | · | 100% |
 
 ## Changes: open, accepted and blocked
 
@@ -64,7 +64,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 | 2 | `EH` | `JP` | 3 / 3 |
 | 3 | `JE` | `JH` | 13 / 13 |
 | 4 | `JT` | `JH` | 14 / 14 |
-| 5 | `JX` | `JH`, `JP` | 23 / 23 |
+| 5 | `JX` | `JH`, `JP` | 24 / 24 |
 | 6 | `EX` | `JX` | 3 / 3 |
 
 ## Dependency view: completion by subsystem

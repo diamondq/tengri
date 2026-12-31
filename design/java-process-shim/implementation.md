@@ -354,12 +354,28 @@ Summary: JX-I23 Status: done Blocked By: Desc: The process shim runs `discover` 
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
+### JX-I24 A discover value name that YAML reads as a boolean is refused with a hint to quote it
+
+Summary: JX-I24 Status: done Blocked By: Desc: A name in `discover` `values` that YAML reads as a boolean (`on`, `off`, `yes`, `no`) makes the load warning say to write the name in quotes.
+
+- *Covers:* `EX-D22`
+- *Deliverables:*
+  - Code: `BindingCheck.checkDiscover` tells a non-text name from a name that is not plain, and says to quote it
+  - Unit tests: a bare `on`, `off`, `yes` and `no` is refused with the hint, and the quoted name loads (`ex_d22_*`)
+  - Manual: `manual/process-binding.md` tells the author to quote such a name
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I23`
+- *Evidence:* `BindingCheck.checkDiscover` refuses a `values` name that is not text and says that YAML reads it as a boolean and that the name is to be written in quotes; `ProcessShimDiscoverTest` has `ex_d22_a_value_name_that_yaml_reads_as_a_boolean_is_refused_with_a_hint_to_quote_it` (bare `on`, `off`, `yes`, `no` refused with the hint, the quoted name loads) and the section "`discover`" of `manual/process-binding.md` says to quote such a name; passed with `./mvnw.cmd -q install` for the process shim
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
 | `EX-D21` | `JX-I23` | `ex_d21_*` |
-| `EX-D22` | `JX-I23` | `ex_d22_*` |
+| `EX-D22` | `JX-I23`, `JX-I24` | `ex_d22_*` |
 | `EO-D37` | `JX-I22` | `eo_d37_*` |
 | `EX-D20` | `JX-I22` | `ex_d20_*` |
 | `EO-D35` | `JX-I10`, `JX-I12`, `JX-I21` | `eo_d35_*` |

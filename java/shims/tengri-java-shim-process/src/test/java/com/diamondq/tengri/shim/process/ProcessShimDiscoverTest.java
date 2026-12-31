@@ -23,6 +23,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
  * The discovery command of a service (EX-D21, EX-D22): it runs after the {@code ready} check and fills
@@ -231,6 +234,18 @@ class ProcessShimDiscoverTest {
     assertSkipped(launch(), discover("{p: {match: '(\\1)'}}", "", "args"));
     assertSkipped(launch(), discover("{p: {path: 'a..b'}}", "", "args"));
     assertSkipped(launch(), discover("{p: {match: '(x)'}}", "timeoutSeconds: 0", "args"));
+  }
+
+  @Test
+  void ex_d22_a_value_name_that_yaml_reads_as_a_boolean_is_refused_with_a_hint_to_quote_it() {
+    Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+    for (String bare : List.of("on", "off", "yes", "no")) {
+      Map<?, ?> service = yaml.load("launch: {args: [x]}\ndiscover: {args: [x], values: {" + bare + ": {match: '(x)'}}}");
+      IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> BindingCheck.checkService(service));
+      assertTrue(ex.getMessage().contains("boolean") && ex.getMessage().contains("quotes"), ex.getMessage());
+    }
+    Map<?, ?> quoted = yaml.load("launch: {args: [x]}\ndiscover: {args: [x], values: {\"on\": {match: '(x)'}}}");
+    BindingCheck.checkService(quoted);
   }
 
   @Test
