@@ -1,4 +1,4 @@
-<!-- covers: JP-I21, EO-D37, JP-I20, EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12, EO-D36, JP-I23, JP-D19, EH-D13, EO-D47, JP-I24, ES-D39 -->
+<!-- covers: JP-I21, EO-D37, JP-I20, EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12, EO-D36, JP-I23, JP-D19, EH-D13, EO-D47, JP-I24, ES-D39, EO-D52, JP-I25 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
@@ -33,6 +33,10 @@ A broken file is a failing candidate, and the shim no longer skips it (`JP-D19`,
   `capabilities`, `requires`, `javaInterface` or `adapter` of the wrong form, has `capabilities` that break a rule of the
   contract (`capabilityRules`, ES-D25, ES-D39; the reason names the rule), or has a component id that another file
   with another contract id already holds (the first by the order of `folders` and then by file name wins).
+- Two or more files that give the same component id and the same contract id are one ref, listed once (`EO-D52`).
+  `describe` and `start` of it raise `ComponentFailed`, and the reason names every file that defines it, a broken one
+  too. No file wins, whatever the order of `folders`. The same component id with another contract id is another ref.
+  Remove or rename all but one file.
 - A file that gives no component id or no usable contract id, a `*.yaml` file with no descriptor (a file that is not
   YAML, is not a map, or has none of the keys), and a file that is not UTF-8 text make `discover` raise `DiscoverFailed`,
   and the reason names the file. Remove or repair the file.

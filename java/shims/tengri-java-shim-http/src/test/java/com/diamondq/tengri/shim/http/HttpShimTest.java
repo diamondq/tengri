@@ -243,24 +243,70 @@ class HttpShimTest {
     assertThrows(ComponentFailedException.class, () -> mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")));
   }
 
-  @Test
-  void jp_d1_two_files_with_one_id_and_one_contract_the_first_folder_wins() throws Exception {
-    write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.First", "{from: one}"));
-    write(mTwo, "a.yaml", file("same", "com.diamondq.tengri.test.First", "{from: two}"));
-    config(mOne, mTwo);
-    assertEquals(List.of("same:com.diamondq.tengri.test.First"), ids(mShim.discover(null).components()));
-    assertEquals("one", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")).capabilities().get("from").text());
-    config(mTwo, mOne);
-    assertEquals("two", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")).capabilities().get("from").text());
+  private static final String GREETER = "com.diamondq.tengri.test.Greeter";
+
+  private void assertDuplicateFails(ComponentRef ref, List<Path> named) throws Exception {
+    assertEquals(1, ids(mShim.discover(null).components()).stream().filter(i -> i.equals(ref.componentId() + ":" + ref.contractId()))
+      .count());
+    for (ComponentFailedException ex : new ComponentFailedException[] {assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(ref)), assertThrows(ComponentFailedException.class, () -> mShim.start(ref, new ComponentConfig(
+        Map.of("baseUrl", "http://localhost:1"))))}) {
+      assertEquals(ref.componentId(), ex.componentId());
+      for (Path p : named)
+        assertTrue(ex.reason().contains(p.toString()), ex.reason());
+    }
   }
 
   @Test
-  void jp_d1_two_files_with_one_id_in_one_folder_the_first_file_name_wins() throws Exception {
-    write(mOne, "b.yaml", file("same", "com.diamondq.tengri.test.Greeter", "{from: b}"));
-    write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.Greeter", "{from: a}"));
+  void eo_d52_two_files_with_one_id_and_one_contract_are_listed_once_and_fail() throws Exception {
+    Path one = write(mOne, "a.yaml", file("same", GREETER, "{from: one}"));
+    Path two = write(mTwo, "a.yaml", file("same", GREETER, "{from: two}"));
+    config(mOne, mTwo);
+    assertEquals(List.of("same:" + GREETER), ids(mShim.discover(null).components()));
+    assertDuplicateFails(new ComponentRef("same", GREETER), List.of(one, two));
+    // no file wins, whatever the order
+    config(mTwo, mOne);
+    assertDuplicateFails(new ComponentRef("same", GREETER), List.of(one, two));
+  }
+
+  @Test
+  void eo_d52_two_files_in_one_folder_fail() throws Exception {
+    Path b = write(mOne, "b.yaml", file("same", GREETER, "{from: b}"));
+    Path a = write(mOne, "a.yaml", file("same", GREETER, "{from: a}"));
     config(mOne);
-    assertEquals(List.of("same:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
-    assertEquals("a", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.Greeter")).capabilities().get("from").text());
+    assertEquals(List.of("same:" + GREETER), ids(mShim.discover(null).components()));
+    assertDuplicateFails(new ComponentRef("same", GREETER), List.of(a, b));
+  }
+
+  @Test
+  void eo_d52_three_files_are_all_named() throws Exception {
+    Path a = write(mOne, "a.yaml", file("same", GREETER, null));
+    Path b = write(mOne, "b.yaml", file("same", GREETER, null));
+    Path c = write(mTwo, "c.yaml", file("same", GREETER, null));
+    config(mOne, mTwo);
+    assertDuplicateFails(new ComponentRef("same", GREETER), List.of(a, b, c));
+  }
+
+  @Test
+  void eo_d52_a_broken_first_file_is_named_too() throws Exception {
+    Path a = write(mOne, "a.yaml", "componentId: same\ncontractId: " + GREETER + "\n");
+    Path b = write(mOne, "b.yaml", file("same", GREETER, null));
+    config(mOne);
+    assertEquals(List.of("same:" + GREETER), ids(mShim.discover(null).components()));
+    assertDuplicateFails(new ComponentRef("same", GREETER), List.of(a, b));
+  }
+
+  @Test
+  void eo_d52_the_same_id_with_another_contract_is_a_separate_ref() throws Exception {
+    Path a = write(mOne, "a.yaml", file("same", GREETER, null));
+    Path b = write(mOne, "b.yaml", file("same", "com.diamondq.tengri.test.Namer", null));
+    write(mOne, "c.yaml", file("same", GREETER, null));
+    config(mOne);
+    assertEquals(List.of("same:" + GREETER, "same:com.diamondq.tengri.test.Namer"), ids(mShim.discover(null).components()));
+    assertDuplicateFails(new ComponentRef("same", GREETER), List.of(a, mOne.resolve("c.yaml")));
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.Namer")));
+    assertTrue(ex.reason().contains(b.toString()) && ex.reason().contains(a.toString()), ex.reason());
   }
 
   @Test
