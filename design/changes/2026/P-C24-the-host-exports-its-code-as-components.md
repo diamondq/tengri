@@ -71,5 +71,5 @@ The user agreed to the proposal on 2026-12-30: the one-line `export` over the em
 3. *(done; by JE-D6)* Is an export shared by default (one object, many users), as `StartPolicy.IF_NONE` is? *Answer: yes. The default is `autoStart` true, `ownsObject` false and a factory that returns the same object, so that `find` sees it and an `ALWAYS` acquire gives a second proxy over the same object. A per-user object is the factory form (point 2).*
 4. *(done; by JE-D6)* May the host export a class by annotation scan, or only by explicit call? *Answer: only by explicit call (`JE-D1`, `JH-D5`). Whether an annotation on a class, passed to `export` by name, replaces the adapter of point 3 is `JE-Q2`, deferred.*
 5. *(done; by JE-D7)* Does `export` return something that withdraws it (point 4)? *Answer: yes, a `TengriExport` whose `close()` is `removeEmbeddedComponent`.*
-6. *(done; by JE-Q1)* Is visibility needed in the first version (point 5), or is it left out until a host needs it? *Answer: left out, as the deferred `JE-Q1`.*
+6. *(done; by JE-D6)* Is visibility needed in the first version (point 5), or is it left out until a host needs it? *Answer: left out, as the deferred `JE-Q1`.*
 7. *(done; by JE-D7)* Does `export` check at the call that the object is an instance of the contract (point 9)? *Answer: yes.*
