@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -191,7 +191,7 @@ Summary: JT-I13 Status: done Blocked By: Desc: The Tengri JAR shim lists a broke
 
 ### JT-I14 A manifest declares a dependency
 
-Summary: JT-I14 Status: in progress Blocked By: Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
+Summary: JT-I14 Status: done Blocked By: Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
 
 - *Covers:* `JT-D11`
 - *Deliverables:*
@@ -201,7 +201,7 @@ Summary: JT-I14 Status: in progress Blocked By: Desc: The manifest of a JAR may 
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I77`, `JT-I13`
-- *Evidence:* `JarShim.parseEntries` reads, for an entry of kind `instance`, `-ContractId` (required, as `JT-D9`), `-Interface`, `-Filter` and `-Shared` (`true` or `false`; anything else is a malformed entry, a fault of the component) into the `filter` and `shared` of the `ConfigEntryDescription` (`shared` is null when absent, which the host reads as true, `ES-D37`), and keeps the `-Interface` of each entry in `ComponentDef.entryClasses`; for any other kind the three headers are ignored, as `-ContractId` is. `JarShim.check` loads each `-Interface` with the loader of the JAR and makes the component a failing candidate (`JT-D10`) when the class is not found, is not an interface with `@Contract`, has a `@Contract` other than the `-ContractId` of the entry, or is defined by the JAR in its own loader (`JH-D55`). Tests in `JarShimDependencyTest` (`jt_d11_*`): the filter and shared flag are read; `shared` true, false and absent; a bad `Shared`; the headers ignored for another kind; each fault of the `-Interface`; a provider that the host starts before its consumer from a manifest filter, whose instance id is the value of the entry and resolves to the proxy of the core API (`Tengri.instanceById`); a value of the caller that wins.
+- *Evidence:* `JarShim.parseEntries` reads, for an entry of kind `instance`, `-ContractId` (required, as `JT-D9`), `-Interface`, `-Filter` and `-Shared` (`true` or `false`; anything else is a malformed entry, a fault of the component) into the `filter` and `shared` of the `ConfigEntryDescription` (`shared` is null when absent, which the host reads as true, `ES-D37`), and keeps the `-Interface` of each entry in `ComponentDef.entryClasses`; for any other kind the three headers are ignored, as `-ContractId` is. `JarShim.check` loads each `-Interface` with the loader of the JAR and makes the component a failing candidate (`JT-D10`) when the class is not found, is not an interface with `@Contract`, has a `@Contract` other than the `-ContractId` of the entry, or is defined by the JAR in its own loader (`JH-D55`). Tests in `JarShimDependencyTest` (`jt_d11_*`): the filter and shared flag are read; `shared` true, false and absent; a bad `Shared`; the headers ignored for another kind; each fault of the `-Interface`; a provider that the host starts before its consumer from a manifest filter, whose instance id is the value of the entry and resolves to the proxy of the core API (`Tengri.instanceById`); a value of the caller that wins. The declared way of use, in `tengri-java-integration-test`: `DeclaredWayTest` (27 test runs, `jt_d11_*` with the decision of the row in the name: `eo_d42`, `es_d37`, `eo_d41`, `eo_d40`, `jh_d52`) builds, with `ComponentJars` and `DeclaredRig`, a component JAR whose consumers (`DeclaredConsumer`, contract `Consumer`) have a `-Kind: instance` entry `dep` with `-ContractId`, `-Interface`, `-Filter` and `-Shared`, and providers in the JAR shim and the embedded shim. Row 1: the host fills the entry and the consumer calls the provider (both provider shims), a shared entry takes the running instance, an entry with no `-Shared` is shared and `-Shared: false` makes a new instance. Row 2: a missing provider is a `ConfigInvalid` that names `dep`, and no consumer starts. Row 5: two consumers that start at once share one provider (one constructor ran). Row 12: a slow provider of a declared entry does not block `find`, and the wait of a second consumer ends at the limit of the builder. Row 8: a declared cycle between two consumers of the JAR is a `TengriException` that names `jar:a -> jar:b -> jar:a`, leaves no instance and no reservation. Row 6: a consumer cannot stop, reconfigure or hand over a provider that the host started or that another handle made (`TengriInvalidCallException`), and its own stop does not stop the provider. Row 7: a provider that its creator handed over is stopped and reconfigured by the consumer that the host gave it to, in the four pairs of shims of the creator and the provider, and a hand-over after the fact lets the consumer stop it. No defect of the code showed. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* none
 

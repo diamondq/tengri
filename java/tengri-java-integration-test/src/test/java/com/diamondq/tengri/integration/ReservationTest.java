@@ -31,7 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * Rows 5, 8 and 12 of the matrix of P-C23 ("Direction on the tests") for the imperative way of use: two callers of
  * {@code IF_NONE} get one instance, a slow start or a slow {@code close()} does not block a {@code find}, the wait for
  * the start of another caller ends at the limit, and the cycles (EO-D40, JH-D52, JH-D57). The declared way of use is
- * tracked by JH-I77.
+ * in {@code DeclaredWayTest}.
  */
 class ReservationTest {
 
