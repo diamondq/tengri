@@ -100,6 +100,17 @@ public final class TengriImpl
    */
   private final Map<String, List<String>> dependencies = new java.util.concurrent.ConcurrentHashMap<>();
 
+  /** The order in which the instances that the host started finished starting, by instance id of the host (JH-D53 point 1). */
+  private final Map<String, Long> startOrder = new java.util.concurrent.ConcurrentHashMap<>();
+
+  private final java.util.concurrent.atomic.AtomicLong startCounter = new java.util.concurrent.atomic.AtomicLong();
+
+  /** The handles that are open: their acquire edges are read by the order of the close (JH-D53 point 2). */
+  private final java.util.Set<HandleState> openHandles = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  /** The handles that the current thread made while a shim starts an instance, so that the host learns their owner. */
+  private final ThreadLocal<List<HandleState>> handlesMade = new ThreadLocal<>();
+
   /** The ids of the instances that were handed over: any holder may stop and reconfigure them (EO-D41 point 2). */
   private final java.util.Set<String> handedOver = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -408,6 +419,7 @@ public final class TengriImpl
       startedBy.remove(instanceId);
       handedOver.remove(instanceId);
       dependencies.remove(instanceId);
+      startOrder.remove(instanceId);
     }
   }
 
@@ -430,6 +442,12 @@ public final class TengriImpl
   private final class HandleState implements TengriHandle {
 
     private volatile boolean ended;
+
+    /** The instance id of the instance that holds this handle, once its start has returned (JH-D53 point 2). */
+    private volatile String ownerId;
+
+    /** The instance ids of the providers that this handle acquired, also the ones that already ran (JH-D53 point 1). */
+    private final java.util.Set<String> acquired = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     void live() {
       if (ended) {
@@ -474,6 +492,11 @@ public final class TengriImpl
   @Override
   public TengriHandleControl newHandle() {
     HandleState state = new HandleState();
+    openHandles.add(state);
+    List<HandleState> during = handlesMade.get();
+    if (during != null) {
+      during.add(state);
+    }
     return new TengriHandleControl() {
 
       @Override
@@ -484,8 +507,59 @@ public final class TengriImpl
       @Override
       public void close() {
         state.ended = true;
+        openHandles.remove(state);
       }
     };
+  }
+
+  /**
+   * Orders the instances for the close (JH-D53 points 1 and 2): a consumer before the providers that it acquired through
+   * its handle or was given in config. The reverse of the order in which the instances finished starting breaks the
+   * ties; an instance that the host did not start counts as started before all the others. When only cycles are left,
+   * the next one in that reverse order goes first.
+   */
+  private List<Located> closeOrder(List<Located> all) {
+    // the reverse of the start across all shims: the later start comes first, and the order of listing breaks the rest
+    List<Located> pending = new ArrayList<>(all);
+    java.util.Collections.reverse(pending);
+    pending.sort(java.util.Comparator.comparingLong((Located l) -> startOrder.getOrDefault(qualify(l.shim, l.instance).instanceId(), 0L))
+      .reversed());
+    // providers by consumer
+    Map<String, java.util.Set<String>> providers = new java.util.HashMap<>();
+    for (Map.Entry<String, List<String>> edge : dependencies.entrySet()) {
+      providers.computeIfAbsent(edge.getKey(), k -> new java.util.HashSet<>()).addAll(edge.getValue());
+    }
+    for (HandleState handle : openHandles) {
+      String consumer = handle.ownerId;
+      if (consumer != null) {
+        providers.computeIfAbsent(consumer, k -> new java.util.HashSet<>()).addAll(handle.acquired);
+      }
+    }
+    List<Located> result = new ArrayList<>();
+    while (!pending.isEmpty()) {
+      Located next = null;
+      for (Located candidate : pending) {
+        String id = qualify(candidate.shim, candidate.instance).instanceId();
+        boolean consumed = false;
+        for (Located other : pending) {
+          if (other != candidate && providers.getOrDefault(qualify(other.shim, other.instance).instanceId(),
+            java.util.Set.of()).contains(id)) {
+            consumed = true;
+            break;
+          }
+        }
+        if (!consumed) {
+          next = candidate;
+          break;
+        }
+      }
+      if (next == null) {
+        next = pending.get(0);
+      }
+      pending.remove(next);
+      result.add(next);
+    }
+    return result;
   }
 
   /**
@@ -501,24 +575,28 @@ public final class TengriImpl
       return;
     }
     List<Exception> failures = new ArrayList<>();
+    // JH-D53 point 1: the consumers stop before their providers, across all shims
+    List<Located> all = new ArrayList<>();
     for (Shim shim : shims.values()) {
-      List<InstanceRef> running;
       try {
-        running = shim.shim().running();
+        for (InstanceRef instance : shim.shim().running()) {
+          all.add(new Located(shim, instance));
+        }
       }
       catch (Exception e) {
         failures.add(new TengriException("The shim " + shim.name() + " cannot list its instances", e));
-        running = List.of();
       }
-      for (InstanceRef instance : running) {
-        try {
-          shim.shim().stop(instance);
-        }
-        catch (Exception e) {
-          failures.add(new TengriException("The instance " + shim.name() + NAME_SEPARATOR + instance.instanceId()
-            + " was not stopped", e));
-        }
+    }
+    for (Located each : closeOrder(all)) {
+      try {
+        each.shim.shim().stop(each.instance);
       }
+      catch (Exception e) {
+        failures.add(new TengriException("The instance " + each.shim.name() + NAME_SEPARATOR
+          + each.instance.instanceId() + " was not stopped", e));
+      }
+    }
+    for (Shim shim : shims.values()) {
       if (shim.shim() instanceof AutoCloseable closeable) {
         try {
           closeable.close();
@@ -531,6 +609,8 @@ public final class TengriImpl
     startedBy.clear();
     handedOver.clear();
     dependencies.clear();
+    startOrder.clear();
+    openHandles.clear();
     if (!failures.isEmpty()) {
       TengriException result = new TengriException("The host did not close cleanly: " + failures.size() + " failure"
         + (failures.size() == 1 ? "" : "s"), failures.get(0));
@@ -1182,6 +1262,15 @@ public final class TengriImpl
 
     @Override
     public Optional<InstanceEntry<T>> acquire(String filter, StartPolicy policy, ComponentConfig config) {
+      Optional<InstanceEntry<T>> result = acquireInstance(filter, policy, config);
+      if (owner != null && result.isPresent()) {
+        // JH-D53 point 2: the edge from the instance of the handle to the provider, also one that already ran
+        owner.acquired.add(result.get().ref().instanceId());
+      }
+      return result;
+    }
+
+    private Optional<InstanceEntry<T>> acquireInstance(String filter, StartPolicy policy, ComponentConfig config) {
       live();
       CapabilityFilter parsed = parse(filter);
       if (policy == null || config == null) {
@@ -1516,7 +1605,21 @@ public final class TengriImpl
       List<String> providers = new ArrayList<>();
       filled = fillDependencies(description.entries(), filled, providers);
       checkConfig(description.entries(), filled.settings());
-      InstanceRef made = shim.shim().start(component, filled);
+      List<HandleState> previousHandles = handlesMade.get();
+      List<HandleState> madeHandles = new ArrayList<>();
+      handlesMade.set(madeHandles);
+      InstanceRef made;
+      try {
+        made = shim.shim().start(component, filled);
+      }
+      finally {
+        if (previousHandles == null) {
+          handlesMade.remove();
+        }
+        else {
+          handlesMade.set(previousHandles);
+        }
+      }
       // the own values of the instance are the truth (EO-D24 point 3): a mismatch stops it and tries the next
       if (!filter.matches(plain(made.capabilities(), component.componentId()), types)) {
         shim.shim().stop(made);
@@ -1524,6 +1627,10 @@ public final class TengriImpl
       }
       Object object = resolveWithLimit(shim, made);
       InstanceRef qualified = qualify(shim, made);
+      startOrder.put(qualified.instanceId(), startCounter.incrementAndGet());
+      for (HandleState handle : madeHandles) {
+        handle.ownerId = qualified.instanceId();
+      }
       if (!providers.isEmpty()) {
         // EO-D42 point 3: the edge from the component to its providers, for the order of the close (JH-D53)
         dependencies.put(qualified.instanceId(), List.copyOf(providers));

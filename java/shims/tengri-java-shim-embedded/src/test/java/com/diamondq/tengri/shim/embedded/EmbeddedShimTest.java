@@ -281,6 +281,46 @@ class EmbeddedShimTest {
     assertThrows(InstanceNotFoundException.class, () -> shim.resolve(a));
   }
 
+  @Test
+  void jh_d53_a_close_that_throws_is_component_failed_from_stop_and_the_instance_is_gone() throws Exception {
+    Greeter bad = new BadClose();
+    EmbeddedShim shim = configured(EmbeddedComponent.of("bad", Greeter.class, null, null, false, true, c -> bad));
+    InstanceRef a = shim.start(ref("bad"), null);
+    ComponentFailedException e = assertThrows(ComponentFailedException.class, () -> shim.stop(a));
+    assertTrue(e.reason().contains("no close"), e.reason());
+    assertTrue(shim.running().isEmpty());
+    assertThrows(InstanceNotFoundException.class, () -> shim.resolve(a));
+    // a second stop does nothing
+    shim.stop(a);
+  }
+
+  @Test
+  void jh_d53_the_close_of_the_shim_stops_every_instance_when_one_close_throws() throws Exception {
+    Closing good = new Closing("good");
+    EmbeddedShim shim = configured(EmbeddedComponent.of("bad", Greeter.class, null, null, false, true, c -> new BadClose()),
+      EmbeddedComponent.of("good", Greeter.class, null, null, false, true, c -> good));
+    shim.start(ref("bad"), null);
+    shim.start(ref("good"), null);
+    shim.close();
+    assertEquals(1, good.closed);
+    assertTrue(shim.running().isEmpty());
+  }
+
+  /** An instance whose close() throws. */
+  static final class BadClose
+    implements Greeter, AutoCloseable {
+
+    @Override
+    public String greet() {
+      return "bad";
+    }
+
+    @Override
+    public void close() throws Exception {
+      throw new Exception("no close");
+    }
+  }
+
   // ---- JE-D3 point 3: restart and reconfigure ----
 
   @Test

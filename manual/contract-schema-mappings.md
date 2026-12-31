@@ -348,7 +348,10 @@ methods:
   `filter` stays as above. `describe` may raise `ComponentFailed` for a component that is broken, and `discover` may
   raise the checked error `DiscoverFailed` (`reason`) for a fault that leaves no component to attach to (ES-D37).
 - **The close of the host (JH-D34, JH-I45).** `Tengri` implements `AutoCloseable`. `close()` stops every running instance
-  of every shim, and then closes each shim that is `AutoCloseable`. An instance
+  of every shim, and then closes each shim that is `AutoCloseable`. A consumer stops before the providers that it
+  acquired through its handle (also one that already ran) or was given in config (JH-D53); the reverse of the start,
+  across all shims, breaks ties and cycles. A `close()` of a component that throws is `ComponentFailed` from `stop`, and
+  the instance is gone all the same. An instance
   that fails to stop does not prevent the others from stopping: the failures are collected and raised at the end as one
   `TengriException` (the first is its cause, the others are suppressed). A second `close()` does nothing. A call on an
   object whose instance has stopped raises `IllegalStateException`, the Java error for an instance that is gone.

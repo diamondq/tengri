@@ -165,7 +165,7 @@ public final class EmbeddedShim
       }
     }
     for (Instance inst : gone)
-      finish(inst);
+      finishQuietly(inst);
   }
 
   private static ComponentRef ref(EmbeddedComponent component) {
@@ -435,10 +435,24 @@ public final class EmbeddedShim
   }
 
   /** Closes the object of a detached instance, which runs component code, so call it without the lock. */
-  private void finish(Instance inst) {
-    closeObject(inst);
-    // JH-D51 point 4: the handle works until the close() of the object has returned
-    if (inst.control != null) inst.control.close();
+  private void finish(Instance inst) throws ComponentFailedException {
+    try {
+      closeOrFail(inst.component, inst.target, inst.id);
+    }
+    finally {
+      // JH-D51 point 4: the handle works until the close() of the object has returned, or has failed
+      if (inst.control != null) inst.control.close();
+    }
+  }
+
+  /** Finishes an instance when nobody waits for the failure: it is logged. */
+  private void finishQuietly(Instance inst) {
+    try {
+      finish(inst);
+    }
+    catch (ComponentFailedException ex) {
+      LOG.log(Level.WARNING, "The instance of " + inst.id + " did not close: " + ex.reason());
+    }
   }
 
   /** Marks an instance as busy with a restart or a reconfigure: a second one at the same time fails. Call it with the lock. */
@@ -455,18 +469,27 @@ public final class EmbeddedShim
     }
   }
 
-  /** Closes the object of an instance when it is an {@link AutoCloseable} and the component owns it (JE-D3 point 2). */
-  private static void closeObject(Instance inst) {
-    closeObject(inst.component, inst.target, inst.id);
+  /**
+   * Closes a stray object (a failed start or restart), which the component owns
+   * (JE-D3 point 2): a failure is logged, because no stop is waiting for it.
+   */
+  private static void closeObject(EmbeddedComponent component, Object object, String id) {
+    try {
+      closeOrFail(component, object, id);
+    }
+    catch (ComponentFailedException ex) {
+      LOG.log(Level.WARNING, "The instance of " + id + " did not close: " + ex.reason());
+    }
   }
 
-  private static void closeObject(EmbeddedComponent component, Object object, String id) {
+  /** JH-D53 point 3: a close() that throws is a ComponentFailed, and the instance is gone all the same. */
+  private static void closeOrFail(EmbeddedComponent component, Object object, String id) throws ComponentFailedException {
     if (component.ownsObject() && object instanceof AutoCloseable c) {
       try {
         c.close();
       }
       catch (Exception ex) {
-        LOG.log(Level.WARNING, "The instance of " + id + " did not close: " + ex);
+        throw new ComponentFailedException(id, "close() failed: " + ex);
       }
     }
   }
@@ -490,7 +513,7 @@ public final class EmbeddedShim
   }
 
   @Override
-  public void stop(InstanceRef instance) {
+  public void stop(InstanceRef instance) throws ComponentFailedException {
     Instance inst;
     synchronized (mLock) {
       configured();
@@ -700,6 +723,6 @@ public final class EmbeddedShim
     }
     // JH-D52 point 1: close() of the objects runs outside the lock
     for (Instance inst : gone)
-      finish(inst);
+      finishQuietly(inst);
   }
 }

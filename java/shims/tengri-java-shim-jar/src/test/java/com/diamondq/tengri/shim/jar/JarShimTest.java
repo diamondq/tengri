@@ -912,6 +912,23 @@ class JarShimTest {
   }
 
   @Test
+  void jh_d53_a_close_that_throws_is_component_failed_from_stop_and_the_instance_is_gone() throws Exception {
+    String bad = PRE + "A implements com.diamondq.tengri.shim.jar.Greeter, AutoCloseable { public A(ComponentConfig c) { } "
+      + "public String greet() { return \"a\"; } public void close() throws Exception { throw new Exception(\"no close\"); } }";
+    jar("a.jar", compile(sources("A", bad)), cat(components("a"), greeterHeaders("a", "A")));
+    shim();
+    InstanceRef inst = mShim.start(greeterRef("a"), settings());
+    Greeter object = (Greeter) mShim.resolve(inst);
+    ComponentFailedException e = assertThrows(ComponentFailedException.class, () -> mShim.stop(inst));
+    assertTrue(e.reason().contains("no close"), e.reason());
+    assertTrue(mShim.running().isEmpty());
+    assertEquals(0, mShim.openLoaders());
+    assertThrows(IllegalStateException.class, object::greet);
+    // a second stop does nothing
+    mShim.stop(inst);
+  }
+
+  @Test
   void jh_d41_a_stopped_instance_makes_its_proxy_raise() throws Exception {
     jar("a.jar", compile(sources("A", greeter("A", "a"))), cat(components("a"), greeterHeaders("a", "A")));
     shim();

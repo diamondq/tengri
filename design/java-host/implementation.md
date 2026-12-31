@@ -1192,7 +1192,7 @@ Summary: JH-I77 Status: done Blocked By: Desc: `Shim.yaml` gets the filter and t
 
 ### JH-I78 The close order and a failing close
 
-Summary: JH-I78 Status: todo Blocked By: Desc: `close()` stops consumers before the providers they acquired or were given, and a `close()` of a component that throws surfaces from `stop`.
+Summary: JH-I78 Status: done Blocked By: Desc: `close()` stops consumers before the providers they acquired or were given, and a `close()` of a component that throws surfaces from `stop`.
 
 - *Covers:* `JH-D53`
 - *Deliverables:*
@@ -1202,6 +1202,7 @@ Summary: JH-I78 Status: todo Blocked By: Desc: `close()` stops consumers before 
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I77`
+- *Evidence:* `TengriImpl` records the order in which the instances that it started finished starting (`startOrder`), makes each handle remember the providers that it acquired (`HandleState.acquired`, also a provider that already ran) and learns the instance that holds a handle from the handles that `newHandle` made during `shim.start` (`HandleState.ownerId`). `close()` lists the running instances of all shims and stops them in `closeOrder`: a consumer before the providers of its config edges (`dependencies`) and of its handle, the reverse of the start for ties, and the next one in that order when only a cycle is left. `EmbeddedShim.stop` and `JarShim.stop` raise `ComponentFailed` for a `close()` that throws, after the handle is closed and the instance is removed; the close of the shim and the removal of a component log it. Tests: `CloseOrderTest` (`jh_d53_*`, 8 tests: the plain reverse, a provider that started first, a provider that started late, a config edge, a cycle, edges forgotten on stop, a failing stop, a failing close in the close of the host), `EmbeddedShimTest` and `JarShimTest` (`jh_d53_*`, a close that throws). `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* none
 
 ### JH-I79 A shared contract and the mismatch error
