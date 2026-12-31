@@ -44,6 +44,17 @@ class DeclaredDependencyTest {
     final Set<String> failing = new HashSet<>();
     final List<String> order = new ArrayList<>();
     final Map<String, ComponentConfig> configOf = new java.util.HashMap<>();
+    /** The components whose object is not an instance of their contract class (JH-D55). */
+    final Set<String> wrong = new HashSet<>();
+    boolean failReconfigure;
+
+    @Override
+    public void reconfigure(InstanceRef instance, ComponentConfig config) {
+      if (failReconfigure) {
+        throw new IllegalStateException("boom reconfigure");
+      }
+      super.reconfigure(instance, config);
+    }
 
     DepShim() {
       super("i");
@@ -63,6 +74,9 @@ class DeclaredDependencyTest {
       order.add(component.componentId());
       configOf.put(component.componentId(), config);
       InstanceRef made = super.start(component, config);
+      if (wrong.contains(component.componentId())) {
+        objects.put(made.instanceId(), "not a greeter");
+      }
       if (CONSUMER.equals(component.contractId())) {
         objects.put(made.instanceId(), (Consumer) () -> "consumer");
       }

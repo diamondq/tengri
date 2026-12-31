@@ -1281,7 +1281,7 @@ Summary: JH-I89 Status: done Blocked By: Desc: A shim whose `discover` raises `D
 
 ### JH-I90 A failed start releases what it took, and reconfigure fills dependencies
 
-Summary: JH-I90 Status: todo Blocked By: Desc: The host stops an instance that fails the check of its contract class, stops the providers it started for a consumer whose start fails, and fills a declared dependency on `reconfigure` as it does on `start`.
+Summary: JH-I90 Status: done Blocked By: Desc: The host stops an instance that fails the check of its contract class, stops the providers it started for a consumer whose start fails, and fills a declared dependency on `reconfigure` as it does on `start`.
 
 - *Covers:* `EO-D51`
 - *Deliverables:*
@@ -1290,8 +1290,8 @@ Summary: JH-I90 Status: todo Blocked By: Desc: The host stops an instance that f
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the host
 - *Implementation Item Dependencies:* `JH-I77`, `JH-I78`
-- *Evidence:*
-- *Known gaps:*
+- *Evidence:* in `TengriImpl` (`java/tengri-java-impl`): `startReserved` stops the providers that `fillDependencies` started when the config check, the shim start or a filter mismatch fails, and the instance that `resultOf` refuses (JH-D55) is stopped through `stopInstance` before the error is raised; `reconfigureInstance` now calls `fillDependencies`, records the new edges, and stops the providers that it started when it fails before the shim accepts the config; `stopProviders` stops them last started first. A provider counts as started by the call when its `startOrder` is newer than the counter before the acquire. New `FailedStartTest` (`eo_d51_*`, 8 tests) and a `wrong`/`failReconfigure` option in `DepShim` of `DeclaredDependencyTest`. The existing `jh_d55_a_contract_class_of_another_loader_*` test in `ContractLoaderTest` (`tengri-java-integration-test`) expected the refused instance to stay running and `find` to meet the mismatch; it now expects `find` to return an empty list. `./mvnw.cmd -q install` passes.
+- *Known gaps:* [accepted: the item names providers only] the handles that a refused or failed instance made during its own start are not closed; a provider that another thread started while this call waited for it counts as started by this call only if its start order is newer than the counter read before the acquire, so a concurrent start of the same provider can be stopped by the failing consumer.
 - *Manual:* none: the cleanup of a failed start changes no documented behaviour
 
 ### JH-I91 A component gets the proxy of a declared dependency from its handle
