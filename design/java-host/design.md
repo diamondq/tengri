@@ -501,7 +501,7 @@
      was set), so a shim reports an unreadable source with `tengri.listener().unreadable(source, error)`.
   3. An error that a listener method throws is logged and does not change the call that reported it.
 
-- **JH-D68** *(approved; modifies JH-D51)* **A component gets the proxy of a declared dependency from its handle.**
+- **JH-D68** *(approved; modifies JH-D51; modified by JH-D70)* **A component gets the proxy of a declared dependency from its handle.**
   This is how component code gets the proxy that `ES-D36` point 2 promises, for point 8 of `P-C39`:
   1. `ComponentConfig` stays text (`EO-D15` point 4): the value of an `instance` entry that the constructor reads is
      the instance id. The shims do not put a proxy into it.
@@ -525,6 +525,14 @@
      words "or on an instance with no object (`JH-D42` point 4)" of `JH-D41` point 6 no longer apply.
   3. A `restart` that fails before the old object is closed (the running calls do not finish in time) keeps the old
      object and the instance, as `JH-D42` point 4 says.
+
+- **JH-D70** *(approved; modifies JH-D68)* **The handle resolves a dependency when the config is bound.**
+  This states what `JH-D68` leaves open (`P-C39`):
+  1. The handle resolves the proxy of each `instance` entry that has a value when the shim binds the config to it
+     (before `attach` and before a `reconfigure`), while the host knows that the instance runs. `dependency` gives
+     that proxy for as long as the config stays. A provider that stops later still gives it, and the next call through
+     it raises the error of an instance that is gone (`JH-D68` point 4, `EO-D34` point 4).
+  2. An `instance` entry that has no value (an optional entry with no filter, `EO-D42` point 3) gives null.
 
 ## Questions
 

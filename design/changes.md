@@ -19,7 +19,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  | `JH-D61`, `JH-D62`, `JH-D63`, `JH-D64`, `JH-D65`, `JH-I81`, `JH-I82` |
-| [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  | `EO-D50`, `EO-D51`, `JT-D14`, `JE-D9`, `JH-D68`, `JH-I89`, `JH-I90`, `JH-I91`, `JH-I92`, `JT-I19`, `JE-I16`, `JP-I25`, `JX-I29`, `JE-D10`, `JE-I17`, `JH-D69`, `JE-I18`, `JT-I20` |
+| [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  | `EO-D50`, `EO-D51`, `JT-D14`, `JE-D9`, `JH-D68`, `JH-I89`, `JH-I90`, `JH-I91`, `JH-I92`, `JT-I19`, `JE-I16`, `JP-I25`, `JX-I29`, `JE-D10`, `JE-I17`, `JH-D69`, `JE-I18`, `JT-I20`, `JH-D70`, `JH-I93` |
 
 ### done (32)
 

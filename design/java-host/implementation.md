@@ -1325,6 +1325,22 @@ Summary: JH-I92 Status: todo Blocked By: Desc: `ComponentJars` makes its tempora
 - *Known gaps:*
 - *Manual:* none: a test helper
 
+### JH-I93 The handle resolves a dependency when the config is bound
+
+Summary: JH-I93 Status: todo Blocked By: Desc: The handle takes the proxy of each valued `instance` entry when the config is bound, so a provider that stops later still gives its proxy, and an entry with no value gives null.
+
+- *Covers:* `JH-D70`
+- *Deliverables:*
+  - Code: `TengriHandleControl.bind` resolves the proxy of every `instance` entry that has a value, while the provider runs, and `dependency` gives that proxy until the next bind; the lookup at the call of `dependency` goes; an entry with no value gives null; the javadoc of `dependency` and `manual/jar-components.md` and `manual/embedded-components.md` say so
+  - Unit tests: `jh_d70_*`: a provider that stops before the first `dependency` call still gives its proxy and the next call raises the error of an instance that is gone; an entry with no value gives null; a rebind after a `reconfigure` gives the proxy of the new value; the existing `jh_d68_*` test of a stopped provider changes (to list in the Evidence)
+  - Manual: `manual/jar-components.md` and `manual/embedded-components.md`
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I91`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`, `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -1457,3 +1473,4 @@ Summary: JH-I92 Status: todo Blocked By: Desc: `ComponentJars` makes its tempora
 | `EO-D51` | `JH-I90` | `eo_d51_*` |
 | `JH-D68` | `JH-I91` | `jh_d68_*` |
 | `JH-D69` | `JE-I18`, `JT-I20` | `jh_d69_*` |
+| `JH-D70` | `JH-I93` | `jh_d70_*` |
