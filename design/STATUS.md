@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 2 | 2 | 33 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 237 | · | · | 10 | · | 178 | · | 9 | 2 | · | 94% |
+| **P: All of tengri** |  | 2 | 2 | 33 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 237 | · | · | 10 | · | 179 | · | 9 | 1 | · | 95% |
 | &nbsp;&nbsp;Project-scoped |  | 2 | 1 | 24 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 3 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 116 | · | · | 5 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 38 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 23 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 121 | · | · | 5 | · | 172 | · | 9 | 2 | · | 94% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 66 | · | · | 4 | · | 86 | · | 4 | 2 | · | 93% |
+| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 121 | · | · | 5 | · | 173 | · | 9 | 1 | · | 95% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 66 | · | · | 4 | · | 87 | · | 4 | 1 | · | 95% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | 2 | · | · | · | · | · | · | 10 | · | · | · | · | 17 | · | 1 | · | · | 94% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | 1 | · | · | · | · | · | · | 13 | · | · | · | · | 18 | · | 2 | · | · | 90% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) ([archive](java-http-shim/archive.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 19 | · | · | 1 | · | 24 | · | 1 | · | · | 96% |
@@ -26,16 +26,15 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | Change | Status | Scope | Spawned | Description |
 |---|---|---|---|---|
 | [P-C1 Component ecosystem: concepts and direction](changes/2026/P-C1-component-ecosystem-concepts.md) | open | project |  | Record what tengri is: an open-source component ecosystem that lets host languages use components written in any language, embedded, local or remote. |
-| [P-C18 Test support, config forms, a list of available components and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | accepted | project | 12 done, `JH-I85`, `JH-I86`, `JH-I87`, `JH-I88`, `JT-I15`, `JT-I16`, `JE-I14`, `JP-I22`, `JX-I26` | Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
+| [P-C18 Test support, config forms, a list of available components and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | accepted | project | 13 done, `JH-I85`, `JH-I86`, `JH-I88`, `JT-I15`, `JT-I16`, `JE-I14`, `JP-I22`, `JX-I26` | Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | accepted | JH | 5 done, `JH-I81`, `JH-I82` | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C35 A remote host joins as one distributable system](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | open | project |  | Explore a remote Tengri host, a running process of its own with its own shims and components, that takes part with the local host as one distributable system, so that a component on either side finds, creates and uses a component on the other. |
 
 ## Blocked items
 
-<details><summary>Host (<code>JH-</code>): 2 blocked</summary>
+<details><summary>Host (<code>JH-</code>): 1 blocked</summary>
 
 - `JH-I82` waits on `JH-I81` (item (todo)): Each tool is enabled module by module, with the formatter applied once in its own commit and each rule switched on when the code passes it.
-- `JH-I88` waits on `JH-I87` (item (todo)): `ComponentConformanceTest<T>` is a JUnit 5 base class that a component author subclasses to run the checks that hold for every component.
 
 </details>
 
@@ -52,7 +51,6 @@ Nothing blocked waits on a person.
 | Blocker | Kind | Blocks | Items | Defined at |
 |---|---|---:|---|---|
 | `JH-I81` | item (todo) | 1 | `JH-I82` |  |
-| `JH-I87` | item (todo) | 1 | `JH-I88` |  |
 
 ## Build order
 
@@ -60,7 +58,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` + `JP` + `JT` | nothing | 128 / 137 |
+| 1 | `JH` + `JP` + `JT` | nothing | 129 / 137 |
 | 2 | `EH` | `JP` | 3 / 3 |
 | 3 | `JE` | `JH` | 17 / 18 |
 | 4 | `JX` | `JH`, `JP`, `JT` | 27 / 28 |

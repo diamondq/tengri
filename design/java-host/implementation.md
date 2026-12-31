@@ -1345,7 +1345,7 @@ Coverage rows:
 
 ### JH-I87 The fake component of the test support
 
-Summary: JH-I87 Status: todo Blocked By: Desc: `FakeComponent` makes a scripted, recording proxy over the interface of any contract.
+Summary: JH-I87 Status: done Blocked By: Desc: `FakeComponent` makes a scripted, recording proxy over the interface of any contract.
 
 - *Covers:* `JH-D67`
 - *Deliverables:*
@@ -1355,6 +1355,7 @@ Summary: JH-I87 Status: todo Blocked By: Desc: `FakeComponent` makes a scripted,
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I80`
+- *Evidence:* `FakeComponent<T>` (`FakeComponent.of(Contract.class)`, `proxy()`, `returns`, `throwing`, `blocking` with a `Block` that has `awaitEntered` and `release`, `calls()`, `calls(method)`) in `tengri-java-test-support`, which depends on the API only; `FakeComponentTest` `jh_d67_value`, `jh_d67_error`, `jh_d67_blockAndRelease`, `jh_d67_recordedCalls`, `jh_d67_unscriptedMethodFailsWithItsName`, `jh_d67_componentAndAnyResultsAreTheScriptedValues`, `jh_d67_badScripts`; `manual/test-support.md` is new; `./mvnw.cmd -q install` passes for the whole reactor
 - *Known gaps:*
 - *Manual:* `manual/test-support.md`
 
@@ -1363,7 +1364,7 @@ Coverage rows:
 
 ### JH-I88 The conformance test of the test support
 
-Summary: JH-I88 Status: blocked Blocked By: JH-I87 Desc: `ComponentConformanceTest<T>` is a JUnit 5 base class that a component author subclasses to run the checks that hold for every component.
+Summary: JH-I88 Status: todo Blocked By: Desc: `ComponentConformanceTest<T>` is a JUnit 5 base class that a component author subclasses to run the checks that hold for every component.
 
 - *Covers:* `JH-D67`
 - *Deliverables:*
