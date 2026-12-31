@@ -96,6 +96,22 @@ public interface ComponentFinder<T> {
   void restart(InstanceEntry<T> instance);
 
   /**
+   * Lists the components of the contract, running or not, with the description of each (EO-D46, JH-D66 point 3). It
+   * starts nothing and does not say whether an instance runs. A null or blank filter lists every component; any other
+   * filter is the capability filter (ES-D11) applied to the described values of each component, as {@code acquire}
+   * applies it. The order is the shims in order, then the components of a shim by their ids (EO-D39 point 1).
+   * {@code describe} runs once for each component at each call, with no cache. A component that cannot be described
+   * is left out and reported to the host listener (EO-D46 point 4, JH-D54).
+   *
+   * @param filter the capability filter (ES-D11), or null or blank for every component
+   * @return a new list of the components, empty when none match
+   * @throws TengriInvalidCallException when the filter is a malformed filter
+   * @throws TengriException when a shim cannot discover its components (the cause is the error of the shim), is not
+   *         configured, or fails to authenticate
+   */
+  List<ComponentEntry> components(String filter);
+
+  /**
    * Gives the instance of an instance of this contract that the host knows (JH-D40 point 4,
    * JH-D31 point 2). It is {@link Tengri#instanceOf(Object)} limited to this contract.
    *

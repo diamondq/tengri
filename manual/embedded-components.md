@@ -1,4 +1,4 @@
-<!-- covers: JH-I84, JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68, JH-I93, JH-D70, JE-I14, EO-D44 -->
+<!-- covers: JH-I84, JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68, JH-I93, JH-D70, JE-I14, EO-D44, JH-I85, EO-D46, JH-D66 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -78,6 +78,19 @@ see the answer. When the method returns `null`, or the object does not implement
 registration stand, also after an earlier answer. The host adds `componentId` itself, so an answer never holds it. If the call throws,
 `start` fails with `ComponentFailedException` and no instance is made, and a failed `reconfigure` keeps the old object,
 config and values (a failed `restart` removes the instance, see "The factory and the config").
+
+## Listing the components
+
+`finder(Contract.class).components(filter)` lists the components of the contract that the shims could start, running or
+not, as `ComponentEntry` values (the `ComponentRef` and the `ComponentDescription` of each). It starts nothing and does not
+say whether an instance runs: use `find` for that. A null or blank filter lists every component; any other filter is the
+capability filter applied to the described values of each component, as `acquire` applies it. The order is the shims in
+order, then the components of a shim by their ids.
+
+`describe` runs for each component at each call, with no cache, so a component whose description changes is listed with
+its new description at the next call. A component that cannot be described (its `describe` raises `ComponentFailed`, as a
+failing candidate does) is left out of the list and reported to the listener of the host. A shim whose `discover` fails
+fails the call.
 
 ## Auto start
 

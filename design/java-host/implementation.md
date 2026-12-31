@@ -1308,7 +1308,7 @@ Coverage rows:
 
 ### JH-I85 The list of the available components
 
-Summary: JH-I85 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `components(String filter)`, which lists the components of a contract with their descriptions and starts nothing.
+Summary: JH-I85 Status: done Blocked By: Desc: `ComponentFinder<T>` has `components(String filter)`, which lists the components of a contract with their descriptions and starts nothing.
 
 - *Covers:* `EO-D46`, `JH-D66`
 - *Deliverables:*
@@ -1319,6 +1319,7 @@ Summary: JH-I85 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `compone
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I76`
 - *Known gaps:*
+- *Evidence:* the record `ComponentEntry` and `ComponentFinder.components(String)` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/`; `ShimProvider.components` in `java/tengri-java-impl/src/main/java/com/diamondq/tengri/TengriImpl.java` (the filter of `acquire` on the described values, `candidates()` for the order of `EO-D39` point 1, a component whose `describe` fails is left out and reported to the listener, a failed `discover` fails the call); the tests `ComponentsListTest` (`eo_d46_*`, `jh_d66_*`) in `java/tengri-java-impl/src/test/java/com/diamondq/tengri/`; the section "Listing the components" in `manual/embedded-components.md`.
 - *Manual:* `manual/embedded-components.md`
 
 Coverage rows:

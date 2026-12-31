@@ -1550,6 +1550,42 @@ public final class TengriImpl
     }
 
     @Override
+    public List<ComponentEntry> components(String filter) {
+      live();
+      CapabilityFilter parsed = parse(filter);
+      List<ComponentEntry> result = new ArrayList<>();
+      // EO-D46 point 4: a component that cannot be described is left out and reported, as acquire passes it over
+      List<TengriException> passedOver = new ArrayList<>();
+      List<String> passedOverIds = new ArrayList<>();
+      for (Candidate candidate : candidates()) {
+        ComponentRef component = candidate.component();
+        ComponentDescription description;
+        try {
+          description = candidate.shim().shim().describe(component);
+        }
+        catch (ShimNotConfiguredException | AuthenticationFailedException e) {
+          throw new TengriException("The component " + component.componentId() + " cannot be described", e);
+        }
+        catch (ComponentNotFoundException | ComponentFailedException e) {
+          passedOver.add(new TengriException("The component " + component.componentId() + " cannot be described", e));
+          passedOverIds.add(component.componentId());
+          continue;
+        }
+        catch (TengriException e) {
+          passedOver.add(e);
+          passedOverIds.add(component.componentId());
+          continue;
+        }
+        // EO-D46 point 2: the filter is applied to the described values, as acquire applies it
+        if (parsed.matches(plain(description.capabilities(), component.componentId()), types)) {
+          result.add(new ComponentEntry(component, description));
+        }
+      }
+      report(passedOver, passedOverIds);
+      return result;
+    }
+
+    @Override
     public Optional<InstanceEntry<T>> instanceOf(Object component) {
       live();
       Optional<InstanceEntry<Object>> known = knownInstance(component);
