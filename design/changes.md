@@ -15,14 +15,13 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C35](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | A remote host joins as one distributable system | project | 2026-12-30 |  |  |
 | [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  |  |
 
-### accepted (2)
+### accepted (1)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  | `JH-D61`, `JH-D62`, `JH-D63`, `JH-D64`, `JH-D65`, `JH-I81`, `JH-I82` |
-| [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  | `EO-D47`, `JP-D19`, `EH-D13`, `JX-D13`, `EX-D23`, `JE-D8`, `JT-D13`, `JP-I23`, `JX-I27`, `JE-I15`, `JT-I17`, `ES-D39`, `EO-D48`, `JP-I24`, `JX-I28`, `JT-I18` |
 
-### done (31)
+### done (32)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -57,3 +56,4 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C32](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | Overloads of two imported types that have one simple name | project | 2026-12-29 |  | `JH-I71` |
 | [P-C33](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | The HTTP and process shims find a family error outside the packages they search | project | 2026-12-29 |  | `EH-D12`, `EX-D19`, `JP-I19`, `JX-I20` |
 | [P-C34](changes/2026/P-C34-open-points-from-the-instance-handle-work.md) | Open points from the work on instances without children | project | 2026-12-30 |  | `EO-D37`, `EX-D20`, `JT-D9`, `JT-I12`, `JX-I22`, `JP-I21` |
+| [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  | `EO-D47`, `JP-D19`, `EH-D13`, `JX-D13`, `EX-D23`, `JE-D8`, `JT-D13`, `JP-I23`, `JX-I27`, `JE-I15`, `JT-I17`, `ES-D39`, `EO-D48`, `JP-I24`, `JX-I28`, `JT-I18` |
