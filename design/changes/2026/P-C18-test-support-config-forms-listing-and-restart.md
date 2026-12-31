@@ -1,10 +1,10 @@
 # P-C18 Test support, config forms, a list of available components and a host restart
 
-Summary: P-C18 Status: accepted Scope: project Desc: Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs.
+Summary: P-C18 Status: done Scope: project Desc: Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs.
 
 - *Created:* 2026-12-28
 - *Spawned:* `ES-D38`, `EO-D43`, `EO-D44`, `EO-D45`, `EO-D46`, `JH-D66`, `JH-D67`, `JT-D12`, `JP-D18`, `JX-D12`, `JH-I83`, `JH-I84`, `JH-I85`, `JH-I86`, `JH-I87`, `JH-I88`, `JT-I15`, `JT-I16`, `JE-I14`, `JP-I22`, `JX-I26`
-- *Outcome:*
+- *Outcome:* The four needs are settled and implemented (approved by the user). The Java test support has `FakeComponent` and `ComponentConformanceTest`, run across the embedded and Tengri JAR shims (`JH-D67`; `JH-I87`, `JH-I88`). Config entries have the `decimal` kind and the list encoding `ConfigTexts`, which the host checks for every config value and the HTTP, process and Tengri JAR shims read (`EO-D43`, `JT-D12`, `JP-D18`, `JX-D12`; `JH-I83`, `JT-I16`, `JP-I22`, `JX-I26`). `ComponentFinder` lists the available components (`EO-D46`; `JH-I85`) and restarts an instance, closing the old object at once and passing no config at a restart (`EO-D44`, `JH-D66`, `JH-D71`; `JH-I84`, `JE-I14`, `JT-I15`). `NotRestartable` is removed (`EO-D45`; `JH-I86`).
 
 Source: the run of medialy's `medialy-AP-I76` (the voice designer on Tengri), where the user chose "add to Tengri" for these four needs (`medialy-AP-D108`, tracked by `medialy-P-C119`).
 
