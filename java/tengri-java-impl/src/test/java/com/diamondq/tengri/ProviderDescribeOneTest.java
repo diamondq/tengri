@@ -106,12 +106,22 @@ class ProviderDescribeOneTest {
   }
 
   @Test
-  void eo_d29_a_component_that_cannot_be_described_fails_the_call() {
+  void eo_d39_a_component_that_cannot_be_described_goes_on_to_the_next_candidate() {
+    // EO-D39 point 2 modifies EO-D29 point 3: the call goes on, and fails only when no candidate starts
     FailingDescribeShim shim = new FailingDescribeShim("a");
     shim.component("bad", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     shim.component("p2", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
-    assertThrows(TengriException.class, () -> finder.acquire("(x=true)", StartPolicy.ALWAYS));
+    assertEquals("p2", finder.acquire("(x=true)", StartPolicy.ALWAYS).orElseThrow().ref().component().componentId());
+  }
+
+  @Test
+  void eo_d39_when_every_component_that_matches_cannot_be_described_the_call_fails() {
+    FailingDescribeShim shim = new FailingDescribeShim("a");
+    shim.component("bad", "com.diamondq.tengri.test.Greeter", Map.of("x", flag(true)));
+    ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
+    TengriException error = assertThrows(TengriException.class, () -> finder.acquire("(x=true)", StartPolicy.ALWAYS));
+    assertTrue(error.getCause().getCause() instanceof com.diamondq.tengri.shim.ComponentNotFoundException);
     assertTrue(shim.calls.stream().noneMatch("start"::equals));
   }
 

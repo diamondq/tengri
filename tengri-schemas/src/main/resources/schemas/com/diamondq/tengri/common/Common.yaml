@@ -35,3 +35,11 @@ types:
       # The id of the contract of the instance that the entry takes. It is required for an entry of kind instance and
       # absent for any other kind (ES-D36 point 1).
       contractId: text?
+      # A capability filter (ES-D11) that picks the instance for an entry of kind instance when the caller gives no value;
+      # the host then fills the entry before the component starts (EO-D42, ES-D37 point 1). The id of a component is the
+      # filter (componentId=<id>). Only an entry of kind instance may give it.
+      filter: text?
+      # True when the host takes a running instance that matches the filter, and starts one only when none runs (IF_NONE);
+      # false when it always starts a new instance (ALWAYS). It is true when absent. Only an entry of kind instance may
+      # give it (ES-D37 point 1).
+      shared: bool?

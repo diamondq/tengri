@@ -61,7 +61,7 @@ class EmbeddedComponentManualExampleTest {
   void je_d1_the_worked_example_of_the_manual(@TempDir Path componentsFolder) {
     EmbeddedComponent friendly = EmbeddedComponent.of("friendly", Greeter.class,
       Map.of("language", new CapabilityValue(null, null, "en", null)),
-      List.of(new ConfigEntryDescription("name", "Who to greet", ConfigEntryKind.text, false, false, "world", null)), false,
+      List.of(new ConfigEntryDescription("name", "Who to greet", ConfigEntryKind.text, false, false, "world", null, null, null)), false,
       true, FriendlyGreeter::new);
 
     Tengri tengri = Tengri.builder()

@@ -1,10 +1,10 @@
 # P-C23 One component finds and uses another component
 
-Summary: P-C23 Status: accepted Scope: project Desc: Explore and verify, with a real test, that one component can find another component through the host and use it, for the components of the Tengri JAR shim and the embedded shim, and record what the design still lacks.
+Summary: P-C23 Status: done Scope: project Desc: Explore and verify, with a real test, that one component can find another component through the host and use it, for the components of the Tengri JAR shim and the embedded shim, and record what the design still lacks.
 
 - *Created:* 2026-12-29
-- *Spawned:* `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14`
-- *Outcome:*
+- *Spawned:* `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JH-D57`, `JH-D58`, `JH-D59`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14`
+- *Outcome:* One component can find and use another through the host, for the Tengri JAR shim and the embedded shim, and a real test shows it. The module `tengri-java-integration-test` holds the matrix, in the four pairs of shims, with component JARs compiled at test time. The work added the handle of a component (`JH-D51`, `JH-D58`), the wait limit of the builder (`JH-D57`), the listener (`JH-D59`), the reservation and the cycle rules, the next candidate after a failed start, the close order, the loader check, the declared dependency of a manifest and the broken-component rules of the JAR shim.
 
 Source: the user's request of 2026-12-29 to create a change to explore and verify the ability for one component to find and use another component.
 

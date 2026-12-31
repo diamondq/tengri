@@ -57,6 +57,11 @@
         <artifactId>tengri-java-test-support</artifactId>
         <version>${project.version}</version>
       </dependency>
+      <dependency>
+        <groupId>com.diamondq.tengri.java</groupId>
+        <artifactId>tengri-java-integration-test</artifactId>
+        <version>${project.version}</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 </project>

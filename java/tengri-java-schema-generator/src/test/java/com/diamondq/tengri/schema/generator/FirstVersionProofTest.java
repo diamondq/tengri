@@ -85,7 +85,8 @@ class FirstVersionProofTest {
     Schema schema = read("Shim");
     assertEquals(List.of("seed", "components", "removed", "full"), fields(schema, "DiscoverResult"));
     // JH-D46: the entry type is one of the Common contract, which the shim imports and does not declare.
-    assertEquals(List.of("name", "description", "kind", "required", "secret", "defaultValue", "contractId"),
+    assertEquals(List.of("name", "description", "kind", "required", "secret", "defaultValue", "contractId", "filter",
+      "shared"),
       fields(read("Common"), "ConfigEntryDescription"));
     assertTrue(schema.types().stream().noneMatch(t -> t.name().equals("ConfigEntryDescription")
       || t.name().equals("ConfigEntryKind")));

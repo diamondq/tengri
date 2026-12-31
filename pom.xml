@@ -63,5 +63,6 @@
     <module>java/shims/tengri-java-shim-process</module>
     <module>java/tengri-java-schema-generator</module>
     <module>java/tengri-java-test-support</module>
+    <module>java/tengri-java-integration-test</module>
   </modules>
 </project>

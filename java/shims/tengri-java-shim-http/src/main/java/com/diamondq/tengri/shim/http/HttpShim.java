@@ -149,7 +149,7 @@ public final class HttpShim
   public ShimConfigDescription describeShim() {
     return new ShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDERS,
       "The folders whose *.yaml component files (not those of their sub-folders) are read, one folder on each line",
-      ConfigEntryKind.texts, true, false, null, null)));
+      ConfigEntryKind.texts, true, false, null, null, null, null)));
   }
 
   @Override
@@ -498,20 +498,20 @@ public final class HttpShim
     collect(def.binding, false, false, named);
     List<ConfigEntryDescription> result = new ArrayList<>();
     result.add(new ConfigEntryDescription(ENTRY_BASE_URL, "The base URL of the server, an absolute http or https URL",
-      ConfigEntryKind.text, def.requires.isEmpty(), false, def.defaults.get(ENTRY_BASE_URL), null));
+      ConfigEntryKind.text, def.requires.isEmpty(), false, def.defaults.get(ENTRY_BASE_URL), null, null, null));
     result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE, "The path of the trust store file for TLS",
-      ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_TRUST_STORE), null));
+      ConfigEntryKind.text, false, false, def.defaults.get(ENTRY_TRUST_STORE), null, null, null));
     result.add(new ConfigEntryDescription(ENTRY_TRUST_STORE_PASSWORD, "The password of the trust store file",
-      ConfigEntryKind.text, false, true, def.defaults.get(ENTRY_TRUST_STORE_PASSWORD), null));
+      ConfigEntryKind.text, false, true, def.defaults.get(ENTRY_TRUST_STORE_PASSWORD), null, null, null));
     result.add(new ConfigEntryDescription(ENTRY_TIMEOUT_SECONDS, "The timeout of a request, in seconds",
       ConfigEntryKind.number, false, false, def.defaults.getOrDefault(ENTRY_TIMEOUT_SECONDS,
-        DEFAULT_TIMEOUT_SECONDS), null));
+        DEFAULT_TIMEOUT_SECONDS), null, null, null));
     for (Map.Entry<String, Boolean> e : named.entrySet()) {
       String name = e.getKey();
       if (name.equals(ENTRY_BASE_URL) || name.equals(ENTRY_TRUST_STORE) || name.equals(ENTRY_TRUST_STORE_PASSWORD)
         || name.equals(ENTRY_TIMEOUT_SECONDS)) continue;
       result.add(new ConfigEntryDescription(name, "The config entry '" + name + "' of the binding", ConfigEntryKind.text,
-        true, e.getValue(), def.defaults.get(name), null));
+        true, e.getValue(), def.defaults.get(name), null, null, null));
     }
     return result;
   }

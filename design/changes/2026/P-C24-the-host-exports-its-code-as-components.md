@@ -1,10 +1,10 @@
 # P-C24 The host exports its code as components
 
-Summary: P-C24 Status: blocked; by JH-I74, JH-I77, JH-I78, JH-I80 Scope: project Desc: Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code.
+Summary: P-C24 Status: done Scope: project Desc: Explore how the host environment can quickly and easily export code it already has as components that other components can find and use, with little or no wrapper code.
 
 - *Created:* 2026-12-29
 - *Spawned:* `JE-D6`, `JE-D7`, `JE-I12`, `JE-I13`
-- *Outcome:*
+- *Outcome:* A host exports an object it already has as an embedded component in one call, `export(Class, Object)` or the factory form, on the builder and on the Tengri object (`JE-D6`, `JE-I12`). `export` checks its object at the call and returns a `TengriExport` whose `close()` withdraws it, also from the builder before or after `build()` (`JE-D7`, `JE-I13`). Visibility (`JE-Q1`) and the adapter or annotation (`JE-Q2`) are deferred. The tests are in `ExportTest` of `tengri-java-integration-test` and the manual page `embedded-components.md` has the section "Exporting an object".
 
 Source: the user's request of 2026-12-29 to create a change to explore the ability for the host environment to quickly and easily export code it already has as components to other components.
 

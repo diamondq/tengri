@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -175,7 +175,7 @@ Summary: JE-I11 Status: done Blocked By: Desc: The embedded shim stops registeri
 
 ### JE-I12 An object is exported in one call
 
-Summary: JE-I12 Status: blocked Blocked By: JH-I74, JH-I77, JH-I80 Desc: `export` on the builder and the Tengri object, in both forms, as an embedded component with the defaults of `JE-D6`.
+Summary: JE-I12 Status: done Blocked By: Desc: `export` on the builder and the Tengri object, in both forms, as an embedded component with the defaults of `JE-D6`.
 
 - *Covers:* `JE-D6`
 - *Deliverables:*
@@ -186,11 +186,12 @@ Summary: JE-I12 Status: blocked Blocked By: JH-I74, JH-I77, JH-I80 Desc: `export
   - `./mvnw.cmd -q install` passes for the whole reactor, with the rows above
 - *Implementation Item Dependencies:* `JH-I74`, `JH-I77`, `JH-I80`
 - *Builds On:* `P-C24`, `JE-I2`
+- *Evidence:* `EmbeddedComponent.ofObject` and `ofFactory` (made on `of`) and the default methods `export` on `Tengri` and on `Tengri.Builder` in `tengri-java-api` (the 2-argument and 4-argument forms with the optional name and capability map, and the factory form), so the implementation needed no change for them. `TengriImpl.knownInstance` now returns the instance whose proxy the caller holds before one that only shares its real object, because instances over one exported object share it (without it, `instanceOf` of the proxy that a maker made named the autostarted instance and the maker could not stop it). Tests in `tengri-java-integration-test`: `ExportTest` (`je_d6_*`: a JAR and an embedded consumer by a declared entry, a jar and an embedded maker by `acquire`, two exports of one contract, an `ALWAYS` acquire that shares one object, the factory form, the builder form, a taken id and a plain interface). `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* `manual/embedded-components.md`
 
 ### JE-I13 An export checks its object and can be withdrawn
 
-Summary: JE-I13 Status: blocked Blocked By: JE-I12, JH-I78 Desc: The checks of `export` at the call, the `TengriExport` that it returns, and the manual note on the close order.
+Summary: JE-I13 Status: done Blocked By: Desc: The checks of `export` at the call, the `TengriExport` that it returns, and the manual note on the close order.
 
 - *Covers:* `JE-D7`
 - *Deliverables:*
@@ -201,6 +202,7 @@ Summary: JE-I13 Status: blocked Blocked By: JE-I12, JH-I78 Desc: The checks of `
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JE-I12`, `JH-I78`
 - *Builds On:* `P-C24`
+- *Evidence:* `TengriExport` (new, core API: `componentId()`, `close()` with no checked error, a second call does nothing) is what the three `Tengri.export` methods now return; `close()` is `removeEmbeddedComponent`. A taken id now raises `TengriInvalidCallException` (a `TengriException`, so `JE-D1` point 3 still holds) in `TengriImpl.embeddedComponent` and `EmbeddedShim.register`; the other checks of point 1 were already in `EmbeddedComponent.ofObject`. Tests in `ExportTest` (`je_d7_*`): the checks and the duplicate of both forms, a withdrawal that gives `IllegalStateException` to a holder of the proxy and does not close the object, a stale second `close()` that leaves a new export alone, the factory form closing what it made, a consumer that cannot stop an export (JAR and embedded), and a consumer's `close()` that still calls an export when the Tengri object is closed first. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* `manual/embedded-components.md`
 
 ## Coverage

@@ -68,9 +68,9 @@ class ShimTest {
     }
 
     private static final ConfigEntryDescription NAME =
-      new ConfigEntryDescription("name", "The name to greet", ConfigEntryKind.text, true, false, null, null);
+      new ConfigEntryDescription("name", "The name to greet", ConfigEntryKind.text, true, false, null, null, null, null);
     private static final ConfigEntryDescription COUNT =
-      new ConfigEntryDescription("count", "How many times", ConfigEntryKind.number, false, false, "1", null);
+      new ConfigEntryDescription("count", "How many times", ConfigEntryKind.number, false, false, "1", null, null, null);
 
     /** The values of an instance: those of the descriptor, with the tier adjusted from the config (EO-D17). */
     private static Map<String, CapabilityValue> values(ComponentConfig config) {
@@ -95,7 +95,7 @@ class ShimTest {
     @Override
     public ShimConfigDescription describeShim() {
       return new ShimConfigDescription(
-        List.of(new ConfigEntryDescription("root", "The folder to scan", ConfigEntryKind.text, true, false, null, null)));
+        List.of(new ConfigEntryDescription("root", "The folder to scan", ConfigEntryKind.text, true, false, null, null, null, null)));
     }
 
     @Override
