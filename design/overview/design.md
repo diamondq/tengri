@@ -366,9 +366,11 @@
      It has no wait, no flag and no polite form, so an instance that hangs in a call can be restarted.
   2. A call that had begun stays on the old object, and `restart` does not interrupt it. The component has to allow
      `close()` while a call runs.
-  3. A failed `restart` raises `ComponentFailed` (`ConfigInvalid` for a bad config) and leaves the instance with no
-     object. `restart` of such an instance is allowed, and `stop` removes it.
-  4. An entry of kind `instance` that the caller leaves empty is filled as `reconfigure` fills it (`P-C39` point 3).
+  3. A failed `restart` raises `ComponentFailed` (`ConfigInvalid` for a bad config). What it leaves behind is as
+     `JH-D69` says: when it fails after the old object is closed, the instance is removed as `stop` removes it, and
+     there is no instance with no object to restart again. A `restart` that fails before the old object is closed
+     keeps the old object and the instance.
+  4. An entry of kind `instance` that the caller leaves empty is filled as `reconfigure` fills it (`EO-D51` point 3).
 
 - **EO-D45** *(proposed; supersedes EO-D27)* **NotRestartable is removed.**
   Only a child instance raised `NotRestartable`, and the child is gone (`EO-D35`, `P-C18`). The error is dropped
@@ -382,7 +384,9 @@
      described values of each component, as `acquire` applies it.
   3. The order is the shims in order, then the components of a shim (`EO-D39` point 1).
   4. A component that cannot be described is treated as `acquire` treats a candidate that it passes over
-     (`EO-D39` points 3 and 4).
+     (`EO-D39` points 3 and 4): it is left out and reported to the host (`JH-D54`). This covers a failing candidate
+     (`EO-D47` point 1, `EO-D52`, `ES-D39`), whose `describe` raises `ComponentFailed`. A `discover` that raises
+     `DiscoverFailed` fails the call of `components`, as it fails `acquire` (`EO-D50` point 2).
   5. `describe` runs once for each component at each call, with no cache. A component of a bridge shim is listed as any
      other (`P-C35`).
 

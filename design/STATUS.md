@@ -63,8 +63,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 - `EO-D43` (`design/overview/design.md:350`) A config value reads as its kind, and a list is one item on each line.
 - `EO-D44` (`design/overview/design.md:363`) A restart does not wait for the running calls.
-- `EO-D45` (`design/overview/design.md:373`) NotRestartable is removed.
-- `EO-D46` (`design/overview/design.md:377`) A finder lists the components that it could start.
+- `EO-D45` (`design/overview/design.md:375`) NotRestartable is removed.
+- `EO-D46` (`design/overview/design.md:379`) A finder lists the components that it could start.
 
 </details>
 

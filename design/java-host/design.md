@@ -526,8 +526,10 @@
   3. `ComponentConformanceTest<T>` is a JUnit 5 base class. The component author subclasses it with a factory and a
      valid config, and adds the tests of their own contract. It checks what holds for every component: a bad config is
      `ConfigInvalid`, the proxy and the instance id stay across `restart` and `reconfigure` (`JH-D41`), `restart`
-     works with a call that is running (`EO-D44`), a call after `stop` fails (`EO-D34` point 4), and a component
-     that has a handle stops only what it started (`EO-D41`).
+     works with a call that is running (`EO-D44`), a `restart` that fails after the old object is closed removes the
+     instance (`JH-D69`), a call after `stop` fails (`EO-D34` point 4), a component that has a handle stops only what
+     it started (`EO-D41`), and `dependency` of the handle gives the proxy of a declared instance entry (`JH-D68`,
+     `JH-D70`).
 
 - **JH-D68** *(approved; modifies JH-D51; modified by JH-D70)* **A component gets the proxy of a declared dependency from its handle.**
   This is how component code gets the proxy that `ES-D36` point 2 promises, for point 8 of `P-C39`:

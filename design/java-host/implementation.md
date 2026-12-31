@@ -1290,8 +1290,8 @@ Summary: JH-I84 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `restart
 
 - *Covers:* `EO-D44`, `JH-D66`
 - *Deliverables:*
-  - Code: `restart` on `ComponentFinder<T>` and on the finder of a handle; the filling of an empty `instance` entry as `reconfigure` does (`P-C39` point 3)
-  - Unit tests: a null entry and an entry of another contract raise `TengriInvalidCallException`; a handle restarts only what it started or was handed over; the proxy stays; a failed `restart` leaves no object and a second `restart` recovers it (`eo_d44_*`, `jh_d66_*`)
+  - Code: `restart` on `ComponentFinder<T>` and on the finder of a handle; the filling of an empty `instance` entry as `reconfigure` does (`EO-D51` point 3)
+  - Unit tests: a null entry and an entry of another contract raise `TengriInvalidCallException`; a handle restarts only what it started or was handed over; the proxy stays; a `restart` that fails after the old object is closed removes the instance (`JH-D69`) (`eo_d44_*`, `jh_d66_*`)
   - Manual: `manual/embedded-components.md` says that `close()` may run with a call still running
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor

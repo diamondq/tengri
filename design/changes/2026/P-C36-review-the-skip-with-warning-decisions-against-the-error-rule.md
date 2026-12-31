@@ -39,14 +39,6 @@ Each line is the proposed first reading, to be confirmed one by one. "Fault" mea
 | `EX-D16` | process binding | a `report` beside `service` is ignored with a warning and "not refused", on purpose; `P-C29` is done and `EX-D21` point 3 says it still stands | to decide: it was chosen against refusing, and reconfirmed after `P-C29`, but is a fault under the rule (question 2) |
 | `JE-D3` | embedded shim | a failure of the auto start of a component, at `configShim` or when it is registered later, is a logged warning | to decide: a constructor that throws or an invalid config is a fault, a busy resource is not (question 3). `JH-D53` already changed the failing close, not the auto start |
 
-## Gaps found while implementing `P-C23`
-
-Three points moved here from `P-C39` on 2026-12-30, because they are about the error rule of `EO-D38` and the broken-component pattern of `JT-D10`. Each is what the code does now, and none is covered by an approved decision.
-
-1. **A duplicate component id with the same contract id** is dropped with a warning. `JT-D10` point 1 says that the JAR that loses a duplicate component id is a failing candidate, but not which of the two JARs loses. `EO-D38` may make the duplicate a fault that raises. This is the `JT-D4` row of the table, with the case of one contract id.
-2. **`DiscoverFailed` fails the whole acquire.** `JT-D10` point 2 makes `discover` raise `DiscoverFailed` for a malformed list of component ids or a missing `ContractId`, and the finder calls `discover` on every shim at each `acquire` that has to start something. So one such JAR fails every acquire through the shim, for every contract. `EO-D39` point 4 says that a shim that is not configured, or fails to authenticate, fails the call, and does not say whether `DiscoverFailed` does the same or is skipped and reported (`JH-D54`). This is the reason `P-C23` gave for keeping a broken component listed and not raising from `discover`.
-3. **`-Interface` is optional in a manifest instance entry.** `JT-D11` marks only `-ContractId` as required for an entry of kind `instance`. Under `EO-D38` a missing `-Interface` is a fault if the shim needs the Java class of the contract (`JP-D14` has it for `requires`, because the host has only the contract id and the finder needs the class).
-
 ## What to explore
 
 1. **The class of each case,** fault or transient, with the reason, written next to the decision.
