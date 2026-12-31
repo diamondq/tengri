@@ -368,7 +368,7 @@
      `RequesterKind`) is in `com.diamondq.tengri.configsource`, where it was in `com.diamondq.tengri.configuration`,
      with no alias (`EO-D22`). The manual says the same.
 
-- **JH-D51** *(approved; modifies JH-D40)* **A component gets a handle of its own.**
+- **JH-D51** *(approved; modifies JH-D40; modified by JH-D68)* **A component gets a handle of its own.**
   This is the Java side of `EO-D41` (`P-C23`):
   1. The core API has `TengriHandle` (the name is to confirm) with `finder(Class)`, which gives the `ComponentFinder`
      of a contract, and `handOver(Object instance)`. It has no `close`, no embedded registration, and no
@@ -500,6 +500,20 @@
   2. `Tengri` has `TengriListener listener()`, which gives a shim the listener of the host (the logging one when none
      was set), so a shim reports an unreadable source with `tengri.listener().unreadable(source, error)`.
   3. An error that a listener method throws is logged and does not change the call that reported it.
+
+- **JH-D68** *(approved; modifies JH-D51)* **A component gets the proxy of a declared dependency from its handle.**
+  This is how component code gets the proxy that `ES-D36` point 2 promises, for point 8 of `P-C39`:
+  1. `ComponentConfig` stays text (`EO-D15` point 4): the value of an `instance` entry that the constructor reads is
+     the instance id. The shims do not put a proxy into it.
+  2. `TengriHandle` has `<T> T dependency(String entry, Class<T> contract)`. It returns the proxy of the instance that
+     the entry names in the current config of this instance, whether the caller gave it or the host filled it
+     (`EO-D42`). It raises `TengriInvalidCallException` when `entry` is not an `instance` entry of this component or
+     `contract` is not its contract. After a `reconfigure` it gives the proxy of the new value.
+  3. The handle arrives by `attach` (`JH-D51` point 2), after the constructor. A component reads its dependency in
+     `attach` or later, never in its constructor.
+  4. A provider that has stopped still gives its proxy, and the next call through it raises the error of an instance
+     that is gone (`ES-D36` point 4, `EO-D34` point 4). The HTTP and process shims are not Tengri aware and have no
+     handle.
 
 ## Questions
 

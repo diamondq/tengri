@@ -92,7 +92,7 @@ further shims, so that more shims can be installed.
      it may be being copied.
   4. `discover` lists the components by JAR file name, then by component id (`EO-D39` point 1).
 
-- **JT-D11** *(approved; modifies JT-D4)* **The manifest declares a dependency as a config entry.**
+- **JT-D11** *(approved; modifies JT-D4; modified by JT-D14)* **The manifest declares a dependency as a config entry.**
   This adds to `JT-D4` point 3 (`P-C23`, `ES-D37`, `EO-D42`):
   1. The header `Tengri-Component-<id>-Config-<n>-Kind` may be `instance`. The entry then has `-ContractId` (required,
      `ES-D36`) and `-Interface`, the fully qualified name of the Java contract class, because the host has only the
@@ -117,6 +117,13 @@ further shims, so that more shims can be installed.
      listed, `configShim` still succeeds, and `describe` and `start` of it raise `ComponentFailed` with the cause.
      This replaces `JT-D5` point 3.
   3. A failure that the shim can tell apart as an I/O failure is transient: it warns and the next start tries again.
+
+- **JT-D14** *(approved; modifies JT-D11)* **An instance entry must have an Interface header.**
+  This settles point 6 of `P-C39`:
+  1. `-Interface` is required next to `-ContractId` for a config entry of kind `instance`, because the host has only
+     the contract id and the finder needs the class (`JT-D11` point 1).
+  2. An `instance` entry without `-Interface` is a malformed header: the component is a failing candidate (`JT-D10`
+     point 1), as for a missing `-ContractId` (`JT-D13` point 1).
 
 ## Questions
 

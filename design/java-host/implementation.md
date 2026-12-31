@@ -1264,6 +1264,67 @@ Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled mo
 - *Implementation Item Dependencies:* `JH-I81`
 - *Manual:* none
 
+### JH-I89 A failed discover fails the call that lists the candidates
+
+Summary: JH-I89 Status: todo Blocked By: Desc: A shim whose `discover` raises `DiscoverFailed` fails the `find` or `acquire` call with an error that names the shim, and the host does not skip the shim or go on to the next one.
+
+- *Covers:* `EO-D50`
+- *Deliverables:*
+  - Code: the host lets the `DiscoverFailed` of a shim fail the `find` or `acquire` call that lists the candidates, wrapped in an error that names the shim and has the `DiscoverFailed` as its cause; where the host now skips the shim and reports it, that goes
+  - Unit tests: a shim whose `discover` raises `DiscoverFailed` fails `find` and `acquire`, the error names the shim and carries the cause, and a second shim is not asked (`eo_d50_*`); the existing test that expects the shim to be skipped changes (to list in the Evidence)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the host
+- *Implementation Item Dependencies:* `JH-I76`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* none: the manual pages of the shims already say that `discover` raises for a fault
+
+### JH-I90 A failed start releases what it took, and reconfigure fills dependencies
+
+Summary: JH-I90 Status: todo Blocked By: Desc: The host stops an instance that fails the check of its contract class, stops the providers it started for a consumer whose start fails, and fills a declared dependency on `reconfigure` as it does on `start`.
+
+- *Covers:* `EO-D51`
+- *Deliverables:*
+  - Code: an instance that started but is refused by the check of `JH-D55` is stopped before the error is raised and is not left in `running()`; when a component fails to start, the providers that the host started to fill its declared dependencies for that start are stopped and the ones that already ran stay; `reconfigure` fills a declared dependency that the new config leaves out as `start` does, a value of the caller wins, and a failure keeps the old object and config
+  - Unit tests: `eo_d51_*`: the refused instance is not in `running()`; a consumer whose start fails stops the providers it started and not one that already ran; `reconfigure` fills an entry, keeps a value of the caller, raises `ConfigInvalid` for a missing provider and keeps the old object and config
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the host
+- *Implementation Item Dependencies:* `JH-I77`, `JH-I78`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* none: the cleanup of a failed start changes no documented behaviour
+
+### JH-I91 A component gets the proxy of a declared dependency from its handle
+
+Summary: JH-I91 Status: todo Blocked By: Desc: `TengriHandle` has `dependency(entry, Class)`, which gives the proxy of the instance that an `instance` entry of the current config names.
+
+- *Covers:* `JH-D68`
+- *Deliverables:*
+  - Code: `<T> T dependency(String entry, Class<T> contract)` on `TengriHandle` and its implementation, which reads the current config of the instance of the handle (the value of the caller or the one the host filled, `EO-D42`), raises `TengriInvalidCallException` for an entry that is not an `instance` entry of the component or a class that is not its contract, and gives the proxy of the new value after a `reconfigure`; the value in `ComponentConfig` stays the instance id as text
+  - Unit tests: `jh_d68_*`: the proxy of a value of the caller and of a filled one, the two invalid calls, a `reconfigure` that changes the value, a stopped provider whose next call raises the error of an instance that is gone; a consumer of the jar shim and one of the embedded shim read it in `attach` (in `tengri-java-integration-test`)
+  - Manual: `manual/jar-components.md` and `manual/embedded-components.md` say how a component gets the proxy of a dependency
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I77`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`, `manual/embedded-components.md`
+
+### JH-I92 The temp folders of ComponentJars are outside the folder that the JAR shim scans
+
+Summary: JH-I92 Status: todo Blocked By: Desc: `ComponentJars` makes its temporary folders outside the jar folder, so that the Tengri JAR shim does not scan them.
+
+- *Covers:* none (a defect of the test helper, with no decision behind it; found as point 9 of `P-C39`)
+- *Deliverables:*
+  - Code: `ComponentJars` in `tengri-java-test-support` puts its temporary folders beside the jar folder and not inside it
+  - Unit tests: a test that builds a component JAR and checks that the jar folder holds only JAR files
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I80`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* none: a test helper
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -1392,3 +1453,6 @@ Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled mo
 | `JH-D40` | `JH-I55` | `jh_d40_*` |
 | `JH-D41` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d42_*` |
+| `EO-D50` | `JH-I89`, `JT-I19`, `JP-I25`, `JX-I29` | `eo_d50_*` |
+| `EO-D51` | `JH-I90` | `eo_d51_*` |
+| `JH-D68` | `JH-I91` | `jh_d68_*` |

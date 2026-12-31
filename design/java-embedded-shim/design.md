@@ -28,7 +28,7 @@ available, but it loads only embedded components, so it cannot have new shims ad
   3. `discover` (`EO-D15` point 2) gives a `seed` that changes with each registration or removal. A call with an older
      seed returns the instances added and removed since then; an unknown seed gives a full result.
 
-- **JE-D3** *(approved; modified by JH-D42, JE-D8)* **The instances of an embedded component.**
+- **JE-D3** *(approved; modified by JH-D42, JE-D8, JE-D9)* **The instances of an embedded component.**
   The shim implements the shim contract (`EO-D14`, `EO-D15`) like the Tengri JAR shim (`JT-D6`):
   1. `describeShim` returns no entries and `configShim` of an empty config succeeds. The components are registered
      before it, not through it. `describe` returns the entries and the capability values of the registration.
@@ -57,7 +57,7 @@ available, but it loads only embedded components, so it cannot have new shims ad
      `TengriCapabilityReporter`. An instance that does not implement it gives no answer, and the described values stand.
   2. The shim never calls a method named `capabilities`, whatever the contract says (`JH-D44` point 3).
 
-- **JE-D6** *(approved; modifies JE-D1)* **An object is exported in one call.**
+- **JE-D6** *(approved; modifies JE-D1; modified by JE-D9)* **An object is exported in one call.**
   This adds to `JE-D1` (`P-C24`): the host exports an object it already has as an embedded component, with no wrapper:
   1. The builder and the Tengri object have `export(Class contract, Object object)`, in the core API (`JH-D37`), made on
      `EmbeddedComponent.of`. The result is an ordinary embedded component (`JE-D1` to `JE-D3`), found by `find` and
@@ -94,6 +94,17 @@ available, but it loads only embedded components, so it cannot have new shims ad
      Any other failure cannot be told apart and is a fault (`EO-D38` point 3).
   3. Registering a component whose capabilities break the contract (`ES-D25` point 3) raises the invalid call error
      at the registration. It is no longer left out with a logged warning.
+
+- **JE-D9** *(approved; modifies JE-D3, JE-D6)* **One object is behind one instance.**
+  This settles point 7 of `P-C39` under `EO-D38`: the shim tells instances apart by their object, so one object behind
+  two instances would look like two identical ones.
+  1. Registering an object that another registration already holds (`export(Class, Object)`, `JE-D6`) raises the
+     invalid call error at the registration, as a taken component id does (`JE-D1` point 3).
+  2. A factory is only called at `start`, so its object cannot be known earlier. A `start`, `restart` or `reconfigure`
+     whose factory returns an object that is already behind another running instance raises `ComponentFailed`, which
+     names that instance. No new instance is made.
+  3. An exported object has one instance. A second `start` of it raises `ComponentFailed`. This replaces "every
+     instance over it shares it" in `JE-D6` point 2.
 
 ## Questions
 

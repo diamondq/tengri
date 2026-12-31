@@ -6,20 +6,20 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (4)
+### open (3)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-component-ecosystem-concepts.md) | Component ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C18](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | Test support, config forms, a list of available components and a host restart | project | 2026-12-28 |  |  |
 | [P-C35](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | A remote host joins as one distributable system | project | 2026-12-30 |  |  |
-| [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  |  |
 
-### accepted (1)
+### accepted (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  | `JH-D61`, `JH-D62`, `JH-D63`, `JH-D64`, `JH-D65`, `JH-I81`, `JH-I82` |
+| [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  | `EO-D50`, `EO-D51`, `JT-D14`, `JE-D9`, `JH-D68`, `JH-I89`, `JH-I90`, `JH-I91`, `JH-I92`, `JT-I19`, `JE-I16`, `JP-I25`, `JX-I29` |
 
 ### done (32)
 

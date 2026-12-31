@@ -293,7 +293,7 @@
      logged as a warning, retried where it can be, and what failed is skipped until a retry succeeds.
   3. A problem that cannot be told apart from a fault is treated as a fault.
 
-- **EO-D39** *(approved; modifies EO-D18, EO-D21, EO-D29)* **A finder has a fixed order, and a failed start does not end the call.**
+- **EO-D39** *(approved; modifies EO-D18, EO-D21, EO-D29; modified by EO-D50)* **A finder has a fixed order, and a failed start does not end the call.**
   This adds to `EO-D18` (`P-C23`):
   1. "The first match" follows the shims in their order (`EO-D21`). Within a shim, running instances follow the order in
      which they started, and components the order of their ids.
@@ -328,7 +328,7 @@
      life of what it made uses `ALWAYS`, and stops it in its own stop. When it does not, nothing is stopped and
      nothing is reported, because a leftover cannot be told from a hand-over.
 
-- **EO-D42** *(approved; modifies EO-D19, ES-D36)* **The host fills a declared dependency before it starts the component.**
+- **EO-D42** *(approved; modifies EO-D19, ES-D36; modified by EO-D51)* **The host fills a declared dependency before it starts the component.**
   This adds to `ES-D36` and `EO-D19` (`P-C23`):
   1. A config entry of kind `instance` may have a `filter` and a `shared` flag (`ES-D37`). When the caller gives no
      value, the host fills it before the component starts: it acquires an instance of the contract that matches the
@@ -347,7 +347,7 @@
   2. The only differences are the ones of `EO-D36` point 3: the instance comes from a handle, its stop sends `release`,
      and whoever received its proxy stops it.
 
-- **EO-D47** *(approved; modified by EO-D48)* **A folder shim raises a fault and keeps a broken file as a candidate.**
+- **EO-D47** *(approved; modified by EO-D48, EO-D50)* **A folder shim raises a fault and keeps a broken file as a candidate.**
   This is `JT-D10` for every shim that reads component files from folders, under `EO-D38` (`P-C36`):
   1. A file that gives its component id and its contract id but is broken (a malformed or missing part, a key that it
      may not have, a bad placeholder, a pattern that is not portable, a duplicate id that loses with another contract
@@ -365,5 +365,25 @@
   id (the namespace and the name, `ES-D30`) gives no contract id to attach a failing candidate to, so it is treated as
   one that gives none, and `discover` raises `DiscoverFailed`, which names the file. The HTTP, process and Tengri JAR
   shims do this already (`JT-D10` point 2).
+
+- **EO-D50** *(approved; modifies EO-D39, EO-D47)* **A duplicate loses as a failing candidate, and a failed discover fails the call.**
+  This settles points 1 and 5 of `P-C39` under `EO-D38`:
+  1. A second file or manifest with the same component id and the same contract id as an earlier one (the order of
+     `EO-D39` point 1) loses. It stays listed as a failing candidate: `describe` and `start` of it raise
+     `ComponentFailed`, whose reason names both sources. It is not dropped with a logged warning. This ends `EO-D47`
+     point 4.
+  2. A `discover` that raises `DiscoverFailed` (`ES-D37`) is a fault of the sources of that shim. The `find` or
+     `acquire` call that lists the candidates fails with an error that names the shim and has the `DiscoverFailed` as
+     its cause. The host does not skip the shim, and does not go on to the next one. This adds to `EO-D39` point 4.
+
+- **EO-D51** *(approved; modifies EO-D42)* **A failed start releases what it took, and reconfigure fills dependencies.**
+  This settles points 2, 3 and 4 of `P-C39`:
+  1. An instance that started but is refused by the check of its contract class (`JH-D55`) is stopped before the error
+     is raised. It is not left in `running()`.
+  2. When a component fails to start, the providers that the host started to fill its declared dependencies for this
+     start are stopped, as the creator stops what it made (`EO-D35`). A provider that already ran stays.
+  3. `reconfigure` fills a declared dependency that the new config leaves out in the same way as `start` does
+     (`EO-D42` point 1); a value of the caller wins. A missing provider raises `ConfigInvalid`, a provider that fails
+     to start raises the failures of `EO-D39`, and the instance keeps its old object and config (`EO-D14` point 4).
 
 ## Questions

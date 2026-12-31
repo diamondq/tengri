@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -402,6 +402,22 @@ Summary: JX-I28 Status: done Blocked By: Desc: The process shim lists a componen
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
+### JX-I29 A duplicate component id with the same contract id is a failing candidate
+
+Summary: JX-I29 Status: todo Blocked By: Desc: The process shim keeps the second file with the same component id and contract id as a failing candidate, in place of dropping it with a logged warning.
+
+- *Covers:* `EO-D50`
+- *Deliverables:*
+  - Code: the second file (the order of `EO-D39` point 1) stays listed, and `describe` and `start` of it raise `ComponentFailed` whose reason names both files
+  - Unit tests: `eo_d50_*` in the process shim tests; the existing test that expects the second file to be dropped changes (to list in the Evidence)
+  - Manual: `manual/process-binding.md` says what a duplicate does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I27`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -447,3 +463,4 @@ Summary: JX-I28 Status: done Blocked By: Desc: The process shim lists a componen
 | `ES-D15` | `JX-I14` | `es_d15_*` |
 | `EX-D14` | `JX-I15` | `ex_d14_*` |
 | `JH-D35` | `JX-I16` | `jh_d35_*` |
+| `EO-D50` | `JX-I29` | `eo_d50_*` |

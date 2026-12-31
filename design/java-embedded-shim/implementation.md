@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -221,6 +221,22 @@ Summary: JE-I15 Status: done Blocked By: Desc: An embedded component with `autoS
 - *Known gaps:*
 - *Manual:* `manual/embedded-components.md`
 
+### JE-I16 One object is behind one instance
+
+Summary: JE-I16 Status: todo Blocked By: Desc: The embedded shim refuses to register an object that another registration holds, and refuses a `start`, `restart` or `reconfigure` that would put one object behind two running instances.
+
+- *Covers:* `JE-D9`
+- *Deliverables:*
+  - Code: `export(Class, Object)` of an object that another registration holds raises the invalid call error at the registration; a `start`, `restart` or `reconfigure` whose factory returns an object that is already behind another running instance raises `ComponentFailed` naming that instance and makes no new instance; a second `start` of an exported object raises `ComponentFailed`
+  - Unit tests: `je_d9_*`: the object registered twice, a factory that returns a shared object at `start`, at `restart` and at `reconfigure`, and the second `start` of an exported object; the existing tests of `JE-D6` that start an exported object twice change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says that an object has one instance
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I15`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -242,3 +258,4 @@ Summary: JE-I15 Status: done Blocked By: Desc: An embedded component with `autoS
 | `JH-D36` | `JE-I7` | `jh_d43_*` |
 | `JH-D41` | `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JE-I8` | `jh_d42_*` |
+| `JE-D9` | `JE-I16` | `je_d9_*` |
