@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -57,7 +57,8 @@ behind the stable proxy, so the host keeps the same instance (see "The stable pr
 object is already closed: the call fails with `ComponentFailed`, the instance stays in `running()` with no object (a call
 on its instance raises `IllegalStateException` at once), and `stop` removes it. A factory that returns one object
 gives that object again after a `reconfigure` and it is not closed; a `restart` has closed it before it asked the
-factory. `describe` returns the entries and the capability values of the
+factory. One object is behind one instance at a time (see "Exporting an object"): a factory that returns an object that
+another running instance holds fails the call. `describe` returns the entries and the capability values of the
 registration; the shim itself has no entries, so `configShim` of an empty config succeeds.
 
 ## Capabilities of an instance
@@ -114,8 +115,14 @@ tengri.export(Greeter.class, config -> new PerUserGreeter(config), List.of(entry
 ```
 
 - The first two forms are `autoStart` (so that `find` sees the export), with `ownsObject` false (the host owns the object
-  and a stop never closes it) and no config entries. The factory returns the object, so every instance over it, such as
-  the ones that `acquire` with `StartPolicy.ALWAYS` makes, shares it.
+  and a stop never closes it) and no config entries. The factory returns the object.
+- An object has one instance (`JE-D9`). The export is started by itself, so a second `start` of it, such as an `acquire`
+  with `StartPolicy.ALWAYS`, raises `ComponentFailed` that names the running instance, and no instance is made. After
+  the instance is stopped, the object can be started again. Exporting an object that another export already holds raises
+  `TengriInvalidCallException` at the call, on the builder and on the Tengri object. The same rule holds for a factory of
+  any component: a `start`, a `restart` or a `reconfigure` whose factory returns an object that is behind another running
+  instance raises `ComponentFailed` that names that instance (a failed `restart` leaves the instance as any failed
+  `restart` does, and a failed `reconfigure` keeps the old object).
 - The optional name is the component id, otherwise the contract id. The optional map gives capability values, which tell
   apart two exports of one contract. A taken id raises a `TengriException`.
 - The factory form is for an object made per user: each `start` calls the factory, `autoStart` is false and `ownsObject`
@@ -124,7 +131,7 @@ tengri.export(Greeter.class, config -> new PerUserGreeter(config), List.of(entry
 - The result is an ordinary embedded component: `find` and `acquire` see it, a declared entry (`EO-D42`) can name it, and a
   consumer gets a proxy of it. Nothing is scanned.
 - `export` checks at the call, as a fault of the host's code: a contract without `@Contract`, an object that is not an
-  instance of the contract, an empty name and a taken id each raise `TengriInvalidCallException`. The result of a factory
+  instance of the contract, an empty name, a taken id and an object that another export holds each raise `TengriInvalidCallException`. The result of a factory
   is checked at each `start`, which raises `ComponentFailed`.
 - `export` (on the builder and on the Tengri object) returns a `TengriExport` with the `componentId()` and a `close()` that raises no checked error. `close()`
   removes the component: it stops the running instances first, so a consumer that holds a proxy gets the error of an

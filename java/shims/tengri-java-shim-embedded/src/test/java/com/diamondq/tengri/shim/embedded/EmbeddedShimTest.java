@@ -11,6 +11,7 @@ import com.diamondq.tengri.EmbeddedComponent;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.ComponentFinder;
@@ -230,12 +231,76 @@ class EmbeddedShimTest {
   }
 
   @Test
-  void je_d3_a_factory_that_returns_one_object_shares_it() throws Exception {
+  void je_d3_a_factory_that_returns_one_object_gives_it_to_one_instance_at_a_time() throws Exception {
     Greeter shared = () -> "shared";
     EmbeddedShim shim = configured(
       EmbeddedComponent.of("a", Greeter.class, null, null, false, false, c -> shared));
+    InstanceRef first = shim.start(ref("a"), null);
+    assertSame(shared, TengriProxy.unwrap(shim.resolve(first)));
+    // JE-D9 point 2: it was shared before; now a second instance is refused while the first runs
+    assertThrows(ComponentFailedException.class, () -> shim.start(ref("a"), null));
+    shim.stop(first);
     assertSame(shared, TengriProxy.unwrap(shim.resolve(shim.start(ref("a"), null))));
-    assertSame(shared, TengriProxy.unwrap(shim.resolve(shim.start(ref("a"), null))));
+  }
+
+  // ---- JE-D9: one object is behind one instance ----
+
+  @Test
+  void je_d9_an_object_registered_twice_is_refused_at_the_registration() throws Exception {
+    Greeter object = () -> "one";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    assertThrows(TengriInvalidCallException.class,
+      () -> shim.register(EmbeddedComponent.ofObject(Greeter.class, object, "b", null)));
+    assertEquals(1, shim.discover(null).components().size());
+    // another object is fine
+    shim.register(EmbeddedComponent.ofObject(Greeter.class, (Greeter) () -> "two", "c", null));
+    assertEquals(2, shim.discover(null).components().size());
+  }
+
+  @Test
+  void je_d9_a_factory_that_returns_a_shared_object_at_start_names_the_instance() throws Exception {
+    Greeter shared = () -> "shared";
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, true, c -> shared),
+      EmbeddedComponent.of("b", Greeter.class, null, null, false, true, c -> shared));
+    InstanceRef first = shim.start(ref("a"), null);
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> shim.start(ref("b"), null));
+    assertTrue(ex.reason().contains(first.instanceId()), ex.reason());
+    assertEquals(1, shim.running().size());
+  }
+
+  @Test
+  void je_d9_a_factory_that_returns_a_shared_object_at_restart_and_at_reconfigure_is_refused() throws Exception {
+    Greeter shared = () -> "shared";
+    Greeter own = () -> "own";
+    boolean[] share = {false};
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, false, c -> shared),
+      EmbeddedComponent.of("b", Greeter.class, null, null, false, false, c -> share[0] ? shared : own));
+    InstanceRef first = shim.start(ref("a"), null);
+    InstanceRef other = shim.start(ref("b"), null);
+    share[0] = true;
+    ComponentFailedException reconfigured = assertThrows(ComponentFailedException.class,
+      () -> shim.reconfigure(other, config("x", "y")));
+    assertTrue(reconfigured.reason().contains(first.instanceId()), reconfigured.reason());
+    // the old object stays behind the instance
+    assertEquals("own", ((Greeter) shim.resolve(other)).greet());
+    ComponentFailedException restarted = assertThrows(ComponentFailedException.class, () -> shim.restart(other));
+    assertTrue(restarted.reason().contains(first.instanceId()), restarted.reason());
+    assertEquals(2, shim.running().size());
+    // the first instance is untouched, and its own restart gives the same object back
+    shim.restart(first);
+    assertSame(shared, TengriProxy.unwrap(shim.resolve(first)));
+  }
+
+  @Test
+  void je_d9_the_second_start_of_an_exported_object_is_refused() throws Exception {
+    Greeter object = () -> "exported";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    assertEquals(1, shim.running().size());
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> shim.start(ref("a"), null));
+    assertTrue(ex.reason().contains(shim.running().get(0).instanceId()), ex.reason());
+    assertEquals(1, shim.running().size());
   }
 
   @Test

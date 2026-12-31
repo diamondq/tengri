@@ -144,6 +144,14 @@ public final class EmbeddedShim
     synchronized (mLock) {
       if (mComponents.containsKey(component.componentId()))
         throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
+      // JE-D9 point 1: an object is held by one registration
+      if (component.heldObject() != null) {
+        for (EmbeddedComponent other : mComponents.values()) {
+          if (other.heldObject() == component.heldObject())
+            throw new TengriInvalidCallException("The object of the embedded component " + component.componentId()
+              + " is already held by the embedded component " + other.componentId());
+        }
+      }
       // JE-D8 point 3, ES-D25 point 3: a descriptor that breaks a rule of the capabilities is a fault of the host's code
       String broken = ComponentCapabilities.check(component.componentContract(), component.capabilities());
       if (broken != null)
@@ -412,6 +420,29 @@ public final class EmbeddedShim
     return control;
   }
 
+  /**
+   * JE-D9 points 2 and 3: the instance that an object is already behind, other than {@code self}, or null. Call it with
+   * the lock.
+   */
+  private Instance holder(Object object, Instance self) {
+    for (Instance other : mInstances.values())
+      if (other != self && other.target == object) return other;
+    return null;
+  }
+
+  private static ComponentFailedException heldBy(EmbeddedComponent component, Instance other) {
+    return new ComponentFailedException(component.componentId(),
+      "The object is already behind the running instance " + other.id);
+  }
+
+  /** JE-D9 points 2 and 3: refuses an object that is behind another running instance. */
+  private void checkNotHeld(EmbeddedComponent component, Object object, Instance self) throws ComponentFailedException {
+    synchronized (mLock) {
+      Instance other = holder(object, self);
+      if (other != null) throw heldBy(component, other);
+    }
+  }
+
   private static Object construct(EmbeddedComponent component, ComponentConfig config) throws ComponentFailedException {
     Object made;
     try {
@@ -429,6 +460,8 @@ public final class EmbeddedShim
     ComponentConfig cfg = normalize(config);
     validate(component, cfg);
     Object object = construct(component, cfg);
+    // JE-D9: the object is not ours to close when another instance holds it
+    checkNotHeld(component, object, null);
     Map<String, CapabilityValue> caps;
     TengriHandleControl control = null;
     try {
@@ -445,6 +478,12 @@ public final class EmbeddedShim
     Instance inst;
     synchronized (mLock) {
       // the component may have been removed while its code ran
+      Instance other = holder(object, null);
+      if (other != null) {
+        // another start made the same object behind it in the meantime
+        if (control != null) control.close();
+        throw heldBy(component, other);
+      }
       if (mComponents.get(component.componentId()) == component) {
         inst = new Instance("i" + (++mCounter), component, cfg, object, caps);
         inst.control = control;
@@ -630,6 +669,7 @@ public final class EmbeddedShim
    */
   private void replace(Instance inst, ComponentConfig cfg) throws ComponentFailedException {
     Object made = construct(inst.component, cfg);
+    checkNotHeld(inst.component, made, inst);
     Map<String, CapabilityValue> caps;
     TengriHandleControl control = inst.control;
     try {
@@ -703,7 +743,10 @@ public final class EmbeddedShim
     inst.target = null;
     Object made = null;
     try {
-      made = construct(inst.component, inst.config);
+      Object built = construct(inst.component, inst.config);
+      // JE-D9 point 2: an object that another instance holds is not ours to close, so it is not kept in made
+      checkNotHeld(inst.component, built, inst);
+      made = built;
       // JH-D51 point 3: the new object gets the same handle
       TengriHandleControl control = attachHandle(inst.component.componentId(), made, inst.control);
       // EO-D23 point 1: the new object answers after a restart

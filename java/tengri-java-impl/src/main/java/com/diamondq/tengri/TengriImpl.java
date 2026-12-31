@@ -1100,6 +1100,11 @@ public final class TengriImpl
         if (other.componentId().equals(id)) {
           throw new TengriInvalidCallException("The embedded component " + id + " is registered twice");
         }
+        // JE-D9 point 1: an object is held by one registration
+        if (component.heldObject() != null && other.heldObject() == component.heldObject()) {
+          throw new TengriInvalidCallException("The object of the embedded component " + id
+            + " is already held by the embedded component " + other.componentId());
+        }
       }
       embeddedComponents.add(component);
       return new TengriExport(id, () -> {

@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -223,7 +223,7 @@ Summary: JE-I15 Status: done Blocked By: Desc: An embedded component with `autoS
 
 ### JE-I16 One object is behind one instance
 
-Summary: JE-I16 Status: todo Blocked By: Desc: The embedded shim refuses to register an object that another registration holds, and refuses a `start`, `restart` or `reconfigure` that would put one object behind two running instances.
+Summary: JE-I16 Status: done Blocked By: Desc: The embedded shim refuses to register an object that another registration holds, and refuses a `start`, `restart` or `reconfigure` that would put one object behind two running instances.
 
 - *Covers:* `JE-D9`
 - *Deliverables:*
@@ -233,8 +233,10 @@ Summary: JE-I16 Status: todo Blocked By: Desc: The embedded shim refuses to regi
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the embedded shim
 - *Implementation Item Dependencies:* `JE-I15`
-- *Evidence:*
+- *Evidence:* `EmbeddedComponent` has a new last part `heldObject` (the object of `ofObject`, else null; the 8-part constructor stays and gives null). `EmbeddedShim.register` and the builder's `exportComponent` (`TengriImpl`) raise `TengriInvalidCallException` for an object that another registration holds. `EmbeddedShim.startInternal`, `replace` (reconfigure) and `restartInstance` call `checkNotHeld` right after the factory, and `startInternal` again under the lock before it adds the instance: an object that is the target of another running instance raises `ComponentFailed` that names that instance, and the shared object is never closed or kept. Tests `je_d9_*` in `EmbeddedShimTest` (the object registered twice, a shared object at `start`, at `restart` and at `reconfigure`, the second `start` of an exported object) and in `ExportTest` (acquire ALWAYS of an exported object, the object exported twice on the builder and on the Tengri object). Changed tests: `EmbeddedShimTest.je_d3_a_factory_that_returns_one_object_shares_it` (now `je_d3_a_factory_that_returns_one_object_gives_it_to_one_instance_at_a_time`), `ExportTest.je_d6_acquire_always_makes_instances_that_share_one_object_which_the_host_keeps` (now `je_d9_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_the_host_keeps_the_object`) and the maker step of `ExportTest.je_d6_row_1_a_consumer_that_acquires_finds_an_exported_object`. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
+  - A start of an exported object is refused only while its instance runs; after `stop` the object can be started again. [accepted: JE-D9 point 3 speaks of a second `start` while the first instance exists, and a stopped instance is gone]
+  - A failed `restart` that is refused for a shared object leaves the instance with no object, as every failed `restart` does. [accepted: JH-D42 point 4 settles the state after a failed restart]
 - *Manual:* `manual/embedded-components.md`
 
 ## Coverage
