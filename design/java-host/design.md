@@ -662,3 +662,13 @@
      `EO-D14` point 4 and `EO-D30` point 2, for `restart`: the old object is already closed.
   5. When the method of point 2 throws, or `capabilities` fails, `reconfigure` raises `ComponentFailed` and the instance
      keeps its old config and values. The object stays consistent when its method throws.
+
+- **JH-D71** *(approved)* **A restart gives the shim no config and fills nothing.**
+  This says how the host carries out point 4 of `EO-D44` (`P-C18`), which the shim contract leaves open:
+  1. `Shim.restart` takes the `InstanceRef` only, and the config of an instance is held by the shim, so the host has no
+     config to fill at a `restart` and passes none.
+  2. `start` and `reconfigure` already fill every `instance` entry that has a `filter` and no value (`EO-D42`
+     point 1, `EO-D51` point 3), so the config that the instance keeps has no such entry empty. An entry that stays
+     empty has no filter (`EO-D42` point 3) and stays empty after a `restart`.
+  3. A `restart` does not acquire a provider and does not start one. The values of the instance keep naming the same
+     providers, and a provider that has stopped gives the error of an instance that is gone (`JH-D68` point 4).

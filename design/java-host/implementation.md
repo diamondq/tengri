@@ -1289,9 +1289,9 @@ Coverage rows:
 
 Summary: JH-I84 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `restart(InstanceEntry<T>)`, which closes the old object at once, with the ownership check of a handle.
 
-- *Covers:* `EO-D44`, `JH-D66`
+- *Covers:* `EO-D44`, `JH-D66`, `JH-D71`
 - *Deliverables:*
-  - Code: `restart` on `ComponentFinder<T>` and on the finder of a handle; the filling of an empty `instance` entry as `reconfigure` does (`EO-D51` point 3)
+  - Code: `restart` on `ComponentFinder<T>` and on the finder of a handle; no config is passed and nothing is filled at a restart (`JH-D71`)
   - Unit tests: a null entry and an entry of another contract raise `TengriInvalidCallException`; a handle restarts only what it started or was handed over; the proxy stays; a `restart` that fails after the old object is closed removes the instance (`JH-D69`) (`eo_d44_*`, `jh_d66_*`)
   - Manual: `manual/embedded-components.md` says that `close()` may run with a call still running
 - *Done when:*
@@ -1303,6 +1303,7 @@ Summary: JH-I84 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `restart
 Coverage rows:
 | `EO-D44` | `JH-I84` | `eo_d44_*` |
 | `JH-D66` | `JH-I84` | `jh_d66_*` |
+| `JH-D71` | `JH-I84` | `jh_d71_*` |
 
 ### JH-I85 The list of the available components
 
@@ -1586,6 +1587,7 @@ Summary: JH-I93 Status: done Blocked By: Desc: The handle takes the proxy of eac
 | `EO-D43` | `JH-I83` | `eo_d43_*` |
 | `JH-D66` | `JH-I83`, `JH-I84`, `JH-I85` | `jh_d66_*` |
 | `EO-D44` | `JH-I84` | `eo_d44_*` |
+| `JH-D71` | `JH-I84` | `jh_d71_*` |
 | `EO-D45` | `JH-I86` | `eo_d45_*` |
 | `EO-D46` | `JH-I85` | `eo_d46_*` |
 | `JH-D67` | `JH-I87`, `JH-I88` | `jh_d67_*` |
