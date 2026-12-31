@@ -1,4 +1,4 @@
-<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68, JH-I93, JH-D70 -->
+<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68, JH-I93, JH-D70, JT-I19, EO-D52, JT-D14 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -18,9 +18,9 @@ path.
 | `Tengri-Component-<id>-Config` | optional: a comma-separated list of the names of the config entries of the component |
 | `Tengri-Component-<id>-AutoStart` | optional: `true` starts one instance when the shim is configured |
 
-The component id of the component is the `<id>`. When two JARs list the same `<id>`, the first JAR by file name wins and the
-other is a failing candidate (its `describe` and `start` raise `ComponentFailed`) when its contract id differs, and is
-dropped with a logged warning when it is the same ref.
+The component id of the component is the `<id>`. When two or more JARs give the same `<id>` and the same contract id (the
+same ref), the ref is listed once and fails: its `describe` and `start` raise `ComponentFailed`, whose reason names every
+JAR that defines it, a broken one too. No JAR wins (EO-D52). The same `<id>` with another contract id is another ref.
 
 A capability value is `true` or `false` (a boolean), an integer, or else text; with no header the component has no
 capabilities. A long line is wrapped at 72 bytes with the standard manifest continuation (a new line that starts with one
@@ -49,7 +49,7 @@ Tengri-Component-small-AutoStart: true
 |---|---|
 | `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text`, `texts` or `instance` |
 | `Tengri-Component-<id>-Config-<n>-ContractId` | the id of the contract of the instance that the entry takes; required for the kind `instance` (a component without it is a failing candidate), ignored for any other kind |
-| `Tengri-Component-<id>-Config-<n>-Interface` | for the kind `instance`: the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
+| `Tengri-Component-<id>-Config-<n>-Interface` | required for the kind `instance` (a missing one makes the component a failing candidate, JT-D14): the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
 | `Tengri-Component-<id>-Config-<n>-Filter` | for the kind `instance`: the capability filter of the dependency; with no value of the caller, the host starts or finds a matching instance first (EO-D42) |
 | `Tengri-Component-<id>-Config-<n>-Shared` | for the kind `instance`: `true` (when absent) takes a running instance, `false` always starts a new one |
 | `Tengri-Component-<id>-Config-<n>-Description` | required: what the entry is |
@@ -108,8 +108,8 @@ other value, or no header, means no auto start, and so does a JAR that a later `
 - A component whose `ContractId` is given but that is broken (no `Interface` or `Class`, an unknown class, a class that
   does not implement the contract or has no `ComponentConfig` constructor, a malformed capability or config entry,
   `Capabilities` values that break a rule of the contract (`capabilityRules`, ES-D25, ES-D39; the reason names the rule), a
-  contract class that the JAR defines in its own loader, or the JAR that loses a duplicate component id) is still listed
-  by `discover`. Its `describe` and `start` raise `ComponentFailed`, whose reason names the JAR, the component and the
+  contract class that the JAR defines in its own loader, or an `instance` config entry with no `-Interface`, JT-D14) is
+  still listed by `discover`. A ref that two JARs define is listed once and fails the same way. Its `describe` and `start` raise `ComponentFailed`, whose reason names the JAR, the component and the
   fault, so `acquire` goes on to the next candidate.
 - A malformed list of ids in `Tengri-Components` (a malformed or repeated id), or a component with no `ContractId` or one
   that is not a full id, makes `discover` raise `DiscoverFailed`, whose reason names the JAR. The other components of the

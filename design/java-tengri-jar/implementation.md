@@ -264,7 +264,7 @@ Summary: JT-I18 Status: done Blocked By: Desc: The Tengri JAR shim lists a compo
 
 ### JT-I19 A duplicate component id is a failing candidate, and an instance entry needs an Interface
 
-Summary: JT-I19 Status: todo Blocked By: Desc: The Tengri JAR shim keeps a JAR that loses a duplicate component id with the same contract id as a failing candidate, and an `instance` entry without `-Interface` makes the component one.
+Summary: JT-I19 Status: done Blocked By: Desc: The Tengri JAR shim lists a ref that two or more JARs define once as a failing candidate, and an `instance` entry without `-Interface` makes the component one.
 
 - *Covers:* `EO-D52`, `JT-D14`
 - *Deliverables:*
@@ -274,7 +274,7 @@ Summary: JT-I19 Status: todo Blocked By: Desc: The Tengri JAR shim keeps a JAR t
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the Tengri JAR shim
 - *Implementation Item Dependencies:* `JT-I13`, `JT-I14`
-- *Evidence:*
+- *Evidence:* `JarShim.scan` collects every definition of a ref (component id and contract id) and lists a ref with two or more JARs once, as a failing candidate whose fault names every JAR, a broken one too; `describe` and `start` raise `ComponentFailed`. No JAR wins. The logged warning that dropped the second JAR is gone, and the same id with another contract id is now a plain separate ref (it was a failing loser). The seed key of the listed ref combines the JARs, so a change of any of them lists it again. An `instance` config entry with no `-Interface` is a malformed header (`JT-D14`), so the component is a failing candidate. Tests: `JarShimTest` `eo_d52_two_jars_with_the_same_ref_list_it_once_and_it_fails_naming_both`, `eo_d52_a_third_jar_is_named_too`, `eo_d52_a_broken_first_jar_is_named_and_the_other_does_not_win`, `eo_d52_the_same_id_with_another_contract_id_is_a_separate_ref`, `jt_d14_an_instance_entry_without_an_interface_fails_only_that_component`; `JarShimDependencyTest` `jt_d14_an_instance_entry_without_an_interface_is_a_failing_candidate`, `jt_d14_an_entry_of_another_kind_needs_no_interface`. Changed: `jt_d10_a_duplicate_id_that_loses_is_a_failing_candidate` is replaced by the `eo_d52_*` tests, `jt_d4_the_first_jar_by_file_name_wins_for_one_component_id` became `jt_d4_no_jar_wins_for_one_ref_and_it_fails`, and `jt_d9_an_instance_entry_has_a_contract_id` now gives the `with` entry an `-Interface`. `JarShimRulesTest` has no instance entries, so it has no `jt_d14_*` test. `manual/jar-components.md` is updated. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 

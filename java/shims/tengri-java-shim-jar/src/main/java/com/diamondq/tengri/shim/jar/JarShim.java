@@ -306,7 +306,7 @@ public final class JarShim
     files.sort((a, b) -> a.getFileName().toString().compareTo(b.getFileName().toString()));
     Scan result = new Scan();
     Set<String> keys = new LinkedHashSet<>();
-    Map<String, ComponentDef> byId = new HashMap<>();
+    Map<String, List<ComponentDef>> definitions = new LinkedHashMap<>();
     for (Path file : files) {
       JarInfo info;
       JarLoad load;
@@ -325,21 +325,29 @@ public final class JarShim
       result.jars.put(info.name(), info);
       keys.add(info.key());
       result.errors.addAll(load.errors);
-      for (ComponentDef def : load.defs) {
-        ComponentDef first = byId.putIfAbsent(def.id, def);
-        ComponentDef kept = def;
-        if (first != null && first != def) {
-          // JT-D10 point 1: the JAR that loses a duplicate component id is a failing candidate
-          if (def.fault == null) kept = def.withFault(faultText(info, def.id, "the component id is already defined by the JAR '"
-            + first.jar.name() + "', which wins"));
-          if (def.key().equals(first.key())) {
-            if (discovering) warn(file, "the component id '" + def.id + "' is already defined by the JAR " + first.jar.name()
-              + ", which wins");
-            continue;
-          }
-        }
-        result.components.putIfAbsent(kept.key(), kept);
+      for (ComponentDef def : load.defs)
+        definitions.computeIfAbsent(def.key(), k -> new ArrayList<>()).add(def);
+    }
+    for (List<ComponentDef> defs : definitions.values()) {
+      ComponentDef head = defs.get(0);
+      if (defs.size() == 1) {
+        result.components.put(head.key(), head);
+        continue;
       }
+      // EO-D52: a ref that two or more JARs define is listed once and fails, naming every JAR (a broken one too); none
+      // wins. The same component id with another contract id is another ref and is not in this list.
+      StringBuilder names = new StringBuilder();
+      int hash = 0;
+      for (ComponentDef d : defs) {
+        if (names.length() > 0) names.append(", ");
+        names.append('\'').append(d.jar.name()).append('\'');
+        hash = 31 * hash + d.jar.key().hashCode();
+      }
+      // the seed key of the one listed ref changes when any of the JARs changes
+      JarInfo all = new JarInfo(head.jar.name(), head.jar.path(), hash, defs.size());
+      result.components.put(head.key(), new ComponentDef(head.id, head.contractId, null, null, Map.of(), List.of(), Map.of(),
+        false, all, "The component '" + head.id + "' with the contract '" + head.contractId + "' is defined by " + defs.size()
+          + " JARs, " + names + ", and none of them wins"));
     }
     mJarCache.keySet().retainAll(keys);
     return result;
@@ -515,8 +523,11 @@ public final class JarShim
         if (entryContractId == null)
           throw new IllegalArgumentException("the config entry '" + name + "' is of kind instance and has no ContractId");
         // JT-D11 point 1: the Java contract class, the filter and the shared flag (true when absent) of a dependency
+        // JT-D14: -Interface is required for an instance entry; a missing one is a malformed header (a failing candidate)
         String iface = trimmed(main.getValue(p + "Interface"));
-        if (iface != null) entryClasses.put(name, iface);
+        if (iface == null)
+          throw new IllegalArgumentException("the config entry '" + name + "' is of kind instance and has no Interface");
+        entryClasses.put(name, iface);
         filter = trimmed(main.getValue(p + "Filter"));
         if (trimmed(main.getValue(p + "Shared")) != null) shared = bool(main.getValue(p + "Shared"), name, "Shared");
       }
@@ -538,10 +549,6 @@ public final class JarShim
     if (s == null) return null;
     String t = s.trim();
     return t.isEmpty() ? null : t;
-  }
-
-  private static void warn(Path jar, String message) {
-    LOG.log(Level.WARNING, "Component JAR {0}: {1}", new Object[] {jar, message});
   }
 
   /**

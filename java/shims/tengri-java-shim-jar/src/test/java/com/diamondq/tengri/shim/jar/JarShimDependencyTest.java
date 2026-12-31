@@ -173,6 +173,20 @@ public class JarShimDependencyTest {
   }
 
   @Test
+  void jt_d14_an_instance_entry_without_an_interface_is_a_failing_candidate() throws Exception {
+    jar("Filter", "(componentId=prov)");
+    shim();
+    assertTrue(broken().reason().contains("no Interface"));
+  }
+
+  @Test
+  void jt_d14_an_entry_of_another_kind_needs_no_interface() throws Exception {
+    jar("Kind", "text");
+    shim();
+    assertEquals(ConfigEntryKind.text, mShim.describe(cons()).entries().get(0).kind());
+  }
+
+  @Test
   void jt_d11_a_filter_and_a_shared_flag_of_another_kind_are_ignored() throws Exception {
     jar("Kind", "text", "Interface", "java.lang.Nothing", "Filter", "(a=b)", "Shared", "false");
     shim();

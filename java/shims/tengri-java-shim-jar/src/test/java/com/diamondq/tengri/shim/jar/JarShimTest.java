@@ -380,18 +380,51 @@ class JarShimTest {
   }
 
   @Test
-  void jt_d10_a_duplicate_id_that_loses_is_a_failing_candidate() throws Exception {
+  void eo_d52_two_jars_with_the_same_ref_list_it_once_and_it_fails_naming_both() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"), greeterHeaders("x", "A")));
+    jar("b.jar", compile(sources("B", greeter("B", "second"))), cat(components("x"), greeterHeaders("x", "B")));
+    shim();
+    assertEquals(List.of(greeterRef("x")), mShim.discover(null).components());
+    assertFailsNaming(greeterRef("x"), "a.jar", "b.jar");
+  }
+
+  @Test
+  void eo_d52_a_third_jar_is_named_too() throws Exception {
+    for (String n : new String[] {"a", "b", "c"})
+      jar(n + ".jar", compile(sources("A", greeter("A", n))), cat(components("x"), greeterHeaders("x", "A")));
+    shim();
+    assertEquals(List.of(greeterRef("x")), mShim.discover(null).components());
+    assertFailsNaming(greeterRef("x"), "a.jar", "b.jar", "c.jar");
+  }
+
+  @Test
+  void eo_d52_a_broken_first_jar_is_named_and_the_other_does_not_win() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"),
+      componentHeaders("x", Greeter.class.getName(), "com.diamondq.tengri.test.Greeter", "NoSuchClass")));
+    jar("b.jar", compile(sources("B", greeter("B", "second"))), cat(components("x"), greeterHeaders("x", "B")));
+    shim();
+    assertEquals(List.of(greeterRef("x")), mShim.discover(null).components());
+    assertFailsNaming(greeterRef("x"), "a.jar", "b.jar");
+  }
+
+  @Test
+  void eo_d52_the_same_id_with_another_contract_id_is_a_separate_ref() throws Exception {
     jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"), greeterHeaders("x", "A")));
     jar("b.jar", compile(sources("B", namer("B", "second"))), cat(components("x"),
       componentHeaders("x", Namer.class.getName(), "com.diamondq.tengri.test.Namer", "B")));
     shim();
-    DiscoverResult found = mShim.discover(null);
-    assertEquals(List.of(greeterRef("x"), new ComponentRef("x", "com.diamondq.tengri.test.Namer")), found.components());
+    ComponentRef other = new ComponentRef("x", "com.diamondq.tengri.test.Namer");
+    assertEquals(List.of(greeterRef("x"), other), mShim.discover(null).components());
     assertEquals("first", startAndGreet("x"));
-    ComponentRef loser = new ComponentRef("x", "com.diamondq.tengri.test.Namer");
-    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(loser));
-    assertTrue(ex.reason().contains("b.jar") && ex.reason().contains("'x'") && ex.reason().contains("a.jar"), ex.reason());
-    assertThrows(ComponentFailedException.class, () -> mShim.start(loser, settings()));
+    assertEquals(other, mShim.describe(other).component());
+    assertEquals("second", ((Namer) mShim.resolve(mShim.start(other, settings()))).name());
+  }
+
+  private void assertFailsNaming(ComponentRef ref, String... jars) {
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref));
+    for (String j : jars)
+      assertTrue(ex.reason().contains("'" + j + "'"), ex.reason());
+    assertThrows(ComponentFailedException.class, () -> mShim.start(ref, settings()));
   }
 
   @Test
@@ -490,13 +523,13 @@ class JarShimTest {
   // ---- JT-D4 ----
 
   @Test
-  void jt_d4_the_first_jar_by_file_name_wins_for_one_component_id() throws Exception {
+  void jt_d4_no_jar_wins_for_one_ref_and_it_fails() throws Exception {
     jar("b.jar", compile(sources("B", greeter("B", "second"))), cat(components("x"), greeterHeaders("x", "B")));
     jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"), greeterHeaders("x", "A")));
     shim();
     DiscoverResult found = mShim.discover(null);
     assertEquals(List.of("x"), ids(found));
-    assertEquals("first", startAndGreet("x"));
+    assertThrows(ComponentFailedException.class, () -> mShim.start(greeterRef("x"), settings()));
   }
 
   @Test
@@ -559,7 +592,7 @@ class JarShimTest {
     Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
     jar("i.jar", classes, cat(components("with,without,other"),
       greeterHeaders("with", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d",
-        "Config-x-ContractId", " com.acme.Store "),
+        "Config-x-ContractId", " com.diamondq.tengri.test.Namer ", "Config-x-Interface", Namer.class.getName()),
       greeterHeaders("without", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d"),
       greeterHeaders("other", "A", "Config", "x", "Config-x-Kind", "text", "Config-x-Description", "d",
         "Config-x-ContractId", "com.acme.Store")));
@@ -567,9 +600,21 @@ class JarShimTest {
     assertEquals(List.of("other", "with", "without"), ids(mShim.discover(null)));
     assertTrue(broken("without").reason().contains("ContractId"));
     assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.instance, false, false, null,
-      "com.acme.Store", null, null)), mShim.describe(greeterRef("with")).entries());
+      "com.diamondq.tengri.test.Namer", null, null)), mShim.describe(greeterRef("with")).entries());
     assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null, null, null)),
       mShim.describe(greeterRef("other")).entries());
+  }
+
+  @Test
+  void jt_d14_an_instance_entry_without_an_interface_fails_only_that_component() throws Exception {
+    jar("i.jar", compile(sources("A", greeter("A", "a"))), cat(components("ok,noif"),
+      greeterHeaders("ok", "A"),
+      greeterHeaders("noif", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d",
+        "Config-x-ContractId", "com.diamondq.tengri.test.Namer")));
+    shim();
+    assertEquals(List.of("noif", "ok"), ids(mShim.discover(null)));
+    assertTrue(broken("noif").reason().contains("no Interface"));
+    assertEquals("a", startAndGreet("ok"));
   }
 
   @Test
