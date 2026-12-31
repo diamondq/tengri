@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -339,7 +339,7 @@ Summary: JP-I23 Status: done Blocked By: Desc: The HTTP shim lists a broken comp
 
 ### JP-I24 A component file whose capabilities break a contract rule is a failing candidate
 
-Summary: JP-I24 Status: todo Blocked By: Desc: The HTTP shim lists a component file whose capability values break a rule of the contract and fails its `describe` and `start`, in place of leaving it out with a logged warning.
+Summary: JP-I24 Status: done Blocked By: Desc: The HTTP shim lists a component file whose capability values break a rule of the contract and fails its `describe` and `start`, in place of leaving it out with a logged warning.
 
 - *Covers:* `ES-D39`
 - *Deliverables:*
@@ -349,7 +349,7 @@ Summary: JP-I24 Status: todo Blocked By: Desc: The HTTP shim lists a component f
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the HTTP shim
 - *Implementation Item Dependencies:* `JP-I23`
-- *Evidence:*
+- *Evidence:* No code change was needed: `HttpShim.readFile` already checks the capabilities of a file that gives a valid component id and a full contract id with `ComponentCapabilities.check` and lists a file that breaks a rule of the contract as a failing candidate (made with `JP-I23`), so `describe` and `start` raise `ComponentFailed` and the reason names the file, the component and the rule. The test `HttpShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` is renamed `es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` and now checks that the reasons of both `describe` and `start` name the file, the component and the rule `ordered`; the section "A broken file" of `manual/http-binding.md` lists a capability that breaks a rule. `./mvnw.cmd -q install` passes from the root.
 - *Known gaps:*
 - *Manual:* `manual/http-binding.md`
 

@@ -91,13 +91,15 @@ class HttpShimRulesTest {
   }
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
+  void es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
     assertEquals(List.of("bad", "good"), mShim.discover(null).components().stream().map(ComponentRef::componentId).sorted()
       .toList());
     ComponentFailedException ex = assertThrows(ComponentFailedException.class,
       () -> mShim.describe(new ComponentRef("bad", "com.diamondq.tengri.test.RuleApi")));
-    assertTrue(ex.reason().contains("bad.yaml") && ex.reason().contains("'bad'"), ex.reason());
-    assertThrows(ComponentFailedException.class, () -> start("bad"));
+    assertTrue(ex.reason().contains("bad.yaml") && ex.reason().contains("'bad'") && ex.reason().contains("ordered"), ex.reason());
+    ComponentFailedException started = assertThrows(ComponentFailedException.class, () -> start("bad"));
+    assertTrue(started.reason().contains("bad.yaml") && started.reason().contains("'bad'") && started.reason().contains("ordered"),
+      started.reason());
     assertEquals(values(1, 5, null), mShim.describe(new ComponentRef("good", "com.diamondq.tengri.test.RuleApi")).capabilities());
   }
 
