@@ -44,7 +44,11 @@ public final class ComponentJars {
   public static Path build(Path jarFile, Map<String, String> sources, Map<String, String> headers,
     Class<?>... classpathOf)
     throws IOException {
-    Map<String, byte[]> classes = compile(jarFile.toAbsolutePath().getParent(), sources, classpathOf);
+    // The temporary folders go beside the jar folder, so the JAR shim that scans the jar folder does not see them
+    Path jarFolder = jarFile.toAbsolutePath().getParent();
+    Path work = jarFolder.getParent();
+    if (work == null) work = Path.of(System.getProperty("java.io.tmpdir"));
+    Map<String, byte[]> classes = compile(work, sources, classpathOf);
     Manifest mf = new Manifest();
     mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
     for (Map.Entry<String, String> e : headers.entrySet())

@@ -6,7 +6,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 
 | Layer / subsystem | Prefix | C open | C accepted | C done | C later | C rejected | C superseded | C blocked | Q done | Q todo | Q later | Q superseded | Q blocked | R done | R todo | R later | R blocked | D approved | D proposed | D later | D superseded | D blocked | I done | I active | I todo | I blocked | I cancelled | Implemented |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **P: All of tengri** |  | 3 | 2 | 32 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 226 | · | · | 8 | · | 170 | · | 7 | 1 | · | 96% |
+| **P: All of tengri** |  | 3 | 2 | 32 | · | · | · | · | 14 | · | 4 | · | · | 1 | · | · | · | 226 | · | · | 8 | · | 171 | · | 6 | 1 | · | 96% |
 | &nbsp;&nbsp;Project-scoped |  | 3 | 1 | 23 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | **E: Ecosystem** |  | · | · | 3 | · | · | · | · | 3 | · | 1 | · | · | 1 | · | · | · | 111 | · | · | 4 | · | 6 | · | · | · | · | 100% |
 | &nbsp;&nbsp;Layer-scoped |  | · | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
@@ -14,8 +14,8 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | &nbsp;&nbsp;[Contract Schema](schema/design.md) ([archive](schema/archive.md)) | `ES-` | · | · | 1 | · | · | · | · | · | · | 1 | · | · | · | · | · | · | 37 | · | · | 1 | · | · | · | · | · | · | no items |
 | &nbsp;&nbsp;[HTTP Binding](http-binding/design.md) ([impl](http-binding/implementation.md)) | `EH-` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | 3 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Process Binding](process-binding/design.md) ([impl](process-binding/implementation.md)) | `EX-` | · | · | · | · | · | · | · | 3 | · | · | · | · | 1 | · | · | · | 23 | · | · | · | · | 3 | · | · | · | · | 100% |
-| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 115 | · | · | 4 | · | 164 | · | 7 | 1 | · | 95% |
-| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 63 | · | · | 4 | · | 82 | · | 3 | 1 | · | 95% |
+| **J: Java** |  | · | 1 | 6 | · | · | · | · | 11 | · | 3 | · | · | · | · | · | · | 115 | · | · | 4 | · | 165 | · | 6 | 1 | · | 96% |
+| &nbsp;&nbsp;[Host](java-host/design.md) ([impl](java-host/implementation.md)) ([archive](java-host/archive.md)) | `JH-` | · | 1 | 4 | · | · | · | · | 5 | · | · | · | · | · | · | · | · | 63 | · | · | 4 | · | 83 | · | 2 | 1 | · | 97% |
 | &nbsp;&nbsp;[Embedded Shim](java-embedded-shim/design.md) ([impl](java-embedded-shim/implementation.md)) | `JE-` | · | · | 1 | · | · | · | · | · | · | 2 | · | · | · | · | · | · | 10 | · | · | · | · | 17 | · | · | · | · | 100% |
 | &nbsp;&nbsp;[Tengri JAR Shim](java-tengri-jar/design.md) ([impl](java-tengri-jar/implementation.md)) | `JT-` | · | · | · | · | · | · | · | 1 | · | 1 | · | · | · | · | · | · | 12 | · | · | · | · | 16 | · | 2 | · | · | 89% |
 | &nbsp;&nbsp;[HTTP Shim](java-http-shim/design.md) ([impl](java-http-shim/implementation.md)) | `JP-` | · | · | 1 | · | · | · | · | 3 | · | · | · | · | · | · | · | · | 18 | · | · | · | · | 23 | · | 1 | · | · | 96% |
@@ -29,7 +29,7 @@ C = changes, Q = questions, R = research, D = decisions, I = implementation item
 | [P-C18 Test support, config forms, a list of available components and a host restart](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | open | project |  | Give the Java test support a fake component and conformance tests, give config entries a decimal kind and an encoding for a list, list the available components and not only the running ones, and give the Tengri object a restart of an instance, which medialy's voice designer needs. |
 | [P-C22 A style guide and linters in the build](changes/2026/P-C22-style-and-lint-in-the-build.md) | accepted | JH | 5 done, `JH-I81`, `JH-I82` | Add a formatter (Spotless), a compiler check (Error Prone with NullAway), a style check (Checkstyle) and a Javadoc lint to the Java build, with a style that does not depend on IntelliJ, so that the code that AI writes is held to one style by the build. |
 | [P-C35 A remote host joins as one distributable system](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | open | project |  | Explore a remote Tengri host, a running process of its own with its own shims and components, that takes part with the local host as one distributable system, so that a component on either side finds, creates and uses a component on the other. |
-| [P-C39 Gaps found while implementing P-C23](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | accepted | project | 14 done, `JH-I92`, `JT-I19`, `JP-I25`, `JX-I29`, `JT-I20`, `JH-I93` | Settle nine behaviours of the host, the embedded shim and the Tengri JAR shim that the approved decisions do not cover, found while implementing P-C23. |
+| [P-C39 Gaps found while implementing P-C23](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | accepted | project | 15 done, `JT-I19`, `JP-I25`, `JX-I29`, `JT-I20`, `JH-I93` | Settle nine behaviours of the host, the embedded shim and the Tengri JAR shim that the approved decisions do not cover, found while implementing P-C23. |
 
 ## Blocked items
 
@@ -59,7 +59,7 @@ Derived from the `Implementation Item Dependencies` of every implementation item
 
 | Step | Subsystems | Builds on | Items done |
 |---:|---|---|---:|
-| 1 | `JH` + `JP` + `JT` | nothing | 121 / 128 |
+| 1 | `JH` + `JP` + `JT` | nothing | 122 / 128 |
 | 2 | `EH` | `JP` | 3 / 3 |
 | 3 | `JE` | `JH` | 17 / 17 |
 | 4 | `JX` | `JH`, `JP`, `JT` | 26 / 27 |

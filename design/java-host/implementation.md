@@ -1312,7 +1312,7 @@ Summary: JH-I91 Status: done Blocked By: Desc: `TengriHandle` has `dependency(en
 
 ### JH-I92 The temp folders of ComponentJars are outside the folder that the JAR shim scans
 
-Summary: JH-I92 Status: todo Blocked By: Desc: `ComponentJars` makes its temporary folders outside the jar folder, so that the Tengri JAR shim does not scan them.
+Summary: JH-I92 Status: done Blocked By: Desc: `ComponentJars` makes its temporary folders outside the jar folder, so that the Tengri JAR shim does not scan them.
 
 - *Covers:* none (a defect of the test helper, with no decision behind it; found as point 9 of `P-C39`)
 - *Deliverables:*
@@ -1321,7 +1321,7 @@ Summary: JH-I92 Status: todo Blocked By: Desc: `ComponentJars` makes its tempora
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I80`
-- *Evidence:*
+- *Evidence:* `ComponentJars` now creates its `src` and `out` folders in the parent of the jar folder (the system temp folder when the jar folder has no parent); the test `ComponentJarsTest.jarFolderHoldsOnlyJars` (new `junit5` profile marker in `tengri-java-test-support`) builds a JAR and checks that the jar folder holds only that JAR; `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* none: a test helper
 
