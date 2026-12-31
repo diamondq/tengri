@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -337,10 +337,27 @@ Summary: JP-I23 Status: done Blocked By: Desc: The HTTP shim lists a broken comp
 - *Known gaps:* a duplicate with the same component id and contract id [tracked: P-C39]
 - *Manual:* `manual/http-binding.md`
 
+### JP-I24 A component file whose capabilities break a contract rule is a failing candidate
+
+Summary: JP-I24 Status: todo Blocked By: Desc: The HTTP shim lists a component file whose capability values break a rule of the contract and fails its `describe` and `start`, in place of leaving it out with a logged warning.
+
+- *Covers:* `ES-D39`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and whose capabilities break a rule of the contract (`ES-D25` point 3) is listed, and `describe` and `start` raise `ComponentFailed` whose reason names the file, the component and the rule
+  - Unit tests: a file that breaks a capability rule is listed and fails `describe` and `start` (`es_d39_*`); the existing test that expects the file to be left out changes (to list in the Evidence)
+  - Manual: `manual/http-binding.md` says what a descriptor that breaks a capability rule does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+- *Implementation Item Dependencies:* `JP-I23`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `ES-D39` | `JP-I24` | `es_d39_*` |
 | `JP-D19` | `JP-I23` | `jp_d19_*` |
 | `EH-D13` | `JP-I23` | `eh_d13_*` |
 | `EO-D47` | `JP-I23` | `eo_d47_*` |

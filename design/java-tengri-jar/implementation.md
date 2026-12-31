@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -242,10 +242,27 @@ Summary: JT-I17 Status: done Blocked By: Desc: A JAR component with `AutoStart` 
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 
+### JT-I18 A JAR component whose capabilities break a contract rule is a failing candidate
+
+Summary: JT-I18 Status: todo Blocked By: Desc: The Tengri JAR shim lists a component whose capability values break a rule of the contract, which it already keeps as a failing candidate under `JT-D10`, and the words of the decisions say so.
+
+- *Covers:* `ES-D39`
+- *Deliverables:*
+  - Code: check that a component whose capabilities break a rule of the contract (`ES-D25` point 3) is listed and that `describe` and `start` of it raise `ComponentFailed` that names the JAR, the component and the rule, and change the code and its comments where it still leaves the component out with a logged warning
+  - Unit tests: `es_d39_*` in `JarShimRulesTest`, beside the existing `es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` (to list in the Evidence)
+  - Manual: `manual/jar-components.md` says what a descriptor that breaks a capability rule does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I17`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `ES-D39` | `JT-I18` | `es_d39_*` |
 | `JT-D13` | `JT-I17` | `jt_d13_*` |
 | `JT-D9` | `JT-I12` | `jt_d9_*` |
 | `JT-D10` | `JT-I13` | `jt_d10_*` |

@@ -182,7 +182,7 @@
   `[has(flag), has(number), has(text), has(texts)].filter(x, x).size() == 1`. An enum value travels as `text`
   (`ES-D21`).
 
-- **ES-D25** *(approved; modifies ES-D5; modified by ES-D28; revised 2026-12-29)* **A contract may have rules on its capabilities.**
+- **ES-D25** *(approved; modifies ES-D5; modified by ES-D28, ES-D39; revised 2026-12-29)* **A contract may have rules on its capabilities.**
   This modifies `ES-D5`: the capabilities of a contract may have rules, as a record does (`ES-D15`; `P-C17`):
   1. The schema has the key `capabilityRules:` beside `capabilities:`, a list of rules in the form of `ES-D15` point 1.
      A rule is a name and a CEL expression over the names of the capabilities, written bare, true for valid values.
@@ -307,6 +307,14 @@
   2. `Shim.describe` may raise `ComponentFailed`, for a component that is broken (`JT-D10`).
   3. `Shim.discover` raises a new checked error, `DiscoverFailed` with `reason: text`, for a fault that leaves no
      component to attach to. A fault is an exception (`EO-D38`).
+
+- **ES-D39** *(approved; modifies ES-D25)* **A descriptor that breaks a capability rule is a fault, not left out.**
+  This replaces the end of `ES-D25` point 3, "a descriptor that is not offered by its shim", under `EO-D38` (`P-C36`):
+  1. A descriptor whose capabilities break a rule of the contract is a fault of the component. A shim that reads
+     component files or manifests keeps the component listed as a failing candidate, and `describe` and `start` of it
+     raise `ComponentFailed`, whose reason names the rule (`EO-D47` point 1, `JT-D10` point 1).
+  2. A shim that is given the component in code (the embedded shim) raises the invalid call error at the registration
+     (`JE-D8` point 3).
 
 ## Questions
 

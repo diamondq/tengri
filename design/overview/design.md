@@ -347,7 +347,7 @@
   2. The only differences are the ones of `EO-D36` point 3: the instance comes from a handle, its stop sends `release`,
      and whoever received its proxy stops it.
 
-- **EO-D47** *(approved)* **A folder shim raises a fault and keeps a broken file as a candidate.**
+- **EO-D47** *(approved; modified by EO-D48)* **A folder shim raises a fault and keeps a broken file as a candidate.**
   This is `JT-D10` for every shim that reads component files from folders, under `EO-D38` (`P-C36`):
   1. A file that gives its component id and its contract id but is broken (a malformed or missing part, a key that it
      may not have, a bad placeholder, a pattern that is not portable, a duplicate id that loses with another contract
@@ -359,5 +359,11 @@
   3. A file or a folder that cannot be read now (it may be being copied) is reported to the host (`JH-D54`) and read
      again at the next scan. Nothing raises.
   4. A second file with the same component id and the same contract id as the first is left to `P-C39` point 1.
+
+- **EO-D48** *(approved; modifies EO-D47)* **A contract id that is not a full id makes discover raise.**
+  This states what `EO-D47` point 2 leaves to analogy (`P-C36`): a file or manifest whose contract id is not a full
+  id (the namespace and the name, `ES-D30`) gives no contract id to attach a failing candidate to, so it is treated as
+  one that gives none, and `discover` raises `DiscoverFailed`, which names the file. The HTTP, process and Tengri JAR
+  shims do this already (`JT-D10` point 2).
 
 ## Questions

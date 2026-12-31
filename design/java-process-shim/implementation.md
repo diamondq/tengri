@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -386,10 +386,27 @@ Summary: JX-I27 Status: done Blocked By: Desc: The process shim lists a broken c
 - *Known gaps:* a duplicate with the same component id and contract id [tracked: P-C39]
 - *Manual:* `manual/process-binding.md`
 
+### JX-I28 A component file whose capabilities break a contract rule is a failing candidate
+
+Summary: JX-I28 Status: todo Blocked By: Desc: The process shim lists a component file whose capability values break a rule of the contract and fails its `describe` and `start`, in place of leaving it out with a logged warning.
+
+- *Covers:* `ES-D39`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and whose capabilities break a rule of the contract (`ES-D25` point 3) is listed, and `describe` and `start` raise `ComponentFailed` whose reason names the file, the component and the rule
+  - Unit tests: a file that breaks a capability rule is listed and fails `describe` and `start` (`es_d39_*`); the existing test that expects the file to be left out changes (to list in the Evidence)
+  - Manual: `manual/process-binding.md` says what a descriptor that breaks a capability rule does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I27`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `ES-D39` | `JX-I28` | `es_d39_*` |
 | `JX-D13` | `JX-I27` | `jx_d13_*` |
 | `EX-D23` | `JX-I27` | `ex_d23_*` |
 | `EO-D47` | `JX-I27` | `eo_d47_*` |
