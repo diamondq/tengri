@@ -1,6 +1,6 @@
 # P-C39 Gaps found while implementing P-C23
 
-Summary: P-C39 Status: open Scope: project Desc: Settle nine behaviours of the host, the embedded shim and the Tengri JAR shim that the approved decisions do not cover, found while implementing P-C23.
+Summary: P-C39 Status: open Scope: project Desc: Settle six behaviours of the host, the embedded shim and the Tengri JAR shim that the approved decisions do not cover, found while implementing P-C23.
 
 - *Created:* 2026-12-30
 - *Spawned:*
@@ -14,19 +14,15 @@ The nine items of `P-C23` are done. While implementing them, the child found beh
 
 ## The points
 
-1. **A duplicate component id with the same contract id** is dropped with a warning. `JT-D10` does not say which one applies. `EO-D38` may make it a fault.
-2. **An instance that started but fails the loader check** is not stopped. No decision names it.
-3. **A consumer whose start fails** leaves the providers it acquired running. No decision says to stop them.
-4. **`reconfigure` does not fill declared dependencies.** `EO-D42` says only that they are filled before start.
-5. **`DiscoverFailed` fails the whole acquire.** `EO-D39` does not say to skip the source and report it.
-6. **`-Interface` is optional in a manifest instance entry.** `JT-D11` marks only `-ContractId` as required.
-7. **Instances are told apart by object identity.** An embedded factory that returns one shared object looks like several identical instances.
-8. **A declared instance entry reaches component code as the text of the provider instance id.** The shims do not hand over a proxy as `ES-D36` point 2 says. `P-C23` lists how component code gets the proxy as open.
-9. **The temp folders of `ComponentJars` sit inside the jar folder** that the Tengri JAR shim scans.
+1. **An instance that started but fails the loader check** is not stopped. No decision names it.
+2. **A consumer whose start fails** leaves the providers it acquired running. No decision says to stop them.
+3. **`reconfigure` does not fill declared dependencies.** `EO-D42` says only that they are filled before start.
+4. **Instances are told apart by object identity.** An embedded factory that returns one shared object looks like several identical instances.
+5. **A declared instance entry reaches component code as the text of the provider instance id.** The shims do not hand over a proxy as `ES-D36` point 2 says. `P-C23` lists how component code gets the proxy as open.
+6. **The temp folders of `ComponentJars` sit inside the jar folder** that the Tengri JAR shim scans.
 
-Points 1, 5 and 6 may fall under `P-C36` (the review against the error rule of `EO-D38`).
+Three more points were found with these (a duplicate component id with the same contract id, `DiscoverFailed` failing the whole acquire, and `-Interface` optional in a manifest instance entry). They moved to `P-C36` on 2026-12-30, because they fall under the error rule of `EO-D38` ("Gaps found while implementing `P-C23`").
 
 ## Questions to settle when accepted
 
 1. For each point above, what should the host or the shim do: is it a fault under `EO-D38` that raises, or a case that is handled and reported?
-2. Which points are decided by `P-C36` and which here?

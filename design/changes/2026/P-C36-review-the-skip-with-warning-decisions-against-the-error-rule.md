@@ -37,6 +37,14 @@ Each line is the proposed first reading, to be confirmed one by one. "Fault" mea
 | `EX-D16` | process binding | a `report` beside `service` is ignored with a warning and "not refused", on purpose, until `P-C29` | to decide: it was chosen against refusing, and is a fault under the rule (question 2) |
 | `JE-D3` | embedded shim | a failure of the auto start of a component, at `configShim` or when it is registered later, is a logged warning | to decide: a constructor that throws or an invalid config is a fault, a busy resource is not (question 3) |
 
+## Gaps found while implementing `P-C23`
+
+Three points moved here from `P-C39` on 2026-12-30, because they are about the error rule of `EO-D38` and the broken-component pattern of `JT-D10`. Each is what the code does now, and none is covered by an approved decision.
+
+1. **A duplicate component id with the same contract id** is dropped with a warning. `JT-D10` point 1 says that the JAR that loses a duplicate component id is a failing candidate, but not which of the two JARs loses. `EO-D38` may make the duplicate a fault that raises. This is the `JT-D4` row of the table, with the case of one contract id.
+2. **`DiscoverFailed` fails the whole acquire.** `JT-D10` point 2 makes `discover` raise `DiscoverFailed` for a malformed list of component ids or a missing `ContractId`, and the finder calls `discover` on every shim at each `acquire` that has to start something. So one such JAR fails every acquire through the shim, for every contract. `EO-D39` point 4 says that a shim that is not configured, or fails to authenticate, fails the call, and does not say whether `DiscoverFailed` does the same or is skipped and reported (`JH-D54`). This is the reason `P-C23` gave for keeping a broken component listed and not raising from `discover`.
+3. **`-Interface` is optional in a manifest instance entry.** `JT-D11` marks only `-ContractId` as required for an entry of kind `instance`. Under `EO-D38` a missing `-Interface` is a fault if the shim needs the Java class of the contract (`JP-D14` has it for `requires`, because the host has only the contract id and the finder needs the class).
+
 ## What to explore
 
 1. **The class of each case,** fault or transient, with the reason, written next to the decision.
@@ -62,3 +70,6 @@ Each line is the proposed first reading, to be confirmed one by one. "Fault" mea
 2. `EX-D16` point 2 chose to ignore a `report` beside `service` and not to refuse it, until `P-C29`. Does the rule override that choice?
 3. Which failures of an auto start (`JE-D3`, `JT-D5`) are faults and which are transient, and does a fault fail `configShim` (and so `build()`) or only the instance?
 4. Does each shim get its own new decision, or is one decision written that all of them cite?
+5. Which of two JARs with the same component id and the same contract id loses (for example the later one by file name), and is the duplicate a failing candidate as `JT-D10` says or a fault that `discover` raises?
+6. Does a `DiscoverFailed` of one JAR fail every acquire through the shim, or does the finder skip that shim for the call and report it to the host listener (`JH-D54`)?
+7. Is `-Interface` required in a manifest instance entry, and if so what does a missing one do (a failing candidate, or `DiscoverFailed`)?
