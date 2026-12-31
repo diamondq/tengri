@@ -169,7 +169,7 @@ class JarShimRulesTest {
   }
 
   @Test
-  void es_d25_an_answer_that_breaks_a_rule_fails_restart() throws Exception {
+  void es_d25_an_answer_that_breaks_a_rule_fails_restart_and_removes_the_instance() throws Exception {
     jar("good", "low=1,high=5");
     shim();
     InstanceRef started = mShim.start(ref("good"), cfg(2, 3, "x"));
@@ -181,7 +181,8 @@ class JarShimRulesTest {
     finally {
       System.clearProperty("tengri.es_d25.break");
     }
-    assertEquals(values(2, 3, "x"), mShim.running().get(0).capabilities());
+    // JH-D69 point 1: the old object was closed, so the failed restart removed the instance
+    assertTrue(mShim.running().isEmpty());
   }
 
   @Test

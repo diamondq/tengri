@@ -12,6 +12,7 @@ import com.diamondq.tengri.ComponentFinder;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.InstanceNotFoundException;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
@@ -217,6 +218,37 @@ class JarShimCapabilitiesTest {
     assertThrows(ComponentFailedException.class, () -> mShim.start(ref(), new ComponentConfig(Map.of("bad", "true"))));
     assertTrue(mShim.running().isEmpty());
     assertEquals(0, mShim.openLoaders());
+  }
+
+  /** A CapApi object whose reported() fails while the system property jt.bad is set. */
+  private static String flaky(String cls) {
+    return HEAD + cls + " implements com.diamondq.tengri.shim.jar.CapApi, com.diamondq.tengri.TengriCapabilityReporter<" + CAP
+      + "> { public " + cls + "(ComponentConfig c) { } public String ping() { return \"pong\"; } public " + CAP + " reported("
+      + CAP + " d) { if (System.getProperty(\"jt.bad\") != null) throw new IllegalStateException(\"no\"); return new " + CAP
+      + "(true, 5); } }";
+  }
+
+  @Test
+  void jh_d69_a_restart_whose_capabilities_call_fails_removes_the_instance() throws Exception {
+    jar("Flaky", flaky("Flaky"), CapApi.class.getName(), "com.diamondq.tengri.test.CapApi", "streaming=false,limit=1");
+    shim();
+    InstanceRef started = mShim.start(ref(), new ComponentConfig(Map.of()));
+    Object object = mShim.resolve(started);
+    System.setProperty("jt.bad", "yes");
+    try {
+      assertThrows(ComponentFailedException.class, () -> mShim.restart(started));
+    }
+    finally {
+      System.clearProperty("jt.bad");
+    }
+    assertTrue(mShim.running().isEmpty());
+    assertThrows(IllegalStateException.class, () -> ((CapApi) object).ping());
+    assertThrows(InstanceNotFoundException.class, () -> mShim.restart(started));
+    assertThrows(InstanceNotFoundException.class, () -> mShim.reconfigure(started, new ComponentConfig(Map.of())));
+    mShim.stop(started);
+    assertEquals(0, mShim.openLoaders());
+    // the way back is a new instance
+    assertEquals(values(true, 5), mShim.start(ref(), new ComponentConfig(Map.of())).capabilities());
   }
 
   @Test

@@ -1134,9 +1134,9 @@ public final class JarShim
   /**
    * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
    * and the new one is made with the config of the instance, answers {@code reported}, and is installed. It stops no other
-   * instance (EO-D35 point 3). A failure leaves the instance in {@code running()} with no object, and the proxy raises
-   * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
-   * do not finish in time) keeps it.
+   * instance (EO-D35 point 3). A failure after the old object is closed removes the instance as {@code stop} does
+   * (JH-D69 point 1), and its proxy raises {@link IllegalStateException}. A failure before the old object is closed (the
+   * running calls do not finish in time) keeps the old object and the instance (JH-D69 point 3).
    */
   private void restartInstance(Instance inst) throws ComponentFailedException {
     TengriProxy.Handle handle = inst.handle;
@@ -1171,9 +1171,23 @@ public final class JarShim
     }
     catch (ComponentFailedException | RuntimeException ex) {
       if (made != null) closeObject(made, inst.id);
-      if (handle != null) handle.install(null);
+      removeAfterFailedRestart(inst);
       throw ex;
     }
+  }
+
+  /**
+   * Removes the instance of a restart that failed after the old object was closed, as {@code stop} does (JH-D69 point 1):
+   * it leaves {@code running()}, its proxy is stopped, and its handle and children are closed. An instance that a
+   * {@code stop} has removed already is left to that stop.
+   */
+  private void removeAfterFailedRestart(Instance inst) {
+    synchronized (mLock) {
+      if (inst.stopped) return;
+      detach(inst);
+    }
+    // JH-D52 point 1: close() runs outside the lock; inst.target is null, so only the handle and the jar are released
+    finishQuietly(inst);
   }
 
   @Override

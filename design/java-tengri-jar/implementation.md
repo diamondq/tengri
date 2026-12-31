@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -280,7 +280,7 @@ Summary: JT-I19 Status: done Blocked By: Desc: The Tengri JAR shim lists a ref t
 
 ### JT-I20 A failed restart removes the instance
 
-Summary: JT-I20 Status: todo Blocked By: Desc: A `restart` of the Tengri JAR shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
+Summary: JT-I20 Status: done Blocked By: Desc: A `restart` of the Tengri JAR shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
 
 - *Covers:* `JH-D69`
 - *Deliverables:*
@@ -290,7 +290,7 @@ Summary: JT-I20 Status: todo Blocked By: Desc: A `restart` of the Tengri JAR shi
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the Tengri JAR shim
 - *Implementation Item Dependencies:* `JT-I8`
-- *Evidence:*
+- *Evidence:* `JarShim.restartInstance` calls the new `removeAfterFailedRestart` (detach under the lock, then `finishQuietly` outside it, as `stop` does; an instance that a concurrent `stop` removed is left to that stop) when the constructor, the handle or the capabilities call fails after the old object is closed; a failure before the old object is closed keeps the old object and the instance; tests `jh_d69_*` in `JarShimTest` (constructor fails and a fresh `start` works, handle fails and its control is closed once, running calls that do not finish keep the instance) and in `JarShimCapabilitiesTest` (capabilities call fails); changed tests: `JarShimTest.jh_d42_a_failed_restart_leaves_the_instance_with_no_object_until_it_is_stopped` became `jh_d69_a_restart_whose_constructor_fails_removes_the_instance`, and `JarShimRulesTest.es_d25_an_answer_that_breaks_a_rule_fails_restart` (now `..._and_removes_the_instance`) expects no instance after the failed restart; `manual/jar-components.md` says what a failed `restart` does; `./mvnw.cmd -q install` from the root passed
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 

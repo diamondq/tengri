@@ -1,4 +1,4 @@
-<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68, JH-I93, JH-D70, JT-I19, EO-D52, JT-D14 -->
+<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68, JH-I93, JH-D70, JT-I19, EO-D52, JT-D14, JT-I20, JH-D69 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -68,9 +68,12 @@ used, and a class that has only that is a failing candidate. `start` makes a new
 call; `restart` closes the old object first and then makes a new one with the config that the instance had; `reconfigure`
 makes a new object with the new config under the same instance id, unless the object takes the config in place (see "A
 component that takes its config in place"). Both swap the object behind the stable proxy, so the host keeps the same instance (see "The stable proxy"). If the constructor fails in `reconfigure`, the instance keeps its old object and config
-and the call fails. If it fails in `restart`, the old object is already closed: the call fails with `ComponentFailed`, the
-instance stays in `running()` with no object (a call on its instance raises `IllegalStateException` at once), and
-`stop` removes it. A component that starts automatically gets an empty `ComponentConfig`, so the defaults of its entries must
+and the call fails. If it fails in `restart`, the old object is already closed: the call fails with `ComponentFailed` and the
+instance is removed as `stop` does (JH-D69): it leaves `running()`, a call on its proxy raises `IllegalStateException`
+at once, its handle and children are closed, `restart` and `reconfigure` of its `InstanceRef` raise
+`InstanceNotFoundException`, and `stop` of it raises nothing. The way back is to fix the cause and start a new instance.
+If the running calls do not finish in time, the `restart` fails before the old object is closed and the old object and the
+instance stay. A component that starts automatically gets an empty `ComponentConfig`, so the defaults of its entries must
 be enough. An object that implements `AutoCloseable` is closed when it is replaced or stopped.
 
 ## Capabilities of an instance
@@ -85,7 +88,7 @@ replaces the whole set of the values of the instance, with no merge; `running()`
 see the answer. When the method returns `null`, or the object does not implement the interface, the values of the
 header stand, also after an earlier answer. The host adds `componentId` itself, so an answer
 never holds it. If the call throws, `start` fails with `ComponentFailedException` and no instance is made, and a failed
-`reconfigure` keeps the old object, config and values (a failed `restart` leaves the instance with no object, see "The
+`reconfigure` keeps the old object, config and values (a failed `restart` removes the instance, see "The
 entry class").
 
 ## Auto start
@@ -257,5 +260,5 @@ proxy and closes the old one. The proxy does not implement `TengriReconfigurable
 
 The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side, and `JarShimTest`
 (`jh_d41_*`, `jh_d42_*`) in `tengri-java-shim-jar` runs the Tengri JAR shim: the same object after `restart` and
-`reconfigure`, a `restart` that closes first and leaves no object when it fails, a stopped instance whose proxy raises,
+`reconfigure`, a `restart` that closes first and removes the instance when it fails (`jh_d69_*`), a stopped instance whose proxy raises,
 and `reconfigure` in place.
