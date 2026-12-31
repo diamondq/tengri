@@ -12,7 +12,6 @@ import com.diamondq.tengri.shim.ComponentDescription;
 import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.InstanceNotFoundException;
-import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.ComponentNotFoundException;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
@@ -374,7 +373,7 @@ public final class TengriImpl
     catch (InstanceNotFoundException e) {
       throw new TengriException("The instance " + instance.instanceId() + " is not found", e);
     }
-    catch (ShimNotConfiguredException | ComponentNotFoundException | ComponentFailedException | NotRestartableException
+    catch (ShimNotConfiguredException | ComponentNotFoundException | ComponentFailedException
       | AuthenticationFailedException e) {
       throw new TengriException("The instance " + instance.instanceId() + " was not reconfigured", e);
     }
@@ -414,7 +413,7 @@ public final class TengriImpl
       }
       throw new TengriException("The instance " + instance.instanceId() + " was not restarted", e);
     }
-    catch (ShimNotConfiguredException | NotRestartableException | AuthenticationFailedException | ConfigInvalidException e) {
+    catch (ShimNotConfiguredException | AuthenticationFailedException | ConfigInvalidException e) {
       throw new TengriException("The instance " + instance.instanceId() + " was not restarted", e);
     }
   }

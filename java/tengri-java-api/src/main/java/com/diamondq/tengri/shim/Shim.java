@@ -63,7 +63,7 @@ public interface Shim {
    * @param instance required
    */
   @com.diamondq.tengri.ContractMethod("restart")
-  void restart(InstanceRef instance) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.InstanceNotFoundException, com.diamondq.tengri.shim.NotRestartableException, com.diamondq.tengri.shim.ComponentFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
+  void restart(InstanceRef instance) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.InstanceNotFoundException, com.diamondq.tengri.shim.ComponentFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
 
   /**
    * The method reconfigure.
@@ -72,7 +72,7 @@ public interface Shim {
    * @param config required
    */
   @com.diamondq.tengri.ContractMethod("reconfigure")
-  void reconfigure(InstanceRef instance, ComponentConfig config) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.InstanceNotFoundException, com.diamondq.tengri.shim.NotRestartableException, com.diamondq.tengri.shim.ComponentFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
+  void reconfigure(InstanceRef instance, ComponentConfig config) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.InstanceNotFoundException, com.diamondq.tengri.shim.ComponentFailedException, com.diamondq.tengri.shim.AuthenticationFailedException, com.diamondq.tengri.shim.ConfigInvalidException;
 
   /**
    * The method running.

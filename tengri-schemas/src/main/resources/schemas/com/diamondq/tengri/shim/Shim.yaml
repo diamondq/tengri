@@ -153,13 +153,6 @@ errors:
     message: "The shim could not authenticate to the component"
     fields:
       componentId: text
-  # restart or reconfigure of an instance that the shim cannot rebuild from a config (EO-D27). An instance that another
-  # component made is an ordinary instance and is not refused for that reason (EO-D35 point 2).
-  NotRestartable:
-    checked: true
-    message: "The instance cannot be restarted or reconfigured"
-    fields:
-      instanceId: text
   # configShim has not been called yet (EO-D15 point 1). Every method but describeShim and configShim may raise it.
   ShimNotConfigured:
     checked: false
@@ -228,14 +221,14 @@ methods:
   restart:
     params:
       - {name: instance, type: InstanceRef}
-    errors: [ShimNotConfigured, InstanceNotFound, NotRestartable, ComponentFailed, AuthenticationFailed, ConfigInvalid]
+    errors: [ShimNotConfigured, InstanceNotFound, ComponentFailed, AuthenticationFailed, ConfigInvalid]
 
   # Gives a running instance a new config (EO-D14 point 4). If it fails, the instance keeps the old config.
   reconfigure:
     params:
       - {name: instance, type: InstanceRef}
       - {name: config, type: ComponentConfig}
-    errors: [ShimNotConfigured, InstanceNotFound, NotRestartable, ComponentFailed, AuthenticationFailed, ConfigInvalid]
+    errors: [ShimNotConfigured, InstanceNotFound, ComponentFailed, AuthenticationFailed, ConfigInvalid]
 
   # The instances that run now, including any that the shim started itself (EO-D14 point 5).
   running:

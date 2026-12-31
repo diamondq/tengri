@@ -10,7 +10,6 @@ import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.TengriReconfigurable;
-import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.common.ConfigEntryKind;
@@ -997,7 +996,7 @@ public final class JarShim
 
   @Override
   public void restart(InstanceRef instance)
-    throws InstanceNotFoundException, NotRestartableException, ComponentFailedException {
+    throws InstanceNotFoundException, ComponentFailedException {
     Instance inst;
     synchronized (mLock) {
       folder();
@@ -1014,7 +1013,7 @@ public final class JarShim
 
   @Override
   public void reconfigure(InstanceRef instance, ComponentConfig config)
-    throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
+    throws InstanceNotFoundException, ComponentFailedException, ConfigInvalidException {
     Instance inst;
     ComponentConfig cfg;
     synchronized (mLock) {

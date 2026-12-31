@@ -13,7 +13,6 @@ import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.DiscoverFailedException;
 import com.diamondq.tengri.shim.DiscoverResult;
-import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentDescription;
 import com.diamondq.tengri.shim.ComponentFailedException;
@@ -992,7 +991,7 @@ public final class ProcessShim
 
   @Override
   public void restart(InstanceRef instance)
-    throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
+    throws InstanceNotFoundException, ComponentFailedException, ConfigInvalidException {
     Instance found = instance(instance);
     Map<String, String> stored;
     synchronized (mLock) {
@@ -1006,7 +1005,7 @@ public final class ProcessShim
 
   @Override
   public void reconfigure(InstanceRef instance, ComponentConfig config)
-    throws InstanceNotFoundException, NotRestartableException, ComponentFailedException, ConfigInvalidException {
+    throws InstanceNotFoundException, ComponentFailedException, ConfigInvalidException {
     Instance found = instance(instance);
     Effective effective = effective(found.def, config);
     // EO-D23 point 1: the instance answers again after a reconfigure (EO-D30 point 2: or keeps its old state)

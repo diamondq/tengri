@@ -1328,7 +1328,7 @@ Coverage rows:
 
 ### JH-I86 NotRestartable is removed
 
-Summary: JH-I86 Status: todo Blocked By: Desc: The error `NotRestartable` is gone from `Shim.yaml`, the generated code, the shims, the host, the tests and the manuals.
+Summary: JH-I86 Status: done Blocked By: Desc: The error `NotRestartable` is gone from `Shim.yaml`, the generated code, the shims, the host, the tests and the manuals.
 
 - *Covers:* `EO-D45`
 - *Deliverables:*
@@ -1339,7 +1339,8 @@ Summary: JH-I86 Status: todo Blocked By: Desc: The error `NotRestartable` is gon
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I73`
 - *Known gaps:*
-- *Manual:* `manual/jar-components.md`, `manual/http-binding.md`, `manual/process-binding.md`
+- *Evidence:* the error and its mention in `restart` and `reconfigure` removed from `tengri-schemas/src/main/resources/schemas/com/diamondq/tengri/shim/Shim.yaml`; `NotRestartableException` deleted from `java/tengri-java-api/src/main/java/com/diamondq/tengri/shim/` and dropped from `Shim`; the `throws` clauses and imports of `JarShim`, `EmbeddedShim`, `HttpShim` and `ProcessShim` and the catches of `TengriImpl` (no shim raised it, and `JP-D17` and `JX-D11` need no code); the tests `eo_d45_*` in `ShimChangesTest` (`java/tengri-java-schema-generator`); `manual/contract-schema-mappings.md` loses the error (the pages `jar-components.md`, `http-binding.md` and `process-binding.md` never named it).
+- *Manual:* `manual/contract-schema-mappings.md`
 
 Coverage rows:
 | `EO-D45` | `JH-I86` | `eo_d45_*` |

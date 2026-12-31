@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70, JH-I73, EO-D34, EO-D36, ES-D36, JH-D49, JH-I77, EO-D42, ES-D37, ES-D38, EO-D43, JH-I83 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70, JH-I73, EO-D34, EO-D36, ES-D36, JH-D49, JH-I77, EO-D42, ES-D37, ES-D38, EO-D43, JH-I83, JH-I86, EO-D45 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -523,7 +523,7 @@ and `ConfigTexts.decode(String)` of `tengri-java-api` write and read it, and `de
 
 Schema: `Shim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ComponentRef`, `InstanceRef`, `ComponentConfig`,
 `ShimConfig`, `ShimConfigDescription`, `CapabilityValue`, `ComponentDescription` and `DiscoverResult`; it imports
-`ConfigEntryDescription` (with its `ConfigEntryKind`) from `Common`, which is written into its documents as above. Its errors are `ComponentNotFound`, `InstanceNotFound`, `NotRestartable`,
+`ConfigEntryDescription` (with its `ConfigEntryKind`) from `Common`, which is written into its documents as above. Its errors are `ComponentNotFound`, `InstanceNotFound`,
 `ComponentFailed`, `DiscoverFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
 `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`.
 
@@ -555,7 +555,7 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 | `describe` | `POST /Shim/describe`, body `{component}` a `ComponentRef`, response `200` with `{result}` a `ComponentDescription` | `rpc Describe(DescribeRequest) returns (DescribeResponse)`, the request is `ComponentRef component = 1;`, the response is `ComponentDescription result = 1;` |
 | `start` | `POST /Shim/start`, body `{component, config}` a `ComponentRef` and a `ComponentConfig`, both required, response `200` with `{result}` an `InstanceRef` | `rpc Start(StartRequest) returns (StartResponse)`, the request is `ComponentRef component = 1; ComponentConfig config = 2;`, the response is `InstanceRef result = 1;` |
 | `stop` | `POST /Shim/stop`, body `{instance}` an `InstanceRef`, response `204`, also for an instance that is gone | `rpc Stop(StopRequest) returns (StopResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
-| `restart` | `POST /Shim/restart`, body `{instance}`, response `204`, or `NotRestartable` for an instance that the shim cannot rebuild from a config (EO-D27) | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
+| `restart` | `POST /Shim/restart`, body `{instance}`, response `204` | `rpc Restart(RestartRequest) returns (RestartResponse)`, the request is `InstanceRef instance = 1;`, the response is empty |
 | `reconfigure` | `POST /Shim/reconfigure`, body `{instance, config}`, response `204` | `rpc Reconfigure(ReconfigureRequest) returns (ReconfigureResponse)`, the request is `InstanceRef instance = 1; ComponentConfig config = 2;`, the response is empty |
 | `running` | `POST /Shim/running`, no body properties, response `200` with `{result}` an `array` of `$ref` `InstanceRef` | `rpc Running(RunningRequest) returns (RunningResponse)`, the request is empty, the response is `repeated InstanceRef result = 1;` |
 
@@ -572,7 +572,6 @@ The name in each row is the short name; on the wire the error has its full id, `
 |---|---|---|---|---|
 | `ComponentNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `componentId` | `message ComponentNotFound { string componentId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `InstanceNotFound` | yes | `restart`, `reconfigure` (not `stop`) | status 409, `Error` with the field `instanceId` | `message InstanceNotFound { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `NotRestartable` | yes | `restart`, `reconfigure` of an instance that the shim cannot rebuild from a config (EO-D27) | status 409, `Error` with the field `instanceId` | `message NotRestartable { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `ComponentFailed` | yes | `describe` (a component that is broken, ES-D37), `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `componentId` and `reason` | `message ComponentFailed { string componentId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `DiscoverFailed` | yes | `discover`, for a fault that leaves no component to attach to (ES-D37) | status 409, `Error` with the field `reason` | `message DiscoverFailed { string reason = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `AuthenticationFailed` | no | every method but `describeShim` and `configShim` | status 401, `Error` with the field `componentId` | `message AuthenticationFailed { string componentId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
