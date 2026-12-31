@@ -1,7 +1,11 @@
 package com.diamondq.tengri.shim.http;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
 import java.io.IOException;
@@ -44,8 +48,21 @@ class HttpShimReleaseFormTest {
     Files.writeString(mTemp.resolve(id + ".yaml"), file(id, contractId, iface, nested), StandardCharsets.UTF_8);
   }
 
-  private List<String> loaded() {
+  private List<String> loaded() throws Exception {
     return mShim.discover(null).components().stream().map(ComponentRef::componentId).sorted().toList();
+  }
+
+  /** EH-D13: the file is listed, and describe and start of it raise ComponentFailed that names the file and the method. */
+  private void assertFailing(String id, String contractId, String methodName) throws Exception {
+    assertTrue(loaded().contains(id));
+    ComponentRef ref = new ComponentRef(id, contractId);
+    for (ComponentFailedException ex : new ComponentFailedException[] {assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(ref)), assertThrows(ComponentFailedException.class,
+        () -> mShim.start(ref, new ComponentConfig(Map.of("baseUrl", "http://localhost:1"))))}) {
+      assertTrue(ex.reason().contains(id + ".yaml"), ex.reason());
+      assertTrue(ex.reason().contains("'" + id + "'"), ex.reason());
+      if (methodName != null) assertTrue(ex.reason().contains(methodName), ex.reason());
+    }
   }
 
   private static final String NAME = "          methods:\n            name: {request: {verb: GET, path: \"/m/{handle}\"}}\n";
@@ -62,34 +79,37 @@ class HttpShimReleaseFormTest {
   }
 
   @Test
-  void eh_d9_a_bare_release_request_is_skipped() throws Exception {
+  void eh_d13_a_bare_release_request_is_a_failing_candidate() throws Exception {
     write("bare", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: {verb: DELETE, path: \"/m/{handle}\"}\n" + NAME);
     write("good", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: {request: {verb: DELETE, path: \"/m/{handle}\"}}\n"
       + NAME);
-    assertEquals(List.of("good"), loaded());
+    assertEquals(List.of("bare", "good"), loaded());
+    assertFailing("bare", "com.diamondq.tengri.test.HandleApi", "withModel");
   }
 
   @Test
-  void eh_d9_a_release_that_is_not_a_map_is_skipped() throws Exception {
+  void eh_d13_a_release_that_is_not_a_map_is_a_failing_candidate() throws Exception {
     write("text", "com.diamondq.tengri.test.HandleApi", HandleApi.class, "          release: DELETE\n" + NAME);
-    assertEquals(List.of(), loaded());
+    assertEquals(List.of("text"), loaded());
+    assertFailing("text", "com.diamondq.tengri.test.HandleApi", "withModel");
   }
 
   @Test
-  void eh_d9_a_nested_method_with_a_handle_parameter_is_skipped() throws Exception {
+  void eh_d13_a_nested_method_with_a_handle_parameter_is_a_failing_candidate() throws Exception {
     write("clash", "com.diamondq.tengri.test.HandleParamApi", HandleParamApi.class,
       "          methods:\n            byHandle: {request: {verb: GET, path: \"/m/{handle}\"}}\n");
     write("fine", "com.diamondq.tengri.test.HandleParamApi", HandleParamApi.class, NAME);
-    assertEquals(List.of("fine"), loaded());
+    assertEquals(List.of("clash", "fine"), loaded());
+    assertFailing("clash", "com.diamondq.tengri.test.HandleParamApi", "byHandle");
   }
 
   @Test
-  void eh_d9_a_handle_parameter_in_a_nested_handle_binding_is_skipped() throws Exception {
+  void eh_d13_a_handle_parameter_in_a_nested_handle_binding_is_a_failing_candidate() throws Exception {
     write("deep", "com.diamondq.tengri.test.HandleParamApi", HandleParamApi.class, "          methods:\n            withModel:\n"
       + "              request: {verb: POST, path: /inner}\n              response:\n"
       + "                result: {encoding: handle, path: data.id}\n                binding:\n"
       + "                  methods:\n                    byHandle: {request: {verb: GET, path: \"/i/{handle}\"}}\n");
-    assertEquals(List.of(), loaded());
+    assertFailing("deep", "com.diamondq.tengri.test.HandleParamApi", "byHandle");
   }
 
   @Test

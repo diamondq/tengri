@@ -192,19 +192,29 @@ class HttpShimInstanceTest {
   }
 
   @Test
-  void jp_d5_a_default_that_is_no_entry_is_ignored() throws Exception {
+  void jp_d19_a_default_that_is_no_entry_makes_a_failing_candidate_that_names_it() throws Exception {
     mRef = instance("tts", simple("tts", "defaults: {nothing: x}\n"));
-    List<ConfigEntryDescription> entries = mShim.describe(mRef).entries();
-    assertEquals(4, entries.size());
+    assertEquals(1, mShim.discover(null).components().size());
+    ComponentFailedException described = assertThrows(ComponentFailedException.class, () -> mShim.describe(mRef));
+    assertTrue(described.reason().contains("nothing") && described.reason().contains("tts.yaml"), described.reason());
+    ComponentFailedException started = assertThrows(ComponentFailedException.class, () -> mShim.start(mRef, cfg()));
+    assertTrue(started.reason().contains("nothing"), started.reason());
   }
 
   @Test
-  void jp_d5_malformed_defaults_make_a_malformed_file() throws Exception {
+  void jp_d19_malformed_defaults_make_failing_candidates() throws Exception {
     instance("a", simple("a", "defaults: [1, 2]\n"));
     instance("b", simple("b", "defaults: {x: [1]}\n"));
     instance("c", simple("c", "defaults: {x: 1.5}\n"));
-    instance("d", simple("d", "defaults: {x: 1}\n"));
-    assertEquals(List.of("d"), mShim.discover(null).components().stream().map(ComponentRef::componentId).toList());
+    instance("d", simple("d", "defaults: {baseUrl: \"http://localhost:1\"}\n"));
+    assertEquals(List.of("a", "b", "c", "d"), mShim.discover(null).components().stream().map(ComponentRef::componentId)
+      .sorted().toList());
+    for (String id : List.of("a", "b", "c")) {
+      ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(
+        new ComponentRef(id, "com.diamondq.tengri.test.TextToSpeech")));
+      assertTrue(ex.reason().contains(id + ".yaml"), ex.reason());
+    }
+    assertEquals(4, mShim.describe(new ComponentRef("d", "com.diamondq.tengri.test.TextToSpeech")).entries().size());
   }
 
   @Test

@@ -856,10 +856,13 @@ class HttpShimCallTest {
   }
 
   @Test
-  void jp_d7_a_key_that_is_not_text_makes_the_file_skipped() throws Exception {
+  void jp_d19_a_key_that_is_not_text_makes_the_file_a_failing_candidate() throws Exception {
     Files.writeString(mTemp.resolve("api.yaml"), "componentId: api\ncontractId: com.diamondq.tengri.test.CallApi\nadapter: [a]\nbinding: {}\n",
       StandardCharsets.UTF_8);
-    assertTrue(mShim.discover(null).components().isEmpty());
+    assertEquals(1, mShim.discover(null).components().size());
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(new ComponentRef("api", "com.diamondq.tengri.test.CallApi")));
+    assertTrue(ex.reason().contains("api.yaml") && ex.reason().contains("adapter"), ex.reason());
   }
 
   // ---- JP-D8: the parameters of a call ----

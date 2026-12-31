@@ -5,7 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.diamondq.tengri.Tengri;
+import com.diamondq.tengri.TengriListener;
 import com.diamondq.tengri.shim.CapabilityValue;
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.DiscoverFailedException;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
@@ -153,40 +158,173 @@ class HttpShimTest {
   }
 
   @Test
-  void jp_d1_a_malformed_file_is_skipped_and_the_others_stay() throws Exception {
+  void jp_d19_a_broken_file_with_an_id_and_a_contract_is_a_failing_candidate() throws Exception {
     write(mOne, "good.yaml", file("good", "com.diamondq.tengri.test.Greeter", null));
-    write(mOne, "notyaml.yaml", "a: [unclosed\n");
-    write(mOne, "list.yaml", "- a\n- b\n");
-    write(mOne, "noid.yaml", "contractId: com.diamondq.tengri.test.Greeter\nbinding: {}\n");
-    write(mOne, "nointerface.yaml", "componentId: n\nbinding: {}\n");
     write(mOne, "nobinding.yaml", "componentId: nb\ncontractId: com.diamondq.tengri.test.Greeter\n");
-    write(mOne, "badid.yaml", file("bad id", "com.diamondq.tengri.test.Greeter", null));
     write(mOne, "badcap.yaml", file("badcap", "com.diamondq.tengri.test.Greeter", "{ratio: 1.5}"));
     write(mOne, "badlist.yaml", file("badlist", "com.diamondq.tengri.test.Greeter", "{tags: [1, 2]}"));
     write(mOne, "capsnotmap.yaml", file("capsnotmap", "com.diamondq.tengri.test.Greeter", "[a]"));
-    write(mOne, "dup.yaml", "componentId: d\ncomponentId: e\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: {}\n");
-    write(mOne, "empty.yaml", "");
     config(mOne);
-    assertEquals(List.of("good:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("badcap:com.diamondq.tengri.test.Greeter", "badlist:com.diamondq.tengri.test.Greeter",
+      "capsnotmap:com.diamondq.tengri.test.Greeter", "good:com.diamondq.tengri.test.Greeter",
+      "nb:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
+    assertEquals("good", mShim.describe(new ComponentRef("good", "com.diamondq.tengri.test.Greeter")).component()
+      .componentId());
+    for (String id : List.of("nb", "badcap", "badlist", "capsnotmap")) {
+      String file = id.equals("nb") ? "nobinding" : id;
+      ComponentRef ref = new ComponentRef(id, "com.diamondq.tengri.test.Greeter");
+      for (ComponentFailedException ex : new ComponentFailedException[] {assertThrows(ComponentFailedException.class,
+        () -> mShim.describe(ref)), assertThrows(ComponentFailedException.class, () -> mShim.start(ref, new ComponentConfig(
+          Map.of("baseUrl", "http://localhost:1"))))}) {
+        assertEquals(id, ex.componentId());
+        assertTrue(ex.reason().contains(file + ".yaml") && ex.reason().contains("'" + id + "'"), ex.reason());
+      }
+    }
   }
 
   @Test
-  void jp_d1_two_files_with_one_id_the_first_folder_wins() throws Exception {
+  void jp_d19_a_file_with_no_component_id_or_no_contract_id_makes_discover_raise() throws Exception {
+    config(mOne);
+    String good = file("good", "com.diamondq.tengri.test.Greeter", null);
+    write(mOne, "good.yaml", good);
+    String[][] bad = {{"noid.yaml", "contractId: com.diamondq.tengri.test.Greeter\nbinding: {}\n"},
+      {"nocontract.yaml", "componentId: n\nbinding: {}\n"}, {"badid.yaml", file("bad id", "com.diamondq.tengri.test.Greeter", null)},
+      {"shortcontract.yaml", file("short", "Greeter", null)}, {"notyaml.yaml", "a: [unclosed\n"}, {"list.yaml", "- a\n- b\n"},
+      {"dup.yaml", "componentId: d\ncomponentId: e\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: {}\n"},
+      {"empty.yaml", ""}, {"descriptorless.yaml", "other: value\n"}};
+    for (String[] b : bad) {
+      Path p = write(mOne, b[0], b[1]);
+      DiscoverFailedException ex = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null), b[0]);
+      assertTrue(ex.reason().contains(b[0]), ex.reason());
+      assertThrows(DiscoverFailedException.class, () -> mShim.discover("tengri-http-seed-1\n"), b[0]);
+      Files.delete(p);
+      assertEquals(List.of("good:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
+    }
+  }
+
+  @Test
+  void eo_d47_a_broken_file_is_listed_and_a_file_with_no_descriptor_raises() throws Exception {
+    write(mOne, "broken.yaml", "componentId: broken\ncontractId: com.diamondq.tengri.test.Greeter\n");
+    config(mOne);
+    assertEquals(List.of("broken:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(new ComponentRef("broken", "com.diamondq.tengri.test.Greeter")));
+    assertTrue(ex.reason().contains("broken.yaml") && ex.reason().contains("'broken'") && ex.reason().contains("binding"),
+      ex.reason());
+    write(mOne, "plain.yaml", "just: text\n");
+    DiscoverFailedException raised = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null));
+    assertTrue(raised.reason().contains("plain.yaml"), raised.reason());
+  }
+
+  @Test
+  void jp_d19_a_file_with_text_that_is_not_utf8_makes_discover_raise() throws Exception {
+    config(mOne);
+    Files.write(mOne.resolve("bytes.yaml"), new byte[] {(byte) 0xC3, (byte) 0x28, (byte) 0xFF});
+    DiscoverFailedException ex = assertThrows(DiscoverFailedException.class, () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("bytes.yaml"), ex.reason());
+  }
+
+  @Test
+  void jp_d19_two_files_with_one_id_and_two_contracts_the_loser_is_a_failing_candidate() throws Exception {
     write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.First", null));
     write(mTwo, "a.yaml", file("same", "com.diamondq.tengri.test.Second", null));
     config(mOne, mTwo);
-    assertEquals(List.of("same:com.diamondq.tengri.test.First"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("same:com.diamondq.tengri.test.First", "same:com.diamondq.tengri.test.Second"),
+      ids(mShim.discover(null).components()));
+    assertEquals("same", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")).component().componentId());
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.Second")));
+    assertTrue(ex.reason().contains(mTwo.resolve("a.yaml").toString()) && ex.reason().contains(mOne.resolve("a.yaml").toString()),
+      ex.reason());
+    assertThrows(ComponentFailedException.class, () -> mShim.start(new ComponentRef("same", "com.diamondq.tengri.test.Second"),
+      new ComponentConfig(Map.of("baseUrl", "http://localhost:1"))));
     config(mTwo, mOne);
-    assertEquals(List.of("same:com.diamondq.tengri.test.Second"), ids(mShim.discover(null).components()));
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")));
+    assertEquals("same", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.Second")).component().componentId());
+    assertThrows(ComponentFailedException.class, () -> mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")));
+  }
+
+  @Test
+  void jp_d1_two_files_with_one_id_and_one_contract_the_first_folder_wins() throws Exception {
+    write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.First", "{from: one}"));
+    write(mTwo, "a.yaml", file("same", "com.diamondq.tengri.test.First", "{from: two}"));
+    config(mOne, mTwo);
+    assertEquals(List.of("same:com.diamondq.tengri.test.First"), ids(mShim.discover(null).components()));
+    assertEquals("one", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")).capabilities().get("from").text());
+    config(mTwo, mOne);
+    assertEquals("two", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.First")).capabilities().get("from").text());
   }
 
   @Test
   void jp_d1_two_files_with_one_id_in_one_folder_the_first_file_name_wins() throws Exception {
-    write(mOne, "b.yaml", file("same", "com.diamondq.tengri.test.FromB", null));
-    write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.FromA", null));
+    write(mOne, "b.yaml", file("same", "com.diamondq.tengri.test.Greeter", "{from: b}"));
+    write(mOne, "a.yaml", file("same", "com.diamondq.tengri.test.Greeter", "{from: a}"));
     config(mOne);
-    assertEquals(List.of("same:com.diamondq.tengri.test.FromA"), ids(mShim.discover(null).components()));
+    assertEquals(List.of("same:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
+    assertEquals("a", mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.Greeter")).capabilities().get("from").text());
+  }
+
+  @Test
+  void jp_d19_an_unreadable_file_goes_to_the_listener_and_is_read_again() throws Exception {
+    Path a = write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
+    List<String> sources = new java.util.ArrayList<>();
+    config(mOne);
+    mShim.attach(tengriWith(new TengriListener() {
+
+      @Override
+      public void unreadable(String source, Throwable error) {
+        sources.add(source);
+      }
+    }));
+    // a lock that stops a read (Windows) or a file that is not readable (POSIX)
+    try (java.nio.channels.FileChannel channel = java.nio.channels.FileChannel.open(a, java.nio.file.StandardOpenOption.WRITE);
+      java.nio.channels.FileLock lock = channel.tryLock()) {
+      boolean blocked;
+      try (java.io.InputStream in = Files.newInputStream(a)) {
+        in.read();
+        blocked = false;
+      }
+      catch (IOException ex) {
+        blocked = true;
+      }
+      org.junit.jupiter.api.Assumptions.assumeTrue(blocked, "this platform lets a locked file be read");
+      assertTrue(mShim.discover(null).components().isEmpty());
+      assertEquals(1, sources.size());
+      assertTrue(sources.get(0).endsWith("a.yaml"), sources.toString());
+    }
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
+  }
+
+  @Test
+  void jp_d19_a_folder_that_cannot_be_read_goes_to_the_listener_and_is_read_again() throws Exception {
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
+    write(mTwo, "b.yaml", file("b", "com.diamondq.tengri.test.Greeter", null));
+    List<String> sources = new java.util.ArrayList<>();
+    config(mOne, mTwo);
+    mShim.attach(tengriWith(new TengriListener() {
+
+      @Override
+      public void unreadable(String source, Throwable error) {
+        sources.add(source);
+      }
+    }));
+    // the folder goes away between configShim and the scan, as one that is being replaced does
+    Path moved = mTemp.resolve("moved");
+    Files.move(mTwo, moved);
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
+    assertEquals(1, sources.size());
+    assertTrue(sources.get(0).endsWith("two"), sources.toString());
+    Files.move(moved, mTwo);
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter", "b:com.diamondq.tengri.test.Greeter"),
+      ids(mShim.discover(null).components()));
+    assertEquals(1, sources.size());
+  }
+
+  private static Tengri tengriWith(TengriListener listener) {
+    return (Tengri) java.lang.reflect.Proxy.newProxyInstance(Tengri.class.getClassLoader(), new Class<?>[] {Tengri.class},
+      (proxy, method, args) -> {
+        if (method.getName().equals("listener")) return listener;
+        throw new UnsupportedOperationException(method.getName());
+      });
   }
 
   @Test
@@ -264,14 +402,17 @@ class HttpShimTest {
   }
 
   @Test
-  void jp_d1_a_file_that_becomes_malformed_is_removed() throws Exception {
+  void jp_d19_a_file_that_becomes_broken_is_listed_again_and_one_that_loses_its_id_makes_discover_raise() throws Exception {
     Path a = write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     String seed = mShim.discover(null).seed();
-    Files.writeString(a, "not: [valid");
+    Files.writeString(a, "componentId: a\ncontractId: com.diamondq.tengri.test.Greeter\n");
     DiscoverResult r = mShim.discover(seed);
-    assertTrue(r.components().isEmpty());
-    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(r.removed()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(r.components()));
+    assertTrue(r.removed().isEmpty());
+    assertThrows(ComponentFailedException.class, () -> mShim.describe(new ComponentRef("a", "com.diamondq.tengri.test.Greeter")));
+    Files.writeString(a, "not: [valid");
+    assertThrows(DiscoverFailedException.class, () -> mShim.discover(r.seed()));
   }
 
   @Test
@@ -322,11 +463,14 @@ class HttpShimTest {
   }
 
   @Test
-  void eh_d1_a_file_without_the_binding_is_not_a_component() throws Exception {
+  void eh_d13_a_file_without_the_binding_is_a_failing_candidate() throws Exception {
     write(mOne, "a.yaml", "componentId: a\ncontractId: com.diamondq.tengri.test.Greeter\n");
     write(mOne, "b.yaml", "componentId: b\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: text\n");
     config(mOne);
-    assertTrue(mShim.discover(null).components().isEmpty());
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter", "b:com.diamondq.tengri.test.Greeter"),
+      ids(mShim.discover(null).components()));
+    assertThrows(ComponentFailedException.class, () -> mShim.describe(new ComponentRef("a", "com.diamondq.tengri.test.Greeter")));
+    assertThrows(ComponentFailedException.class, () -> mShim.describe(new ComponentRef("b", "com.diamondq.tengri.test.Greeter")));
   }
 
   @Test
