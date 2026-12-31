@@ -347,4 +347,43 @@
   2. The only differences are the ones of `EO-D36` point 3: the instance comes from a handle, its stop sends `release`,
      and whoever received its proxy stops it.
 
+- **EO-D43** *(proposed; modifies EO-D15)* **A config value reads as its kind, and a list is one item on each line.**
+  This completes `EO-D15` point 4 (`P-C18`):
+  1. The host checks every value of a `ComponentConfig` against the kind of its entry, for every shim: `flag` is
+     `true` or `false`, `number` a whole number, `decimal` the text of `ES-D38` (read as a `BigDecimal`), `texts` a
+     list as point 2 says. A value that does not read, or a required entry with no value, is `ConfigInvalid` that
+     names the entry (`JH-D18`).
+  2. A `texts` value is one item on each line. A newline in an item is `\n`, a carriage return `\r` and a backslash
+     `\\`; a backslash before any other character is an error, so that a later escape changes no value that
+     exists. An item ends with a newline when it is written, so the empty list is the empty text and a list of one
+     empty item is a single newline. A reader accepts `\r\n` and `\r` as a line end and a last item with no
+     newline, and a final newline is not an extra empty item.
+  3. A path in a `texts` entry may use a forward slash on every system. A backslash in a path is written doubled.
+
+- **EO-D44** *(proposed; modifies EO-D14)* **A restart does not wait for the running calls.**
+  This completes `EO-D14` point 4 (`P-C18`):
+  1. `restart` closes the old object at once, makes the new one with the config of the instance and installs it.
+     It has no wait, no flag and no polite form, so an instance that hangs in a call can be restarted.
+  2. A call that had begun stays on the old object, and `restart` does not interrupt it. The component has to allow
+     `close()` while a call runs.
+  3. A failed `restart` raises `ComponentFailed` (`ConfigInvalid` for a bad config) and leaves the instance with no
+     object. `restart` of such an instance is allowed, and `stop` removes it.
+  4. An entry of kind `instance` that the caller leaves empty is filled as `reconfigure` fills it (`P-C39` point 3).
+
+- **EO-D45** *(proposed; supersedes EO-D27)* **NotRestartable is removed.**
+  Only a child instance raised `NotRestartable`, and the child is gone (`EO-D35`, `P-C18`). The error is dropped
+  from the shim contract and from its operations `restart` and `reconfigure`, and no shim or host raises it.
+
+- **EO-D46** *(proposed; modifies EO-D29, EO-D39)* **A finder lists the components that it could start.**
+  This adds the list of `P-C18`:
+  1. The finder of a contract lists its components, running or not, with the `describe` of each. It starts nothing and
+     does not say whether an instance runs.
+  2. A null or blank filter lists every component. Any other filter is the capability filter (`ES-D11`) applied to the
+     described values of each component, as `acquire` applies it.
+  3. The order is the shims in order, then the components of a shim (`EO-D39` point 1).
+  4. A component that cannot be described is treated as `acquire` treats a candidate that it passes over
+     (`EO-D39` points 3 and 4).
+  5. `describe` runs once for each component at each call, with no cache. A component of a bridge shim is listed as any
+     other (`P-C35`).
+
 ## Questions

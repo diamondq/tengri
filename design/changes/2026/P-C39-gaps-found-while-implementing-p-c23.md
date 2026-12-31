@@ -16,7 +16,7 @@ The nine items of `P-C23` are done. While implementing them, the child found beh
 
 1. **An instance that started but fails the loader check** is not stopped. No decision names it.
 2. **A consumer whose start fails** leaves the providers it acquired running. No decision says to stop them.
-3. **`reconfigure` does not fill declared dependencies.** `EO-D42` says only that they are filled before start.
+3. **`reconfigure` does not fill declared dependencies.** `EO-D42` says only that they are filled before start. The `restart` that `P-C18` adds to the finder has the same gap, and the answer here holds for both: `restart` and `reconfigure` fill an empty `instance` entry the same way (decided in the review of `P-C18`, 2026-12-30).
 4. **Instances are told apart by object identity.** An embedded factory that returns one shared object looks like several identical instances.
 5. **A declared instance entry reaches component code as the text of the provider instance id.** The shims do not hand over a proxy as `ES-D36` point 2 says. `P-C23` lists how component code gets the proxy as open.
 6. **The temp folders of `ComponentJars` sit inside the jar folder** that the Tengri JAR shim scans.

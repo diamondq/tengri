@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* todo
 
 ## Items
 
@@ -221,6 +221,42 @@ Summary: JT-I12 Status: done Blocked By: Desc: The Tengri JAR shim reads `Tengri
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 
+### JT-I15 The restart of the JAR shim does not wait
+
+Summary: JT-I15 Status: todo Blocked By: Desc: `restart` of an instance of the JAR shim closes the old object at once, with no wait for the running calls.
+
+- *Covers:* `EO-D44`, `JH-D66`
+- *Deliverables:*
+  - Code: `JarShim.restart` and the proxy swap drop `awaitDrained`; a call that had begun stays on the old object
+  - Unit tests: a restart with a call stuck in the old object succeeds, and the stuck call is not interrupted (`eo_d44_*`)
+  - Manual: `manual/jar-components.md` says that `close()` may run with a call running
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JT-I8`
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
+Coverage rows:
+| `EO-D44` | `JT-I15` | `eo_d44_*` |
+
+### JT-I16 The manifest takes the decimal kind
+
+Summary: JT-I16 Status: blocked Blocked By: JH-I83 Desc: A manifest entry of kind `decimal` is read, and a default of a `texts` entry is in the list encoding.
+
+- *Covers:* `JT-D12`
+- *Deliverables:*
+  - Code: `JarShim` reads `decimal`; the manifest manual lists it
+  - Unit tests: a `decimal` entry is read and a bad kind is still refused (`jt_d12_*`)
+  - Manual: `manual/jar-components.md` lists the `decimal` kind and the list encoding of a default
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I83`
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
+Coverage rows:
+| `JT-D12` | `JT-I16` | `jt_d12_*` |
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -245,3 +281,5 @@ Summary: JT-I12 Status: done Blocked By: Desc: The Tengri JAR shim reads `Tengri
 | `JH-D36` | `JT-I7` | `jh_d43_*` |
 | `JH-D41` | `JT-I8` | `jh_d41_*` |
 | `JH-D42` | `JT-I8` | `jh_d42_*` |
+| `EO-D44` | `JT-I15` | `eo_d44_*` |
+| `JT-D12` | `JT-I16` | `jt_d12_*` |

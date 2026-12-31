@@ -110,6 +110,11 @@ The Java shim for components that are local executables, read from the process b
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
 
+- **JX-D12** *(proposed; modifies JX-D1, JX-D2)* **The folder lists of the process shim follow the rule of every list.**
+  This is for the process shim what `JP-D18` is for the HTTP shim (`P-C18`): `folders` and `programSearchPath` are
+  read with `ConfigTexts.decode` (`EO-D43`), with the same escapes, the same forward slash and the same
+  `ConfigInvalid` for a bad escape.
+
 ## Questions
 
 - **JX-Q1** *(done; by JX-D6)* **How a binding opts in to a working directory taken from a parameter.**

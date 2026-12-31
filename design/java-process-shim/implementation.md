@@ -354,6 +354,24 @@ Summary: JX-I23 Status: todo Blocked By: Desc: The process shim runs `discover` 
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
+### JX-I26 The folder lists of the process shim use ConfigTexts
+
+Summary: JX-I26 Status: blocked Blocked By: JH-I83 Desc: `folders` and `programSearchPath` are read with `ConfigTexts.decode`, and the manual, tests and examples change with it.
+
+- *Covers:* `JX-D12`, `EO-D43`
+- *Deliverables:*
+  - Code: `ProcessShim` reads both entries with `ConfigTexts.decode`
+  - Unit tests: `C:/data` and `C:\\data` give the same folder, and a bad backslash is `ConfigInvalid` for the entry (`jx_d12_*`)
+  - Manual: `manual/process-binding.md` and the examples
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I83`
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
+Coverage rows:
+| `JX-D12` | `JX-I26` | `jx_d12_*` |
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -395,3 +413,4 @@ Summary: JX-I23 Status: todo Blocked By: Desc: The process shim runs `discover` 
 | `ES-D15` | `JX-I14` | `es_d15_*` |
 | `EX-D14` | `JX-I15` | `ex_d14_*` |
 | `JH-D35` | `JX-I16` | `jh_d35_*` |
+| `JX-D12` | `JX-I26` | `jx_d12_*` |

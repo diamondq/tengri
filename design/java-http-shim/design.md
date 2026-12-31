@@ -187,6 +187,12 @@ the server by the binding of each component (`EH-`).
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
 
+- **JP-D18** *(proposed; modifies JP-D6)* **The folders text follows the rule of every list.**
+  This replaces the reading of `JP-D6` (`P-C18`): `folders` is read with `ConfigTexts.decode` (`EO-D43`), so a newline
+  in a name is escaped and a backslash is doubled. A line is not trimmed. A path may use a forward slash on every system
+  (`C:/data`), which the manual recommends. A single backslash before a character that is not an escape is
+  `ConfigInvalid` for `folders`, so a path written the old way fails at once.
+
 ## Questions
 
 - **JP-Q1** *(done; by EO-D30)* **A failing capabilities call.**

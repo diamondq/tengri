@@ -108,6 +108,11 @@ further shims, so that more shims can be installed.
   2. For any other kind it is ignored. An `instance` entry without it is malformed, so the component is skipped with a
      logged warning, as `JT-D4` point 3 says of a malformed entry.
 
+- **JT-D12** *(proposed; modifies JT-D4)* **The manifest accepts the decimal kind.**
+  This completes `JT-D4` point 3 (`P-C18`): the `-Kind` header of a config entry may be `decimal` as well (`ES-D38`),
+  and the shim reads it with the generated `fromName` (`JH-D45`). A `-Default` of a `texts` entry is one text in the
+  encoding of `EO-D43`.
+
 ## Questions
 
 - **JT-Q2** *(deferred)* **The version of a contract in the manifest.**

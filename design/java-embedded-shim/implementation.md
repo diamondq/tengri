@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* done
+*Status:* todo
 
 ## Items
 
@@ -205,6 +205,24 @@ Summary: JE-I13 Status: done Blocked By: Desc: The checks of `export` at the cal
 - *Evidence:* `TengriExport` (new, core API: `componentId()`, `close()` with no checked error, a second call does nothing) is what the three `Tengri.export` methods now return; `close()` is `removeEmbeddedComponent`. A taken id now raises `TengriInvalidCallException` (a `TengriException`, so `JE-D1` point 3 still holds) in `TengriImpl.embeddedComponent` and `EmbeddedShim.register`; the other checks of point 1 were already in `EmbeddedComponent.ofObject`. Tests in `ExportTest` (`je_d7_*`): the checks and the duplicate of both forms, a withdrawal that gives `IllegalStateException` to a holder of the proxy and does not close the object, a stale second `close()` that leaves a new export alone, the factory form closing what it made, a consumer that cannot stop an export (JAR and embedded), and a consumer's `close()` that still calls an export when the Tengri object is closed first. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* `manual/embedded-components.md`
 
+### JE-I14 The restart of the embedded shim does not wait
+
+Summary: JE-I14 Status: todo Blocked By: Desc: `restart` of an embedded instance closes the old object at once, with no wait for the running calls.
+
+- *Covers:* `EO-D44`
+- *Deliverables:*
+  - Code: the embedded `restart` drops `awaitDrained`
+  - Unit tests: a restart with a call stuck in the old object succeeds (`eo_d44_*`)
+  - Manual: `manual/embedded-components.md` says that `close()` may run with a call running
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JE-I8`
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
+Coverage rows:
+| `EO-D44` | `JE-I14` | `eo_d44_*` |
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -225,3 +243,4 @@ Summary: JE-I13 Status: done Blocked By: Desc: The checks of `export` at the cal
 | `JH-D36` | `JE-I7` | `jh_d43_*` |
 | `JH-D41` | `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JE-I8` | `jh_d42_*` |
+| `EO-D44` | `JE-I14` | `eo_d44_*` |

@@ -308,6 +308,13 @@
   3. `Shim.discover` raises a new checked error, `DiscoverFailed` with `reason: text`, for a fault that leaves no
      component to attach to. A fault is an exception (`EO-D38`).
 
+- **ES-D38** *(proposed; modifies ES-D36)* **A config entry may be a decimal number.**
+  This adds a kind to `ConfigEntryKind` (`P-C18`):
+  1. `ConfigEntryKind` has the value `decimal`, written once in `Common.yaml` (`ES-D29`). `number` stays a whole number.
+  2. The value of a `decimal` entry is text: digits with an optional sign and an optional decimal point, with no
+     locale, no thousands separator and no exponent. `NaN` and `Infinity` are not decimals. How the host checks it is
+     `EO-D43`.
+
 ## Questions
 
 - **ES-Q1** *(deferred)* **Versioning of contract libraries.**

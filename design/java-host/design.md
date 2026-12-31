@@ -501,6 +501,34 @@
      was set), so a shim reports an unreadable source with `tengri.listener().unreadable(source, error)`.
   3. An error that a listener method throws is logged and does not change the call that reported it.
 
+- **JH-D66** *(proposed; modifies JH-D40, JH-D41, JH-D42)* **The typed finder lists components and restarts an instance.**
+  This is the Java side of `EO-D43` to `EO-D46` (`P-C18`):
+  1. `tengri-java-api` has `ConfigTexts` in `com.diamondq.tengri` with `String encode(List<String>)` and
+     `List<String> decode(String)`, which raises an error for a bad escape. The host uses `decode` to check a `texts`
+     value, and the shims read a list with it and with no split of their own.
+  2. `tengri-java-api` has the record `ComponentEntry` with a `ComponentRef` and a `ComponentDescription`.
+  3. `ComponentFinder<T>` has `List<ComponentEntry> components(String filter)` (`EO-D46`) and
+     `void restart(InstanceEntry<T>)`. A null entry, or one of another contract, raises `TengriInvalidCallException`.
+     A failure of the shim is a `TengriException` with the cause. The caller keeps its proxy (`JH-D41`).
+  4. Through the handle of a component (`JH-D51`) `restart` works only on an instance that the handle started or was
+     handed over (`EO-D41` point 1). The finder of the host restarts any instance.
+  5. `restart` has no wait (`EO-D44`). This replaces the wait for the running calls in `JH-D41` point 4 and in
+     `JH-D42` point 4, for `restart` only. `reconfigure` keeps the wait of `JH-D42` point 3.
+
+- **JH-D67** *(proposed; modifies JH-D56)* **The test support has a fake component and a conformance test.**
+  This fills `tengri-java-test-support` (`P-C18`):
+  1. It depends on the API and on JUnit 5, and not on the implementation. The author puts `tengri-java-impl` in the
+     test scope, and `Tengri.builder()` finds it (`JH-D37`). The manual page of the test support says so.
+  2. `FakeComponent` makes a proxy over the generated interface of any contract. Each method has a scripted answer: a
+     value, an error, or a block until the test releases it. The fake records the calls that it receives, and a
+     method with no script fails the test with its name. A method that returns a component or an `Any` returns the
+     value that the script gives, and the fake makes no nested fake.
+  3. `ComponentConformanceTest<T>` is a JUnit 5 base class. The component author subclasses it with a factory and a
+     valid config, and adds the tests of their own contract. It checks what holds for every component: a bad config is
+     `ConfigInvalid`, the proxy and the instance id stay across `restart` and `reconfigure` (`JH-D41`), `restart`
+     works with a call that is running (`EO-D44`), a call after `stop` fails (`EO-D34` point 4), and a component
+     that has a handle stops only what it started (`EO-D41`).
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**

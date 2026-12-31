@@ -1264,6 +1264,118 @@ Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled mo
 - *Implementation Item Dependencies:* `JH-I81`
 - *Manual:* none
 
+### JH-I83 The decimal kind, the list encoding and the check of a config value
+
+Summary: JH-I83 Status: todo Blocked By: Desc: `ConfigEntryKind` has `decimal`, `ConfigTexts` is in the API, and the host checks every config value against its kind.
+
+- *Covers:* `ES-D38`, `EO-D43`, `JH-D66`
+- *Deliverables:*
+  - Code: `decimal` in `Common.yaml` and the regenerated sources; `ConfigTexts` in `tengri-java-api`; the check of `flag`, `number`, `decimal` and `texts` in the host, which replaces the check of `number` in the embedded and JAR shims; the handling of kind `instance` stays as `ES-D36` says
+  - Unit tests: `ConfigTexts` round trips (escapes, the empty list, a list of one empty item, `\r\n`, a last item with no newline, a bad escape) (`eo_d43_*`); the host refuses a bad `flag`, `number`, `decimal` (`NaN`, an exponent) and `texts` value with `ConfigInvalid` that names the entry (`eo_d43_*`, `es_d38_*`)
+  - Manual: `manual/contract-schema-mappings.md` names the kinds and the list encoding
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* 
+- *Known gaps:*
+- *Manual:* `manual/contract-schema-mappings.md`
+
+Coverage rows:
+| `ES-D38` | `JH-I83` | `es_d38_*` |
+| `EO-D43` | `JH-I83` | `eo_d43_*` |
+| `JH-D66` | `JH-I83` | `jh_d66_*` |
+
+### JH-I84 The restart of the typed finder
+
+Summary: JH-I84 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `restart(InstanceEntry<T>)`, which closes the old object at once, with the ownership check of a handle.
+
+- *Covers:* `EO-D44`, `JH-D66`
+- *Deliverables:*
+  - Code: `restart` on `ComponentFinder<T>` and on the finder of a handle; the filling of an empty `instance` entry as `reconfigure` does (`P-C39` point 3)
+  - Unit tests: a null entry and an entry of another contract raise `TengriInvalidCallException`; a handle restarts only what it started or was handed over; the proxy stays; a failed `restart` leaves no object and a second `restart` recovers it (`eo_d44_*`, `jh_d66_*`)
+  - Manual: `manual/embedded-components.md` says that `close()` may run with a call still running
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I55`, `JH-I74`
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
+Coverage rows:
+| `EO-D44` | `JH-I84` | `eo_d44_*` |
+| `JH-D66` | `JH-I84` | `jh_d66_*` |
+
+### JH-I85 The list of the available components
+
+Summary: JH-I85 Status: todo Blocked By: Desc: `ComponentFinder<T>` has `components(String filter)`, which lists the components of a contract with their descriptions and starts nothing.
+
+- *Covers:* `EO-D46`, `JH-D66`
+- *Deliverables:*
+  - Code: the record `ComponentEntry` in `tengri-java-api` and `components` in the finder, in the order of `EO-D39` point 1, with the failure rule of `EO-D39` points 3 and 4
+  - Unit tests: every component with a blank filter, a filter on the described values, the order across shims, a component that cannot be described, and nothing started (`eo_d46_*`)
+  - Manual: `manual/embedded-components.md` says that `describe` runs for each component at each call
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I76`
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
+Coverage rows:
+| `EO-D46` | `JH-I85` | `eo_d46_*` |
+| `JH-D66` | `JH-I85` | `jh_d66_*` |
+
+### JH-I86 NotRestartable is removed
+
+Summary: JH-I86 Status: todo Blocked By: Desc: The error `NotRestartable` is gone from `Shim.yaml`, the generated code, the shims, the host, the tests and the manuals.
+
+- *Covers:* `EO-D45`
+- *Deliverables:*
+  - Code: the error and its mention in the operations `restart` and `reconfigure` of `Shim.yaml`; every raise and every catch in the host and the four shims (`JP-D17`, `JX-D11` are the HTTP and process rules)
+  - Unit tests: the schema has no `NotRestartable`, and no shim raises it (`eo_d45_*`)
+  - Manual: `manual/jar-components.md`, `manual/http-binding.md` and `manual/process-binding.md` lose the error
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I73`
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`, `manual/http-binding.md`, `manual/process-binding.md`
+
+Coverage rows:
+| `EO-D45` | `JH-I86` | `eo_d45_*` |
+
+### JH-I87 The fake component of the test support
+
+Summary: JH-I87 Status: todo Blocked By: Desc: `FakeComponent` makes a scripted, recording proxy over the interface of any contract.
+
+- *Covers:* `JH-D67`
+- *Deliverables:*
+  - Code: `FakeComponent` in `tengri-java-test-support`, with the scripts of point 2 of `JH-D67`
+  - Unit tests: a value, an error, a block and its release, the recorded calls, an unscripted method, and a method that returns a component or an `Any` (`jh_d67_*`)
+  - Manual: `manual/test-support.md` (a new page), with how a host chooses the implementation (the `Manual:` field of `JH-I53`)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I80`
+- *Known gaps:*
+- *Manual:* `manual/test-support.md`
+
+Coverage rows:
+| `JH-D67` | `JH-I87` | `jh_d67_*` |
+
+### JH-I88 The conformance test of the test support
+
+Summary: JH-I88 Status: blocked Blocked By: JH-I84, JH-I87 Desc: `ComponentConformanceTest<T>` is a JUnit 5 base class that a component author subclasses to run the checks that hold for every component.
+
+- *Covers:* `JH-D67`
+- *Deliverables:*
+  - Code: the base class in `tengri-java-test-support` and its checks, with a compile dependency on JUnit 5; the list of checks is fixed in this item from `JH-D67` point 3
+  - Unit tests: the base class run on a good component passes, and on a component that breaks each rule fails the matching check; the run across the shims is in `tengri-java-integration-test` (`jh_d67_*`)
+  - Manual: `manual/test-support.md`
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I84`, `JH-I87`
+- *Known gaps:*
+- *Manual:* `manual/test-support.md`
+
+Coverage rows:
+| `JH-D67` | `JH-I88` | `jh_d67_*` |
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -1392,3 +1504,10 @@ Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled mo
 | `JH-D40` | `JH-I55` | `jh_d40_*` |
 | `JH-D41` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JH-I56`, `JT-I8`, `JE-I8` | `jh_d42_*` |
+| `ES-D38` | `JH-I83` | `es_d38_*` |
+| `EO-D43` | `JH-I83` | `eo_d43_*` |
+| `JH-D66` | `JH-I83`, `JH-I84`, `JH-I85` | `jh_d66_*` |
+| `EO-D44` | `JH-I84` | `eo_d44_*` |
+| `EO-D45` | `JH-I86` | `eo_d45_*` |
+| `EO-D46` | `JH-I85` | `eo_d46_*` |
+| `JH-D67` | `JH-I87`, `JH-I88` | `jh_d67_*` |

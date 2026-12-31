@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* todo
 
 ## Items
 
@@ -321,6 +321,24 @@ Summary: JP-I21 Status: done Blocked By: Desc: The HTTP shim restarts and reconf
 - *Known gaps:*
 - *Manual:* `manual/http-binding.md`
 
+### JP-I22 The folders of the HTTP shim use ConfigTexts
+
+Summary: JP-I22 Status: blocked Blocked By: JH-I83 Desc: `folders` is read with `ConfigTexts.decode`, a Windows path is written with a forward slash or a doubled backslash, and the manual, tests and examples change with it.
+
+- *Covers:* `JP-D18`, `EO-D43`
+- *Deliverables:*
+  - Code: `HttpShim` reads `folders` with `ConfigTexts.decode`
+  - Unit tests: `C:/data` and `C:\\data` give the same folder, and a single backslash before a non-escape is `ConfigInvalid` for `folders` (`jp_d18_*`)
+  - Manual: `manual/http-binding.md` and the examples
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I83`
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
+Coverage rows:
+| `JP-D18` | `JP-I22` | `jp_d18_*` |
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -362,3 +380,4 @@ Summary: JP-I21 Status: done Blocked By: Desc: The HTTP shim restarts and reconf
 | `EO-D30` | `JP-I13` | `eo_d30_*` |
 | `EH-D9` | `JP-I15` | `eh_d9_*` |
 | `ES-D15` | `JP-I14` | `es_d15_*` |
+| `JP-D18` | `JP-I22` | `jp_d18_*` |
