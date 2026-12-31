@@ -207,7 +207,7 @@ Summary: JE-I13 Status: done Blocked By: Desc: The checks of `export` at the cal
 
 ### JE-I14 The restart of the embedded shim does not wait
 
-Summary: JE-I14 Status: todo Blocked By: Desc: `restart` of an embedded instance closes the old object at once, with no wait for the running calls.
+Summary: JE-I14 Status: done Blocked By: Desc: `restart` of an embedded instance closes the old object at once, with no wait for the running calls.
 
 - *Covers:* `EO-D44`
 - *Deliverables:*
@@ -217,6 +217,7 @@ Summary: JE-I14 Status: todo Blocked By: Desc: `restart` of an embedded instance
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JE-I8`
+- *Evidence:* `EmbeddedShim.restartInstance` in `java/shims/tengri-java-shim-embedded` sets the proxy swapping and closes the old object with no `awaitDrained`; `EmbeddedShimSwapTest.eo_d44_a_restart_with_a_call_stuck_in_the_old_object_succeeds` (replaces `jh_d69_running_calls_that_do_not_finish_keep_the_old_object_and_the_instance`); `manual/embedded-components.md`, section "Restarting an instance"; passed with `./mvnw.cmd -q install`
 - *Known gaps:*
 - *Manual:* `manual/embedded-components.md`
 

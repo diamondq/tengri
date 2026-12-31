@@ -761,22 +761,15 @@ public final class EmbeddedShim
   }
 
   /**
-   * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
-   * and the new one is made with the config of the instance, answers {@code reported}, and is installed. A failure after
-   * the old object is closed removes the instance as {@code stop} does (JH-D69 point 1), and its proxy raises
-   * {@link IllegalStateException}. A failure before the old object is closed (the running calls do not finish in time)
-   * keeps the old object and the instance (JH-D69 point 3).
+   * Restarts an instance (JH-D42 point 4, EO-D44): the proxy is set swapping, the old object is closed at once (no wait
+   * for the running calls, which stay on the old object), and the new one is made with the config of the instance,
+   * answers {@code reported}, and is installed. A failure after the old object is closed removes the instance as
+   * {@code stop} does (JH-D69 point 1), and its proxy raises {@link IllegalStateException}.
    */
   private void restartInstance(Instance inst) throws ComponentFailedException {
     TengriProxy.Handle handle = inst.handle;
-    if (handle != null) {
-      handle.beginSwap();
-      if (!handle.awaitDrained()) {
-        handle.install(inst.target);
-        throw new ComponentFailedException(inst.component.componentId(),
-          "The running calls did not finish within " + handle.waitLimit());
-      }
-    }
+    // EO-D44 point 1: no wait for the running calls
+    if (handle != null) handle.beginSwap();
     Object old = inst.target;
     closeObject(inst.component, old, inst.id);
     inst.target = null;

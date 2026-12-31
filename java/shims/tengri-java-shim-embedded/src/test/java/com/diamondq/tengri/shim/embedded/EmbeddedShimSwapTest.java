@@ -322,28 +322,35 @@ class EmbeddedShimSwapTest {
   }
 
   @Test
-  void jh_d69_running_calls_that_do_not_finish_keep_the_old_object_and_the_instance() throws Exception {
+  void eo_d44_a_restart_with_a_call_stuck_in_the_old_object_succeeds() throws Exception {
     CountDownLatch entered = new CountDownLatch(1);
     CountDownLatch release = new CountDownLatch(1);
-    EmbeddedShim shim = shim(EmbeddedComponent.of("a", Greeter.class, null, null, false, true,
-      c -> new Slow(entered, release)));
+    boolean[] first = { true };
+    EmbeddedShim shim = shim(EmbeddedComponent.of("a", Greeter.class, null, null, false, true, c -> {
+      if (!first[0]) return new Named("new");
+      first[0] = false;
+      return new Slow(entered, release);
+    }));
     InstanceRef instance = shim.start(ref(), config("x"));
     Greeter object = (Greeter) shim.resolve(instance);
-    TengriProxy.handle(object).orElseThrow().waitLimit(java.time.Duration.ofMillis(200));
+    // the wait limit is long: a restart that waited would not return in time
+    TengriProxy.handle(object).orElseThrow().waitLimit(java.time.Duration.ofSeconds(60));
     String[] result = new String[1];
     Thread caller = new Thread(() -> result[0] = object.greet());
     caller.start();
     assertTrue(entered.await(5, TimeUnit.SECONDS));
-    assertThrows(ComponentFailedException.class, () -> shim.restart(instance));
+    long begin = System.nanoTime();
+    shim.restart(instance);
+    assertTrue(System.nanoTime() - begin < TimeUnit.SECONDS.toNanos(20));
+    // the old object closed with its call still running (EO-D44 point 1)
+    assertEquals(List.of("close slow"), events);
+    assertEquals(1, shim.running().size());
+    assertEquals("new", object.greet());
+    // the call that had begun stays on the old object (EO-D44 point 2)
     release.countDown();
     caller.join(10_000);
     assertEquals("slow", result[0]);
-    // the old object was not closed, the instance stays and works
-    assertEquals(List.of("slow end"), events);
-    assertEquals(1, shim.running().size());
-    assertEquals("slow", object.greet());
-    shim.restart(instance);
-    assertEquals(1, shim.running().size());
+    assertEquals(List.of("close slow", "slow end"), events);
   }
 
   @Test
