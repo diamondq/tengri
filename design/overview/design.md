@@ -366,15 +366,16 @@
   one that gives none, and `discover` raises `DiscoverFailed`, which names the file. The HTTP, process and Tengri JAR
   shims do this already (`JT-D10` point 2).
 
-- **EO-D50** *(approved; modifies EO-D39, EO-D47)* **A duplicate loses as a failing candidate, and a failed discover fails the call.**
+- **EO-D50** *(approved; modifies EO-D39, EO-D47; revised 2026-12-31)* **A duplicate loses as a failing candidate, and a failed discover fails the call.**
   This settles points 1 and 5 of `P-C39` under `EO-D38`:
   1. A second file or manifest with the same component id and the same contract id as an earlier one (the order of
      `EO-D39` point 1) loses. It stays listed as a failing candidate: `describe` and `start` of it raise
      `ComponentFailed`, whose reason names both sources. It is not dropped with a logged warning. This ends `EO-D47`
      point 4.
-  2. A `discover` that raises `DiscoverFailed` (`ES-D37`) is a fault of the sources of that shim. The `find` or
-     `acquire` call that lists the candidates fails with an error that names the shim and has the `DiscoverFailed` as
-     its cause. The host does not skip the shim, and does not go on to the next one. This adds to `EO-D39` point 4.
+  2. A `discover` that raises `DiscoverFailed` (`ES-D37`) is a fault of the sources of that shim. The `acquire` call
+     that lists the candidates fails with an error that names the shim and has the `DiscoverFailed` as its cause. `find`
+     lists only the running instances and does not call `discover`. The host does not skip the shim, and does not go
+     on to the next one. This adds to `EO-D39` point 4.
 
 - **EO-D51** *(approved; modifies EO-D42)* **A failed start releases what it took, and reconfigure fills dependencies.**
   This settles points 2, 3 and 4 of `P-C39`:
