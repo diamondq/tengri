@@ -104,8 +104,56 @@ public final class TengriImpl
   /** The starts in progress that the current thread asked for, in order: the call chain of EO-D40 point 4. */
   private final ThreadLocal<List<Reservation>> chain = ThreadLocal.withInitial(ArrayList::new);
 
+  /** The listener of the host (JH-D59 point 2): the one of the builder, or the logging one, and it never throws. */
+  private final TengriListener listener;
+
+  /** The listener when the builder sets none (JH-D54 point 2): {@code startFailed} is an error, {@code unreadable} a warning. */
+  private static final TengriListener LOGGING_LISTENER = new TengriListener() {
+
+    @Override
+    public void startFailed(String componentId, Throwable error) {
+      LOG.log(System.Logger.Level.ERROR, "The component " + componentId + " did not start, and the next candidate was tried",
+        error);
+    }
+
+    @Override
+    public void unreadable(String source, Throwable error) {
+      LOG.log(System.Logger.Level.WARNING, "The source " + source + " cannot be read now and will be read again", error);
+    }
+  };
+
+  /** Hands each report to a listener and logs an error that it throws (JH-D59 point 3). */
+  private record SafeListener(TengriListener delegate) implements TengriListener {
+
+    @Override
+    public void startFailed(String componentId, Throwable error) {
+      try {
+        delegate.startFailed(componentId, error);
+      }
+      catch (Throwable thrown) {
+        LOG.log(System.Logger.Level.ERROR, "The listener threw from startFailed", thrown);
+      }
+    }
+
+    @Override
+    public void unreadable(String source, Throwable error) {
+      try {
+        delegate.unreadable(source, error);
+      }
+      catch (Throwable thrown) {
+        LOG.log(System.Logger.Level.ERROR, "The listener threw from unreadable", thrown);
+      }
+    }
+  }
+
+  @Override
+  public TengriListener listener() {
+    return listener;
+  }
+
   private TengriImpl(Map<String, Shim> shims, Shim embedded, java.util.Set<String> embeddedIds,
-    boolean configurationLookup, Duration waitLimit) {
+    boolean configurationLookup, Duration waitLimit, TengriListener listener) {
+    this.listener = new SafeListener(listener == null ? LOGGING_LISTENER : listener);
     this.shims = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(shims));
     this.embedded = embedded;
     this.configurationLookup = configurationLookup;
@@ -787,7 +835,25 @@ public final class TengriImpl
 
     private Duration waitLimit = TengriProxy.DEFAULT_WAIT_LIMIT;
 
+    private TengriListener listener;
+
     private Builder() {
+    }
+
+    /**
+     * Sets the listener of what the host passes over (JH-D54, JH-D59 point 1).
+     *
+     * @param listener the listener
+     * @return this builder
+     * @throws TengriInvalidCallException when the listener is null
+     */
+    @Override
+    public Builder listener(TengriListener listener) {
+      if (listener == null) {
+        throw new TengriInvalidCallException("The listener is null");
+      }
+      this.listener = listener;
+      return this;
     }
 
     /**
@@ -923,7 +989,7 @@ public final class TengriImpl
           registry.register(component);
         }
       }
-      TengriImpl tengri = new TengriImpl(made, embeddedShim, byId.keySet(), configurationLookup, waitLimit);
+      TengriImpl tengri = new TengriImpl(made, embeddedShim, byId.keySet(), configurationLookup, waitLimit, listener);
       // a shim that needs other components is given the object before configShim (JH-D24 point 1)
       for (Shim shim : made.values()) {
         if (shim.shim() instanceof TengriAware aware) {
@@ -1156,7 +1222,10 @@ public final class TengriImpl
         catch (ShimNotConfiguredException | AuthenticationFailedException e) {
           throw new TengriException("The shim " + shim.name() + " cannot discover its components", e);
         }
-        for (ComponentRef component : found.components()) {
+        // EO-D39 point 1: within a shim, the components follow the order of their ids
+        List<ComponentRef> ordered = new ArrayList<>(found.components());
+        ordered.sort(java.util.Comparator.comparing(ComponentRef::componentId));
+        for (ComponentRef component : ordered) {
           if (contractId.equals(component.contractId())) {
             result.add(new Candidate(shim, component));
           }
@@ -1253,6 +1322,9 @@ public final class TengriImpl
     }
 
     private Optional<InstanceEntry<T>> start(CapabilityFilter filter, ComponentConfig config, boolean ifNone) {
+      // EO-D39 point 3: the failures that were passed over, in the order of the candidates
+      List<TengriException> passedOver = new ArrayList<>();
+      List<String> passedOverIds = new ArrayList<>();
       // EO-D29 point 2: one candidate is described at a time, and the call ends at the first instance that matches
       for (Candidate candidate : candidates()) {
         Shim shim = candidate.shim();
@@ -1262,7 +1334,7 @@ public final class TengriImpl
           try {
             description = shim.shim().describe(component);
           }
-          catch (ShimNotConfiguredException | ComponentNotFoundException | AuthenticationFailedException e) {
+          catch (ComponentNotFoundException e) {
             throw new TengriException("The component " + component.componentId() + " cannot be described", e);
           }
           Map<String, Object> described = plain(description.capabilities(), component.componentId());
@@ -1272,6 +1344,7 @@ public final class TengriImpl
           Reservation reservation = new Reservation(shim.name(), component.componentId(), owner, described);
           Optional<InstanceEntry<T>> existing = reserve(reservation, filter, ifNone);
           if (existing.isPresent()) {
+            report(passedOver, passedOverIds);
             return existing;
           }
           Optional<InstanceEntry<T>> started;
@@ -1286,17 +1359,46 @@ public final class TengriImpl
           if (started.isEmpty()) {
             continue;
           }
+          report(passedOver, passedOverIds);
           return started;
         }
         catch (ConfigInvalidException e) {
+          // EO-D39 point 4: the next candidate would refuse the same config
           throw invalid(e);
         }
-        catch (ShimNotConfiguredException | ComponentNotFoundException | ComponentFailedException
-          | AuthenticationFailedException | InstanceNotFoundException e) {
+        catch (ShimNotConfiguredException | AuthenticationFailedException e) {
+          // EO-D39 point 4: a shim that is not configured, or fails to authenticate, fails the call
           throw new TengriException("The component " + component.componentId() + " did not start", e);
         }
+        catch (TengriInvalidCallException e) {
+          throw e;
+        }
+        catch (ComponentNotFoundException | ComponentFailedException | InstanceNotFoundException e) {
+          passedOver.add(new TengriException("The component " + component.componentId() + " did not start", e));
+          passedOverIds.add(component.componentId());
+        }
+        catch (TengriException e) {
+          // a description that failed, a cycle, or a wait that failed (EO-D39 point 2)
+          passedOver.add(e);
+          passedOverIds.add(component.componentId());
+        }
+      }
+      if (!passedOver.isEmpty()) {
+        TengriException result = new TengriException("No component of the contract " + contractId + " started: "
+          + passedOver.size() + " failure" + (passedOver.size() == 1 ? "" : "s"), passedOver.get(0));
+        for (int i = 1; i < passedOver.size(); i++) {
+          result.addSuppressed(passedOver.get(i));
+        }
+        throw result;
       }
       return Optional.empty();
+    }
+
+    /** Reports each failure that the call passed over to the listener (EO-D39 point 3, JH-D54 point 1). */
+    private void report(List<TengriException> passedOver, List<String> ids) {
+      for (int i = 0; i < passedOver.size(); i++) {
+        listener.startFailed(ids.get(i), passedOver.get(i));
+      }
     }
 
     /** Starts a reserved candidate. The result is empty when the values of the new instance do not match the filter. */

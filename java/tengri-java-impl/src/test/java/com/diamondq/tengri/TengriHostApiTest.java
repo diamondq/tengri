@@ -611,7 +611,8 @@ class TengriHostApiTest {
     ComponentFinder<Greeter> finder = host(shim).finder(Greeter.class);
     TengriException e =
       assertThrows(TengriException.class, () -> finder.acquire("(x=true)", StartPolicy.ALWAYS));
-    assertTrue(e.getCause() instanceof ComponentFailedException);
+    // EO-D39 point 3: one error whose cause is the first failure, which wraps the failure of the shim
+    assertTrue(e.getCause().getCause() instanceof ComponentFailedException);
     assertTrue(shim.instances.isEmpty());
   }
 

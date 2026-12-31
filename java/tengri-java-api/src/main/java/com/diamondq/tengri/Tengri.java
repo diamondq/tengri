@@ -68,6 +68,16 @@ public interface Tengri
   TengriHandleControl newHandle();
 
   /**
+   * Gives a shim the listener of the host (JH-D59 point 2): the one that {@link Builder#listener} set, or the logging
+   * one when none was set (JH-D54 point 2). A shim reports an unreadable source with
+   * {@code tengri.listener().unreadable(source, error)}. An error that the listener throws is logged and does not reach
+   * the caller.
+   *
+   * @return the listener
+   */
+  TengriListener listener();
+
+  /**
    * Closes the host (JH-D34 point 1): stops every running instance of every shim (EO-D35 point 3), and then closes each shim that is {@link AutoCloseable}. An instance that fails to stop does not
    * prevent the others from stopping: the failures are collected and raised at the end as one {@link TengriException}
    * (the first failure is its cause, the others are suppressed). A second call does nothing.
@@ -154,6 +164,16 @@ public interface Tengri
      * @throws TengriInvalidCallException when the limit is null or negative
      */
     Builder waitLimit(java.time.Duration limit);
+
+    /**
+     * Sets the listener of what the host passes over (JH-D54 point 1, JH-D59 point 1). With none, the host logs
+     * {@code startFailed} at error level and {@code unreadable} as a warning (JH-D54 point 2).
+     *
+     * @param listener the listener
+     * @return this builder
+     * @throws TengriInvalidCallException when the listener is null
+     */
+    Builder listener(TengriListener listener);
 
     /**
      * Makes the shims, checks their configs (JH-D18) and calls {@code configShim} on each.

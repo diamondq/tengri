@@ -182,7 +182,7 @@ class ReservationTest {
           assertThrows(TengriException.class, () -> rig.greeters().acquire(filter, StartPolicy.IF_NONE));
         long took = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - began);
         assertTrue(took >= 350 && took < 5000, "the wait ended at the limit, after " + took + " ms");
-        assertTrue(failure.getMessage().contains("did not finish within"), failure.getMessage());
+        assertTrue(chainOf(failure).contains("did not finish within"), chainOf(failure));
         Gate.release.countDown();
         start.result.get(10, TimeUnit.SECONDS).orElseThrow();
       }
@@ -205,7 +205,7 @@ class ReservationTest {
         () -> rig.greeters().acquire(ReservationRig.filterOf(a), StartPolicy.ALWAYS, config));
       // the component that asked for the first one again got the failure of the cycle, which names the chain
       String chain = first + ":" + a + " -> " + second + ":" + b + " -> " + first + ":" + a;
-      assertTrue(Cyc.FAILURES.get(0).getMessage().contains(chain), Cyc.FAILURES.get(0).getMessage());
+      assertTrue(chainOf(Cyc.FAILURES.get(0)).contains(chain), chainOf(Cyc.FAILURES.get(0)));
       assertTrue(rig.greeters().find("").isEmpty(), "no instance of the failed starts is left");
       // no reservation is left either: a start of the same component works now
       assertThrows(TengriException.class,
@@ -225,7 +225,7 @@ class ReservationTest {
       assertThrows(TengriException.class,
         () -> rig.greeters().acquire(ReservationRig.filterOf(a), StartPolicy.ALWAYS, config));
       String chain = shim + ":" + a + " -> " + shim + ":" + a;
-      assertTrue(Cyc.FAILURES.get(0).getMessage().contains(chain), Cyc.FAILURES.get(0).getMessage());
+      assertTrue(chainOf(Cyc.FAILURES.get(0)).contains(chain), chainOf(Cyc.FAILURES.get(0)));
       assertTrue(rig.greeters().find("").isEmpty());
     }
   }
@@ -243,5 +243,14 @@ class ReservationTest {
         new ComponentConfig(Map.of("name", "b", "wants", ReservationRig.filterOf(a)))).orElseThrow();
       assertEquals("a>b>a>end", lazyA.instance().greet());
     }
+  }
+
+  /** The messages of an error and of its causes, joined: EO-D39 point 3 wraps the first failure in one error. */
+  private static String chainOf(Throwable error) {
+    StringBuilder result = new StringBuilder();
+    for (Throwable each = error; each != null; each = each.getCause()) {
+      result.append(each.getMessage()).append(" / ");
+    }
+    return result.toString();
   }
 }
