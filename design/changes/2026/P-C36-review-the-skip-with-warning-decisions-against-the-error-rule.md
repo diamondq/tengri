@@ -1,9 +1,9 @@
 # P-C36 Review the skip-with-warning decisions against the error rule
 
-Summary: P-C36 Status: open Scope: project Desc: Review the sixteen approved decisions that skip or ignore a problem with a logged warning against the error rule of EO-D38 (a fault in the programming or the configuration is an exception, a transient problem warns and retries), and write the decisions that change.
+Summary: P-C36 Status: accepted Scope: project Desc: Review the approved decisions that skip or ignore a problem with a logged warning (the Tengri JAR shim ones are settled by `JT-D10`, the rest are open) against the error rule of EO-D38 (a fault in the programming or the configuration is an exception, a transient problem warns and retries), and write the decisions that change.
 
 - *Created:* 2026-12-30
-- *Spawned:*
+- *Spawned:* `EO-D47`, `JP-D19`, `EH-D13`, `JX-D13`, `EX-D23`, `JE-D8`, `JT-D13`, `JP-I23`, `JX-I27`, `JE-I15`, `JT-I17`
 - *Outcome:*
 
 Source: the user's request of 2026-12-30, after the user gave the general rule that became the proposed `EO-D38` (while `P-C23` was settling what the Tengri JAR shim does with a broken component): create a separate change that reviews the decisions that say the opposite.
@@ -11,8 +11,9 @@ Source: the user's request of 2026-12-30, after the user gave the general rule t
 ## Why
 
 1. **A rule now says the opposite.** `EO-D38` (approved): a problem that shows a fault in the programming or the configuration is an exception, raised as early as it can be known, never a skip and never a warning in its place; only a problem that may be transient warns, retries and skips; a problem that cannot be told apart is a fault.
-2. **Sixteen approved decisions skip or ignore with a logged warning** (`dq-design search "logged warning"`, 2026-12-30). Most of them are about a malformed file or manifest, which is a fault. A few may be transient or deliberate.
-3. **The first case is already settled for the Tengri JAR shim** in `P-C23` ("Direction on a broken component of a JAR"): a broken component that has a component id and a contract id stays listed and every start of it raises `ComponentFailed` with the cause; an error with no component to attach to is raised by `discover`; an unreadable JAR is reported and retried. That pattern is the starting point for the others, because a `discover` that raised for any bad file would fail every start through the shim.
+2. **Approved decisions skip or ignore with a logged warning** (`dq-design search "logged warning"`, 2026-12-30, rechecked 2026-12-31): sixteen when this change was written, and `EX-D22` point 2 has been added since. Most of them are about a malformed file or manifest, which is a fault. A few may be transient or deliberate.
+3. **The first case is settled for the Tengri JAR shim** by `JT-D10` (approved; modifies `JT-D3`, `JT-D4`, `JT-D7`), from `P-C23` ("Direction on a broken component of a JAR"): a broken component that has a component id and a contract id stays listed and every start of it raises `ComponentFailed` with the cause; an error with no component to attach to is raised by `discover` (`DiscoverFailed`, `ES-D37`); an unreadable JAR is reported to the host and read again at the next scan. That pattern is the starting point for the others, because a `discover` that raised for any bad file would fail every start through the shim.
+4. **Review of 2026-12-31.** The Tengri JAR rows below are closed: `JT-D10` covers `JT-D3`, `JT-D4` and `JT-D7`, and `JarShim` already treats a missing `-ContractId` of an `instance` entry as a malformed component (a failing candidate), so `JT-D9` only has stale words. `JH-D53` already replaced the warning of a failing close in the jar and embedded shims. `P-C29` is done, and `EX-D21` point 3 confirmed `EX-D16` after it. `P-C39` points 1, 5 and 6 may fall here.
 
 ## The decisions to review
 
@@ -20,10 +21,10 @@ Each line is the proposed first reading, to be confirmed one by one. "Fault" mea
 
 | Decision | Where | What it says now | First reading |
 |---|---|---|---|
-| `JT-D3` | JAR shim | a component with a missing or malformed header, an unknown class, a class that does not implement the contract, a malformed capability is skipped | fault; settled in `P-C23` |
-| `JT-D4` | JAR shim | a second JAR with the same component id, a component with no `ContractId`, a malformed config entry are skipped | fault; settled in `P-C23` |
-| `JT-D7` | JAR shim | a class with no constructor that takes the config is skipped | fault; as `JT-D3` |
-| `JT-D9` | JAR shim | a config entry of kind `instance` with no `-ContractId` header makes the component be skipped | fault; as `JT-D3` (added by the merge with `P-C34`, 2026-12-30) |
+| `JT-D3` | JAR shim | a component with a missing or malformed header, an unknown class, a class that does not implement the contract, a malformed capability is skipped | fault; settled by `JT-D10` (done) |
+| `JT-D4` | JAR shim | a second JAR with the same component id, a component with no `ContractId`, a malformed config entry are skipped | fault; settled by `JT-D10` (done) |
+| `JT-D7` | JAR shim | a class with no constructor that takes the config is skipped | fault; settled by `JT-D10` (done) |
+| `JT-D9` | JAR shim | a config entry of kind `instance` with no `-ContractId` header makes the component be skipped | fault; the code already makes it a failing candidate under `JT-D10` point 1 ("a malformed header"). Only the words of `JT-D9` point 2 and of `JT-I12` are stale: a one-line decision that modifies `JT-D9` fixes them |
 | `JP-D1` | HTTP shim | a malformed file is skipped, and the second file with one component id is skipped | fault; a file with an id is a failing candidate, a file with none makes `discover` raise |
 | `JP-D5` | HTTP shim | a name in `defaults` that is no config entry is ignored | fault |
 | `EH-D5` | HTTP binding | a file with no `binding` map is skipped | fault |
@@ -34,8 +35,9 @@ Each line is the proposed first reading, to be confirmed one by one. "Fault" mea
 | `EX-D5` | process binding | a placeholder of an optional parameter outside a group is skipped | fault |
 | `EX-D9` | process binding | `error-if-nonempty` without `error`, and a `match` that is not a portable regex, are skipped | fault |
 | `EX-D14` | process binding | a nested method with a parameter named `handle` is skipped | fault |
-| `EX-D16` | process binding | a `report` beside `service` is ignored with a warning and "not refused", on purpose, until `P-C29` | to decide: it was chosen against refusing, and is a fault under the rule (question 2) |
-| `JE-D3` | embedded shim | a failure of the auto start of a component, at `configShim` or when it is registered later, is a logged warning | to decide: a constructor that throws or an invalid config is a fault, a busy resource is not (question 3) |
+| `EX-D22` | process binding | a `{found.<name>}` outside `exports`, or a name that `discover.values` lacks, makes the shim skip the file (added after this change was written) | fault; as `EX-D5` |
+| `EX-D16` | process binding | a `report` beside `service` is ignored with a warning and "not refused", on purpose; `P-C29` is done and `EX-D21` point 3 says it still stands | to decide: it was chosen against refusing, and reconfirmed after `P-C29`, but is a fault under the rule (question 2) |
+| `JE-D3` | embedded shim | a failure of the auto start of a component, at `configShim` or when it is registered later, is a logged warning | to decide: a constructor that throws or an invalid config is a fault, a busy resource is not (question 3). `JH-D53` already changed the failing close, not the auto start |
 
 ## What to explore
 
@@ -53,12 +55,24 @@ Each line is the proposed first reading, to be confirmed one by one. "Fault" mea
 ## Not in this change
 
 - `EO-D38` itself: it is approved, and this change does not reopen it.
-- The Tengri JAR shim's own handling of a broken component: `P-C23`.
+- The Tengri JAR shim's own handling of a broken component: `P-C23` and `JT-D10`. Only the stale words of `JT-D9` and the auto start of `JE-D3` and `JT-D5` remain here.
+- The failing close of the jar and embedded shims: `JH-D53`.
 - A warning that is correct under the rule (a transient problem): it stays.
+
+## Answers (the user, 2026-12-31)
+
+1. **A stray YAML file (`JX-D1`) is a fault.** A file with no component descriptor makes `discover` raise, as a manifest with no `ContractId` does in `JT-D10` point 2. A file that gives a component id but has a broken body stays a failing candidate. This holds for the HTTP and process shims.
+2. **`EX-D16` is overridden.** A `report` beside `service` is refused: the file is a failing candidate when it gives an id, and every start raises `ComponentFailed` naming the `report` key. The "ignored with a logged warning" of `EX-D16` point 2 and `EX-D21` point 3 goes.
+3. **An auto start that fails (`JE-D3` point 4, `JT-D5` point 3):** a fault (a constructor that throws, an invalid config) fails that component only. The component stays discoverable, every explicit start raises with the cause, and `configShim` and `build()` still succeed. A transient failure (a busy port or resource) warns and is tried again at the next start. Also a fault under this rule: `EmbeddedShim` register logs a warning and does not offer a component whose capabilities break the contract (`ES-D25` point 3), found by the `Level.WARNING` search.
+4. **One shared decision, then a short one for each subsystem.** One decision states the failing-candidate and `discover`-raises pattern for a shim that reads a folder (as `JT-D10` does for the JAR shim). Each of `JP`, `EH`, `JX`, `EX` and `JE` gets a short decision that modifies its old ones and cites it.
+
+Still to do: write these decisions and their implementation items (with the tests that now expect a raise or a failing candidate), then set the outcome of this change.
 
 ## Questions to settle when accepted
 
-1. Is a YAML file in a folder of the HTTP or process shim that has no component descriptor at all (`JX-D1`) a fault, or a file that was never meant for the shim and is ignored? The rule says a problem that cannot be told apart is a fault.
-2. `EX-D16` point 2 chose to ignore a `report` beside `service` and not to refuse it, until `P-C29`. Does the rule override that choice?
-3. Which failures of an auto start (`JE-D3`, `JT-D5`) are faults and which are transient, and does a fault fail `configShim` (and so `build()`) or only the instance?
-4. Does each shim get its own new decision, or is one decision written that all of them cite?
+All four are answered above (2026-12-31). The decisions that record the answers, all approved by the user on 2026-12-31: question 1 in `EO-D47`, `JP-D19` and `JX-D13`; question 2 in `EX-D23`; question 3 in `JE-D8` and `JT-D13`; question 4 as the shape of the seven decisions (`EO-D47` is the shared one). The items: `JP-I23`, `JX-I27`, `JE-I15`, `JT-I17`.
+
+1. *(done; by EO-D47, JP-D19, JX-D13)* Is a YAML file in a folder of the HTTP or process shim that has no component descriptor at all (`JX-D1`) a fault, or a file that was never meant for the shim and is ignored? The rule says a problem that cannot be told apart is a fault.
+2. *(done; by EX-D23)* `EX-D16` point 2 chose to ignore a `report` beside `service` and not to refuse it. `P-C29` is done, and `EX-D21` point 3 kept the choice. Does the rule override it now?
+3. *(done; by JE-D8, JT-D13)* Which failures of an auto start (`JE-D3`, `JT-D5`) are faults and which are transient, and does a fault fail `configShim` (and so `build()`) or only the instance?
+4. *(done; by EO-D47)* Does each shim get its own new decision, or is one decision written that all of them cite?

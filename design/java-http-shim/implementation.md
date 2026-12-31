@@ -2,7 +2,7 @@
 
 *Subsystem `JP` (HTTP Shim). Design: `design.md`. Implementation item IDs are `JP-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -321,10 +321,29 @@ Summary: JP-I21 Status: done Blocked By: Desc: The HTTP shim restarts and reconf
 - *Known gaps:*
 - *Manual:* `manual/http-binding.md`
 
+### JP-I23 The HTTP shim keeps a broken file as a failing candidate
+
+Summary: JP-I23 Status: todo Blocked By: Desc: The HTTP shim lists a broken component file and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, and reports and rereads an unreadable file, in place of skipping and ignoring with a logged warning.
+
+- *Covers:* `JP-D19`, `EH-D13`, `EO-D47`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and is broken (no `binding` map, a bare `release`, a nested method with a parameter named `handle`, a name in `defaults` that is no entry, a duplicate id that loses with another contract id) is listed, and `describe` and `start` raise `ComponentFailed` that names the file, the component and the fault; a file with no component id or contract id, and a `*.yaml` file with no descriptor, make `discover` raise `DiscoverFailed` that names the file; an unreadable file or folder goes to the listener (`JH-D54`) and is read again at the next scan
+  - Unit tests: each fault above (`jp_d19_*`, `eh_d13_*`); the existing tests of the shim that expect a skip or an ignore now expect a failing candidate or a raise (to list in the Evidence)
+  - Manual: `manual/http-binding.md` says that a broken file is a failing candidate and what makes `discover` raise
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+- *Implementation Item Dependencies:* `JT-I13`
+- *Evidence:*
+- *Known gaps:* a duplicate with the same component id and contract id [tracked: P-C39]
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JP-D19` | `JP-I23` | `jp_d19_*` |
+| `EH-D13` | `JP-I23` | `eh_d13_*` |
+| `EO-D47` | `JP-I23` | `eo_d47_*` |
 | `EO-D37` | `JP-I21` | `eo_d37_*` |
 | `EO-D35` | `JP-I10`, `JP-I11`, `JP-I20` | `eo_d35_*` |
 | `EO-D36` | `JP-I20` | `eo_d36_*` |

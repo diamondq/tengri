@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -205,10 +205,27 @@ Summary: JE-I13 Status: done Blocked By: Desc: The checks of `export` at the cal
 - *Evidence:* `TengriExport` (new, core API: `componentId()`, `close()` with no checked error, a second call does nothing) is what the three `Tengri.export` methods now return; `close()` is `removeEmbeddedComponent`. A taken id now raises `TengriInvalidCallException` (a `TengriException`, so `JE-D1` point 3 still holds) in `TengriImpl.embeddedComponent` and `EmbeddedShim.register`; the other checks of point 1 were already in `EmbeddedComponent.ofObject`. Tests in `ExportTest` (`je_d7_*`): the checks and the duplicate of both forms, a withdrawal that gives `IllegalStateException` to a holder of the proxy and does not close the object, a stale second `close()` that leaves a new export alone, the factory form closing what it made, a consumer that cannot stop an export (JAR and embedded), and a consumer's `close()` that still calls an export when the Tengri object is closed first. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* `manual/embedded-components.md`
 
+### JE-I15 The embedded shim raises the fault of a component
+
+Summary: JE-I15 Status: todo Blocked By: Desc: An embedded component with `autoStart` that does not start with an empty config is a failing candidate, and registering a component whose capabilities break the contract raises, in place of a logged warning.
+
+- *Covers:* `JE-D8`
+- *Deliverables:*
+  - Code: a failed auto start for a reason that is not an I/O failure keeps the component registered and listed, `configShim` and `build()` succeed, and `describe` and `start` of it raise `ComponentFailed` with the cause; an I/O failure warns and the next start tries again; `register` of a component whose capabilities break the contract raises the invalid call error
+  - Unit tests: a constructor that throws at the auto start, an invalid config at the auto start, an I/O failure that is retried, and a registration that breaks the contract (`je_d8_*`); the existing tests that expect the logged warning change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says what a failed auto start does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I13`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JE-D8` | `JE-I15` | `je_d8_*` |
 | `EO-D35` | `JE-I4`, `JE-I5`, `JE-I11` | `eo_d35_*` |
 | `EO-D36` | `JE-I11` | `eo_d36_*` |
 | `JH-D49` | `JE-I11` | `jh_d49_*` |

@@ -2,7 +2,7 @@
 
 *Subsystem `JT` (Tengri JAR Shim). Design: `design.md`. Implementation item IDs are `JT-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -221,10 +221,27 @@ Summary: JT-I12 Status: done Blocked By: Desc: The Tengri JAR shim reads `Tengri
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 
+### JT-I17 The JAR shim raises the fault of an auto start and of an instance entry
+
+Summary: JT-I17 Status: todo Blocked By: Desc: A JAR component with `AutoStart` that does not start with an empty config is a failing candidate, and the words of the instance-entry rule say what the code already does.
+
+- *Covers:* `JT-D13`
+- *Deliverables:*
+  - Code: a failed auto start for a reason that is not an I/O failure keeps the component listed, `configShim` succeeds, and `describe` and `start` of it raise `ComponentFailed` with the cause; an I/O failure warns and the next start tries again; the comment of `parseEntries` cites `JT-D13` for the missing `-ContractId`
+  - Unit tests: a constructor that throws at the auto start, an invalid config at the auto start, an I/O failure that is retried (`jt_d13_*`); the existing test of `JT-D5` that expects the logged warning changes (to list in the Evidence); `jt_d9_*` stays as it is
+  - Manual: `manual/jar-components.md` says what a failed auto start does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I13`
+- *Evidence:*
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JT-D13` | `JT-I17` | `jt_d13_*` |
 | `JT-D9` | `JT-I12` | `jt_d9_*` |
 | `JT-D10` | `JT-I13` | `jt_d10_*` |
 | `JT-D11` | `JT-I14` | `jt_d11_*` |

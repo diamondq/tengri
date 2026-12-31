@@ -8,7 +8,7 @@ the server by the binding of each component (`EH-`).
 
 ## Decisions
 
-- **JP-D1** *(approved; settles P-C7 question 1)* **The shim is configured with a list of folders.**
+- **JP-D1** *(approved; settles P-C7 question 1; modified by JP-D19)* **The shim is configured with a list of folders.**
   The shim implements the shim contract (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, of kind
   `texts` and required, the folders to read. `describeShim` returns it, and `configShim` raises `ConfigInvalid` for
   `folders` when it is empty or when an item is not a folder. `discover` reads the `*.yaml` files in each folder, not
@@ -55,7 +55,7 @@ the server by the binding of each component (`EH-`).
      path, query, headers and body of each request and returns the response that the test sets. No real server is
      needed.
 
-- **JP-D5** *(approved)* **The config entries of a component: defaults, secrets and kinds.**
+- **JP-D5** *(approved; modified by JP-D19)* **The config entries of a component: defaults, secrets and kinds.**
   This completes `JP-D2` and `JP-D3`. The entries that `describe` returns are these:
   1. The component file may have a top-level key `defaults`, a map from the name of an entry to its default, a text, a
      whole number or a boolean, given to the entry as text. It may name `baseUrl`, `trustStore`, `timeoutSeconds` or an
@@ -186,6 +186,16 @@ the server by the binding of each component (`EH-`).
   3. When the contract has `instanceCapabilities`, the shim calls the `capabilities` method of the binding after `start`
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
+
+- **JP-D19** *(approved; modifies JP-D1, JP-D5)* **The HTTP shim raises a fault and no longer skips a file.**
+  This applies `EO-D47` to the HTTP shim and replaces the skips and the ignore with a logged warning (`P-C36`):
+  1. A malformed file (`JP-D1`) is a failing candidate when it gives the component id and the contract id, and makes
+     `discover` raise `DiscoverFailed` when it gives none. So does a `*.yaml` file with no descriptor.
+  2. The second file with one component id (`JP-D1`) is a failing candidate when its contract id differs from the
+     winner's. Where it is the same is left to `P-C39` point 1.
+  3. A name in `defaults` that is no config entry (`JP-D5` point 1) makes the component a failing candidate, and the
+     reason names the name.
+  4. A folder or a file that cannot be read is reported to the host and read again at the next scan (`EO-D47` point 3).
 
 ## Questions
 

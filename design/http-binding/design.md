@@ -63,7 +63,7 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
               result: {encoding: bytes}
               errors: {400: InvalidText}
 
-- **EH-D5** *(approved)* **A file with no binding map is not a component.**
+- **EH-D5** *(approved; modified by EH-D13)* **A file with no binding map is not a component.**
   This completes `EH-D1`. A YAML file is a component file only when it has the descriptor of `EH-D1` and a `binding` key
   that holds a map. A file with no `binding` key, or with a `binding` that is not a map, is malformed: a shim that reads
   the file skips it with a logged warning (`JP-D1`), as it does a file with no component id.
@@ -95,7 +95,7 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
   4. A server that gives the same handle twice gets two instances (`EO-D36` point 3), and keeps the thing alive until both are
      released.
 
-- **EH-D9** *(approved; modifies EH-D8; settles JP-Q3)* **The form of release, and a method with a parameter named handle.**
+- **EH-D9** *(approved; modifies EH-D8; settles JP-Q3; modified by EH-D13)* **The form of release, and a method with a parameter named handle.**
   This completes `EH-D8` points 2 and 3 (`P-C16`):
   1. `release` has one form, the form of `health`: `{request, ok}`, with `ok` a status or a list of statuses (any 2xx
      when absent). A bare request in place of the pair is not allowed, and a file with one is skipped with a logged
@@ -126,5 +126,13 @@ kept in one file with the descriptor of the component. Every language's HTTP shi
   1. A name in `errors` that is bare is an error that the contract declares or imports with a list, as in `EH-D11`.
   2. Any other error of an imported contract, such as a member of a family that the method does not list, is written
      by its full id (`ES-D30`), and the shim finds its class from the id. `Contract.Name` is not read.
+
+- **EH-D13** *(approved; modifies EH-D5, EH-D9)* **A broken HTTP binding file is a failing candidate.**
+  This replaces the skips with a logged warning of `EH-D5` and `EH-D9`, as `EO-D47` says (`P-C36`):
+  1. A file with no `binding` key, or with a `binding` that is not a map (`EH-D5`), is a broken component file.
+  2. A bare `release` request (`EH-D9` point 1), and a nested method whose method in the interface has a parameter named
+     `handle` (`EH-D9` point 2), make the file a broken component file too. The reason names the method.
+  3. A shim that reads the file keeps a broken file with a component id and a contract id as a failing candidate, and
+     raises on `discover` for one with neither (`EO-D47` points 1 and 2).
 
 ## Questions

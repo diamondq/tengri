@@ -28,7 +28,7 @@ available, but it loads only embedded components, so it cannot have new shims ad
   3. `discover` (`EO-D15` point 2) gives a `seed` that changes with each registration or removal. A call with an older
      seed returns the instances added and removed since then; an unknown seed gives a full result.
 
-- **JE-D3** *(approved; modified by JH-D42)* **The instances of an embedded component.**
+- **JE-D3** *(approved; modified by JH-D42, JE-D8)* **The instances of an embedded component.**
   The shim implements the shim contract (`EO-D14`, `EO-D15`) like the Tengri JAR shim (`JT-D6`):
   1. `describeShim` returns no entries and `configShim` of an empty config succeeds. The components are registered
      before it, not through it. `describe` returns the entries and the capability values of the registration.
@@ -84,6 +84,16 @@ available, but it loads only embedded components, so it cannot have new shims ad
   3. A consumer cannot stop an export: an instance that the host started is stopped by the host only (`EO-D41`).
   4. The host closes the Tengri object before it closes the resources that it exported, so that a consumer's `close()`
      can still call them (`JH-D53`). The manual page says so; the host registers no order.
+
+- **JE-D8** *(approved; modifies JE-D3)* **A fault of an embedded component is raised, and only an I/O failure warns.**
+  This replaces the logged warnings of `JE-D3` point 4 and of the registration of a component (`P-C36`, `EO-D38`):
+  1. A component with `autoStart` that does not start with an empty config has a fault: its constructor throws, or its
+     config is invalid, which `JT-D5` point 1 forbids. It stays registered and listed, `configShim` and `build()` still
+     succeed, and `describe` and `start` of it raise `ComponentFailed` with the cause.
+  2. A failure that the shim can tell apart as an I/O failure is transient: it warns and the next start tries again.
+     Any other failure cannot be told apart and is a fault (`EO-D38` point 3).
+  3. Registering a component whose capabilities break the contract (`ES-D25` point 3) raises the invalid call error
+     at the registration. It is no longer left out with a logged warning.
 
 ## Questions
 

@@ -8,7 +8,7 @@ The Java shim for components that are local executables, read from the process b
 
 ## Decisions
 
-- **JX-D1** *(approved)* **The shim is configured with a list of folders.**
+- **JX-D1** *(approved; modified by JX-D13)* **The shim is configured with a list of folders.**
   This is for the process shim what `JP-D1` and `JP-D6` are for the HTTP shim. The shim implements the shim contract (`EO-D14`, `EO-D15`). Its config has one entry, `folders`, a required `texts`, read as one folder on each
   line, and `configShim` raises `ConfigInvalid` for `folders` when it is empty or when an item is not a folder.
   `discover` reads the `*.yaml` files of each folder, not its sub-folders. A file is a component (`EX-D1`) when it has the
@@ -49,12 +49,12 @@ The Java shim for components that are local executables, read from the process b
   that the shim started, and the shim ends the whole process tree (`ProcessHandle.descendants()`), never only the
   child. A start that fails, or a process that is ended, leaves no process of the shim behind.
 
-- **JX-D5** *(approved)* **A file with both `methods` and `service` is skipped.**
+- **JX-D5** *(approved; modified by JX-D13)* **A file with both `methods` and `service` is skipped.**
   This completes `JX-D1` with `EX-D4` point 1 (`binding.service` is "in place of" `binding.methods`). A file whose
   `binding` holds both `methods` and `service` is not a component: `discover` skips it with a logged warning, as it does
   any other file that is not a component.
 
-- **JX-D6** *(approved)* **A method opts in to a `cwd` from a parameter with `cwdFromParameter: true`.**
+- **JX-D6** *(approved; modified by JX-D13)* **A method opts in to a `cwd` from a parameter with `cwdFromParameter: true`.**
   This completes `EX-D2` point 3. A method that sets `cwdFromParameter: true` (a boolean next to `cwd` in the
   method's binding) may use a `cwd` whose placeholder names a parameter. Without it, a file whose `cwd` placeholder
   names a parameter is skipped with a logged warning, as before. The key is only for a method; the instance's
@@ -109,6 +109,17 @@ The Java shim for components that are local executables, read from the process b
   3. When the contract has `instanceCapabilities`, the shim runs the `capabilities` method of the binding after `start`
      (before it returns), `restart` and `reconfigure`, and after the start of a child. A binding that does not map it
      gives no answer.
+
+- **JX-D13** *(approved; modifies JX-D1, JX-D5, JX-D6)* **The process shim raises a fault and no longer skips a file.**
+  This applies `EO-D47` to the process shim and replaces the skips with a logged warning (`P-C36`):
+  1. A file with a component id and a contract id but no `binding` map with `methods` or `service` (`JX-D1`), with both
+     (`JX-D5`), or with a `cwd` placeholder that names a parameter and no `cwdFromParameter` (`JX-D6`), is a failing
+     candidate.
+  2. A `*.yaml` file with no descriptor makes `discover` raise `DiscoverFailed` (`JX-D1`), as does a file that gives no
+     component id or no contract id.
+  3. The second file with one component id (`JX-D1`) is a failing candidate when its contract id differs from the
+     winner's. Where it is the same is left to `P-C39` point 1.
+  4. A folder or a file that cannot be read is reported to the host and read again at the next scan (`EO-D47` point 3).
 
 ## Questions
 

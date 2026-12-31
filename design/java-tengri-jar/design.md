@@ -37,7 +37,7 @@ further shims, so that more shims can be installed.
      `number`, `text` or `texts`), `-Description` (required), `-Required` and `-Secret` (`true` or `false`; `false`
      when absent) and `-Default` (text; no default when absent) describe the entry. A malformed entry skips the
      component with a logged warning. With no `Config` header the component has no entries.
-- **JT-D5** *(approved)* **Auto start.**
+- **JT-D5** *(approved; modified by JT-D13)* **Auto start.**
   A component whose manifest has `Tengri-Component-<id>-AutoStart` with the value `true` is started by the shim when
   `configShim` succeeds (`P-C6`):
   1. The shim starts one instance of it with an empty config, so the defaults of its config entries must be enough.
@@ -101,12 +101,22 @@ further shims, so that more shims can be installed.
   2. An `-Interface` that is not found, is not a contract, or does not carry the `@Contract` of the `-ContractId`, is a
      fault of the component (`JT-D10` point 1).
 
-- **JT-D9** *(approved; modifies JT-D4)* **A config entry of kind instance has a ContractId header.**
+- **JT-D9** *(approved; modifies JT-D4; modified by JT-D13)* **A config entry of kind instance has a ContractId header.**
   This completes `JT-D4` point 3 for the `instance` kind of `ES-D36` (`P-C34`):
   1. `Tengri-Component-<id>-Config-<n>-ContractId` is the id of the contract of the instance that the entry takes. It is
      required when the `-Kind` is `instance`, and it becomes the `contractId` of the `ConfigEntryDescription`.
   2. For any other kind it is ignored. An `instance` entry without it is malformed, so the component is skipped with a
      logged warning, as `JT-D4` point 3 says of a malformed entry.
+
+- **JT-D13** *(approved; modifies JT-D5, JT-D9)* **A fault of a JAR component is raised, and an auto start that fails is a fault.**
+  This finishes the review of `P-C36` for the Tengri JAR shim, after `JT-D10`:
+  1. A config entry of kind `instance` with no `-ContractId` header (`JT-D9` point 2) makes the component a failing
+     candidate, as a malformed header does in `JT-D10` point 1. It is not skipped with a logged warning.
+  2. A component with `AutoStart` that does not start with an empty config has a fault, as `JE-D8` point 1 says of an
+     embedded component: its constructor throws or its config is invalid, which `JT-D5` point 1 forbids. It stays
+     listed, `configShim` still succeeds, and `describe` and `start` of it raise `ComponentFailed` with the cause.
+     This replaces `JT-D5` point 3.
+  3. A failure that the shim can tell apart as an I/O failure is transient: it warns and the next start tries again.
 
 ## Questions
 

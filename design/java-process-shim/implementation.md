@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* done
+*Status:* in progress
 
 ## Items
 
@@ -370,10 +370,29 @@ Summary: JX-I24 Status: done Blocked By: Desc: A name in `discover` `values` tha
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
+### JX-I27 The process shim keeps a broken file as a failing candidate
+
+Summary: JX-I27 Status: todo Blocked By: Desc: The process shim lists a broken component file and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, and reports and rereads an unreadable file, in place of skipping and ignoring with a logged warning.
+
+- *Covers:* `JX-D13`, `EX-D23`, `EO-D47`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and is broken (no `binding` map with `methods` or `service`, both of them, a `cwd` placeholder that names a parameter without `cwdFromParameter`, a placeholder of an optional parameter outside a group, `error-if-nonempty` without `error`, a `match` that is not portable, a nested method with a parameter named `handle`, a `{found.<name>}` outside `exports` or a name that `values` lacks, a `report` beside `service`, a duplicate id that loses with another contract id) is listed, and `describe` and `start` raise `ComponentFailed` that names the file, the component and the fault; a file with no component id or contract id, and a `*.yaml` file with no descriptor, make `discover` raise `DiscoverFailed` that names the file; an unreadable file or folder goes to the listener (`JH-D54`) and is read again at the next scan
+  - Unit tests: each fault above (`jx_d13_*`, `ex_d23_*`); the existing tests of the shim that expect a skip or an ignore now expect a failing candidate or a raise (to list in the Evidence)
+  - Manual: `manual/process-binding.md` says that a broken file is a failing candidate, what makes `discover` raise, and that `report` beside `service` is refused
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JT-I13`, `JX-I23`
+- *Evidence:*
+- *Known gaps:* a duplicate with the same component id and contract id [tracked: P-C39]
+- *Manual:* `manual/process-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JX-D13` | `JX-I27` | `jx_d13_*` |
+| `EX-D23` | `JX-I27` | `ex_d23_*` |
+| `EO-D47` | `JX-I27` | `eo_d47_*` |
 | `EX-D21` | `JX-I23` | `ex_d21_*` |
 | `EX-D22` | `JX-I23`, `JX-I24` | `ex_d22_*` |
 | `EO-D37` | `JX-I22` | `eo_d37_*` |

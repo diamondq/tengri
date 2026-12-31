@@ -347,4 +347,17 @@
   2. The only differences are the ones of `EO-D36` point 3: the instance comes from a handle, its stop sends `release`,
      and whoever received its proxy stops it.
 
+- **EO-D47** *(approved)* **A folder shim raises a fault and keeps a broken file as a candidate.**
+  This is `JT-D10` for every shim that reads component files from folders, under `EO-D38` (`P-C36`):
+  1. A file that gives its component id and its contract id but is broken (a malformed or missing part, a key that it
+     may not have, a bad placeholder, a pattern that is not portable, a duplicate id that loses with another contract
+     id) is still listed by `discover`. `describe` and `start` of it raise `ComponentFailed`, whose reason names the
+     file, the component and what is wrong.
+  2. A file that gives no component id or no contract id leaves no component to attach to, and so does a YAML file with
+     no descriptor at all, because it cannot be told from a mistake (`EO-D38` point 3): `discover` raises
+     `DiscoverFailed` (`ES-D37`), which names the file.
+  3. A file or a folder that cannot be read now (it may be being copied) is reported to the host (`JH-D54`) and read
+     again at the next scan. Nothing raises.
+  4. A second file with the same component id and the same contract id as the first is left to `P-C39` point 1.
+
 ## Questions
