@@ -1131,7 +1131,7 @@ Summary: JH-I73 Status: done Blocked By: Desc: `Shim.yaml` loses `parentInstance
 
 Summary: JH-I74 Status: done Blocked By: Desc: `TengriHandle` and `TengriHandleAware` in the core API, the handle that each component instance gets from the jar and embedded shims, the record of what each handle started, and `handOver`.
 
-- *Covers:* `EO-D41`, `JH-D51`
+- *Covers:* `EO-D41`, `JH-D51`, `JH-D58`
 - *Deliverables:*
   - Code: `TengriHandle` (`finder(Class)`, `handOver(Object)`) and `TengriHandleAware` (`attach(TengriHandle)`) in the core API; the host keeps the instances that each handle started and checks `stop` and `reconfigure` through it, raising `TengriInvalidCallException` for any other instance that has not been handed over; the jar and embedded shims call `attach` on the real object (`TengriProxy.unwrap`) after it is made and before `start` returns, with the same handle after a `restart`; a handle raises `IllegalStateException` once the `close()` of its object has returned
   - Unit tests: a component that acquires with `ALWAYS` and stops what it made in its `close()`; `stop` of an instance that another handle started, or that the host started; `handOver` and a stop by a holder; the handle after `close()` (`eo_d41_*`, `jh_d51_*`), in the pairs of `P-C23` ("Direction on the tests"), rows 6 and 7
@@ -1178,7 +1178,7 @@ Summary: JH-I76 Status: done Blocked By: Desc: `acquire` goes on to the next can
 
 Summary: JH-I77 Status: todo Blocked By: Desc: `Shim.yaml` gets the filter and the shared flag of a config entry of kind `instance`, `ComponentFailed` on `describe` and `DiscoverFailed` on `discover`, and the host fills a declared dependency before it starts the component.
 
-- *Covers:* `EO-D42`, `ES-D37`, `JH-D58`
+- *Covers:* `EO-D42`, `ES-D37`
 - *Deliverables:*
   - Code: `Shim.yaml` adds `filter: text?` and `shared: boolean?` to `ConfigEntryDescription`, `ComponentFailed` to the errors of `describe` and the checked error `DiscoverFailed` (`reason: text`) to `discover`; the generator and its tests follow; `Tengri.fillSettings` acquires the instance for an `instance` entry with no value (`IF_NONE`, or `ALWAYS` when `shared` is false) and gives its proxy, raises `ConfigInvalid` naming the entry for a missing provider, and records the edge from the component to its provider
   - Unit tests: a declared dependency that starts before its consumer; a missing one; one that fails to start; a value of the caller that wins; a declared cycle (`eo_d42_*`, `es_d37_*`), rows 1, 2 and 8 in the declared way
@@ -1242,7 +1242,7 @@ Summary: JH-I80 Status: done Blocked By: Desc: A module `tengri-java-integration
 | `EO-D42` | `JH-I77` | `eo_d42_*` |
 | `ES-D37` | `JH-I77` | `es_d37_*` |
 | `JH-D51` | `JH-I74` | `jh_d51_*` |
-| `JH-D58` | `JH-I77` | `jh_d58_*` |
+| `JH-D58` | `JH-I74` | `jh_d51_*` |
 | `JH-D59` | `JH-I76` | `jh_d59_*` |
 | `JH-D52` | `JH-I75` | `jh_d52_*` |
 | `JH-D57` | `JH-I75` | `jh_d57_*` |
