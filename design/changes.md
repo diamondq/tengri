@@ -22,7 +22,7 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
-| [P-C23](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | One component finds and uses another component | project | 2026-12-29 |  | `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14` |
+| [P-C23](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | One component finds and uses another component | project | 2026-12-29 |  | `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JH-D57`, `JH-D58`, `JH-D59`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14` |
 
 ### done (28)
 
