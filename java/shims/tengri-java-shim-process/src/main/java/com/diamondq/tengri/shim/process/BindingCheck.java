@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 
 /**
  * The checks of the {@code methods} of a binding that the shim makes when it loads the file (EX-D5 point 3): a file that
- * breaks them is skipped with a logged warning (JP-D1). The shape of a method is {@code args}, {@code env}, {@code cwd},
+ * breaks them is a failing candidate (EX-D23, JX-D13). The shape of a method is {@code args}, {@code env}, {@code cwd},
  * {@code stdin}, {@code result}, {@code timeoutSeconds}, {@code maxOutputBytes}, {@code timeoutStop} and
  * {@code exitCodes} (EX-D5, EX-D6, EX-D7).
  *
@@ -57,7 +57,9 @@ final class BindingCheck {
    */
   static void check(Map<?, ?> binding, Class<?> iface) {
     if (binding.get("service") instanceof Map<?, ?> service && !(binding.get("methods") instanceof Map<?, ?>)) {
-      // EX-D16: a report beside a service is ignored, so it is not checked
+      // EX-D23 point 2: a report beside a service is refused, and the reason names the key
+      if (binding.containsKey("report")) throw new IllegalArgumentException("the binding has a 'report' beside the "
+        + "'service', and a service binding has no working report (EX-D23 point 2)");
       checkService(service);
       return;
     }

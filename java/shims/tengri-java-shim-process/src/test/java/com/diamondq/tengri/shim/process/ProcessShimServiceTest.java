@@ -161,8 +161,38 @@ class ProcessShimServiceTest {
     assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false), "the process " + pid + " is alive");
   }
 
+  /** Asserts that the file is a failing candidate: listed, with a {@code describe} and a {@code start} that fail (JX-D13). */
+  private void assertFailing(String id, String... reasonParts) throws Exception {
+    ComponentRef ref = null;
+    for (ComponentRef p : mShim.discover(null).components())
+      if (p.componentId().equals(id)) ref = p;
+    assertTrue(ref != null, "listed: " + id);
+    final ComponentRef found = ref;
+    com.diamondq.tengri.shim.ComponentFailedException described = assertThrows(
+      com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.describe(found));
+    com.diamondq.tengri.shim.ComponentFailedException started = assertThrows(
+      com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.start(found, new ComponentConfig(Map.of())));
+    for (com.diamondq.tengri.shim.ComponentFailedException ex : List.of(described, started)) {
+      assertEquals(id, ex.componentId());
+      assertTrue(ex.reason().contains(id + ".yaml"), ex.reason());
+      for (String part : reasonParts)
+        assertTrue(ex.reason().contains(part), ex.reason());
+    }
+  }
+
+  /** Whether the file is listed and a usable component: a broken file is listed, and its {@code describe} fails (EO-D47). */
   private boolean loads(String id) throws Exception {
-    return mShim.discover(null).components().stream().anyMatch(p -> p.componentId().equals(id));
+    for (ComponentRef p : mShim.discover(null).components()) {
+      if (!p.componentId().equals(id)) continue;
+      try {
+        mShim.describe(p);
+        return true;
+      }
+      catch (com.diamondq.tengri.shim.ComponentFailedException ex) {
+        return false;
+      }
+    }
+    return false;
   }
 
   // ---- EX-D8 point 1 and the done-when: a child web server ----
@@ -326,19 +356,19 @@ class ProcessShimServiceTest {
   }
 
   @Test
-  void ex_d16_a_service_binding_with_a_report_starts_and_gives_the_described_values() throws Exception {
+  void ex_d16_a_service_binding_with_a_report_is_a_failing_candidate_that_names_the_key() throws Exception {
     Path seen = mTemp.resolve("report-seen.txt");
-    // the report would write a file if it ran, and its result is not even json (it would make a method binding fail)
     String report = "  report:\n    args: [-cp, \"{config.cp}\", " + HELPER + ", capture, \"" + seen.toString().replace("\\", "/")
       + "\", \"x\"]\n    stdin: {encoding: json, param: described}\n    result: {encoding: text}\n";
     write("web", file("web", ServiceApi.class.getName(), launch(), READY_HTTP, EXPORTS) + report);
-    InstanceRef started = start();
-    assertEquals(Map.of(), started.capabilities());
-    assertFalse(mShim.resolve(started) instanceof com.diamondq.tengri.TengriCapabilityReporter<?>);
-    assertTrue(get(api(started).endpoints().get("baseUrl") + "/x") > 0);
-    mShim.restart(started);
-    assertEquals(Map.of(), mShim.running().get(0).capabilities());
+    ComponentRef ref = new ComponentRef("web", "com.diamondq.tengri.service.Service");
+    assertTrue(mShim.discover(null).components().contains(ref));
+    ComponentFailedException described = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref));
+    assertTrue(described.reason().contains("'report'") && described.reason().contains("web.yaml"), described.reason());
+    ComponentFailedException started = assertThrows(ComponentFailedException.class, () -> mShim.start(ref, config()));
+    assertTrue(started.reason().contains("'report'"), started.reason());
     assertFalse(Files.exists(seen), "the report beside the service ran");
+    assertEquals(0, mShim.processCount());
   }
 
   // ---- EX-D8 point 5 and JX-D4: a process that dies, and the restart policy ----
@@ -552,9 +582,10 @@ class ProcessShimServiceTest {
 
   // ---- the load-time checks of the service map (EX-D8, BindingCheck) ----
 
-  private void assertSkipped(String... serviceLines) throws Exception {
+  private void assertBroken(String... serviceLines) throws Exception {
     write("bad", file("bad", null, serviceLines));
-    assertFalse(loads("bad"), "the file should be skipped: " + String.join(" | ", serviceLines));
+    assertFailing("bad");
+    assertFalse(loads("bad"), "the file should be a failing candidate: " + String.join(" | ", serviceLines));
   }
 
   @Test
@@ -565,61 +596,61 @@ class ProcessShimServiceTest {
   }
 
   @Test
-  void ex_d8_load_skips_a_service_without_a_launch_with_args() throws Exception {
-    assertSkipped(EXPORTS);
-    assertSkipped("launch: {}");
-    assertSkipped("launch: {args: text}");
+  void ex_d8_load_fails_a_service_without_a_launch_with_args() throws Exception {
+    assertBroken(EXPORTS);
+    assertBroken("launch: {}");
+    assertBroken("launch: {args: text}");
   }
 
   @Test
-  void ex_d8_load_skips_a_ready_with_none_or_more_than_one_check() throws Exception {
-    assertSkipped(launch(), "ready: {timeoutSeconds: 5}");
-    assertSkipped(launch(), "ready: {tcp: {port: \"{port}\"}, stdout: {pattern: x}}");
-    assertSkipped(launch(), "ready: {tcp: {port: \"{port}\"}, http: {url: \"http://h\"}}");
+  void ex_d8_load_fails_a_ready_with_none_or_more_than_one_check() throws Exception {
+    assertBroken(launch(), "ready: {timeoutSeconds: 5}");
+    assertBroken(launch(), "ready: {tcp: {port: \"{port}\"}, stdout: {pattern: x}}");
+    assertBroken(launch(), "ready: {tcp: {port: \"{port}\"}, http: {url: \"http://h\"}}");
   }
 
   @Test
-  void ex_d8_load_skips_a_bad_ready_check() throws Exception {
-    assertSkipped(launch(), "ready: {tcp: {}}");
-    assertSkipped(launch(), "ready: {http: {}}");
-    assertSkipped(launch(), "ready: {http: {url: \"https://h/x\"}}");
-    assertSkipped(launch(), "ready: {http: {url: \"http://h/x\", ok: [900]}}");
-    assertSkipped(launch(), "ready: {http: {url: \"http://h/x\", ok: 200}}");
-    assertSkipped(launch(), "ready: {stdout: {}}");
-    assertSkipped(launch(), "ready: {stdout: {pattern: \"(?<=a)b\"}}");
-    assertSkipped(launch(), "ready: {health: {}}");
-    assertSkipped(launch(), "ready: {health: {args: [x], ok: [a]}}");
-    assertSkipped(launch(), "ready: {tcp: {port: \"{port}\"}, timeoutSeconds: 0}");
-    assertSkipped(launch(), "ready: {tcp: {port: \"{port}\"}, intervalMillis: -5}");
-    assertSkipped(launch(), "ready: text");
+  void ex_d8_load_fails_a_bad_ready_check() throws Exception {
+    assertBroken(launch(), "ready: {tcp: {}}");
+    assertBroken(launch(), "ready: {http: {}}");
+    assertBroken(launch(), "ready: {http: {url: \"https://h/x\"}}");
+    assertBroken(launch(), "ready: {http: {url: \"http://h/x\", ok: [900]}}");
+    assertBroken(launch(), "ready: {http: {url: \"http://h/x\", ok: 200}}");
+    assertBroken(launch(), "ready: {stdout: {}}");
+    assertBroken(launch(), "ready: {stdout: {pattern: \"(?<=a)b\"}}");
+    assertBroken(launch(), "ready: {health: {}}");
+    assertBroken(launch(), "ready: {health: {args: [x], ok: [a]}}");
+    assertBroken(launch(), "ready: {tcp: {port: \"{port}\"}, timeoutSeconds: 0}");
+    assertBroken(launch(), "ready: {tcp: {port: \"{port}\"}, intervalMillis: -5}");
+    assertBroken(launch(), "ready: text");
   }
 
   @Test
-  void ex_d8_load_skips_a_bad_stop() throws Exception {
-    assertSkipped(launch(), "stop: text");
-    assertSkipped(launch(), "stop: {graceSeconds: 5}");
-    assertSkipped(launch(), "stop: {args: [x], graceSeconds: 0}");
+  void ex_d8_load_fails_a_bad_stop() throws Exception {
+    assertBroken(launch(), "stop: text");
+    assertBroken(launch(), "stop: {graceSeconds: 5}");
+    assertBroken(launch(), "stop: {args: [x], graceSeconds: 0}");
   }
 
   @Test
-  void ex_d8_load_skips_bad_exports_ports_and_restart_policy() throws Exception {
-    assertSkipped(launch(), "exports: text");
-    assertSkipped(launch(), "exports: {a: 5}");
-    assertSkipped(launch(), "ports: []");
-    assertSkipped(launch(), "ports: [a, a]");
-    assertSkipped(launch(), "ports: [\"1x\"]");
-    assertSkipped(launch(), "restartPolicy: always");
+  void ex_d8_load_fails_bad_exports_ports_and_restart_policy() throws Exception {
+    assertBroken(launch(), "exports: text");
+    assertBroken(launch(), "exports: {a: 5}");
+    assertBroken(launch(), "ports: []");
+    assertBroken(launch(), "ports: [a, a]");
+    assertBroken(launch(), "ports: [\"1x\"]");
+    assertBroken(launch(), "restartPolicy: always");
   }
 
   @Test
-  void ex_d8_load_skips_a_placeholder_that_a_service_cannot_fill() throws Exception {
-    assertSkipped(launch(), "exports: {a: \"{callId}x\"}");
-    assertSkipped(launch(), "exports: {a: \"{name}\"}");
-    assertSkipped(launch(), "exports: {a: \"{port.http}\"}");
-    assertSkipped(launch(), "ports: [other]", "exports: {a: \"{port.http}\"}");
-    assertSkipped("launch: {args: [\"{value}\"]}");
-    assertSkipped("launch: {args: [x], env: {A: \"{value}\"}}");
-    assertSkipped("launch: {args: [x], env: {\"{n}\": v}}");
-    assertSkipped("launch: {args: [x], cwd: 5}");
+  void ex_d8_load_fails_a_placeholder_that_a_service_cannot_fill() throws Exception {
+    assertBroken(launch(), "exports: {a: \"{callId}x\"}");
+    assertBroken(launch(), "exports: {a: \"{name}\"}");
+    assertBroken(launch(), "exports: {a: \"{port.http}\"}");
+    assertBroken(launch(), "ports: [other]", "exports: {a: \"{port.http}\"}");
+    assertBroken("launch: {args: [\"{value}\"]}");
+    assertBroken("launch: {args: [x], env: {A: \"{value}\"}}");
+    assertBroken("launch: {args: [x], env: {\"{n}\": v}}");
+    assertBroken("launch: {args: [x], cwd: 5}");
   }
 }

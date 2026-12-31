@@ -118,11 +118,15 @@ class ProcessShimErrorNamesTest {
   }
 
   @Test
-  void ex_d18_a_file_with_a_short_contract_id_is_skipped() throws Exception {
+  void ex_d18_a_file_with_a_short_contract_id_makes_discover_raise() throws Exception {
     Files.writeString(mFolder.resolve("short.yaml"), "componentId: short\ncontractId: ImportedErrorsApi\nbinding:\n"
       + "  methods: {}\n", StandardCharsets.UTF_8);
     Files.writeString(mFolder.resolve("full.yaml"), "componentId: full\ncontractId: " + ID + "\nbinding:\n"
       + "  methods: {}\n", StandardCharsets.UTF_8);
+    com.diamondq.tengri.shim.DiscoverFailedException ex = assertThrows(com.diamondq.tengri.shim.DiscoverFailedException.class,
+      () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("short.yaml"), ex.reason());
+    Files.delete(mFolder.resolve("short.yaml"));
     var components = mShim.discover(null).components();
     assertEquals(1, components.size());
     assertEquals("full", components.get(0).componentId());

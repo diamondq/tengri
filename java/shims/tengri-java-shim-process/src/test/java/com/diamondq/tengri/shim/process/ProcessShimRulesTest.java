@@ -92,10 +92,10 @@ class ProcessShimRulesTest {
   }
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_not_offered() throws Exception {
-    assertEquals(1, mShim.discover(null).components().size());
-    assertEquals("good", mShim.discover(null).components().get(0).componentId());
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("bad", "com.diamondq.tengri.test.RuleApi")));
+  void es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
+    assertEquals(2, mShim.discover(null).components().size());
+    assertTrue(mShim.discover(null).components().contains(new ComponentRef("good", "com.diamondq.tengri.test.RuleApi")));
+    assertThrows(com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.describe(new ComponentRef("bad", "com.diamondq.tengri.test.RuleApi")));
     assertEquals(values(1, 5, null), mShim.describe(new ComponentRef("good", "com.diamondq.tengri.test.RuleApi")).capabilities());
   }
 

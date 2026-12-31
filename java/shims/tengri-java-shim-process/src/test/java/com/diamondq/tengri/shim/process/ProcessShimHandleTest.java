@@ -647,7 +647,7 @@ class ProcessShimHandleTest {
   }
 
   @Test
-  void ex_d11_a_nested_method_with_a_placeholder_that_is_no_parameter_skips_the_file() {
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("badnested", "com.diamondq.tengri.test.HandleApi")));
+  void ex_d11_a_nested_method_with_a_placeholder_that_is_no_parameter_is_a_failing_candidate() {
+    assertThrows(com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.describe(new ComponentRef("badnested", "com.diamondq.tengri.test.HandleApi")));
   }
 }

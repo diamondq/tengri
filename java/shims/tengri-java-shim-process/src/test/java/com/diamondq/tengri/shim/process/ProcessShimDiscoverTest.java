@@ -113,8 +113,19 @@ class ProcessShimDiscoverTest {
     return (ServiceApi) mShim.resolve(instance);
   }
 
+  /** Whether the file is listed and a usable component: a broken file is listed, and its {@code describe} fails (EO-D47). */
   private boolean loads() throws Exception {
-    return mShim.discover(null).components().stream().anyMatch(p -> p.componentId().equals("web"));
+    for (ComponentRef p : mShim.discover(null).components()) {
+      if (!p.componentId().equals("web")) continue;
+      try {
+        mShim.describe(p);
+        return true;
+      }
+      catch (com.diamondq.tengri.shim.ComponentFailedException ex) {
+        return false;
+      }
+    }
+    return false;
   }
 
   // ---- EX-D22 point 1: the values ----
@@ -208,32 +219,35 @@ class ProcessShimDiscoverTest {
 
   // ---- EX-D22 point 2: the load-time checks ----
 
-  private void assertSkipped(String... serviceLines) throws Exception {
+  private void assertBroken(String... serviceLines) throws Exception {
     writeWeb(serviceLines);
-    assertFalse(loads(), "the file should be skipped: " + String.join(" | ", serviceLines));
+    assertFalse(loads(), "the file should be a failing candidate: " + String.join(" | ", serviceLines));
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(REF));
+    assertTrue(ex.reason().contains("web.yaml") && ex.reason().contains("'web'"), ex.reason());
+    assertThrows(ComponentFailedException.class, this::start);
   }
 
   @Test
-  void ex_d22_load_skips_a_found_placeholder_the_values_lack_or_one_outside_exports() throws Exception {
-    assertSkipped(launch(), discover("{p: {match: '(x)'}}", "", "args", "x"), "exports: {q: \"{found.q}\"}");
-    assertSkipped(launch(), "exports: {q: \"{found.q}\"}");
-    assertSkipped(launch(), discover("{p: {match: '(x)'}}", "", "args", "{found.p}"), "exports: {p: \"{found.p}\"}");
-    assertSkipped("launch: {args: [\"{found.p}\"]}", discover("{p: {match: '(x)'}}", "", "args", "x"),
+  void ex_d22_load_fails_a_found_placeholder_the_values_lack_or_one_outside_exports() throws Exception {
+    assertBroken(launch(), discover("{p: {match: '(x)'}}", "", "args", "x"), "exports: {q: \"{found.q}\"}");
+    assertBroken(launch(), "exports: {q: \"{found.q}\"}");
+    assertBroken(launch(), discover("{p: {match: '(x)'}}", "", "args", "{found.p}"), "exports: {p: \"{found.p}\"}");
+    assertBroken("launch: {args: [\"{found.p}\"]}", discover("{p: {match: '(x)'}}", "", "args", "x"),
       "exports: {p: \"{found.p}\"}");
   }
 
   @Test
-  void ex_d22_load_skips_a_bad_discover() throws Exception {
-    assertSkipped(launch(), "discover: {args: [\"a\"]}");
-    assertSkipped(launch(), "discover: {values: {p: {match: '(x)'}}}");
-    assertSkipped(launch(), discover("{}", "", "args"));
-    assertSkipped(launch(), discover("{p: {match: '(x)', path: a}}", "", "args"));
-    assertSkipped(launch(), discover("{p: {}}", "", "args"));
-    assertSkipped(launch(), discover("{p: {match: '(x'}}", "", "args"));
-    assertSkipped(launch(), discover("{p: {match: 'x'}}", "", "args"));
-    assertSkipped(launch(), discover("{p: {match: '(\\1)'}}", "", "args"));
-    assertSkipped(launch(), discover("{p: {path: 'a..b'}}", "", "args"));
-    assertSkipped(launch(), discover("{p: {match: '(x)'}}", "timeoutSeconds: 0", "args"));
+  void ex_d22_load_fails_a_bad_discover() throws Exception {
+    assertBroken(launch(), "discover: {args: [\"a\"]}");
+    assertBroken(launch(), "discover: {values: {p: {match: '(x)'}}}");
+    assertBroken(launch(), discover("{}", "", "args"));
+    assertBroken(launch(), discover("{p: {match: '(x)', path: a}}", "", "args"));
+    assertBroken(launch(), discover("{p: {}}", "", "args"));
+    assertBroken(launch(), discover("{p: {match: '(x'}}", "", "args"));
+    assertBroken(launch(), discover("{p: {match: 'x'}}", "", "args"));
+    assertBroken(launch(), discover("{p: {match: '(\\1)'}}", "", "args"));
+    assertBroken(launch(), discover("{p: {path: 'a..b'}}", "", "args"));
+    assertBroken(launch(), discover("{p: {match: '(x)'}}", "timeoutSeconds: 0", "args"));
   }
 
   @Test

@@ -11,6 +11,7 @@ import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.DiscoverFailedException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.NotRestartableException;
 import com.diamondq.tengri.shim.ComponentConfig;
@@ -28,6 +29,7 @@ import java.io.Reader;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -184,21 +186,54 @@ public final class ProcessShim
     }
   }
 
+  /**
+   * A component of a file. A broken one (EO-D47 point 1, JX-D13) has a {@code fault}: the text that {@code describe}
+   * and {@code start} raise as {@link ComponentFailedException}, which names the file, the component and what is wrong.
+   */
   private record ComponentDef(String id, String contractId, Map<String, CapabilityValue> capabilities,
-    Map<String, String> defaults, Map<?, ?> binding, String javaInterface, String adapter, FileInfo file) {
+    Map<String, String> defaults, Map<?, ?> binding, String javaInterface, String adapter, FileInfo file, String fault) {
 
     ComponentRef ref() {
       return new ComponentRef(id, contractId);
+    }
+
+    /** The key of the ref: the component id and the contract id. */
+    String key() {
+      return keyOf(id, contractId);
+    }
+  }
+
+  private static String keyOf(String id, String contractId) {
+    return id + "\u0000" + contractId;
+  }
+
+  /** A file that gives no usable component id or contract id (EO-D47 point 2): {@code discover} raises with it. */
+  private static final class UnnamedFileException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    UnnamedFileException(String message) {
+      super(message);
     }
   }
 
   private static final class Scan {
 
+    /** The components by ref key, in the order of the folders and then of the file names. */
     final Map<String, ComponentDef> components = new LinkedHashMap<>();
+
+    /** What makes {@code discover} raise {@link DiscoverFailedException}, each naming its file (EO-D47 point 2). */
+    final List<String> errors = new ArrayList<>();
   }
 
-  private Scan scan() {
+  /**
+   * Reads the folders.
+   *
+   * @param discovering true for {@code discover}, which reports a folder or a file that cannot be read now to the listener
+   */
+  private Scan scan(boolean discovering) {
     Scan result = new Scan();
+    Map<String, ComponentDef> byId = new LinkedHashMap<>();
     for (Path folder : folders()) {
       List<Path> files = new ArrayList<>();
       try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "*.yaml")) {
@@ -206,36 +241,63 @@ public final class ProcessShim
           if (Files.isRegularFile(p)) files.add(p);
       }
       catch (IOException ex) {
-        LOG.log(Level.WARNING, "Cannot read the component folder " + folder, ex);
+        // EO-D47 point 3: it may be being copied, so it is read again at the next scan
+        unreadable(folder, ex, discovering);
         continue;
       }
       Collections.sort(files);
       for (Path file : files) {
         FileInfo info;
-        try {
-          info = new FileInfo(file, Files.getLastModifiedTime(file).toMillis(), Files.size(file));
-        }
-        catch (IOException ex) {
-          LOG.log(Level.WARNING, "Cannot read the component file " + file, ex);
-          continue;
-        }
         ComponentDef def;
         try {
+          info = new FileInfo(file, Files.getLastModifiedTime(file).toMillis(), Files.size(file));
           def = read(info);
         }
-        catch (IOException | RuntimeException ex) {
-          LOG.log(Level.WARNING, "Component file {0} is skipped: {1}", new Object[] {file, ex.getMessage()});
+        catch (UnnamedFileException ex) {
+          result.errors.add("The component file '" + file + "' " + ex.getMessage());
           continue;
         }
-        ComponentDef first = result.components.get(def.id);
-        if (first == null) result.components.put(def.id, def);
-        else LOG.log(Level.WARNING, "Component file {0}: the component id ''{1}'' is already defined by {2}, which wins; "
-          + "this file is skipped", new Object[] {file, def.id, first.file.path()});
+        catch (IOException ex) {
+          unreadable(file, ex, discovering);
+          continue;
+        }
+        ComponentDef first = byId.putIfAbsent(def.id, def);
+        ComponentDef kept = def;
+        if (first != null) {
+          if (def.contractId.equals(first.contractId)) {
+            // P-C39 point 1 is open: the same component id and contract id keep the first, with a warning
+            if (discovering) LOG.log(Level.WARNING, "Component file {0}: the component id ''{1}'' is already defined by "
+              + "{2}, which wins; this file is skipped", new Object[] {file, def.id, first.file.path()});
+            continue;
+          }
+          // JX-D13 point 3: the file that loses a duplicate id with another contract id is a failing candidate
+          if (def.fault == null) kept = failed(def.id, def.contractId, info, "the component id is already defined by '"
+            + first.file.path() + "', with another contract id, and that file wins");
+        }
+        result.components.putIfAbsent(kept.key(), kept);
       }
     }
     return result;
   }
 
+  private void unreadable(Path source, IOException ex, boolean report) {
+    if (!report) return;
+    Tengri tengri = mTengri;
+    if (tengri == null) LOG.log(Level.WARNING, "Cannot read " + source, ex);
+    else tengri.listener().unreadable(source.toString(), ex);
+  }
+
+  private static ComponentDef failed(String id, String contractId, FileInfo info, String what) {
+    return new ComponentDef(id, contractId, Map.of(), Map.of(), Map.of(), null, null, info,
+      "The component '" + id + "' of the file '" + info.path() + "' is broken: " + what);
+  }
+
+  /**
+   * Reads a component file.
+   *
+   * @throws IOException when the file cannot be read now
+   * @throws UnnamedFileException when the file gives no usable component id or contract id (EO-D47 point 2)
+   */
   private static ComponentDef read(FileInfo info)
     throws IOException {
     LoaderOptions options = new LoaderOptions();
@@ -244,32 +306,44 @@ public final class ProcessShim
     try (Reader reader = Files.newBufferedReader(info.path(), StandardCharsets.UTF_8)) {
       root = new Yaml(new SafeConstructor(options)).load(reader);
     }
-    if (!(root instanceof Map<?, ?> map)) throw new IllegalArgumentException("the file is not a map");
-    String id = text(map, KEY_COMPONENT_ID);
-    if (!ID.matcher(id).matches()) throw new IllegalArgumentException("the component id '" + id + "' is malformed");
-    String contractId = text(map, KEY_CONTRACT_ID);
-    if (!FULL_CONTRACT_ID.matcher(contractId).matches()) throw new IllegalArgumentException("the contract id '"
-      + contractId + "' is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, JH-D46)");
-    if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding))
-      throw new IllegalArgumentException("there is no binding map");
-    boolean hasMethods = binding.containsKey(KEY_METHODS);
-    boolean hasService = binding.containsKey(KEY_SERVICE);
-    if (hasMethods && hasService)
-      throw new IllegalArgumentException("the binding has both a methods and a service key (JX-D5)");
-    if (!(binding.get(KEY_METHODS) instanceof Map<?, ?>) && !(binding.get(KEY_SERVICE) instanceof Map<?, ?>))
-      throw new IllegalArgumentException("the binding has neither a methods map nor a service map");
-    String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
-    Class<?> known = javaInterface == null ? null : knownInterface(javaInterface, contractId);
-    BindingCheck.check(binding, known);
-    // EX-D16: a report beside a service is ignored, with a warning, and the file still loads
-    if (hasService && binding.containsKey("report")) LOG.log(Level.WARNING, "Component file {0}: the report beside the "
-      + "service is ignored, because a service binding has no working report (EX-D16)", info.path());
-    Map<String, CapabilityValue> caps = capabilities(map.get(KEY_CAPABILITIES));
-    // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
-    String broken = com.diamondq.tengri.ComponentCapabilities.check(known, caps);
-    if (broken != null) throw new IllegalArgumentException("the capabilities break the contract: " + broken);
-    return new ComponentDef(id, contractId, caps, defaults(map.get(KEY_DEFAULTS)),
-      binding, javaInterface, optionalText(map, KEY_ADAPTER), info);
+    catch (CharacterCodingException | RuntimeException ex) {
+      // the YAML reader wraps the failure of the read, which is not a fault of the file (EO-D47 point 3)
+      if (ex.getCause() instanceof IOException io && !(io instanceof CharacterCodingException)) throw io;
+      throw new UnnamedFileException("is not valid YAML text: " + ex.getMessage());
+    }
+    if (!(root instanceof Map<?, ?> map)) throw new UnnamedFileException("has no descriptor: it is not a map");
+    String id = namingText(map, KEY_COMPONENT_ID);
+    if (!ID.matcher(id).matches()) throw new UnnamedFileException("has a malformed component id '" + id + "'");
+    String contractId = namingText(map, KEY_CONTRACT_ID);
+    if (!FULL_CONTRACT_ID.matcher(contractId).matches()) throw new UnnamedFileException("has the contract id '"
+      + contractId + "' that is not a full id, the namespace and the name, as com.diamondq.tengri.shim.Shim (ES-D30, JH-D46)");
+    try {
+      if (!(map.get(KEY_BINDING) instanceof Map<?, ?> binding)) throw new IllegalArgumentException("there is no binding map");
+      boolean hasMethods = binding.containsKey(KEY_METHODS);
+      boolean hasService = binding.containsKey(KEY_SERVICE);
+      if (hasMethods && hasService)
+        throw new IllegalArgumentException("the binding has both a methods and a service key (JX-D5)");
+      if (!(binding.get(KEY_METHODS) instanceof Map<?, ?>) && !(binding.get(KEY_SERVICE) instanceof Map<?, ?>))
+        throw new IllegalArgumentException("the binding has neither a methods map nor a service map");
+      String javaInterface = optionalText(map, KEY_JAVA_INTERFACE);
+      Class<?> known = javaInterface == null ? null : knownInterface(javaInterface, contractId);
+      BindingCheck.check(binding, known);
+      Map<String, CapabilityValue> caps = capabilities(map.get(KEY_CAPABILITIES));
+      // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is a fault of the component
+      String broken = com.diamondq.tengri.ComponentCapabilities.check(known, caps);
+      if (broken != null) throw new IllegalArgumentException("the capabilities break the contract: " + broken);
+      return new ComponentDef(id, contractId, caps, defaults(map.get(KEY_DEFAULTS)), binding, javaInterface,
+        optionalText(map, KEY_ADAPTER), info, null);
+    }
+    catch (RuntimeException ex) {
+      return failed(id, contractId, info, ex.getMessage() == null ? ex.toString() : ex.getMessage());
+    }
+  }
+
+  private static String namingText(Map<?, ?> map, String key) {
+    Object v = map.get(key);
+    if (!(v instanceof String s) || s.isBlank()) throw new UnnamedFileException("has no text '" + key + "'");
+    return s.trim();
   }
 
   private static String optionalText(Map<?, ?> map, String key) {
@@ -356,9 +430,12 @@ public final class ProcessShim
   // ---- discover and describe ----
 
   @Override
-  public DiscoverResult discover(String seed) {
+  public DiscoverResult discover(String seed)
+    throws DiscoverFailedException {
     synchronized (mLock) {
-      Scan scan = scan();
+      Scan scan = scan(true);
+      // EO-D47 point 2: a file that gives no component to attach to is a fault that discover raises
+      if (!scan.errors.isEmpty()) throw new DiscoverFailedException(String.join("; ", scan.errors));
       String newSeed = encodeSeed(scan);
       Map<String, SeedComponent> old = decodeSeed(seed);
       List<ComponentRef> components = new ArrayList<>();
@@ -369,14 +446,13 @@ public final class ProcessShim
         return new DiscoverResult(newSeed, components, removed, true);
       }
       for (ComponentDef def : scan.components.values()) {
-        SeedComponent before = old.get(def.id);
+        SeedComponent before = old.get(def.key());
         if (before == null || !before.equals(new SeedComponent(def.id, def.contractId, def.file.key())))
           components.add(def.ref());
-        if (before != null && !before.contractId.equals(def.contractId))
-          removed.add(new ComponentRef(before.id, before.contractId));
       }
       for (SeedComponent before : old.values())
-        if (!scan.components.containsKey(before.id)) removed.add(new ComponentRef(before.id, before.contractId));
+        if (!scan.components.containsKey(keyOf(before.id, before.contractId)))
+          removed.add(new ComponentRef(before.id, before.contractId));
       return new DiscoverResult(newSeed, components, removed, false);
     }
   }
@@ -413,7 +489,7 @@ public final class ProcessShim
         String[] c = lines[i].split("\t", -1);
         if (!c[0].equals("P") || c.length != 4) return null;
         String id = dec(c[1]);
-        components.put(id, new SeedComponent(id, dec(c[2]), dec(c[3])));
+        components.put(keyOf(id, dec(c[2])), new SeedComponent(id, dec(c[2]), dec(c[3])));
       }
       return components;
     }
@@ -424,7 +500,7 @@ public final class ProcessShim
 
   @Override
   public ComponentDescription describe(ComponentRef component)
-    throws ComponentNotFoundException {
+    throws ComponentNotFoundException, ComponentFailedException {
     ComponentDef def;
     synchronized (mLock) {
       folders();
@@ -436,11 +512,12 @@ public final class ProcessShim
   }
 
   private ComponentDef find(ComponentRef component)
-    throws ComponentNotFoundException {
+    throws ComponentNotFoundException, ComponentFailedException {
     if (component == null) throw new ComponentNotFoundException(null);
-    ComponentDef def = scan().components.get(component.componentId());
-    if (def == null || !def.contractId.equals(component.contractId()))
-      throw new ComponentNotFoundException(component.componentId());
+    ComponentDef def = scan(false).components.get(keyOf(component.componentId(), component.contractId()));
+    if (def == null) throw new ComponentNotFoundException(component.componentId());
+    // EO-D47 point 1: a broken component is listed, and describe and start of it fail
+    if (def.fault != null) throw new ComponentFailedException(def.id, def.fault);
     return def;
   }
 
