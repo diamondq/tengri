@@ -72,7 +72,7 @@ class HttpShimAnyCheckTest {
 
   @BeforeEach
   void setUp() throws Exception {
-    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.toString())));
+    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.toString().replace('\\', '/'))));
     mServer = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     mServer.createContext("/", ex -> {
       ex.getRequestBody().readAllBytes();

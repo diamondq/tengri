@@ -1,5 +1,6 @@
 package com.diamondq.tengri.shim.http;
 
+import com.diamondq.tengri.ConfigTexts;
 import com.diamondq.tengri.JavaShim;
 import com.diamondq.tengri.ComponentCapabilities;
 import com.diamondq.tengri.StartPolicy;
@@ -74,8 +75,10 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * read again at the next scan (JP-D19, EO-D47).
  *
  * <p>
- * The one config entry of the shim, {@code folders}, is a text with one folder on each line; blank lines are ignored.
- * A line is used, and not a path separator, because a folder name may hold any other character.
+ * The one config entry of the shim, {@code folders}, is read with {@link ConfigTexts#decode} (JP-D18, EO-D43): one
+ * folder on each line, a line is not trimmed, an empty line is ignored, and a backslash is doubled, so a Windows path
+ * is written with a forward slash ({@code C:/data}) or a doubled backslash. A line is used, and not a path separator,
+ * because a folder name may hold any other character.
  *
  * <p>
  * The class has a public constructor without parameters, because the Tengri object loads it by name (JH-D19).
@@ -164,8 +167,14 @@ public final class HttpShim
     String value = config == null || config.settings() == null ? null : config.settings().get(ENTRY_FOLDERS);
     if (value == null || value.isBlank()) throw new ConfigInvalidException(ENTRY_FOLDERS, "The folders are missing");
     Set<Path> folders = new LinkedHashSet<>();
-    for (String line : value.split("\\R", -1)) {
-      String text = line.trim();
+    List<String> lines;
+    try {
+      lines = ConfigTexts.decode(value);
+    }
+    catch (TengriException ex) {
+      throw new ConfigInvalidException(ENTRY_FOLDERS, "Not a valid texts value: " + ex.getMessage());
+    }
+    for (String text : lines) {
       if (text.isEmpty()) continue;
       Path folder;
       try {

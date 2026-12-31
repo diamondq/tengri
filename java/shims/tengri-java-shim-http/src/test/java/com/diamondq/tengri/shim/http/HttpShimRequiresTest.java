@@ -124,7 +124,7 @@ class HttpShimRequiresTest {
       .embeddedComponent(service).build();
     mShim.attach(mTengri);
     Path files = Files.createDirectories(mTemp.resolve("http"));
-    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, files.toString())));
+    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, files.toString().replace('\\', '/'))));
   }
 
   private ComponentRef instance(String requires)
@@ -254,7 +254,7 @@ class HttpShimRequiresTest {
     Mock mock = mock();
     host(Map.of("baseUrl", mock.url()));
     HttpShim loose = new HttpShim();
-    loose.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.resolve("http").toString())));
+    loose.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.resolve("http").toString().replace('\\', '/'))));
     ComponentRef ref = instance(requires(""));
     ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> loose.start(ref, cfg()));
     assertTrue(ex.reason().contains("Tengri"), ex.reason());

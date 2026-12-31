@@ -46,7 +46,7 @@ class HttpShimTrustTest {
     Path components = Files.createDirectory(mTemp.resolve("components"));
     Files.writeString(components.resolve("tts.yaml"), "componentId: tts\ncontractId: com.diamondq.tengri.test.TextToSpeech\ncapabilities: {gpu: "
       + "true}\nbinding:\n  health: {request: {verb: GET, path: /health}}\n  methods: {}\n", StandardCharsets.UTF_8);
-    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, components.toString())));
+    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, components.toString().replace('\\', '/'))));
     mTls = CallApiSupport.tls(Files.createDirectory(mTemp.resolve("tls")));
   }
 

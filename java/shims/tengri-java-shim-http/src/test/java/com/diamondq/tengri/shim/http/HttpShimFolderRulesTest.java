@@ -74,16 +74,47 @@ class HttpShimFolderRulesTest {
   }
 
   private List<String> ids(String folders) throws Exception {
-    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, folders)));
+    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, folders.replace('\\', '/'))));
     return mShim.discover(null).components().stream().map(ComponentRef::componentId).sorted().toList();
   }
 
   @Test
-  void jp_d6_each_line_is_one_folder_and_blank_and_padded_lines_are_handled() throws Exception {
+  void jp_d6_each_line_is_one_folder_and_empty_lines_and_both_line_ends_are_handled() throws Exception {
     Path one = folder("one", "a");
     Path two = folder("two", "b");
     Path three = folder("three", "c");
-    assertEquals(List.of("a", "b", "c"), ids("  " + one + "  \n\n   \n\t" + two + "\t\r\n" + three + "\n"));
+    assertEquals(List.of("a", "b", "c"), ids(one + "\n\n" + two + "\r\n" + three + "\n"));
+  }
+
+  @Test
+  void jp_d18_a_forward_slash_and_a_doubled_backslash_give_the_same_folder() throws Exception {
+    Path one = folder("one", "a");
+    String slash = one.toString().replace('\\', '/');
+    String doubled = one.toString().replace("\\", "\\\\");
+    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, slash)));
+    List<String> viaSlash = mShim.discover(null).components().stream().map(ComponentRef::componentId).sorted().toList();
+    mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, doubled)));
+    List<String> viaDoubled = mShim.discover(null).components().stream().map(ComponentRef::componentId).sorted()
+      .toList();
+    assertEquals(List.of("a"), viaSlash);
+    assertEquals(viaSlash, viaDoubled);
+  }
+
+  @Test
+  void jp_d18_a_line_is_not_trimmed() throws Exception {
+    Path one = folder("one", "a");
+    ConfigInvalidException ex = assertThrows(ConfigInvalidException.class, () -> mShim
+      .configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, " " + one.toString().replace('\\', '/')))));
+    assertEquals("folders", ex.entry());
+  }
+
+  @Test
+  void jp_d18_a_single_backslash_before_a_non_escape_is_config_invalid_for_folders() {
+    for (String text : List.of("C:\\data", "C:/data\\", "a\\x")) {
+      ConfigInvalidException ex = assertThrows(ConfigInvalidException.class, () -> mShim
+        .configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, text))), text);
+      assertEquals("folders", ex.entry());
+    }
   }
 
   @Test
@@ -99,7 +130,7 @@ class HttpShimFolderRulesTest {
     Path one = folder("one", "a");
     Path two = folder("two", "b");
     assertThrows(ConfigInvalidException.class, () -> mShim
-      .configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, one + File.pathSeparator + two))));
+      .configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, (one + File.pathSeparator + two).replace('\\', '/')))));
   }
 
   @Test

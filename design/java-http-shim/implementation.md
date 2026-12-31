@@ -323,7 +323,7 @@ Summary: JP-I21 Status: done Blocked By: Desc: The HTTP shim restarts and reconf
 
 ### JP-I22 The folders of the HTTP shim use ConfigTexts
 
-Summary: JP-I22 Status: todo Blocked By: Desc: `folders` is read with `ConfigTexts.decode`, a Windows path is written with a forward slash or a doubled backslash, and the manual, tests and examples change with it.
+Summary: JP-I22 Status: done Blocked By: Desc: `folders` is read with `ConfigTexts.decode`, a Windows path is written with a forward slash or a doubled backslash, and the manual, tests and examples change with it.
 
 - *Covers:* `JP-D18`, `EO-D43`
 - *Deliverables:*
@@ -333,6 +333,7 @@ Summary: JP-I22 Status: todo Blocked By: Desc: `folders` is read with `ConfigTex
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I83`
+- *Evidence:* `HttpShim.configShim` reads `folders` with `ConfigTexts.decode`: a line is not trimmed, an empty line is ignored, and a text that `decode` refuses (a single backslash before a non-escape or at the end) is `ConfigInvalid` for `folders`. Tests in `HttpShimFolderRulesTest`: `jp_d18_a_forward_slash_and_a_doubled_backslash_give_the_same_folder`, `jp_d18_a_line_is_not_trimmed`, `jp_d18_a_single_backslash_before_a_non_escape_is_config_invalid_for_folders`; `jp_d6_each_line_is_one_folder_*` no longer pads its lines. The other tests of the module write their folders with a forward slash. `manual/http-binding.md` (section "Config entries") is updated; no example file names a folder. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* `manual/http-binding.md`
 

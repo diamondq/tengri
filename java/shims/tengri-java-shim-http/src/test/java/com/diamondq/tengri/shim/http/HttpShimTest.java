@@ -64,10 +64,15 @@ class HttpShimTest {
     return p;
   }
 
+  /** The path with forward slashes, the way a folder is written on every system (JP-D18). */
+  private static String fwd(Path p) {
+    return p.toString().replace('\\', '/');
+  }
+
   private void config(Path... folders) throws ConfigInvalidException {
     StringBuilder sb = new StringBuilder();
     for (Path f : folders)
-      sb.append(f).append('\n');
+      sb.append(fwd(f)).append('\n');
     mShim.configShim(new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, sb.toString())));
   }
 
@@ -98,10 +103,10 @@ class HttpShimTest {
     assertThrows(ConfigInvalidException.class, () -> mShim.configShim(null));
     Path plain = write(mOne, "plain.txt", "x");
     ConfigInvalidException notFolder = assertThrows(ConfigInvalidException.class,
-      () -> mShim.configShim(new ShimConfig(Map.of("folders", mOne + "\n" + plain))));
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", fwd(mOne) + "\n" + fwd(plain)))));
     assertEquals("folders", notFolder.entry());
     assertThrows(ConfigInvalidException.class,
-      () -> mShim.configShim(new ShimConfig(Map.of("folders", mTemp.resolve("absent").toString()))));
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", fwd(mTemp.resolve("absent"))))));
   }
 
   @Test
@@ -116,7 +121,7 @@ class HttpShimTest {
     write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     assertThrows(ConfigInvalidException.class,
-      () -> mShim.configShim(new ShimConfig(Map.of("folders", mTemp.resolve("absent").toString()))));
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", fwd(mTemp.resolve("absent"))))));
     assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
   }
 
