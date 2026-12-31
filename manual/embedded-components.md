@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -238,6 +238,31 @@ translator.withModel("fr");                         // a new plain object: Compo
 ```
 
 The test `EmbeddedShimResultTest` in `tengri-java-shim-embedded` runs these cases.
+
+## A component gets the proxy of a declared dependency
+
+An embedded component may declare an `instance` entry (with a `contractId` and a `filter`) in its `entries`. The value in
+the `ComponentConfig` that the factory gets is the instance id, as text (JH-D68). To use the provider, the object that the
+factory makes implements `TengriHandleAware` and asks its handle for the proxy:
+
+```java
+EmbeddedComponent.of("consumer", Api.class, null, List.of(dependencyEntry), false, true, config -> new Consumer(config));
+// in Consumer, which implements TengriHandleAware:
+public void attach(TengriHandle handle) {
+  greeter = handle.dependency("dep", Greeter.class);   // the entry name and the contract of the entry
+}
+```
+
+- `dependency(entry, contract)` gives the proxy of the instance that the entry names in the current config, whether the
+  caller gave the value or the host filled it. Read it in `attach` or later, never in the factory.
+- It raises `TengriInvalidCallException` for a name that is not an `instance` entry of the component, and for a class that
+  is not the contract of the entry. It gives null for an entry that has no value in the config.
+- After a `reconfigure` it gives the proxy of the new value. An object that takes its config in place
+  (`TengriReconfigurable`) asks again; one that the factory makes again gets `attach` with the new config.
+- A provider that has stopped raises `IllegalStateException` on the next call through its proxy, and `dependency` raises it
+  for an instance that is gone.
+
+The test `DependencyHandleTest` in `tengri-java-integration-test` runs these cases with a consumer of this shim.
 
 ## A component with an any
 

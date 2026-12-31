@@ -481,6 +481,58 @@ public final class TengriImpl
       handedOver.add(id);
     }
 
+    /** The entries and the current config of the instance, which the shim gives (JH-D68). */
+    private volatile List<ConfigEntryDescription> entries = List.of();
+
+    private volatile ComponentConfig config = new ComponentConfig(Map.of());
+
+    void bind(List<ConfigEntryDescription> newEntries, ComponentConfig newConfig) {
+      entries = newEntries == null ? List.of() : List.copyOf(newEntries);
+      config = newConfig == null ? new ComponentConfig(Map.of()) : newConfig;
+    }
+
+    @Override
+    public <T> T dependency(String entry, Class<T> contract) {
+      live();
+      if (entry == null || contract == null) {
+        throw new TengriInvalidCallException("The entry or the contract is null");
+      }
+      ConfigEntryDescription described = null;
+      for (ConfigEntryDescription each : entries) {
+        if (entry.equals(each.name())) {
+          described = each;
+          break;
+        }
+      }
+      if (described == null || described.kind() != ConfigEntryKind.instance) {
+        throw new TengriInvalidCallException("The entry " + entry + " is not an instance entry of this component");
+      }
+      Contract annotation = contract.isInterface() ? contract.getAnnotation(Contract.class) : null;
+      if (annotation == null || !annotation.value().equals(described.contractId())) {
+        throw new TengriInvalidCallException(contract.getName() + " is not the contract " + described.contractId()
+          + " of the entry " + entry);
+      }
+      Map<String, String> settings = config.settings();
+      String value = settings == null ? null : settings.get(entry);
+      if (value == null) {
+        value = described.defaultValue();
+      }
+      if (value == null) {
+        return null;
+      }
+      Optional<InstanceEntry<Object>> provider = instanceById(value);
+      if (provider.isEmpty()) {
+        throw new IllegalStateException("The instance " + value + " of the entry " + entry + " is gone");
+      }
+      Object proxy = provider.get().instance();
+      if (!contract.isInstance(proxy)) {
+        throw new ContractMismatchException("The instance " + value + " of the contract " + described.contractId()
+          + " is not an instance of " + contract.getName() + " (loader " + describe(contract.getClassLoader())
+          + "). A contract that components share is a class of the host class path (JH-D55 point 1)");
+      }
+      return contract.cast(proxy);
+    }
+
     /** EO-D41 point 1: an instance that this handle started, or one that was handed over. */
     boolean controls(String instanceId) {
       return startedBy.get(instanceId) == this || handedOver.contains(instanceId);
@@ -505,6 +557,11 @@ public final class TengriImpl
       @Override
       public TengriHandle handle() {
         return state;
+      }
+
+      @Override
+      public void bind(List<ConfigEntryDescription> entries, ComponentConfig config) {
+        state.bind(entries, config);
       }
 
       @Override

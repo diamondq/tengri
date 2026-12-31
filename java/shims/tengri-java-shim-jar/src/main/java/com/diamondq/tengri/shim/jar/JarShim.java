@@ -797,8 +797,9 @@ public final class JarShim
    *
    * @return the control of the handle of the instance, or null while no object has needed one
    */
-  private TengriHandleControl attachHandle(String id, Object object, TengriHandleControl existing)
-    throws ComponentFailedException {
+  private TengriHandleControl attachHandle(ComponentDef def, Object object, TengriHandleControl existing,
+    ComponentConfig config) throws ComponentFailedException {
+    String id = def.id;
     if (!(TengriProxy.unwrap(object) instanceof TengriHandleAware aware)) return existing;
     TengriHandleControl control = existing;
     if (control == null) {
@@ -807,6 +808,8 @@ public final class JarShim
         throw new ComponentFailedException(id, "The component needs a handle, and the shim has no Tengri object");
       control = tengri.newHandle();
     }
+    // JH-D68: the object reads its dependencies from the config that it is made with
+    control.bind(def.entries, config);
     try {
       aware.attach(control.handle());
     }
@@ -815,6 +818,11 @@ public final class JarShim
       throw new ComponentFailedException(id, ex.toString());
     }
     return control;
+  }
+
+  /** JH-D68: the handle reads the config of the instance again, after a change that did not commit. */
+  private static void rebind(Instance inst) {
+    if (inst.control != null) inst.control.bind(inst.def.entries, inst.config);
   }
 
   private Object construct(ComponentDef def, Loader loader, ComponentConfig config) throws ComponentFailedException {
@@ -852,7 +860,7 @@ public final class JarShim
     TengriHandleControl control = null;
     try {
       // JH-D51 point 2: the object gets its handle before start returns
-      control = attachHandle(def.id, object, null);
+      control = attachHandle(def, object, null, cfg);
       // EO-D23 point 1: the object answers before start returns
       caps = ComponentCapabilities.ask(def.id, object, def.capabilities);
     }
@@ -1035,15 +1043,19 @@ public final class JarShim
   private void reconfigureInPlace(Instance inst, TengriReconfigurable object, ComponentConfig cfg)
     throws ComponentFailedException {
     Map<String, CapabilityValue> caps;
+    // JH-D68: the object reads its dependencies from the new config while it takes it
+    if (inst.control != null) inst.control.bind(inst.def.entries, cfg);
     try {
       object.reconfigure(cfg);
       // EO-D23 point 1: the object answers after a reconfigure
       caps = ComponentCapabilities.ask(inst.def.id, inst.target, inst.def.capabilities);
     }
     catch (ComponentFailedException ex) {
+      rebind(inst);
       throw ex;
     }
     catch (Exception ex) {
+      rebind(inst);
       throw new ComponentFailedException(inst.def.id, ex.toString());
     }
     synchronized (mLock) {
@@ -1063,11 +1075,12 @@ public final class JarShim
     TengriHandleControl control = inst.control;
     try {
       // JH-D51 point 3: a new object gets the same handle
-      control = attachHandle(inst.def.id, made, inst.control);
+      control = attachHandle(inst.def, made, inst.control, cfg);
       // EO-D23 point 1: the new object answers after a restart and a reconfigure, from the described values
       caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
     }
     catch (ComponentFailedException | RuntimeException ex) {
+      rebind(inst);
       closeObject(made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw ex;
@@ -1079,6 +1092,7 @@ public final class JarShim
       handle.beginSwap();
       if (!handle.awaitDrained()) {
         handle.install(old);
+        rebind(inst);
         closeObject(made, inst.id);
         throw new ComponentFailedException(inst.def.id, "The running calls did not finish within " + handle.waitLimit());
       }
@@ -1095,6 +1109,7 @@ public final class JarShim
     }
     if (gone) {
       // the instance was stopped while the new object was made, and its stop closed the old object
+      rebind(inst);
       closeObject(made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw new ComponentFailedException(inst.def.id, "The instance was stopped during the call");
@@ -1132,7 +1147,7 @@ public final class JarShim
       Loader loader = loaderOf(inst.def);
       made = construct(inst.def, loader, inst.config);
       // JH-D51 point 3: the new object gets the same handle
-      TengriHandleControl control = attachHandle(inst.def.id, made, inst.control);
+      TengriHandleControl control = attachHandle(inst.def, made, inst.control, inst.config);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
       boolean gone;

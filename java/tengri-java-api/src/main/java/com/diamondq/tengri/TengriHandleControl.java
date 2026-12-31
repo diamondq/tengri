@@ -13,6 +13,17 @@ public interface TengriHandleControl {
   TengriHandle handle();
 
   /**
+   * Tells the handle the entries of the component and the config that {@link TengriHandle#dependency} reads (JH-D68
+   * point 2). A shim calls it before it gives an object the handle, and again whenever the config of the instance
+   * changes, or goes back to the old one when a change fails.
+   *
+   * @param entries the config entries of the component
+   * @param config the current config of the instance
+   */
+  void bind(java.util.List<com.diamondq.tengri.common.ConfigEntryDescription> entries,
+    com.diamondq.tengri.shim.ComponentConfig config);
+
+  /**
    * Ends the handle. A shim calls it after the {@code close()} of the object of the instance has returned, and every
    * call on the handle after that raises an {@link IllegalStateException} (JH-D51 point 4). A second call does nothing.
    */

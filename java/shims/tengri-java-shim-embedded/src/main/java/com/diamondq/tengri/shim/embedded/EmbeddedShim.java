@@ -410,8 +410,9 @@ public final class EmbeddedShim
    *
    * @return the control of the handle of the instance, or null while no object has needed one
    */
-  private TengriHandleControl attachHandle(String id, Object object, TengriHandleControl existing)
-    throws ComponentFailedException {
+  private TengriHandleControl attachHandle(EmbeddedComponent component, Object object, TengriHandleControl existing,
+    ComponentConfig config) throws ComponentFailedException {
+    String id = component.componentId();
     if (!(TengriProxy.unwrap(object) instanceof TengriHandleAware aware)) return existing;
     TengriHandleControl control = existing;
     if (control == null) {
@@ -420,6 +421,8 @@ public final class EmbeddedShim
         throw new ComponentFailedException(id, "The component needs a handle, and the shim has no Tengri object");
       control = tengri.newHandle();
     }
+    // JH-D68: the object reads its dependencies from the config that it is made with
+    control.bind(component.entries(), config);
     try {
       aware.attach(control.handle());
     }
@@ -428,6 +431,11 @@ public final class EmbeddedShim
       throw new ComponentFailedException(id, ex.toString());
     }
     return control;
+  }
+
+  /** JH-D68: the handle reads the config of the instance again, after a change that did not commit. */
+  private static void rebind(Instance inst) {
+    if (inst.control != null) inst.control.bind(inst.component.entries(), inst.config);
   }
 
   /**
@@ -480,7 +488,7 @@ public final class EmbeddedShim
     TengriHandleControl control = null;
     try {
       // JH-D51 point 2: the object gets its handle before start returns
-      control = attachHandle(component.componentId(), object, null);
+      control = attachHandle(component, object, null, cfg);
       // EO-D23 point 1: the object answers before start returns
       caps = ComponentCapabilities.ask(component.componentId(), object, component.capabilities());
     }
@@ -678,15 +686,19 @@ public final class EmbeddedShim
   private void reconfigureInPlace(Instance inst, TengriReconfigurable object, ComponentConfig cfg)
     throws ComponentFailedException {
     Map<String, CapabilityValue> caps;
+    // JH-D68: the object reads its dependencies from the new config while it takes it
+    if (inst.control != null) inst.control.bind(inst.component.entries(), cfg);
     try {
       object.reconfigure(cfg);
       // EO-D23 point 1: the object answers after a reconfigure
       caps = ComponentCapabilities.ask(inst.component.componentId(), inst.target, inst.component.capabilities());
     }
     catch (ComponentFailedException ex) {
+      rebind(inst);
       throw ex;
     }
     catch (Exception ex) {
+      rebind(inst);
       throw new ComponentFailedException(inst.component.componentId(), ex.toString());
     }
     synchronized (mLock) {
@@ -706,11 +718,12 @@ public final class EmbeddedShim
     TengriHandleControl control = inst.control;
     try {
       // JH-D51 point 3: a new object gets the same handle
-      control = attachHandle(inst.component.componentId(), made, inst.control);
+      control = attachHandle(inst.component, made, inst.control, cfg);
       // EO-D23 point 1: the new object answers after a restart and a reconfigure
       caps = ComponentCapabilities.ask(inst.component.componentId(), made, inst.component.capabilities());
     }
     catch (ComponentFailedException | RuntimeException ex) {
+      rebind(inst);
       if (made != inst.target) closeObject(inst.component, made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw ex;
@@ -722,6 +735,7 @@ public final class EmbeddedShim
       handle.beginSwap();
       if (!handle.awaitDrained()) {
         handle.install(old);
+        rebind(inst);
         if (made != old) closeObject(inst.component, made, inst.id);
         throw new ComponentFailedException(inst.component.componentId(),
           "The running calls did not finish within " + handle.waitLimit());
@@ -739,6 +753,7 @@ public final class EmbeddedShim
     }
     if (gone) {
       // the instance was stopped while the new object was made, and its stop closed the old object
+      rebind(inst);
       if (made != old) closeObject(inst.component, made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw new ComponentFailedException(inst.component.componentId(), "The instance was stopped during the call");
@@ -781,7 +796,7 @@ public final class EmbeddedShim
       checkNotHeld(inst.component, built, inst);
       made = built;
       // JH-D51 point 3: the new object gets the same handle
-      TengriHandleControl control = attachHandle(inst.component.componentId(), made, inst.control);
+      TengriHandleControl control = attachHandle(inst.component, made, inst.control, inst.config);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.component.componentId(), made,
         inst.component.capabilities());

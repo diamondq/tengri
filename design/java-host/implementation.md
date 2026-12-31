@@ -1296,7 +1296,7 @@ Summary: JH-I90 Status: done Blocked By: Desc: The host stops an instance that f
 
 ### JH-I91 A component gets the proxy of a declared dependency from its handle
 
-Summary: JH-I91 Status: todo Blocked By: Desc: `TengriHandle` has `dependency(entry, Class)`, which gives the proxy of the instance that an `instance` entry of the current config names.
+Summary: JH-I91 Status: done Blocked By: Desc: `TengriHandle` has `dependency(entry, Class)`, which gives the proxy of the instance that an `instance` entry of the current config names.
 
 - *Covers:* `JH-D68`
 - *Deliverables:*
@@ -1306,7 +1306,7 @@ Summary: JH-I91 Status: todo Blocked By: Desc: `TengriHandle` has `dependency(en
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I77`
-- *Evidence:*
+- *Evidence:* `TengriHandle.dependency(entry, contract)` in `java/tengri-java-api`, implemented by `HandleState` in `TengriImpl`: it reads the entries and the config that the shim gave the handle through the new `TengriHandleControl.bind(entries, config)`, checks the entry (an `instance` entry of the component) and the class (an interface whose `@Contract` is the `contractId` of the entry) and raises `TengriInvalidCallException` otherwise, and gives the proxy from `instanceById` (an instance that is gone raises `IllegalStateException`; an entry with no value gives null). `JarShim` and `EmbeddedShim` call `bind` before `attach`, before `reconfigure` in place, and go back to the old config (`rebind`) when a reconfigure or restart does not commit. Tests: `jh_d68_*` in `DeclaredDependencyTest` (`tengri-java-impl`, 7 tests) and `DependencyHandleTest` in `tengri-java-integration-test` (6 tests: a jar and an embedded consumer read it in `attach`, a value of the caller, a reconfigure in place and one that makes a new object, a stopped provider), with the consumers `ProxyConsumer` and `InPlaceProxyConsumer`. Manual sections in `manual/jar-components.md` and `manual/embedded-components.md`. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`, `manual/embedded-components.md`
 

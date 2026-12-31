@@ -37,4 +37,23 @@ public interface TengriHandle {
    * @throws IllegalStateException when the {@code close()} of the object of this handle has returned
    */
   void handOver(Object instance);
+
+  /**
+   * Gets the proxy of the instance that an {@code instance} entry of the current config of this instance names (JH-D68
+   * point 2), whether the caller gave the value or the host filled it (EO-D42). The value in {@link
+   * com.diamondq.tengri.shim.ComponentConfig} stays the instance id as text. A component reads its dependency in
+   * {@link TengriHandleAware#attach} or later, never in its constructor (JH-D68 point 3). After a {@code reconfigure} it
+   * gives the proxy of the new value. When the provider has stopped since the proxy was taken, the next call through the
+   * proxy raises the error of an instance that is gone (ES-D36 point 4, EO-D34 point 4).
+   *
+   * @param <T> the contract
+   * @param entry the name of the config entry
+   * @param contract the contract of the entry
+   * @return the proxy, or null when the entry has no value in the current config
+   * @throws TengriInvalidCallException when an argument is null, {@code entry} is not an {@code instance} entry of this
+   *         component, or {@code contract} is not its contract
+   * @throws IllegalStateException when the {@code close()} of the object of this handle has returned, or the instance that
+   *         the entry names is no longer running
+   */
+  <T> T dependency(String entry, Class<T> contract);
 }

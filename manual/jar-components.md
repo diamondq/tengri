@@ -1,4 +1,4 @@
-<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39 -->
+<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -170,6 +170,34 @@ finder.stop(finder.instanceOf(french).orElseThrow());      // the creator stops 
 ```
 
 The test `JarShimResultTest` in `tengri-java-shim-jar` runs these cases.
+
+## A component gets the proxy of a declared dependency
+
+The value of an `instance` entry in the `ComponentConfig` that the constructor reads is the instance id, as text (JH-D68).
+To use the provider, the component implements `TengriHandleAware` and asks its handle for the proxy:
+
+```java
+public class Consumer implements Api, TengriHandleAware {
+  private Greeter greeter;
+  public Consumer(ComponentConfig config) { }
+  @Override
+  public void attach(TengriHandle handle) {
+    greeter = handle.dependency("dep", Greeter.class);   // the entry name and the contract of the entry
+  }
+}
+```
+
+- `dependency(entry, contract)` gives the proxy of the instance that the entry names in the current config, whether the
+  caller gave the value or the host filled it from the `filter` of the entry. Read it in `attach` or later, never in the
+  constructor, because the handle arrives after it.
+- It raises `TengriInvalidCallException` for a name that is not an `instance` entry of the component, and for a class that
+  is not the contract of the entry. It gives null for an entry that has no value in the config.
+- After a `reconfigure` it gives the proxy of the new value. A component that takes its config in place
+  (`TengriReconfigurable`) asks again; one that is made again gets `attach` with the new config.
+- A provider that has stopped raises `IllegalStateException` on the next call through its proxy, and `dependency` raises it
+  for an instance that is gone.
+
+The test `DependencyHandleTest` in `tengri-java-integration-test` runs these cases with a consumer of this shim.
 
 ## A component with an any
 
