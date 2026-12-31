@@ -175,7 +175,7 @@ Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKin
 
 ### JT-I13 A broken component is a failing candidate
 
-Summary: JT-I13 Status: blocked Blocked By: JH-I77, JH-I79 Desc: The Tengri JAR shim lists a broken component and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, reports and rereads an unreadable JAR, and sorts its components.
+Summary: JT-I13 Status: blocked Blocked By: JH-I77 Desc: The Tengri JAR shim lists a broken component and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, reports and rereads an unreadable JAR, and sorts its components.
 
 - *Covers:* `JT-D10`
 - *Deliverables:*

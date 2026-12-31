@@ -1204,7 +1204,7 @@ Summary: JH-I78 Status: blocked Blocked By: JH-I77 Desc: `close()` stops consume
 
 ### JH-I79 A shared contract and the mismatch error
 
-Summary: JH-I79 Status: todo Blocked By: Desc: The finder raises a `TengriException` that names the contract and the loaders when a result is not an instance of the caller's class, and no call changes the thread context class loader.
+Summary: JH-I79 Status: done Blocked By: Desc: The finder raises a `TengriException` that names the contract and the loaders when a result is not an instance of the caller's class, and no call changes the thread context class loader.
 
 - *Covers:* `JH-D55`
 - *Deliverables:*
@@ -1214,6 +1214,7 @@ Summary: JH-I79 Status: todo Blocked By: Desc: The finder raises a `TengriExcept
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I80`
+- *Evidence:* `resultOf` and `ContractMismatchException` in `ShimProvider` of `java/tengri-java-impl/src/main/java/com/diamondq/tengri/TengriImpl.java` (used by `running` and `startReserved`; `start` does not pass the mismatch over to the next candidate), and `ContractLoaderTest` (`jh_d55_*`, 3 tests) in `java/tengri-java-integration-test`; `./mvnw.cmd -q install` passed
 - *Manual:* none
 
 ### JH-I80 The cross-shim test module

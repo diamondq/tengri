@@ -166,6 +166,21 @@ public final class TengriImpl
    * asked (JH-D52 point 2). It is not listed by {@code find} and not handed out before its start returns. {@code done} and
    * {@code failure} are guarded by the monitor of its {@link ContractState}.
    */
+  private static String describe(ClassLoader loader) {
+    return loader == null ? "the bootstrap loader" : loader.getClass().getName() + "@" + Integer.toHexString(
+      System.identityHashCode(loader));
+  }
+
+  /** JH-D55 point 3: a result that is not an instance of the contract class of the caller. */
+  private static final class ContractMismatchException extends TengriException {
+
+    private static final long serialVersionUID = 1L;
+
+    ContractMismatchException(String message) {
+      super(message);
+    }
+  }
+
   private static final class Reservation {
 
     final String shimName;
@@ -1141,6 +1156,21 @@ public final class TengriImpl
       return Optional.of(new InstanceEntry<>(entry.ref(), componentContract.cast(entry.instance())));
     }
 
+    /**
+     * JH-D55 point 3: the result of a shim is an instance of the class that the caller passed, or the call raises a
+     * {@link TengriException} that names the contract and the two loaders, not a raw {@code ClassCastException}.
+     */
+    private T resultOf(Object object, InstanceRef ref) {
+      if (componentContract.isInstance(object)) {
+        return componentContract.cast(object);
+      }
+      Class<?> actual = object == null ? null : object.getClass();
+      throw new ContractMismatchException("The instance " + ref.instanceId() + " of the contract " + contractId
+        + " is not an instance of " + componentContract.getName() + " (loader " + describe(componentContract.getClassLoader())
+        + "): it is " + (actual == null ? "null" : actual.getName() + " (loader " + describe(actual.getClassLoader()) + ")")
+        + ". A contract that components share is a class of the host class path (JH-D55 point 1)");
+    }
+
     private void live() {
       if (owner != null) {
         owner.live();
@@ -1197,7 +1227,7 @@ public final class TengriImpl
           }
           try {
             Object object = resolveWithLimit(shim, instance);
-            result.add(new InstanceEntry<>(qualify(shim, instance), componentContract.cast(object)));
+            result.add(new InstanceEntry<>(qualify(shim, instance), resultOf(object, instance)));
           }
           catch (InstanceNotFoundException e) {
             // the instance went away since running() was called: it is not running now
@@ -1370,7 +1400,7 @@ public final class TengriImpl
           // EO-D39 point 4: a shim that is not configured, or fails to authenticate, fails the call
           throw new TengriException("The component " + component.componentId() + " did not start", e);
         }
-        catch (TengriInvalidCallException e) {
+        catch (TengriInvalidCallException | ContractMismatchException e) {
           throw e;
         }
         catch (ComponentNotFoundException | ComponentFailedException | InstanceNotFoundException e) {
@@ -1419,7 +1449,7 @@ public final class TengriImpl
         // EO-D41 point 1: the handle records what it starts
         startedBy.put(qualified.instanceId(), owner);
       }
-      return Optional.of(new InstanceEntry<>(qualified, componentContract.cast(object)));
+      return Optional.of(new InstanceEntry<>(qualified, resultOf(object, made)));
     }
   }
 }
