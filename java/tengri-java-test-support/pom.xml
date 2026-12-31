@@ -18,5 +18,11 @@
       <groupId>com.diamondq.tengri.java</groupId>
       <artifactId>tengri-java-api</artifactId>
     </dependency>
+    <!-- the conformance test is a JUnit 5 base class, so JUnit is a compile dependency (JH-D67 point 1) -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
+      <scope>compile</scope>
+    </dependency>
   </dependencies>
 </project>
