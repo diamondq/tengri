@@ -29,10 +29,10 @@ Source: the run of medialy's `medialy-AP-I76` (the voice designer on Tengri), wh
 
 **Still open, and now touching this change**
 
-- **`P-C23` (accepted, its items are being done).** A component gets a handle of its own with `finder(Class)` (`EO-D41`, `JH-D51`), and `stop` and `reconfigure` through it work only on an instance that the handle started or was handed over. This decides where the restart and the list of point 3 go, and whether a component may restart (the questions below). The same change puts a helper in `tengri-java-test-support` that builds a component JAR from source strings and a manifest map, and a new module `java/tengri-java-integration-test` that holds the cross-shim tests with the implementation and both shims (the "Direction on the tests"). Point 1 builds on them and does not make them again. A JAR whose manifest names a component stays listed by `discover` and fails at its start (`P-C23`, "Direction on a broken component of a JAR"), which matters for point 3.
+- **`P-C23` (done).** A component gets a handle of its own with `finder(Class)` (`EO-D41`, `JH-D51`), and `stop` and `reconfigure` through it work only on an instance that the handle started or was handed over. This decides where the restart and the list of point 3 go, and whether a component may restart (the questions below). The same change puts a helper in `tengri-java-test-support` that builds a component JAR from source strings and a manifest map, and a new module `java/tengri-java-integration-test` that holds the cross-shim tests with the implementation and both shims (the "Direction on the tests"). Point 1 builds on them and does not make them again. A JAR whose manifest names a component stays listed by `discover` and fails at its start (`P-C23`, "Direction on a broken component of a JAR"), which matters for point 3.
 - **`P-C35` (open).** A bridge shim lists the components of a remote host with `discover`, so a list of the available components, if it goes through the shims, includes remote ones with no extra work.
 - **`P-C22` (accepted).** The formatter, Error Prone with NullAway, Checkstyle and the Javadoc lint will apply to the code of this change (`ConfigTexts`, the test support), as to all the Java code. It changes no decision of this change.
-- **`P-C24` (blocked) and `P-C36` (open)** do not touch it.
+- **`P-C24` (done) and `P-C36` (open)** do not touch it.
 
 ## What the review changes in the points of "Why"
 
