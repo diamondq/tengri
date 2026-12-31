@@ -36,12 +36,6 @@ class JarWorkerConformanceTest
     return null;
   }
 
-  /** The JAR shim still waits for the running calls on a restart; JT-I15 (EO-D44) ends that, and this method goes then. */
-  @Override
-  protected RunningCall<Worker> runningCall() {
-    return null;
-  }
-
   @Override
   protected Tengri open(Function<ComponentConfig, Object> factory, List<EmbeddedComponent> extra) {
     try {

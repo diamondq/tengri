@@ -1047,7 +1047,7 @@ class JarShimTest {
   }
 
   @Test
-  void jh_d69_running_calls_that_do_not_finish_keep_the_old_object_and_the_instance() throws Exception {
+  void eo_d44_a_restart_with_a_call_stuck_in_the_old_object_succeeds() throws Exception {
     java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
     java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
     System.getProperties().put("jt.entered", entered);
@@ -1057,20 +1057,23 @@ class JarShimTest {
       shim();
       InstanceRef inst = mShim.start(greeterRef("a"), settings());
       Greeter object = (Greeter) mShim.resolve(inst);
-      TengriProxy.handle(object).orElseThrow().waitLimit(java.time.Duration.ofMillis(200));
+      // the wait limit is long: a restart that waited would not return in time
+      TengriProxy.handle(object).orElseThrow().waitLimit(java.time.Duration.ofSeconds(60));
       String[] result = new String[1];
       Thread caller = new Thread(() -> result[0] = object.greet());
       caller.start();
       assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
-      assertThrows(ComponentFailedException.class, () -> mShim.restart(inst));
+      long begin = System.nanoTime();
+      mShim.restart(inst);
+      assertTrue(System.nanoTime() - begin < java.util.concurrent.TimeUnit.SECONDS.toNanos(20));
+      // the old object closed with its call still running (EO-D44 point 1)
+      assertEquals("yes", System.getProperty("jt.closed"));
+      assertEquals(1, mShim.running().size());
+      // the call that had begun stays on the old object (EO-D44 point 2)
       release.countDown();
       caller.join(10_000);
       assertEquals("slow", result[0]);
-      // the old object was not closed, and the instance stays and works
-      assertEquals(null, System.getProperty("jt.closed"));
-      assertEquals(1, mShim.running().size());
       assertEquals("slow", object.greet());
-      mShim.restart(inst);
       assertEquals(1, mShim.running().size());
     }
     finally {

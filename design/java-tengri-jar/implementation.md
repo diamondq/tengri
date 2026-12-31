@@ -223,7 +223,7 @@ Summary: JT-I12 Status: done Blocked By: Desc: The Tengri JAR shim reads `Tengri
 
 ### JT-I15 The restart of the JAR shim does not wait
 
-Summary: JT-I15 Status: todo Blocked By: Desc: `restart` of an instance of the JAR shim closes the old object at once, with no wait for the running calls.
+Summary: JT-I15 Status: done Blocked By: Desc: `restart` of an instance of the JAR shim closes the old object at once, with no wait for the running calls.
 
 - *Covers:* `EO-D44`, `JH-D66`
 - *Deliverables:*
@@ -233,6 +233,7 @@ Summary: JT-I15 Status: todo Blocked By: Desc: `restart` of an instance of the J
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JT-I8`
+- *Evidence:* `JarShim.restartInstance` in `java/shims/tengri-java-shim-jar` sets the proxy swapping and closes the old object with no `awaitDrained` (`reconfigure` keeps its wait); `JarShimTest.eo_d44_a_restart_with_a_call_stuck_in_the_old_object_succeeds` (replaces `jh_d69_running_calls_that_do_not_finish_keep_the_old_object_and_the_instance`); `JarWorkerConformanceTest` no longer overrides `runningCall()`, so `restartWorksWithARunningCall` runs on the JAR shim; `manual/jar-components.md`, sections "The entry class" and "The stable proxy"; passed with `./mvnw.cmd -q install`
 - *Known gaps:*
 - *Manual:* `manual/jar-components.md`
 
