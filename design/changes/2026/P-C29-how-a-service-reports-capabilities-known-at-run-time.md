@@ -1,10 +1,10 @@
 # P-C29 How a service reports capabilities that it only knows at run time
 
-Summary: P-C29 Status: accepted Scope: project Desc: Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program.
+Summary: P-C29 Status: done Scope: project Desc: Design how a service binding reports values that it only learns at run time, such as the dynamic port of a Docker process, without tying the service binding to one kind of program.
 
 - *Created:* 2026-12-29
 - *Spawned:* `EX-D21`, `EX-D22`, `JX-I23`
-- *Outcome:*
+- *Outcome:* A service binding learns run-time values through a `discover` command that runs after `ready` (EX-D21, EX-D22), and the values fill `{found.<name>}` in `exports`. The process shim does this in JX-I23.
 
 Source: the user's request during `P-C28`, on the observation that a `report` entry beside a `service` binding cannot work (`EX-D15` point 1). `EX-D15` point 1 is left as limited by `EX-D16`: until this change is settled, the process shim gives the described values back unchanged for a service binding and ignores a `report` beside `service` with a warning.
 
