@@ -1,10 +1,10 @@
 # P-C39 Gaps found while implementing P-C23
 
-Summary: P-C39 Status: accepted Scope: project Desc: Settle nine behaviours of the host, the embedded shim and the Tengri JAR shim that the approved decisions do not cover, found while implementing P-C23.
+Summary: P-C39 Status: done Scope: project Desc: Settle nine behaviours of the host, the embedded shim and the Tengri JAR shim that the approved decisions do not cover, found while implementing P-C23.
 
 - *Created:* 2026-12-30
 - *Spawned:* `EO-D50`, `EO-D51`, `JT-D14`, `JE-D9`, `JH-D68`, `JH-I89`, `JH-I90`, `JH-I91`, `JH-I92`, `JT-I19`, `JE-I16`, `JP-I25`, `JX-I29`, `JE-D10`, `JE-I17`, `JH-D69`, `JE-I18`, `JT-I20`, `JH-D70`, `JH-I93`, `EO-D52`
-- *Outcome:*
+- *Outcome:* The nine points are settled and implemented (approved by the user, 2026-12-31). Point 1 (a duplicate ref): `EO-D52`, which replaced point 1 of `EO-D50` because a `ComponentRef` cannot tell two definitions of one ref apart; the HTTP, process and Tengri JAR shims list the ref once and it fails, naming every file (`JP-I25`, `JX-I29`, `JT-I19`). Point 5 (a failed `discover`): `EO-D50` point 2, with the words about `find` revised (`JH-I89`). Points 2, 3 and 4 (cleanup of a failed start, and `reconfigure` filling dependencies): `EO-D51` (`JH-I90`, the acquire says what it started and a failed start closes its handles). Point 6 (`-Interface`): `JT-D14` (`JT-I19`). Point 7 (one object behind one instance): `JE-D9` and `JE-D10`, where stopping the instance of an exported object ends the export (`JE-I16`, `JE-I17`). Point 8 (the proxy of a dependency): `JH-D68` and `JH-D70`, from the handle (`JH-I91`, `JH-I93`). A failed `restart` removes the instance: `JH-D69` (`JE-I18`, `JT-I20`). Point 9 (the `ComponentJars` temp folders): `JH-I92`. `JP-D20` was superseded by `EO-D52`.
 
 Source: the observations returned by the child that implemented `P-C23`, which the user asked to keep as one open change on 2026-12-30.
 
