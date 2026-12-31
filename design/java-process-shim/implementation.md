@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -420,7 +420,7 @@ Summary: JX-I29 Status: done Blocked By: Desc: The process shim lists a ref that
 
 ### JX-I26 The folder lists of the process shim use ConfigTexts
 
-Summary: JX-I26 Status: todo Blocked By: Desc: `folders` and `programSearchPath` are read with `ConfigTexts.decode`, and the manual, tests and examples change with it.
+Summary: JX-I26 Status: done Blocked By: Desc: `folders` and `programSearchPath` are read with `ConfigTexts.decode`, and the manual, tests and examples change with it.
 
 - *Covers:* `JX-D12`, `EO-D43`
 - *Deliverables:*
@@ -430,6 +430,7 @@ Summary: JX-I26 Status: todo Blocked By: Desc: `folders` and `programSearchPath`
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* `JH-I83`
+- *Evidence:* `ProcessShim.configShim` reads `folders` and `ProcessShim.effective` reads `programSearchPath` with `ConfigTexts.decode` (through `decodeLines`): a line is not trimmed, an empty line is ignored, and a text that `decode` refuses is `ConfigInvalid` for the entry. Tests: `ProcessShimTest` `jx_d12_a_forward_slash_and_a_doubled_backslash_give_the_same_folder`, `jx_d12_a_bad_backslash_in_folders_is_ConfigInvalid_for_the_entry`, `jx_d12_a_line_of_folders_is_not_trimmed`, and `ProcessShimInstanceTest` `jx_d12_programSearchPath_reads_a_doubled_backslash_and_refuses_a_bad_one`. The other tests of the module write their folders and search paths with a forward slash. `manual/process-binding.md` is updated; no example file names a folder. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 

@@ -85,7 +85,7 @@ class ProcessShimValuesTest {
 
   @BeforeEach
   void setUp() throws Exception {
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mTemp.toString())));
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mTemp.toString().replace('\\', '/'))));
     write("opt", OptionalApi.class);
     write("nul", NullableApi.class);
   }

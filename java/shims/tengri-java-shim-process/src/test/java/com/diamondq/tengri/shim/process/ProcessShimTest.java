@@ -64,8 +64,39 @@ class ProcessShimTest {
   private void config(Path... folders) throws ConfigInvalidException {
     StringBuilder sb = new StringBuilder();
     for (Path f : folders)
-      sb.append(f).append('\n');
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, sb.toString())));
+      sb.append(fwd(f)).append('\n');
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, sb.toString().replace('\\', '/'))));
+  }
+
+  private static String fwd(Path p) {
+    return p.toString().replace('\\', '/');
+  }
+
+  // ---- JX-D12: the folders entry is read with ConfigTexts.decode ----
+
+  @Test
+  void jx_d12_a_forward_slash_and_a_doubled_backslash_give_the_same_folder() throws Exception {
+    write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
+    String slash = fwd(mOne);
+    mShim.configShim(new ShimConfig(Map.of("folders", slash)));
+    List<String> viaSlash = ids(mShim.discover(null).components());
+    mShim.configShim(new ShimConfig(Map.of("folders", slash.replace("/", "\\\\"))));
+    assertEquals(viaSlash, ids(mShim.discover(null).components()));
+    assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), viaSlash);
+  }
+
+  @Test
+  void jx_d12_a_bad_backslash_in_folders_is_ConfigInvalid_for_the_entry() {
+    ConfigInvalidException ex = assertThrows(ConfigInvalidException.class,
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", "C:\\data"))));
+    assertEquals("folders", ex.entry());
+  }
+
+  @Test
+  void jx_d12_a_line_of_folders_is_not_trimmed() {
+    ConfigInvalidException ex = assertThrows(ConfigInvalidException.class,
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", " " + fwd(mOne)))));
+    assertEquals("folders", ex.entry());
   }
 
   private static List<String> ids(List<ComponentRef> refs) {
@@ -115,10 +146,10 @@ class ProcessShimTest {
     assertThrows(ConfigInvalidException.class, () -> mShim.configShim(null));
     Path plain = write(mOne, "plain.txt", "x");
     ConfigInvalidException notFolder = assertThrows(ConfigInvalidException.class,
-      () -> mShim.configShim(new ShimConfig(Map.of("folders", mOne + "\n" + plain))));
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", fwd(mOne) + "\n" + fwd(plain)))));
     assertEquals("folders", notFolder.entry());
     assertThrows(ConfigInvalidException.class,
-      () -> mShim.configShim(new ShimConfig(Map.of("folders", mTemp.resolve("absent").toString()))));
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", fwd(mTemp.resolve("absent"))))));
   }
 
   @Test
@@ -133,7 +164,7 @@ class ProcessShimTest {
     write(mOne, "a.yaml", file("a", "com.diamondq.tengri.test.Greeter", null));
     config(mOne);
     assertThrows(ConfigInvalidException.class,
-      () -> mShim.configShim(new ShimConfig(Map.of("folders", mTemp.resolve("absent").toString()))));
+      () -> mShim.configShim(new ShimConfig(Map.of("folders", fwd(mTemp.resolve("absent"))))));
     assertEquals(List.of("a:com.diamondq.tengri.test.Greeter"), ids(mShim.discover(null).components()));
   }
 

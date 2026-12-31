@@ -1,6 +1,7 @@
 package com.diamondq.tengri.shim.process;
 
 import com.diamondq.tengri.ComponentCapabilities;
+import com.diamondq.tengri.ConfigTexts;
 import com.diamondq.tengri.JavaShim;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriAware;
@@ -66,7 +67,8 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * {@link ServiceProcess} and {@link ServiceProxy}).
  *
  * <p>
- * The one config entry of the shim, {@code folders}, is a text with one folder on each line; blank lines are ignored.
+ * The one config entry of the shim, {@code folders}, and the entry {@code programSearchPath} are read with
+ * {@link ConfigTexts#decode} (JX-D12, EO-D43): one folder on each line, a line is not trimmed, empty lines are ignored.
  *
  * <p>
  * The class has a public constructor without parameters, because the Tengri object loads it by name (JH-D19).
@@ -150,8 +152,7 @@ public final class ProcessShim
     String value = config == null || config.settings() == null ? null : config.settings().get(ENTRY_FOLDERS);
     if (value == null || value.isBlank()) throw new ConfigInvalidException(ENTRY_FOLDERS, "The folders are missing");
     Set<Path> folders = new LinkedHashSet<>();
-    for (String line : value.split("\\R", -1)) {
-      String text = line.trim();
+    for (String text : decodeLines(ENTRY_FOLDERS, value)) {
       if (text.isEmpty()) continue;
       Path folder;
       try {
@@ -166,6 +167,17 @@ public final class ProcessShim
     if (folders.isEmpty()) throw new ConfigInvalidException(ENTRY_FOLDERS, "The folders are missing");
     synchronized (mLock) {
       mFolders = List.copyOf(folders);
+    }
+  }
+
+  /** Reads a {@code texts} entry with {@link ConfigTexts#decode} (JX-D12, EO-D43); a bad escape is ConfigInvalid. */
+  private static List<String> decodeLines(String entry, String value)
+    throws ConfigInvalidException {
+    try {
+      return ConfigTexts.decode(value);
+    }
+    catch (TengriException ex) {
+      throw new ConfigInvalidException(entry, "Not a valid texts value: " + ex.getMessage());
     }
   }
 
@@ -682,8 +694,7 @@ public final class ProcessShim
     List<Path> searchPath = new ArrayList<>();
     String search = values.get(ENTRY_PROGRAM_SEARCH_PATH);
     if (search != null) {
-      for (String line : search.split("\\R", -1)) {
-        String text = line.trim();
+      for (String text : decodeLines(ENTRY_PROGRAM_SEARCH_PATH, search)) {
         if (text.isEmpty()) continue;
         try {
           searchPath.add(Path.of(text).toAbsolutePath().normalize());

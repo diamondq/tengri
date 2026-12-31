@@ -63,7 +63,7 @@ class ProcessShimAnyCheckTest {
 
   @BeforeEach
   void setUp() throws Exception {
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mTemp.toString())));
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mTemp.toString().replace('\\', '/'))));
     Files.writeString(mTemp.resolve("chk.yaml"), "componentId: chk\ncontractId: com.diamondq.tengri.test.AnyCheckApi\njavaInterface: "
       + AnyCheckApi.class.getName() + "\nbinding:\n  program: {name: java, config: java}\n  methods:\n" + METHODS,
       StandardCharsets.UTF_8);

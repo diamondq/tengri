@@ -53,8 +53,8 @@ class ProcessShimFaultTest {
   private void config(Path... folders) throws Exception {
     StringBuilder sb = new StringBuilder();
     for (Path f : folders)
-      sb.append(f).append('\n');
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, sb.toString())));
+      sb.append(f.toString().replace('\\', '/')).append('\n');
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, sb.toString().replace('\\', '/'))));
   }
 
   private Path write(Path folder, String id, String binding) throws IOException {

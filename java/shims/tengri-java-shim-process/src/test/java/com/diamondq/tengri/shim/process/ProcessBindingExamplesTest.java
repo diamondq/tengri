@@ -65,7 +65,7 @@ class ProcessBindingExamplesTest {
 
   @BeforeEach
   void setUp() throws Exception {
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, examples().toString())));
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, examples().toString().replace('\\', '/'))));
   }
 
   @AfterEach

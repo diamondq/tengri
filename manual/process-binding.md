@@ -1,4 +1,4 @@
-<!-- covers: JX-I29, EO-D52, JX-I24, JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22, JX-I27, JX-D13, EX-D23, EO-D47, JX-I28, ES-D39, JH-I86 -->
+<!-- covers: JX-I26, JX-D12, EO-D43, JX-I29, EO-D52, JX-I24, JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22, JX-I27, JX-D13, EX-D23, EO-D47, JX-I28, ES-D39, JH-I86 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -8,7 +8,11 @@ runs and how the output of the program becomes the result or an error. A `servic
 keeps running for the life of the instance. The file is declarative: it is data, not a script, and the shim only runs the
 process. It has no wrappers (no `docker` or `firejail` of its own): a `docker run` is just the command list.
 
-The shim is configured with one entry, `folders`: one folder on each line. It reads the `*.yaml` files of each folder, not
+The shim is configured with one entry, `folders`: one folder on each line. It is read as a list of texts (`JX-D12`,
+`EO-D43`): a line is not trimmed, an empty line is ignored, a newline in a name is written `\n` and a backslash is
+doubled. Write a path with a forward slash on every system (`C:/data`); `C:\\data` is the same folder. A single
+backslash before a character that is not an escape (`C:\data`) makes `configShim` raise `ConfigInvalid` for `folders`.
+The entry `programSearchPath` follows the same rule. The shim reads the `*.yaml` files of each folder, not
 those of its sub-folders. When two files have one component id, the first by the order of `folders` and then by file name
 wins. A file that breaks a rule of this page is a failing candidate and is not skipped (see "A broken file").
 
@@ -103,7 +107,7 @@ not hold the program, so a binding cannot name another executable. The shim reso
 starts, in this order:
 
 1. an absolute path in the config entry;
-2. a bare name, searched in the folders of the entry `programSearchPath` (one folder on each line);
+2. a bare name, searched in the folders of the entry `programSearchPath` (one folder on each line, read as in `folders`: a forward slash, or a doubled backslash, in a path);
 3. a bare name, searched in the `PATH` of the host, only when the entry `inheritPath` is `true` (it is `false` unless set).
 
 On Windows the search tries the extensions of `PATHEXT`, but a `.cmd` or `.bat` file is refused, so that nothing goes

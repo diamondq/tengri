@@ -44,7 +44,7 @@ class ProcessShimRulesTest {
     Path folder = Files.createDirectory(mTemp.resolve("components"));
     mSeen = mTemp.resolve("seen.txt");
     mReply = mTemp.resolve("reply.json");
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, folder.toString())));
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, folder.toString().replace('\\', '/'))));
     String methods = "  report:\n    args: [-cp, \"{config.cp}\", " + HELPER + ", capture, \"{config.seen}\", "
       + "\"{config.reply}\"]\n    stdin: {encoding: json, param: described}\n    result: {encoding: json}\n  methods:\n"
       + "    ping:\n      args: [-cp, \"{config.cp}\", " + HELPER + ", args, pong]\n      result: {encoding: text}\n";

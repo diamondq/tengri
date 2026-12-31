@@ -40,7 +40,7 @@ class ProcessShimErrorNamesTest {
   @BeforeEach
   void setUp() throws Exception {
     mFolder = Files.createDirectory(mTemp.resolve("components"));
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mFolder.toString())));
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mFolder.toString().replace('\\', '/'))));
   }
 
   private static String classesDir() {

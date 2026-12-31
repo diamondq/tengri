@@ -51,7 +51,7 @@ class ProcessShimInstanceTest {
   @BeforeEach
   void setUp() throws Exception {
     mFolder = Files.createDirectory(mTemp.resolve("components"));
-    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mFolder.toString())));
+    mShim.configShim(new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mFolder.toString().replace('\\', '/'))));
   }
 
   // ---- helpers ----
@@ -283,13 +283,29 @@ class ProcessShimInstanceTest {
   void ex_d3_start_finds_a_bare_program_name_in_programSearchPath() throws Exception {
     ComponentRef ref = javaComponent("search");
     Path bin = Path.of(JAVA).getParent();
-    InstanceRef i = mShim.start(ref, config("java", "java", "flag", "-version", "programSearchPath", mTemp + "\n"
-      + bin + "\n"));
+    InstanceRef i = mShim.start(ref, config("java", "java", "flag", "-version", "programSearchPath", fwd(mTemp) + "\n"
+      + fwd(bin) + "\n"));
     assertEquals(1, mShim.running().size());
     mShim.stop(i);
     ConfigInvalidException ex = assertThrows(ConfigInvalidException.class, () -> mShim.start(ref, config("java",
-      "java", "flag", "-version", "programSearchPath", mTemp.toString())));
+      "java", "flag", "-version", "programSearchPath", fwd(mTemp))));
     assertEquals("java", ex.entry());
+  }
+
+  private static String fwd(Path p) {
+    return p.toString().replace('\\', '/');
+  }
+
+  @Test
+  void jx_d12_programSearchPath_reads_a_doubled_backslash_and_refuses_a_bad_one() throws Exception {
+    ComponentRef ref = javaComponent("search12");
+    Path bin = Path.of(JAVA).getParent();
+    InstanceRef i = mShim.start(ref, config("java", "java", "flag", "-version", "programSearchPath",
+      fwd(bin).replace("/", "\\\\")));
+    mShim.stop(i);
+    ConfigInvalidException ex = assertThrows(ConfigInvalidException.class, () -> mShim.start(ref, config("java",
+      "java", "flag", "-version", "programSearchPath", "C:\\data")));
+    assertEquals("programSearchPath", ex.entry());
   }
 
   @Test
