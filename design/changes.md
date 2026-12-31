@@ -16,16 +16,14 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  |  |
 | [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  |  |
 
-### accepted (4)
+### accepted (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  | `JH-D61`, `JH-D62`, `JH-D63`, `JH-D64`, `JH-D65`, `JH-I81`, `JH-I82` |
-| [P-C23](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | One component finds and uses another component | project | 2026-12-29 |  | `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JH-D57`, `JH-D58`, `JH-D59`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14` |
-| [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  | `JE-D6`, `JE-D7`, `JE-I12`, `JE-I13` |
 | [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  | `EX-D21`, `EX-D22`, `JX-I23` |
 
-### done (28)
+### done (30)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -48,6 +46,8 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C19](changes/2026/P-C19-split-the-core-into-an-api-and-an-impl.md) | Split the Java core into tengri-java-api and tengri-java-impl | JH | 2026-12-28 |  | `JH-D37`, `JH-D38`, `JH-D39`, `JH-I52`, `JH-I53`, `JH-I54` |
 | [P-C20](changes/2026/P-C20-move-stop-and-reconfigure-to-the-finder.md) | Move the instance operations of Tengri to ComponentFinder | JH | 2026-12-28 |  | `JH-D40`, `JH-I55` |
 | [P-C21](changes/2026/P-C21-share-types-between-contract-schemas.md) | Share types between contract schemas with an import | project | 2026-12-28 |  | `ES-D29`, `ES-D30`, `ES-D31`, `ES-D32`, `ES-D33`, `ES-D34`, `ES-D35`, `JH-D45`, `JH-D46`, `JH-D47`, `EH-D11`, `EX-D18`, `JH-I62`, `JH-I63`, `JH-I64`, `JH-I65`, `JH-I66`, `JH-I67`, `JH-I68`, `JH-I69`, `JP-I18`, `JX-I19` |
+| [P-C23](changes/2026/P-C23-one-component-finds-and-uses-another-component.md) | One component finds and uses another component | project | 2026-12-29 |  | `EO-D39`, `EO-D40`, `EO-D41`, `EO-D42`, `ES-D37`, `JH-D51`, `JH-D52`, `JH-D53`, `JH-D54`, `JH-D55`, `JH-D56`, `JH-D57`, `JH-D58`, `JH-D59`, `JT-D10`, `JT-D11`, `JH-I74`, `JH-I75`, `JH-I76`, `JH-I77`, `JH-I78`, `JH-I79`, `JH-I80`, `JT-I13`, `JT-I14` |
+| [P-C24](changes/2026/P-C24-the-host-exports-its-code-as-components.md) | The host exports its code as components | project | 2026-12-29 |  | `JE-D6`, `JE-D7`, `JE-I12`, `JE-I13` |
 | [P-C25](changes/2026/P-C25-keep-the-instance-stable-across-reconfigure.md) | Keep the instance of a Java instance stable across a reconfigure | JH | 2026-12-29 |  | `JH-D41`, `JH-D42`, `JH-I56`, `JT-I8`, `JE-I8` |
 | [P-C26](changes/2026/P-C26-revisit-returned-components-as-children.md) | Revisit whether a returned instance is a child that is tied to its producer | EO | 2026-12-29 |  | `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`, `JH-I73`, `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21` |
 | [P-C27](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | Rename plugin to component and settle the core vocabulary | project | 2026-12-29 |  | `EO-D32`, `ES-D27`, `JH-I57`, `JH-I58`, `JH-I59` |
