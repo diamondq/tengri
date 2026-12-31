@@ -167,6 +167,58 @@ class ProcessShimFaultTest {
     mShim.describe(new ComponentRef("same", CONTRACT));
   }
 
+  private void assertDuplicateFails(ComponentRef ref, List<Path> named) throws Exception {
+    assertEquals(1, mShim.discover(null).components().stream().filter(ref::equals).count());
+    for (ComponentFailedException ex : List.of(assertThrows(ComponentFailedException.class, () -> mShim.describe(ref)),
+      assertThrows(ComponentFailedException.class, () -> mShim.start(ref, null)))) {
+      assertEquals(ref.componentId(), ex.componentId());
+      for (Path p : named)
+        assertTrue(ex.reason().contains(p.toString()), ex.reason());
+    }
+  }
+
+  @Test
+  void eo_d52_two_files_with_one_id_and_one_contract_are_listed_once_and_fail() throws Exception {
+    Path one = write(mOne, "same", methods(""));
+    Path two = write(mTwo, "same", methods(""));
+    config(mOne, mTwo);
+    assertDuplicateFails(new ComponentRef("same", CONTRACT), List.of(one, two));
+    config(mTwo, mOne);
+    assertDuplicateFails(new ComponentRef("same", CONTRACT), List.of(one, two));
+  }
+
+  @Test
+  void eo_d52_three_files_are_all_named() throws Exception {
+    Path one = write(mOne, "same", methods(""));
+    Path two = Files.copy(one, mOne.resolve("b.yaml"));
+    Path three = write(mTwo, "same", methods(""));
+    config(mOne, mTwo);
+    assertDuplicateFails(new ComponentRef("same", CONTRACT), List.of(one, two, three));
+  }
+
+  @Test
+  void eo_d52_a_broken_first_file_is_named_too() throws Exception {
+    Path broken = Files.writeString(mOne.resolve("a.yaml"), "componentId: same\ncontractId: " + CONTRACT + "\n",
+      StandardCharsets.UTF_8);
+    Path good = write(mOne, "same", methods(""));
+    config(mOne);
+    assertDuplicateFails(new ComponentRef("same", CONTRACT), List.of(broken, good));
+  }
+
+  @Test
+  void eo_d52_the_same_id_with_another_contract_id_is_a_separate_ref() throws Exception {
+    Path a = write(mOne, "same", methods(""));
+    Path b = Files.writeString(mOne.resolve("z.yaml"), "componentId: same\ncontractId: com.diamondq.tengri.test.Other\n"
+      + "binding:\n  program: {name: tool}\n" + methods(""), StandardCharsets.UTF_8);
+    Path c = Files.copy(a, mTwo.resolve("same.yaml"));
+    config(mOne, mTwo);
+    assertEquals(2, mShim.discover(null).components().size());
+    assertDuplicateFails(new ComponentRef("same", CONTRACT), List.of(a, c));
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(new ComponentRef("same", "com.diamondq.tengri.test.Other")));
+    assertTrue(ex.reason().contains(b.toString()) && ex.reason().contains(a.toString()), ex.reason());
+  }
+
   @Test
   void jx_d13_a_yaml_file_with_no_descriptor_makes_discover_raise_and_names_the_file() throws Exception {
     write(mOne, "good", methods(""));

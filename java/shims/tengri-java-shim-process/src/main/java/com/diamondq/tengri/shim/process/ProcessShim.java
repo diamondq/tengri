@@ -234,6 +234,7 @@ public final class ProcessShim
   private Scan scan(boolean discovering) {
     Scan result = new Scan();
     Map<String, ComponentDef> byId = new LinkedHashMap<>();
+    Map<String, List<ComponentDef>> definitions = new LinkedHashMap<>();
     for (Path folder : folders()) {
       List<Path> files = new ArrayList<>();
       try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder, "*.yaml")) {
@@ -263,19 +264,28 @@ public final class ProcessShim
         }
         ComponentDef first = byId.putIfAbsent(def.id, def);
         ComponentDef kept = def;
-        if (first != null) {
-          if (def.contractId.equals(first.contractId)) {
-            // P-C39 point 1 is open: the same component id and contract id keep the first, with a warning
-            if (discovering) LOG.log(Level.WARNING, "Component file {0}: the component id ''{1}'' is already defined by "
-              + "{2}, which wins; this file is skipped", new Object[] {file, def.id, first.file.path()});
-            continue;
-          }
-          // JX-D13 point 3: the file that loses a duplicate id with another contract id is a failing candidate
-          if (def.fault == null) kept = failed(def.id, def.contractId, info, "the component id is already defined by '"
-            + first.file.path() + "', with another contract id, and that file wins");
-        }
-        result.components.putIfAbsent(kept.key(), kept);
+        // JX-D13 point 3: the file that loses a duplicate id with another contract id is a failing candidate
+        if (first != null && !def.contractId.equals(first.contractId) && def.fault == null)
+          kept = failed(def.id, def.contractId, info, "the component id is already defined by '" + first.file.path()
+            + "', with another contract id, and that file wins");
+        definitions.computeIfAbsent(kept.key(), k -> new ArrayList<>()).add(kept);
       }
+    }
+    for (List<ComponentDef> defs : definitions.values()) {
+      ComponentDef head = defs.get(0);
+      if (defs.size() == 1) {
+        result.components.put(head.key(), head);
+        continue;
+      }
+      // EO-D52: a ref that two or more files define is listed once and fails, naming every file; none wins
+      StringBuilder files = new StringBuilder();
+      for (ComponentDef d : defs) {
+        if (files.length() > 0) files.append(", ");
+        files.append('\'').append(d.file.path()).append('\'');
+      }
+      result.components.put(head.key(), new ComponentDef(head.id, head.contractId, Map.of(), Map.of(), Map.of(), null, null,
+        head.file, "The component '" + head.id + "' with the contract '" + head.contractId + "' is defined by " + defs.size()
+          + " files, " + files + ", and none of them wins"));
     }
     return result;
   }
