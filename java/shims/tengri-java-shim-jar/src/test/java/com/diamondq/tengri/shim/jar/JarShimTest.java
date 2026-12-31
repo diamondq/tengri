@@ -394,10 +394,10 @@ class JarShimTest {
     shim();
     assertEquals(List.of(), mShim.describe(greeterRef("b")).entries());
     List<ConfigEntryDescription> e = mShim.describe(greeterRef("a")).entries();
-    assertEquals(List.of(new ConfigEntryDescription("host", "The host", ConfigEntryKind.text, true, false, "localhost", null),
-      new ConfigEntryDescription("port", "The port", ConfigEntryKind.number, false, false, null, null),
-      new ConfigEntryDescription("debug", "Debug", ConfigEntryKind.flag, false, true, null, null),
-      new ConfigEntryDescription("tags", "Tags", ConfigEntryKind.texts, false, false, null, null)), e);
+    assertEquals(List.of(new ConfigEntryDescription("host", "The host", ConfigEntryKind.text, true, false, "localhost", null, null, null),
+      new ConfigEntryDescription("port", "The port", ConfigEntryKind.number, false, false, null, null, null, null),
+      new ConfigEntryDescription("debug", "Debug", ConfigEntryKind.flag, false, true, null, null, null, null),
+      new ConfigEntryDescription("tags", "Tags", ConfigEntryKind.texts, false, false, null, null, null, null)), e);
   }
 
   @Test
@@ -430,8 +430,8 @@ class JarShimTest {
     shim();
     assertEquals(List.of("other", "with"), ids(mShim.discover(null)).stream().sorted().toList());
     assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.instance, false, false, null,
-      "com.acme.Store")), mShim.describe(greeterRef("with")).entries());
-    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null)),
+      "com.acme.Store", null, null)), mShim.describe(greeterRef("with")).entries());
+    assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null, null, null)),
       mShim.describe(greeterRef("other")).entries());
   }
 
@@ -528,7 +528,7 @@ class JarShimTest {
     mShim = new JarShim();
     List<ConfigEntryDescription> entries = mShim.describeShim().entries();
     assertEquals(List.of(new ConfigEntryDescription("folder", entries.get(0).description(), ConfigEntryKind.text,
-      true, false, null, null)), entries);
+      true, false, null, null, null, null)), entries);
     assertThrows(ShimNotConfiguredException.class, () -> mShim.discover(null));
     assertThrows(ShimNotConfiguredException.class, () -> mShim.running());
     ConfigInvalidException missing = assertThrows(ConfigInvalidException.class,

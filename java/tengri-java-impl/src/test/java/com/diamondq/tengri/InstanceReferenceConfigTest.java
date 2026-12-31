@@ -25,11 +25,11 @@ class InstanceReferenceConfigTest {
 
   private static ConfigEntryDescription entry(boolean required, String defaultValue, String contractId) {
     return new ConfigEntryDescription("source", "The instance to read", ConfigEntryKind.instance, required, false,
-      defaultValue, contractId);
+      defaultValue, contractId, null, null);
   }
 
   private static ConfigEntryDescription flagged(String name) {
-    return new ConfigEntryDescription(name, name, ConfigEntryKind.flag, false, false, null, null);
+    return new ConfigEntryDescription(name, name, ConfigEntryKind.flag, false, false, null, null, null, null);
   }
 
   private static ComponentConfig config(String value) {

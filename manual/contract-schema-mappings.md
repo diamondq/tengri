@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70, JH-I73, EO-D34, EO-D36, ES-D36, JH-D49 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70, JH-I73, EO-D34, EO-D36, ES-D36, JH-D49, JH-I77, EO-D42, ES-D37 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -336,6 +336,17 @@ methods:
   The reference is not counted: when the instance stops, the config that names it stays as it is, and the next call
   through the proxy raises `IllegalStateException`. A capability value cannot be a component reference, so the filter
   stays on data.
+- **A declared dependency (EO-D42, ES-D37).** An entry of kind `instance` may also give a `filter`, a capability filter
+  (ES-D11; the id of a component is the filter `(componentId=<id>)`), and a `shared` flag, which is true when it is
+  absent; only an entry of kind `instance` may give either. When the caller, a store and the default give no value, the
+  host acquires an instance of the contract that matches the filter before it starts the component (`IF_NONE` with
+  `shared` true, `ALWAYS` with `shared` false), so a provider starts before its consumer, and gives its instance id as
+  the value, which the shim turns into the proxy. A value of the caller wins. A provider that is missing is
+  `ConfigInvalid` that names the entry. A provider that fails to start fails the start with the failures of the finder
+  (EO-D39), and a dependency that makes a cycle is refused as a cycle of the finder (EO-D40). The host records the
+  dependency as an edge from the component to its provider, for the order of the close (JH-D53). An entry with no
+  `filter` stays as above. `describe` may raise `ComponentFailed` for a component that is broken, and `discover` may
+  raise the checked error `DiscoverFailed` (`reason`) for a fault that leaves no component to attach to (ES-D37).
 - **The close of the host (JH-D34, JH-I45).** `Tengri` implements `AutoCloseable`. `close()` stops every running instance
   of every shim, and then closes each shim that is `AutoCloseable`. An instance
   that fails to stop does not prevent the others from stopping: the failures are collected and raised at the end as one
@@ -487,7 +498,7 @@ document, and its types appear only in the documents of the contracts that impor
 Schema: `Shim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ComponentRef`, `InstanceRef`, `ComponentConfig`,
 `ShimConfig`, `ShimConfigDescription`, `CapabilityValue`, `ComponentDescription` and `DiscoverResult`; it imports
 `ConfigEntryDescription` (with its `ConfigEntryKind`) from `Common`, which is written into its documents as above. Its errors are `ComponentNotFound`, `InstanceNotFound`, `NotRestartable`,
-`ComponentFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
+`ComponentFailed`, `DiscoverFailed`, `AuthenticationFailed`, `ShimNotConfigured` and `ConfigInvalid`. It has no capabilities (EO-D15), and its methods are
 `describeShim`, `configShim`, `discover`, `describe`, `start`, `stop`, `restart`, `reconfigure` and `running`.
 
 ### Types
@@ -502,7 +513,7 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 | `InstanceRef` (`instanceId` `text`, `component` `ComponentRef`, `capabilities` `{text: CapabilityValue}`, EO-D17) | object, `instanceId` a `string`, `component` a `$ref` to `ComponentRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its component | `message InstanceRef { string instanceId = 1; ComponentRef component = 2; map<string, CapabilityValue> capabilities = 3; }` |
 | `ComponentConfig` (`settings`, `{text: text}`) | object, `settings` an object with `additionalProperties` of `string`, required | `message ComponentConfig { map<string, string> settings = 1; }` |
 | `ShimConfig` (`settings`, `{text: text}`) | the same as `ComponentConfig` | `message ShimConfig { map<string, string> settings = 1; }` |
-| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue`, `contractId`) | object, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, `defaultValue` and `contractId` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; optional string contractId = 7; }` |
+| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue`, `contractId`, `filter`, `shared`) | object, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, `defaultValue`, `contractId` and `filter` a `string` and `shared` a `boolean`, none of the four required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; optional string contractId = 7; optional string filter = 8; optional bool shared = 9; }` |
 | `ShimConfigDescription` (`entries`, `[ConfigEntryDescription]`) | object, `entries` an `array` of `$ref` `ConfigEntryDescription`, required | `message ShimConfigDescription { repeated ConfigEntryDescription entries = 1; }` |
 | `CapabilityValue` (`flag`, `number`, `text`, `texts`, all optional, exactly one set, ES-D13) | object with four properties (`boolean`, `integer`, `string`, `array` of `string`), none required, and `minProperties: 1`, `maxProperties: 1` to state that one is set | `message CapabilityValue { optional bool flag = 1; optional int64 number = 2; optional string text = 3; optional TextList texts = 4; }` with `message TextList { repeated string values = 1; }`, because an `optional` list is not possible in proto3; a `oneof` is not used so that the wire form stays the same as the schema |
 | `ComponentDescription` (`component`, `entries`, `capabilities`) | object, `component` a `$ref` to `ComponentRef`, `entries` an `array` of `$ref` `ConfigEntryDescription`, `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required | `message ComponentDescription { ComponentRef component = 1; repeated ConfigEntryDescription entries = 2; map<string, CapabilityValue> capabilities = 3; }` |
@@ -536,7 +547,8 @@ The name in each row is the short name; on the wire the error has its full id, `
 | `ComponentNotFound` | yes | `describe`, `start` | status 409, `Error` with the field `componentId` | `message ComponentNotFound { string componentId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `InstanceNotFound` | yes | `restart`, `reconfigure` (not `stop`) | status 409, `Error` with the field `instanceId` | `message InstanceNotFound { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `NotRestartable` | yes | `restart`, `reconfigure` of an instance that the shim cannot rebuild from a config (EO-D27) | status 409, `Error` with the field `instanceId` | `message NotRestartable { string instanceId = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
-| `ComponentFailed` | yes | `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `componentId` and `reason` | `message ComponentFailed { string componentId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `ComponentFailed` | yes | `describe` (a component that is broken, ES-D37), `start`, `stop`, `restart`, `reconfigure` | status 409, `Error` with the fields `componentId` and `reason` | `message ComponentFailed { string componentId = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
+| `DiscoverFailed` | yes | `discover`, for a fault that leaves no component to attach to (ES-D37) | status 409, `Error` with the field `reason` | `message DiscoverFailed { string reason = 1; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `AuthenticationFailed` | no | every method but `describeShim` and `configShim` | status 401, `Error` with the field `componentId` | `message AuthenticationFailed { string componentId = 1; }` in the `details` of a `Status` with `UNAUTHENTICATED` |
 | `ShimNotConfigured` | no | every method but `describeShim` and `configShim` | status 409, `Error` with no field | `message ShimNotConfigured {}` in the `details` of a `Status` with `FAILED_PRECONDITION` |
 | `ConfigInvalid` | yes | `configShim`, `start`, `reconfigure` | status 409, `Error` with the fields `entry` (the name of the config entry) and `reason` | `message ConfigInvalid { string entry = 1; string reason = 2; }` in the `details` of a `Status` with `FAILED_PRECONDITION` |
@@ -564,7 +576,7 @@ is `lookup`. The Java package of the contract is `com.diamondq.tengri.configsour
 | `RequesterKind` | `type: string` with the `enum` `shim`, `component` | `enum RequesterKind { REQUESTER_KIND_UNSPECIFIED = 0; shim = 1; component = 2; }` |
 | `Requester` (`kind` `RequesterKind`, `id` `text`) | object, `kind` a `$ref` to `RequesterKind` and `id` a `string`, both required | `message Requester { RequesterKind kind = 1; string id = 2; }` |
 | `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts`, `instance` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; instance = 5; }` |
-| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue` `text?`, `contractId` `text?`) | object, `name` and `description` a `string`, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, all required, and `defaultValue` and `contractId` a `string` that is not required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; optional string contractId = 7; }` |
+| `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue` `text?`, `contractId` `text?`, `filter` `text?`, `shared` `bool?`) | object, `name` and `description` a `string`, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, all required, and `defaultValue`, `contractId` and `filter` a `string` and `shared` a `boolean`, none of the four required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; optional string contractId = 7; optional string filter = 8; optional bool shared = 9; }` |
 
 ### Methods
 

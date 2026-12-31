@@ -158,7 +158,7 @@ class FinderOrderAndFailureTest {
   @Test
   void eo_d39_a_config_invalid_for_the_config_of_the_caller_is_raised_at_once() {
     FakeShim shim = new FakeShim("a");
-    shim.componentEntries.add(new ConfigEntryDescription("needed", "a needed entry", ConfigEntryKind.text, true, false, null, null));
+    shim.componentEntries.add(new ConfigEntryDescription("needed", "a needed entry", ConfigEntryKind.text, true, false, null, null, null, null));
     shim.component("a1", GREETER, Map.of());
     shim.component("a2", GREETER, Map.of());
     Recorder recorder = new Recorder();

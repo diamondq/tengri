@@ -154,7 +154,7 @@ public final class JarShim
   public ShimConfigDescription describeShim() {
     return new ShimConfigDescription(List.of(new ConfigEntryDescription(ENTRY_FOLDER,
       "The folder whose *.jar files (not those of its sub-folders) are scanned for components", ConfigEntryKind.text, true,
-      false, null, null)));
+      false, null, null, null, null)));
   }
 
   @Override
@@ -391,7 +391,7 @@ public final class JarShim
         if (entryContractId == null)
           throw new IllegalArgumentException("the config entry '" + name + "' is of kind instance and has no ContractId");
       }
-      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def, entryContractId));
+      result.add(new ConfigEntryDescription(name, description, kind, required, secret, def, entryContractId, null, null));
     }
     return result;
   }

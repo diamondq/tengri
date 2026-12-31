@@ -1,0 +1,243 @@
+package com.diamondq.tengri;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.diamondq.tengri.TengriHostApiTest.FakeShim;
+import com.diamondq.tengri.TengriHostApiTest.Greeter;
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.common.ConfigEntryKind;
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.ComponentDescription;
+import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.ComponentRef;
+import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.InstanceRef;
+import com.diamondq.tengri.shim.ShimConfig;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** EO-D42 and ES-D37: the host fills a declared dependency before it starts the component. */
+class DeclaredDependencyTest {
+
+  private static final String GREETER = "com.diamondq.tengri.test.Greeter";
+
+  private static final String CONSUMER = "com.diamondq.tengri.test.Consumer";
+
+  /** A contract of the consumers. */
+  @Contract(CONSUMER)
+  interface Consumer extends Greeter {
+  }
+
+  /** A shim with entries for each component, which fails the start of some of them and records the order of starts. */
+  static class DepShim extends FakeShim {
+    final Map<String, List<ConfigEntryDescription>> entriesOf = new java.util.HashMap<>();
+    final Set<String> failing = new HashSet<>();
+    final List<String> order = new ArrayList<>();
+    final Map<String, ComponentConfig> configOf = new java.util.HashMap<>();
+
+    DepShim() {
+      super("i");
+    }
+
+    @Override
+    public ComponentDescription describe(ComponentRef component) {
+      return new ComponentDescription(component, entriesOf.getOrDefault(component.componentId(), List.of()),
+        componentValues.getOrDefault(component.componentId(), Map.of()));
+    }
+
+    @Override
+    public InstanceRef start(ComponentRef component, ComponentConfig config) throws ComponentFailedException {
+      if (failing.contains(component.componentId())) {
+        throw new ComponentFailedException(component.componentId(), "boom " + component.componentId());
+      }
+      order.add(component.componentId());
+      configOf.put(component.componentId(), config);
+      InstanceRef made = super.start(component, config);
+      if (CONSUMER.equals(component.contractId())) {
+        objects.put(made.instanceId(), (Consumer) () -> "consumer");
+      }
+      return made;
+    }
+  }
+
+  private static ConfigEntryDescription dependency(String contractId, String filter, Boolean shared, boolean required) {
+    return new ConfigEntryDescription("dep", "A provider", ConfigEntryKind.instance, required, false, null, contractId,
+      filter, shared);
+  }
+
+  private static TengriImpl host(DepShim shim) {
+    return (TengriImpl) TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
+  }
+
+  private static DepShim shim() {
+    DepShim shim = new DepShim();
+    shim.component("prov", GREETER, Map.of());
+    shim.component("cons", CONSUMER, Map.of());
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, "(componentId=prov)", null, true)));
+    return shim;
+  }
+
+  private static InstanceEntry<Consumer> acquireConsumer(Tengri tengri, ComponentConfig config) {
+    return tengri.finder(Consumer.class).acquire("(componentId=cons)", StartPolicy.ALWAYS, config).orElseThrow();
+  }
+
+  @Test
+  void es_d37_the_entry_has_an_optional_filter_and_an_optional_shared_flag() {
+    ConfigEntryDescription entry = dependency(GREETER, "(componentId=prov)", false, true);
+    assertEquals("(componentId=prov)", entry.filter());
+    assertEquals(Boolean.FALSE, entry.shared());
+    ConfigEntryDescription plain = new ConfigEntryDescription("x", "x", ConfigEntryKind.text, false, false, null, null, null,
+      null);
+    assertNull(plain.filter());
+    assertNull(plain.shared());
+  }
+
+  @Test
+  void es_d37_discover_failed_is_checked_and_describe_may_raise_component_failed() throws Exception {
+    assertTrue(Exception.class.isAssignableFrom(com.diamondq.tengri.shim.DiscoverFailedException.class));
+    assertFalse(RuntimeException.class.isAssignableFrom(com.diamondq.tengri.shim.DiscoverFailedException.class));
+    assertEquals("why", new com.diamondq.tengri.shim.DiscoverFailedException("why").reason());
+    assertTrue(List.of(com.diamondq.tengri.shim.Shim.class.getMethod("discover", String.class).getExceptionTypes())
+      .contains(com.diamondq.tengri.shim.DiscoverFailedException.class));
+    assertTrue(List.of(com.diamondq.tengri.shim.Shim.class.getMethod("describe", ComponentRef.class).getExceptionTypes())
+      .contains(ComponentFailedException.class));
+  }
+
+  @Test
+  void eo_d42_a_declared_dependency_starts_before_its_consumer_and_its_proxy_is_the_value() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Consumer> consumer = acquireConsumer(tengri, new ComponentConfig(Map.of()));
+    assertEquals(List.of("prov", "cons"), shim.order);
+    String provider = shim.configOf.get("cons").settings().get("dep");
+    assertEquals("fake:i1", provider);
+    assertEquals("prov", tengri.instanceById(provider).orElseThrow().ref().component().componentId());
+    assertEquals("fake:i2", consumer.ref().instanceId());
+  }
+
+  @Test
+  void eo_d42_the_host_records_the_edge_from_the_component_to_its_provider() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Consumer> consumer = acquireConsumer(tengri, new ComponentConfig(Map.of()));
+    assertEquals(List.of("fake:i1"), tengri.providersOf(consumer.ref().instanceId()));
+    assertEquals(List.of(), tengri.providersOf("fake:i1"));
+    tengri.finder(Consumer.class).stop(consumer);
+    assertEquals(List.of(), tengri.providersOf(consumer.ref().instanceId()));
+  }
+
+  @Test
+  void eo_d42_a_shared_dependency_takes_the_running_instance_and_starts_none() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> running =
+      tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    acquireConsumer(tengri, new ComponentConfig(Map.of()));
+    assertEquals(List.of("prov", "cons"), shim.order);
+    assertEquals(running.ref().instanceId(), shim.configOf.get("cons").settings().get("dep"));
+  }
+
+  @Test
+  void eo_d42_a_dependency_that_is_not_shared_is_always_a_new_instance() {
+    DepShim shim = shim();
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, "(componentId=prov)", false, true)));
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> running =
+      tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    acquireConsumer(tengri, new ComponentConfig(Map.of()));
+    assertEquals(List.of("prov", "prov", "cons"), shim.order);
+    assertNotEquals(running.ref().instanceId(), shim.configOf.get("cons").settings().get("dep"));
+  }
+
+  @Test
+  void eo_d42_a_value_of_the_caller_wins_and_nothing_is_acquired() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> other = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    shim.order.clear();
+    acquireConsumer(tengri, new ComponentConfig(Map.of("dep", other.ref().instanceId())));
+    assertEquals(List.of("cons"), shim.order);
+    assertEquals(other.ref().instanceId(), shim.configOf.get("cons").settings().get("dep"));
+    assertEquals(List.of(), tengri.providersOf("fake:i2"), "a value of the caller is no declared edge");
+  }
+
+  @Test
+  void eo_d42_a_missing_provider_is_config_invalid_and_names_the_entry() {
+    DepShim shim = shim();
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, "(componentId=nobody)", null, false)));
+    TengriImpl tengri = host(shim);
+    TengriException e = assertThrows(TengriException.class, () -> acquireConsumer(tengri, new ComponentConfig(Map.of())));
+    ConfigInvalidException invalid = assertInstanceOf(ConfigInvalidException.class, e.getCause());
+    assertEquals("dep", invalid.entry());
+    assertTrue(shim.order.isEmpty(), "the consumer did not start");
+  }
+
+  @Test
+  void eo_d42_a_provider_that_fails_to_start_fails_the_start_with_its_failure() {
+    DepShim shim = shim();
+    shim.failing.add("prov");
+    TengriImpl tengri = host(shim);
+    TengriException e = assertThrows(TengriException.class, () -> acquireConsumer(tengri, new ComponentConfig(Map.of())));
+    boolean found = false;
+    for (Throwable each = e; each != null; each = each.getCause()) {
+      found |= each instanceof ComponentFailedException failed && failed.componentId().equals("prov");
+    }
+    assertTrue(found, "the failure of the provider is in the causes");
+    assertTrue(shim.order.isEmpty(), "the consumer did not start");
+  }
+
+  @Test
+  void eo_d42_a_declared_cycle_is_refused_as_a_cycle() {
+    DepShim shim = new DepShim();
+    shim.component("a", CONSUMER, Map.of());
+    shim.component("b", CONSUMER, Map.of());
+    shim.entriesOf.put("a", List.of(dependency(CONSUMER, "(componentId=b)", null, true)));
+    shim.entriesOf.put("b", List.of(dependency(CONSUMER, "(componentId=a)", null, true)));
+    TengriImpl tengri = host(shim);
+    TengriException e = assertThrows(TengriException.class,
+      () -> tengri.finder(Consumer.class).acquire("(componentId=a)", StartPolicy.ALWAYS));
+    StringBuilder all = new StringBuilder();
+    collect(e, all);
+    assertTrue(all.toString().contains("is a cycle"), all.toString());
+    assertTrue(shim.order.isEmpty(), "neither component started");
+  }
+
+  @Test
+  void eo_d42_an_entry_with_no_filter_and_no_value_stays_as_before() {
+    DepShim shim = shim();
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, null, null, false)));
+    TengriImpl tengri = host(shim);
+    acquireConsumer(tengri, new ComponentConfig(Map.of()));
+    assertEquals(List.of("cons"), shim.order);
+    assertNull(shim.configOf.get("cons").settings().get("dep"));
+  }
+
+  @Test
+  void eo_d42_a_filter_that_does_not_parse_is_config_invalid_and_names_the_entry() {
+    DepShim shim = shim();
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, "(componentId", null, false)));
+    TengriImpl tengri = host(shim);
+    TengriException e = assertThrows(TengriException.class, () -> acquireConsumer(tengri, new ComponentConfig(Map.of())));
+    assertEquals("dep", assertInstanceOf(ConfigInvalidException.class, e.getCause()).entry());
+  }
+
+  private static void collect(Throwable error, StringBuilder into) {
+    into.append(error.getMessage()).append('\n');
+    for (Throwable suppressed : error.getSuppressed()) {
+      collect(suppressed, into);
+    }
+    if (error.getCause() != null) {
+      collect(error.getCause(), into);
+    }
+  }
+}

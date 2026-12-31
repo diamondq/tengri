@@ -28,7 +28,7 @@ public interface Shim {
    * @return the result
    */
   @com.diamondq.tengri.ContractMethod("discover")
-  DiscoverResult discover(java.lang.@org.jspecify.annotations.Nullable String seed) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.AuthenticationFailedException;
+  DiscoverResult discover(java.lang.@org.jspecify.annotations.Nullable String seed) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.DiscoverFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
 
   /**
    * The method describe.
@@ -37,7 +37,7 @@ public interface Shim {
    * @return the result
    */
   @com.diamondq.tengri.ContractMethod("describe")
-  ComponentDescription describe(ComponentRef component) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.ComponentNotFoundException, com.diamondq.tengri.shim.AuthenticationFailedException;
+  ComponentDescription describe(ComponentRef component) throws com.diamondq.tengri.shim.ShimNotConfiguredException, com.diamondq.tengri.shim.ComponentNotFoundException, com.diamondq.tengri.shim.ComponentFailedException, com.diamondq.tengri.shim.AuthenticationFailedException;
 
   /**
    * The method start.

@@ -123,6 +123,40 @@ class ShimChangesTest {
   }
 
   @Test
+  void es_d37_a_config_entry_has_an_optional_filter_and_an_optional_shared_flag() throws Exception {
+    RecordDecl entry = record(TengriSchemas.read("Common"), "ConfigEntryDescription");
+    FieldDecl filter = entry.fields().stream().filter(f -> f.name().equals("filter")).findFirst().orElseThrow();
+    FieldDecl shared = entry.fields().stream().filter(f -> f.name().equals("shared")).findFirst().orElseThrow();
+    assertEquals("text?", filter.type());
+    assertEquals("bool?", shared.type());
+  }
+
+  @Test
+  void es_d37_describe_may_raise_component_failed_and_discover_raises_the_checked_discover_failed() throws IOException {
+    Schema schema = read();
+    ErrorDecl error = schema.errors().stream().filter(e -> e.name().equals("DiscoverFailed")).findFirst().orElseThrow();
+    assertTrue(error.checked());
+    assertEquals(List.of("reason"), error.fields().stream().map(FieldDecl::name).toList());
+    for (MethodDecl m : schema.methods()) {
+      assertEquals(m.name().equals("discover"), m.errors().contains("DiscoverFailed"), m.name());
+      if (m.name().equals("describe"))
+        assertTrue(m.errors().contains("ComponentFailed"));
+    }
+  }
+
+  @Test
+  void es_d37_the_generated_shim_declares_the_two_errors(@TempDir Path out) throws Exception {
+    ClassLoader loader = compile(out);
+    Class<?> shim = loader.loadClass(PACKAGE + ".Shim");
+    Class<?> discoverFailed = loader.loadClass(PACKAGE + ".DiscoverFailedException");
+    Class<?> componentFailed = loader.loadClass(PACKAGE + ".ComponentFailedException");
+    assertTrue(Exception.class.isAssignableFrom(discoverFailed) && !RuntimeException.class.isAssignableFrom(discoverFailed));
+    assertTrue(List.of(shim.getMethod("discover", String.class).getExceptionTypes()).contains(discoverFailed));
+    assertTrue(List.of(shim.getMethod("describe", loader.loadClass(PACKAGE + ".ComponentRef")).getExceptionTypes())
+      .contains(componentFailed));
+  }
+
+  @Test
   void eo_d35_restart_and_reconfigure_list_not_restartable_with_the_instance_id() throws IOException {
     Schema schema = read();
     ErrorDecl error = schema.errors().stream().filter(e -> e.name().equals("NotRestartable")).findFirst().orElseThrow();

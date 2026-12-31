@@ -56,7 +56,7 @@ class TengriHostApiTest {
   }
 
   private static ConfigEntryDescription required(String name, String defaultValue) {
-    return new ConfigEntryDescription(name, name, ConfigEntryKind.text, true, false, defaultValue, null);
+    return new ConfigEntryDescription(name, name, ConfigEntryKind.text, true, false, defaultValue, null, null, null);
   }
 
   private static ComponentConfig config(String... pairs) {
@@ -377,7 +377,7 @@ class TengriHostApiTest {
   @Test
   void jh_d18_an_optional_entry_may_be_absent() {
     FakeShim shim = new FakeShim("a");
-    shim.shimEntries.add(new ConfigEntryDescription("x", "x", ConfigEntryKind.text, false, false, null, null));
+    shim.shimEntries.add(new ConfigEntryDescription("x", "x", ConfigEntryKind.text, false, false, null, null, null, null));
     TengriImpl.builder().shimForTest("fake", shim, new ShimConfig(Map.of())).build();
     assertTrue(shim.calls.contains("configShim"));
   }

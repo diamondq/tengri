@@ -175,7 +175,7 @@ Summary: JT-I10 Status: done Blocked By: Desc: `JarShim` reads a `ConfigEntryKin
 
 ### JT-I13 A broken component is a failing candidate
 
-Summary: JT-I13 Status: blocked Blocked By: JH-I77 Desc: The Tengri JAR shim lists a broken component and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, reports and rereads an unreadable JAR, and sorts its components.
+Summary: JT-I13 Status: todo Blocked By: Desc: The Tengri JAR shim lists a broken component and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, reports and rereads an unreadable JAR, and sorts its components.
 
 - *Covers:* `JT-D10`
 - *Deliverables:*
@@ -189,7 +189,7 @@ Summary: JT-I13 Status: blocked Blocked By: JH-I77 Desc: The Tengri JAR shim lis
 
 ### JT-I14 A manifest declares a dependency
 
-Summary: JT-I14 Status: blocked Blocked By: JH-I77, JT-I13 Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
+Summary: JT-I14 Status: blocked Blocked By: JT-I13 Desc: The manifest of a JAR may give a config entry of kind `instance`, with its contract id, its Java contract class, a filter and a shared flag.
 
 - *Covers:* `JT-D11`
 - *Deliverables:*

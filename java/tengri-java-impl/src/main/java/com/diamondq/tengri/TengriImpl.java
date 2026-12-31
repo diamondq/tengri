@@ -5,6 +5,7 @@ import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.common.ConfigEntryKind;
 import com.diamondq.tengri.shim.ConfigInvalidException;
+import com.diamondq.tengri.shim.DiscoverFailedException;
 import com.diamondq.tengri.shim.DiscoverResult;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentDescription;
@@ -91,6 +92,13 @@ public final class TengriImpl
 
   /** The handle that started each instance, by instance id (EO-D41 point 1). The host's own starts are not in it. */
   private final Map<String, HandleState> startedBy = new java.util.concurrent.ConcurrentHashMap<>();
+
+  /**
+   * The edges from a component instance to the providers that the host acquired for its declared dependencies
+   * (EO-D42 point 3), by the instance id of the consumer, and the instance ids of the providers in the order of the
+   * entries. The order of the close (JH-D53) reads them.
+   */
+  private final Map<String, List<String>> dependencies = new java.util.concurrent.ConcurrentHashMap<>();
 
   /** The ids of the instances that were handed over: any holder may stop and reconfigure them (EO-D41 point 2). */
   private final java.util.Set<String> handedOver = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -399,7 +407,20 @@ public final class TengriImpl
     if (instanceId != null) {
       startedBy.remove(instanceId);
       handedOver.remove(instanceId);
+      dependencies.remove(instanceId);
     }
+  }
+
+  /**
+   * The providers that the host acquired for the declared dependencies of an instance, as instance ids of the host
+   * (EO-D42 point 3).
+   *
+   * @param instanceId the instance id of the consumer
+   * @return the instance ids of the providers, empty when it has none
+   */
+  List<String> providersOf(String instanceId) {
+    List<String> result = dependencies.get(instanceId);
+    return result == null ? List.of() : List.copyOf(result);
   }
 
   /**
@@ -509,6 +530,7 @@ public final class TengriImpl
     }
     startedBy.clear();
     handedOver.clear();
+    dependencies.clear();
     if (!failures.isEmpty()) {
       TengriException result = new TengriException("The host did not close cleanly: " + failures.size() + " failure"
         + (failures.size() == 1 ? "" : "s"), failures.get(0));
@@ -739,6 +761,60 @@ public final class TengriImpl
     }
     result.putAll(merged);
     return result;
+  }
+
+  /**
+   * Fills the declared dependencies of a component before it starts (EO-D42 point 1): an entry of kind {@code instance}
+   * that has a {@code filter} and no value, from the caller, a store or a default, gets the proxy of an instance of its
+   * contract that matches the filter. The host acquires it with {@code IF_NONE}, or {@code ALWAYS} when {@code shared} is
+   * false, so a provider starts before its consumer. A value of the caller wins, and an entry with no filter stays as
+   * ES-D36 says.
+   *
+   * @param providers receives the instance ids of the providers that were acquired, in the order of the entries
+   * @return the config itself when nothing is filled
+   * @throws ConfigInvalidException for a provider that is missing, which names the entry (EO-D42 point 2)
+   * @throws TengriException for a provider that fails to start, with the failures of EO-D39, and for a cycle (EO-D40)
+   */
+  private ComponentConfig fillDependencies(List<ConfigEntryDescription> entries, ComponentConfig config,
+    List<String> providers) throws ConfigInvalidException {
+    if (entries == null) {
+      return config;
+    }
+    Map<String, String> result = null;
+    for (ConfigEntryDescription entry : entries) {
+      if (entry.kind() != ConfigEntryKind.instance || entry.filter() == null || entry.filter().isBlank()) {
+        continue;
+      }
+      if (config.settings() != null && config.settings().get(entry.name()) != null || entry.defaultValue() != null) {
+        continue;
+      }
+      if (entry.contractId() == null || entry.contractId().isBlank()) {
+        throw new ConfigInvalidException(entry.name(), "The entry " + entry.name()
+          + " is of kind instance and does not give the contract id of the instance");
+      }
+      StartPolicy policy = entry.shared() == null || entry.shared() ? StartPolicy.IF_NONE : StartPolicy.ALWAYS;
+      Optional<InstanceEntry<Object>> provider;
+      try {
+        provider = new ShimProvider<>(Object.class, entry.contractId(), null).acquire(entry.filter(), policy);
+      }
+      catch (TengriInvalidCallException e) {
+        throw new ConfigInvalidException(entry.name(), "The filter " + entry.filter() + " of the entry " + entry.name()
+          + " is not valid: " + e.getMessage());
+      }
+      if (provider.isEmpty()) {
+        throw new ConfigInvalidException(entry.name(), "No component of the contract " + entry.contractId()
+          + " matches the filter " + entry.filter() + " of the entry " + entry.name());
+      }
+      if (result == null) {
+        result = new LinkedHashMap<>();
+        if (config.settings() != null) {
+          result.putAll(config.settings());
+        }
+      }
+      result.put(entry.name(), provider.get().ref().instanceId());
+      providers.add(provider.get().ref().instanceId());
+    }
+    return result == null ? config : new ComponentConfig(result);
   }
 
   /** The running ConfigSource instances, the highest priority first and in the order found for equal priority. */
@@ -1249,7 +1325,7 @@ public final class TengriImpl
         try {
           found = shim.shim().discover(null);
         }
-        catch (ShimNotConfiguredException | AuthenticationFailedException e) {
+        catch (ShimNotConfiguredException | AuthenticationFailedException | DiscoverFailedException e) {
           throw new TengriException("The shim " + shim.name() + " cannot discover its components", e);
         }
         // EO-D39 point 1: within a shim, the components follow the order of their ids
@@ -1436,6 +1512,9 @@ public final class TengriImpl
       CapabilityFilter filter, ComponentConfig config) throws ConfigInvalidException, ShimNotConfiguredException,
       ComponentNotFoundException, ComponentFailedException, AuthenticationFailedException, InstanceNotFoundException {
       ComponentConfig filled = fill(component, description.entries(), config);
+      // EO-D42 point 1: a declared dependency is acquired, so it starts before the component does
+      List<String> providers = new ArrayList<>();
+      filled = fillDependencies(description.entries(), filled, providers);
       checkConfig(description.entries(), filled.settings());
       InstanceRef made = shim.shim().start(component, filled);
       // the own values of the instance are the truth (EO-D24 point 3): a mismatch stops it and tries the next
@@ -1445,6 +1524,10 @@ public final class TengriImpl
       }
       Object object = resolveWithLimit(shim, made);
       InstanceRef qualified = qualify(shim, made);
+      if (!providers.isEmpty()) {
+        // EO-D42 point 3: the edge from the component to its providers, for the order of the close (JH-D53)
+        dependencies.put(qualified.instanceId(), List.copyOf(providers));
+      }
       if (owner != null) {
         // EO-D41 point 1: the handle records what it starts
         startedBy.put(qualified.instanceId(), owner);

@@ -132,13 +132,20 @@ errors:
     message: "The shim does not know the instance"
     fields:
       instanceId: text
-  # The component did not start, restart or reconfigure, or the shim could not do so. After a failed reconfigure the
+  # The component is broken and cannot be described (ES-D37 point 2, JT-D10), or it did not start, restart or
+  # reconfigure, or the shim could not do so. After a failed reconfigure the
   # instance keeps its old config (EO-D14 point 4).
   ComponentFailed:
     checked: true
     message: "The component did not start, stop, restart or reconfigure"
     fields:
       componentId: text
+      reason: text
+  # discover found a fault that leaves no component to attach to (ES-D37 point 3). A fault is an exception (EO-D38).
+  DiscoverFailed:
+    checked: true
+    message: "The shim could not discover its components"
+    fields:
       reason: text
   # EO-D12: a shim reports a failure to authenticate as an error.
   AuthenticationFailed:
@@ -190,14 +197,14 @@ methods:
       # The seed of an earlier result, or absent for the first call.
       - {name: seed, type: text, optional: true}
     returns: DiscoverResult
-    errors: [ShimNotConfigured, AuthenticationFailed]
+    errors: [ShimNotConfigured, DiscoverFailed, AuthenticationFailed]
 
   # What a component needs to start and what it offers (EO-D15 point 3).
   describe:
     params:
       - {name: component, type: ComponentRef}
     returns: ComponentDescription
-    errors: [ShimNotConfigured, ComponentNotFound, AuthenticationFailed]
+    errors: [ShimNotConfigured, ComponentNotFound, ComponentFailed, AuthenticationFailed]
 
   # Starts a new instance of a component (EO-D14 points 3 and 7). Starting a component twice gives two instances. It returns
   # when the instance is usable, or it fails: there is no operation to ask whether it is ready, and no asynchronous

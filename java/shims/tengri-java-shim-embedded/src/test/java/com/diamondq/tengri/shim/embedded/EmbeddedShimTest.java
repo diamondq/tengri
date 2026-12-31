@@ -113,7 +113,7 @@ class EmbeddedShimTest {
   @Test
   void je_d3_describe_gives_the_entries_and_the_capability_values() throws Exception {
     List<ConfigEntryDescription> entries = List.of(new ConfigEntryDescription("name", "A name", ConfigEntryKind.text,
-      false, false, "x", null));
+      false, false, "x", null, null, null));
     Map<String, CapabilityValue> caps = Map.of("gpu", new CapabilityValue(true, null, null, null));
     EmbeddedShim shim = configured(
       EmbeddedComponent.of("a", Greeter.class, caps, entries, false, false, c -> (Greeter) () -> "a"));
@@ -255,7 +255,7 @@ class EmbeddedShimTest {
   @Test
   void je_d3_start_checks_a_required_entry() throws Exception {
     List<ConfigEntryDescription> entries = List.of(new ConfigEntryDescription("name", "A name", ConfigEntryKind.text,
-      true, false, null, null));
+      true, false, null, null, null, null));
     EmbeddedShim shim = configured(
       EmbeddedComponent.of("a", Greeter.class, null, entries, false, false, c -> (Greeter) () -> "a"));
     ConfigInvalidException ex = assertThrows(ConfigInvalidException.class, () -> shim.start(ref("a"), null));
