@@ -37,6 +37,10 @@ class EmbeddedComponentHostTest {
     @Override
     public void register(EmbeddedComponent component) {
       events.add("register " + component.componentId());
+      // like the embedded shim, the registry is the record of the ids (JE-D1 point 3)
+      for (EmbeddedComponent other : registered)
+        if (other.componentId().equals(component.componentId()))
+          throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
       registered.add(component);
     }
 
@@ -143,10 +147,11 @@ class EmbeddedComponentHostTest {
     tengri.removeEmbeddedComponent("one");
     assertEquals(List.of("stop " + a.instanceId(), "stop " + b.instanceId(), "remove one"), shim.events);
     assertEquals(List.of(c), shim.running());
-    // an unknown id is ignored
+    // an unknown id is ignored: the registry has no component of it, and stops no instance
     shim.events.clear();
     tengri.removeEmbeddedComponent("none");
-    assertTrue(shim.events.isEmpty());
+    assertEquals(List.of("remove none"), shim.events);
+    assertEquals(List.of(c), shim.running());
   }
 
   @Test

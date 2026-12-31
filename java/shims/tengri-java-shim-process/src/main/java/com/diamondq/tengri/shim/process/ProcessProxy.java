@@ -119,7 +119,7 @@ final class ProcessProxy
    *   {@link TengriCapabilityReporter}
    */
   static boolean hasReport(Map<?, ?> binding) {
-    // EX-D16: a report beside a service is ignored, so a service binding never has one
+    // EX-D23 point 2: a report beside a service is refused when the file loads, so a service binding never has one
     return binding.get("report") instanceof Map<?, ?> && !(binding.get("service") instanceof Map<?, ?>);
   }
 

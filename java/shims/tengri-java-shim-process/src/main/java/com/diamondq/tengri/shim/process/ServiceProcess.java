@@ -80,6 +80,8 @@ final class ServiceProcess {
 
   private Map<String, String> mPorts = Map.of();
 
+  private Map<String, String> mFound = Map.of();
+
   private Path mTemp;
 
   private Path mCwd;
@@ -201,10 +203,7 @@ final class ServiceProcess {
         for (Map.Entry<?, ?> e : map.entrySet())
           env.put((String) e.getKey(), substitute((String) e.getValue()));
       mEnv = env;
-      Map<String, String> exports = new LinkedHashMap<>();
-      if (mService.get("exports") instanceof Map<?, ?> map)
-        for (Map.Entry<?, ?> e : map.entrySet())
-          exports.put((String) e.getKey(), substitute((String) e.getValue()));
+      mFound = Map.of();
       mStdoutPattern = null;
       if (mService.get("ready") instanceof Map<?, ?> ready && ready.get("stdout") instanceof Map<?, ?> stdout)
         mStdoutPattern = BindingCheck.portablePattern((String) stdout.get("pattern"));
@@ -227,9 +226,14 @@ final class ServiceProcess {
       mProcess = process;
       process.getOutputStream().close();
       mReaders = List.of(reader(process.getInputStream(), "stdout"), reader(process.getErrorStream(), "stderr"));
-      mExports = Map.copyOf(exports);
       refreshTree();
       waitReady();
+      discover();
+      Map<String, String> exports = new LinkedHashMap<>();
+      if (mService.get("exports") instanceof Map<?, ?> map)
+        for (Map.Entry<?, ?> e : map.entrySet())
+          exports.put((String) e.getKey(), substitute((String) e.getValue()));
+      mExports = Map.copyOf(exports);
     }
     catch (IOException ex) {
       killTree();
@@ -300,6 +304,11 @@ final class ServiceProcess {
       if (v == null) throw new ProcessShimFailureException("The service has no port '" + name + "'", null, "");
       return v;
     }
+    if (name.startsWith("found.")) {
+      String v = mFound.get(name.substring("found.".length()));
+      if (v == null) throw new ProcessShimFailureException("The service has no discovered value '" + name + "'", null, "");
+      return v;
+    }
     if (BindingCheck.isConfig(name)) {
       String v = mEffective.values().get(name.substring("config.".length()));
       if (v == null) throw new ProcessShimFailureException("The config entry '" + name.substring("config.".length())
@@ -359,6 +368,98 @@ final class ServiceProcess {
       throw new ProcessShimFailureException("The start of the service of the component '" + mComponentId
         + "' was interrupted", ex);
     }
+  }
+
+  // ---- discover (EX-D21, EX-D22) ----
+
+  static final long DEFAULT_DISCOVER_TIMEOUT_SECONDS = 10;
+
+  /**
+   * Runs the {@code discover} command after the {@code ready} check and keeps its values for {@code {found.<name>}}
+   * (EX-D22 points 1, 3 and 4). A non-zero exit, a timeout or a value that is not found fails the start.
+   */
+  private void discover() {
+    if (!(mService.get("discover") instanceof Map<?, ?> discover)) return;
+    List<String> args = new ArrayList<>();
+    for (Object a : (List<?>) discover.get("args"))
+      args.add(substitute((String) a));
+    Map<String, String> env = new LinkedHashMap<>(CommandRunner.minimalEnvironment(mEffective.inheritPath()));
+    if (discover.get("env") instanceof Map<?, ?> map)
+      for (Map.Entry<?, ?> e : map.entrySet())
+        env.put((String) e.getKey(), substitute((String) e.getValue()));
+    Path cwd = mCwd;
+    if (discover.get("cwd") instanceof String text) {
+      String value = substitute(text);
+      try {
+        cwd = Path.of(value);
+      }
+      catch (InvalidPathException ex) {
+        throw new ProcessShimFailureException("The cwd '" + value + "' of the discover command is not a valid path", ex);
+      }
+      if (!cwd.isAbsolute()) throw new ProcessShimFailureException("The cwd '" + value + "' of the discover command is "
+        + "not an absolute path", null, "");
+      if (!Files.isDirectory(cwd)) throw new ProcessShimFailureException("The working directory '" + cwd
+        + "' of the discover command is not a folder", null, "");
+    }
+    long timeout = number(discover.get("timeoutSeconds"), DEFAULT_DISCOVER_TIMEOUT_SECONDS);
+    CommandRunner.Output out;
+    try {
+      out = CommandRunner.execute(mEffective.program(), args, env, cwd, null, timeout, 0, null);
+    }
+    catch (IOException ex) {
+      throw new ProcessShimFailureException("The discover command of the service of the component '" + mComponentId
+        + "' could not be launched: " + ex.getMessage(), ex);
+    }
+    catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      throw new ProcessShimFailureException("The start of the service of the component '" + mComponentId
+        + "' was interrupted", ex);
+    }
+    String stdout = new String(out.stdout(), StandardCharsets.UTF_8);
+    String tail = (stdout.strip() + "\n" + out.stderrTail()).strip();
+    if (tail.length() > TAIL_CHARS) tail = tail.substring(tail.length() - TAIL_CHARS);
+    if (out.timedOut()) throw new ProcessShimFailureException("The discover command of the service of the component '"
+      + mComponentId + "' did not end in " + timeout + " seconds", null, tail);
+    if (out.exitCode() != 0) throw new ProcessShimFailureException("The discover command of the service of the component '"
+      + mComponentId + "' exited with " + out.exitCode(), out.exitCode(), tail);
+    Map<String, String> found = new LinkedHashMap<>();
+    Object json = null;
+    boolean jsonRead = false;
+    for (Map.Entry<?, ?> e : ((Map<?, ?>) discover.get("values")).entrySet()) {
+      String name = (String) e.getKey();
+      Map<?, ?> how = (Map<?, ?>) e.getValue();
+      String value;
+      if (how.get("match") instanceof String regex) {
+        Matcher m = BindingCheck.portablePattern(regex).matcher(stdout);
+        value = m.find() ? m.group(1) : null;
+      }
+      else {
+        if (!jsonRead) {
+          jsonRead = true;
+          try {
+            json = Json.parse(stdout.strip());
+          }
+          catch (IllegalArgumentException ex) {
+            json = null;
+          }
+        }
+        value = at(json, (String) how.get("path"));
+      }
+      if (value == null) throw new ProcessShimFailureException("The discover command of the service of the component '"
+        + mComponentId + "' gave no value for '" + name + "'", null, tail);
+      found.put(name, value);
+    }
+    mFound = Map.copyOf(found);
+  }
+
+  /** The text, number or boolean at a dotted path of a JSON value, or null (EX-D22 point 1). */
+  private static String at(Object json, String path) {
+    Object tree = json;
+    for (String step : path.split("\\.")) {
+      if (!(tree instanceof Map<?, ?> map)) return null;
+      tree = map.get(step);
+    }
+    return tree instanceof String || tree instanceof Number || tree instanceof Boolean ? String.valueOf(tree) : null;
   }
 
   private static long number(Object value, long fallback) {

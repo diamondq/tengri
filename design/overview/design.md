@@ -293,7 +293,7 @@
      logged as a warning, retried where it can be, and what failed is skipped until a retry succeeds.
   3. A problem that cannot be told apart from a fault is treated as a fault.
 
-- **EO-D39** *(approved; modifies EO-D18, EO-D21, EO-D29)* **A finder has a fixed order, and a failed start does not end the call.**
+- **EO-D39** *(approved; modifies EO-D18, EO-D21, EO-D29; modified by EO-D50)* **A finder has a fixed order, and a failed start does not end the call.**
   This adds to `EO-D18` (`P-C23`):
   1. "The first match" follows the shims in their order (`EO-D21`). Within a shim, running instances follow the order in
      which they started, and components the order of their ids.
@@ -328,7 +328,7 @@
      life of what it made uses `ALWAYS`, and stops it in its own stop. When it does not, nothing is stopped and
      nothing is reported, because a leftover cannot be told from a hand-over.
 
-- **EO-D42** *(approved; modifies EO-D19, ES-D36)* **The host fills a declared dependency before it starts the component.**
+- **EO-D42** *(approved; modifies EO-D19, ES-D36; modified by EO-D51)* **The host fills a declared dependency before it starts the component.**
   This adds to `ES-D36` and `EO-D19` (`P-C23`):
   1. A config entry of kind `instance` may have a `filter` and a `shared` flag (`ES-D37`). When the caller gives no
      value, the host fills it before the component starts: it acquires an instance of the contract that matches the
@@ -385,5 +385,55 @@
      (`EO-D39` points 3 and 4).
   5. `describe` runs once for each component at each call, with no cache. A component of a bridge shim is listed as any
      other (`P-C35`).
+
+- **EO-D47** *(approved; modified by EO-D48, EO-D50)* **A folder shim raises a fault and keeps a broken file as a candidate.**
+  This is `JT-D10` for every shim that reads component files from folders, under `EO-D38` (`P-C36`):
+  1. A file that gives its component id and its contract id but is broken (a malformed or missing part, a key that it
+     may not have, a bad placeholder, a pattern that is not portable, a duplicate id that loses with another contract
+     id) is still listed by `discover`. `describe` and `start` of it raise `ComponentFailed`, whose reason names the
+     file, the component and what is wrong.
+  2. A file that gives no component id or no contract id leaves no component to attach to, and so does a YAML file with
+     no descriptor at all, because it cannot be told from a mistake (`EO-D38` point 3): `discover` raises
+     `DiscoverFailed` (`ES-D37`), which names the file.
+  3. A file or a folder that cannot be read now (it may be being copied) is reported to the host (`JH-D54`) and read
+     again at the next scan. Nothing raises.
+  4. A second file with the same component id and the same contract id as the first is left to `P-C39` point 1.
+
+- **EO-D48** *(approved; modifies EO-D47)* **A contract id that is not a full id makes discover raise.**
+  This states what `EO-D47` point 2 leaves to analogy (`P-C36`): a file or manifest whose contract id is not a full
+  id (the namespace and the name, `ES-D30`) gives no contract id to attach a failing candidate to, so it is treated as
+  one that gives none, and `discover` raises `DiscoverFailed`, which names the file. The HTTP, process and Tengri JAR
+  shims do this already (`JT-D10` point 2).
+
+- **EO-D50** *(approved; modifies EO-D39, EO-D47; modified by EO-D52; revised 2026-12-31)* **A duplicate loses as a failing candidate, and a failed discover fails the call.**
+  This settles points 1 and 5 of `P-C39` under `EO-D38`:
+  1. A second file or manifest with the same component id and the same contract id as an earlier one (the order of
+     `EO-D39` point 1) loses. It stays listed as a failing candidate: `describe` and `start` of it raise
+     `ComponentFailed`, whose reason names both sources. It is not dropped with a logged warning. This ends `EO-D47`
+     point 4.
+  2. A `discover` that raises `DiscoverFailed` (`ES-D37`) is a fault of the sources of that shim. The `acquire` call
+     that lists the candidates fails with an error that names the shim and has the `DiscoverFailed` as its cause. `find`
+     lists only the running instances and does not call `discover`. The host does not skip the shim, and does not go
+     on to the next one. This adds to `EO-D39` point 4.
+
+- **EO-D51** *(approved; modifies EO-D42)* **A failed start releases what it took, and reconfigure fills dependencies.**
+  This settles points 2, 3 and 4 of `P-C39`:
+  1. An instance that started but is refused by the check of its contract class (`JH-D55`) is stopped before the error
+     is raised. It is not left in `running()`.
+  2. When a component fails to start, the providers that the host started to fill its declared dependencies for this
+     start are stopped, as the creator stops what it made (`EO-D35`). A provider that already ran stays.
+  3. `reconfigure` fills a declared dependency that the new config leaves out in the same way as `start` does
+     (`EO-D42` point 1); a value of the caller wins. A missing provider raises `ConfigInvalid`, a provider that fails
+     to start raises the failures of `EO-D39`, and the instance keeps its old object and config (`EO-D14` point 4).
+
+- **EO-D52** *(approved; modifies EO-D50)* **A ref that two files or manifests define is listed once and fails.**
+  This replaces point 1 of `EO-D50`, which cannot be met: a `ComponentRef` is the component id and the contract id
+  only, so two definitions of one ref cannot be listed apart, and `describe`, `start` and the seed address a ref
+  (`P-C39`):
+  1. A shim that reads component files or manifests lists such a ref once. `describe` and `start` of it raise
+     `ComponentFailed`, whose reason names every file or manifest that defines it. No definition wins.
+  2. A third definition is named in the same reason, and so is a definition that is itself broken.
+  3. A second definition with the same component id and another contract id has another ref, and stays as `EO-D47`
+     point 1 says.
 
 ## Questions

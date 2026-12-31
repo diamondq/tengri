@@ -127,7 +127,7 @@ class JarShimRulesTest {
   }
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
+  void es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
     jar("bad", "low=5,high=1");
     jar("good", "low=1,high=5");
     shim();
@@ -135,8 +135,14 @@ class JarShimRulesTest {
     assertEquals(2, mShim.discover(null).components().size());
     assertEquals("bad", mShim.discover(null).components().get(0).componentId());
     assertEquals("good", mShim.discover(null).components().get(1).componentId());
-    assertThrows(ComponentFailedException.class, () -> mShim.describe(ref("bad")));
-    assertThrows(ComponentFailedException.class, () -> mShim.start(ref("bad"), cfg(1, 5, null)));
+    // ES-D39 point 1: the reason names the JAR, the component and the rule
+    ComponentFailedException described = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref("bad")));
+    assertTrue(described.reason().contains("Plbad.jar") && described.reason().contains("'bad'")
+      && described.reason().contains("ordered"), described.reason());
+    ComponentFailedException started = assertThrows(ComponentFailedException.class,
+      () -> mShim.start(ref("bad"), cfg(1, 5, null)));
+    assertTrue(started.reason().contains("Plbad.jar") && started.reason().contains("'bad'")
+      && started.reason().contains("ordered"), started.reason());
     assertEquals(values(1, 5, null), mShim.describe(ref("good")).capabilities());
   }
 
@@ -163,7 +169,7 @@ class JarShimRulesTest {
   }
 
   @Test
-  void es_d25_an_answer_that_breaks_a_rule_fails_restart() throws Exception {
+  void es_d25_an_answer_that_breaks_a_rule_fails_restart_and_removes_the_instance() throws Exception {
     jar("good", "low=1,high=5");
     shim();
     InstanceRef started = mShim.start(ref("good"), cfg(2, 3, "x"));
@@ -175,7 +181,8 @@ class JarShimRulesTest {
     finally {
       System.clearProperty("tengri.es_d25.break");
     }
-    assertEquals(values(2, 3, "x"), mShim.running().get(0).capabilities());
+    // JH-D69 point 1: the old object was closed, so the failed restart removed the instance
+    assertTrue(mShim.running().isEmpty());
   }
 
   @Test

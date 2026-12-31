@@ -262,19 +262,21 @@ class HttpShimRequiresTest {
   }
 
   @Test
-  void jp_d14_a_requires_class_that_is_missing_or_is_not_a_service_makes_the_file_malformed() throws Exception {
+  void jp_d14_a_requires_class_that_is_missing_or_is_not_a_service_makes_a_failing_candidate() throws Exception {
     host(Map.of("baseUrl", "http://localhost:1"));
-    instance("[{component: svc, javaInterface: no.such.Service}]");
-    assertTrue(mShim.discover(null).components().isEmpty(), "a class that is not found");
-    instance("[{component: svc, javaInterface: " + TextToSpeech.class.getName() + "}]");
-    assertTrue(mShim.discover(null).components().isEmpty(), "a contract that is not Service");
-    instance("[{component: svc}]");
-    assertTrue(mShim.discover(null).components().isEmpty(), "no javaInterface");
-    instance("{component: svc}");
-    assertTrue(mShim.discover(null).components().isEmpty(), "requires is not a list");
-    instance(requires(", shared: maybe"));
-    assertTrue(mShim.discover(null).components().isEmpty(), "shared is not a boolean");
-    instance(requires(""));
+    String[][] broken = {{"[{component: svc, javaInterface: no.such.Service}]", "a class that is not found"},
+      {"[{component: svc, javaInterface: " + TextToSpeech.class.getName() + "}]", "a contract that is not Service"},
+      {"[{component: svc}]", "no javaInterface"}, {"{component: svc}", "requires is not a list"},
+      {requires(", shared: maybe"), "shared is not a boolean"}};
+    for (String[] b : broken) {
+      ComponentRef ref = instance(b[0]);
+      assertEquals(1, mShim.discover(null).components().size(), b[1]);
+      ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref), b[1]);
+      assertTrue(ex.reason().contains("tts.yaml"), ex.reason());
+      assertThrows(ComponentFailedException.class, () -> mShim.start(ref, cfg()), b[1]);
+    }
+    ComponentRef ok = instance(requires(""));
     assertEquals(1, mShim.discover(null).components().size());
+    assertEquals(ok.componentId(), mShim.describe(ok).component().componentId());
   }
 }

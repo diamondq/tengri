@@ -44,6 +44,20 @@ class DeclaredDependencyTest {
     final Set<String> failing = new HashSet<>();
     final List<String> order = new ArrayList<>();
     final Map<String, ComponentConfig> configOf = new java.util.HashMap<>();
+    /** The components whose object is not an instance of their contract class (JH-D55). */
+    final Set<String> wrong = new HashSet<>();
+    boolean failReconfigure;
+    /** When set, each start makes a handle first, as the shim of a Tengri aware component does (JH-D58). */
+    java.util.function.Supplier<TengriHandleControl> handleMaker;
+    final List<TengriHandleControl> handlesMade = new ArrayList<>();
+
+    @Override
+    public void reconfigure(InstanceRef instance, ComponentConfig config) {
+      if (failReconfigure) {
+        throw new IllegalStateException("boom reconfigure");
+      }
+      super.reconfigure(instance, config);
+    }
 
     DepShim() {
       super("i");
@@ -57,12 +71,18 @@ class DeclaredDependencyTest {
 
     @Override
     public InstanceRef start(ComponentRef component, ComponentConfig config) throws ComponentFailedException {
+      if (handleMaker != null) {
+        handlesMade.add(handleMaker.get());
+      }
       if (failing.contains(component.componentId())) {
         throw new ComponentFailedException(component.componentId(), "boom " + component.componentId());
       }
       order.add(component.componentId());
       configOf.put(component.componentId(), config);
       InstanceRef made = super.start(component, config);
+      if (wrong.contains(component.componentId())) {
+        objects.put(made.instanceId(), "not a greeter");
+      }
       if (CONSUMER.equals(component.contractId())) {
         objects.put(made.instanceId(), (Consumer) () -> "consumer");
       }
@@ -229,6 +249,112 @@ class DeclaredDependencyTest {
     TengriImpl tengri = host(shim);
     TengriException e = assertThrows(TengriException.class, () -> acquireConsumer(tengri, new ComponentConfig(Map.of())));
     assertEquals("dep", assertInstanceOf(ConfigInvalidException.class, e.getCause()).entry());
+  }
+
+  /** A handle that the consumer would hold: bound to the entries of the consumer and a config. */
+  private static TengriHandle handleOf(TengriImpl tengri, DepShim shim, ComponentConfig config) {
+    TengriHandleControl control = tengri.newHandle();
+    control.bind(shim.entriesOf.get("cons"), config);
+    return control.handle();
+  }
+
+  @Test
+  void jh_d68_the_handle_gives_the_proxy_of_a_value_the_host_filled() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    acquireConsumer(tengri, new ComponentConfig(Map.of()));
+    TengriHandle handle = handleOf(tengri, shim, shim.configOf.get("cons"));
+    Greeter proxy = handle.dependency("dep", Greeter.class);
+    assertEquals(tengri.instanceById("fake:i1").orElseThrow().instance(), proxy);
+    assertEquals("fake:i1", shim.configOf.get("cons").settings().get("dep"), "the config keeps the instance id as text");
+  }
+
+  @Test
+  void jh_d68_the_handle_gives_the_proxy_of_a_value_of_the_caller() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> other = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    TengriHandle handle = handleOf(tengri, shim, new ComponentConfig(Map.of("dep", other.ref().instanceId())));
+    assertEquals(other.instance(), handle.dependency("dep", Greeter.class));
+  }
+
+  @Test
+  void jh_d68_an_entry_that_is_not_an_instance_entry_of_the_component_is_an_invalid_call() {
+    DepShim shim = shim();
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, "(componentId=prov)", null, true),
+      new ConfigEntryDescription("name", "A name", ConfigEntryKind.text, false, false, null, null, null, null)));
+    TengriImpl tengri = host(shim);
+    TengriHandle handle = handleOf(tengri, shim, new ComponentConfig(Map.of("name", "x")));
+    assertThrows(TengriInvalidCallException.class, () -> handle.dependency("name", Greeter.class));
+    assertThrows(TengriInvalidCallException.class, () -> handle.dependency("nothing", Greeter.class));
+    assertThrows(TengriInvalidCallException.class, () -> handle.dependency(null, Greeter.class));
+  }
+
+  @Test
+  void jh_d68_a_class_that_is_not_the_contract_of_the_entry_is_an_invalid_call() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    TengriHandle handle = handleOf(tengri, shim, new ComponentConfig(Map.of("dep", "fake:i1")));
+    assertThrows(TengriInvalidCallException.class, () -> handle.dependency("dep", Consumer.class));
+    assertThrows(TengriInvalidCallException.class, () -> handle.dependency("dep", TengriHostApiTest.Plain.class));
+    assertThrows(TengriInvalidCallException.class, () -> handle.dependency("dep", null));
+  }
+
+  @Test
+  void jh_d68_a_new_config_gives_the_proxy_of_the_new_value() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> first = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    InstanceEntry<Greeter> second = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    TengriHandleControl control = tengri.newHandle();
+    control.bind(shim.entriesOf.get("cons"), new ComponentConfig(Map.of("dep", first.ref().instanceId())));
+    assertEquals(first.instance(), control.handle().dependency("dep", Greeter.class));
+    control.bind(shim.entriesOf.get("cons"), new ComponentConfig(Map.of("dep", second.ref().instanceId())));
+    assertEquals(second.instance(), control.handle().dependency("dep", Greeter.class));
+  }
+
+  @Test
+  void jh_d70_a_provider_that_stopped_before_the_first_call_still_gives_its_proxy() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> provider = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    TengriHandle handle = handleOf(tengri, shim, new ComponentConfig(Map.of("dep", provider.ref().instanceId())));
+    tengri.finder(Greeter.class).stop(provider);
+    Greeter proxy = handle.dependency("dep", Greeter.class);
+    // the fake shim's object is no stable proxy; the error of the next call is in DependencyHandleTest
+    assertEquals(provider.instance(), proxy);  }
+
+  @Test
+  void jh_d70_an_entry_with_no_value_gives_null() {
+    DepShim shim = shim();
+    shim.entriesOf.put("cons", List.of(dependency(GREETER, null, null, false)));
+    TengriImpl tengri = host(shim);
+    TengriHandle handle = handleOf(tengri, shim, new ComponentConfig(Map.of()));
+    assertNull(handle.dependency("dep", Greeter.class));
+  }
+
+  @Test
+  void jh_d70_a_rebind_after_a_reconfigure_gives_the_proxy_of_the_new_value() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    InstanceEntry<Greeter> first = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    InstanceEntry<Greeter> second = tengri.finder(Greeter.class).acquire("(componentId=prov)", StartPolicy.ALWAYS).orElseThrow();
+    TengriHandleControl control = tengri.newHandle();
+    control.bind(shim.entriesOf.get("cons"), new ComponentConfig(Map.of("dep", first.ref().instanceId())));
+    tengri.finder(Greeter.class).stop(first);
+    assertEquals(first.instance(), control.handle().dependency("dep", Greeter.class), "the proxy stays until the next bind");
+    control.bind(shim.entriesOf.get("cons"), new ComponentConfig(Map.of("dep", second.ref().instanceId())));
+    assertEquals(second.instance(), control.handle().dependency("dep", Greeter.class));
+  }
+
+  @Test
+  void jh_d68_a_closed_handle_raises_an_illegal_state() {
+    DepShim shim = shim();
+    TengriImpl tengri = host(shim);
+    TengriHandleControl control = tengri.newHandle();
+    control.bind(shim.entriesOf.get("cons"), new ComponentConfig(Map.of("dep", "fake:i1")));
+    control.close();
+    assertThrows(IllegalStateException.class, () -> control.handle().dependency("dep", Greeter.class));
   }
 
   private static void collect(Throwable error, StringBuilder into) {

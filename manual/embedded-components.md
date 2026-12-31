@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10, JE-I18, JH-D69, JH-I91, JH-D68, JH-I93, JH-D70 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -54,10 +54,14 @@ with the config that the instance had; `reconfigure` calls the factory with the 
 unless the object takes the config in place (see "A component that takes its config in place"). Both swap the object
 behind the stable proxy, so the host keeps the same instance (see "The stable proxy"). If the factory throws in
 `reconfigure`, the instance keeps its old object and config and the call fails. If it throws in `restart`, the old
-object is already closed: the call fails with `ComponentFailed`, the instance stays in `running()` with no object (a call
-on its instance raises `IllegalStateException` at once), and `stop` removes it. A factory that returns one object
+object is already closed: the call fails with `ComponentFailed` and the instance is removed as `stop` removes it (JH-D69): it leaves `running()`,
+a call on its object raises `IllegalStateException` at once, its handle and children are closed, `restart` and
+`reconfigure` of its `InstanceRef` raise `InstanceNotFound`, and `stop` of it raises no error. Acquire a new instance
+after you fix the cause. A `restart` that fails before the old object is closed (the running calls do not finish in
+time) keeps the old object and the instance. A factory that returns one object
 gives that object again after a `reconfigure` and it is not closed; a `restart` has closed it before it asked the
-factory. `describe` returns the entries and the capability values of the
+factory. One object is behind one instance at a time (see "Exporting an object"): a factory that returns an object that
+another running instance holds fails the call. `describe` returns the entries and the capability values of the
 registration; the shim itself has no entries, so `configShim` of an empty config succeeds.
 
 ## Capabilities of an instance
@@ -73,13 +77,25 @@ replaces the whole set of the values of the instance, with no merge; `running()`
 see the answer. When the method returns `null`, or the object does not implement the interface, the values of the
 registration stand, also after an earlier answer. The host adds `componentId` itself, so an answer never holds it. If the call throws,
 `start` fails with `ComponentFailedException` and no instance is made, and a failed `reconfigure` keeps the old object,
-config and values (a failed `restart` leaves the instance with no object, see "The factory and the config").
+config and values (a failed `restart` removes the instance, see "The factory and the config").
 
 ## Auto start
 
 A component with `autoStart` is started once with an empty `ComponentConfig`, so the defaults of its entries must be enough:
 when the shim is configured at `build()`, or, for a component registered later, when it is registered. The instance is in
-`running()`. A factory that fails is a logged warning, and the component stays registered.
+`running()`.
+
+A failed auto start does not stop `build()`, and the component stays registered and listed. What happens next depends
+on the failure:
+
+- A fault, such as a factory that throws or a config that is not valid with the empty config, makes the component a failing
+  candidate. It is logged as a warning, and `describe` and `start` of it raise `ComponentFailed` with the cause. Remove
+  the component and register a fixed one to replace it.
+- An I/O failure (an `IOException` or an `UncheckedIOException` in the cause) is transient. It is logged as a warning,
+  the component stays as it is, and the next `start` tries again.
+
+`register` of a component whose capabilities break the rules of its contract raises `TengriInvalidCallException` at the
+registration, and the component is not registered.
 
 ## Closing the object
 
@@ -102,8 +118,17 @@ tengri.export(Greeter.class, config -> new PerUserGreeter(config), List.of(entry
 ```
 
 - The first two forms are `autoStart` (so that `find` sees the export), with `ownsObject` false (the host owns the object
-  and a stop never closes it) and no config entries. The factory returns the object, so every instance over it, such as
-  the ones that `acquire` with `StartPolicy.ALWAYS` makes, shares it.
+  and a stop never closes it) and no config entries. The factory returns the object.
+- An object has one instance (`JE-D9`). The export is started by itself, so a second `start` of it, such as an `acquire`
+  with `StartPolicy.ALWAYS`, raises `ComponentFailed` that names the component, the object and the running instance, and
+  no instance is made. The end of the instance of an exported object ends the export (`JE-D10`): the component is
+  removed as `removeEmbeddedComponent` removes it, so a later `start` of it raises `ComponentNotFound`, and the same
+  object can be exported afresh under its id, which is free again. The stop of an instance of a factory component keeps
+  the component. Exporting an object that another export already holds raises
+  `TengriInvalidCallException` at the call, on the builder and on the Tengri object. The same rule holds for a factory of
+  any component: a `start`, a `restart` or a `reconfigure` whose factory returns an object that is behind another running
+  instance raises `ComponentFailed` that names that instance (a failed `restart` removes the instance as any failed
+  `restart` does, and a failed `reconfigure` keeps the old object).
 - The optional name is the component id, otherwise the contract id. The optional map gives capability values, which tell
   apart two exports of one contract. A taken id raises a `TengriException`.
 - The factory form is for an object made per user: each `start` calls the factory, `autoStart` is false and `ownsObject`
@@ -112,7 +137,7 @@ tengri.export(Greeter.class, config -> new PerUserGreeter(config), List.of(entry
 - The result is an ordinary embedded component: `find` and `acquire` see it, a declared entry (`EO-D42`) can name it, and a
   consumer gets a proxy of it. Nothing is scanned.
 - `export` checks at the call, as a fault of the host's code: a contract without `@Contract`, an object that is not an
-  instance of the contract, an empty name and a taken id each raise `TengriInvalidCallException`. The result of a factory
+  instance of the contract, an empty name, a taken id and an object that another export holds each raise `TengriInvalidCallException`. The result of a factory
   is checked at each `start`, which raises `ComponentFailed`.
 - `export` (on the builder and on the Tengri object) returns a `TengriExport` with the `componentId()` and a `close()` that raises no checked error. `close()`
   removes the component: it stops the running instances first, so a consumer that holds a proxy gets the error of an
@@ -214,6 +239,32 @@ translator.withModel("fr");                         // a new plain object: Compo
 
 The test `EmbeddedShimResultTest` in `tengri-java-shim-embedded` runs these cases.
 
+## A component gets the proxy of a declared dependency
+
+An embedded component may declare an `instance` entry (with a `contractId` and a `filter`) in its `entries`. The value in
+the `ComponentConfig` that the factory gets is the instance id, as text (JH-D68). To use the provider, the object that the
+factory makes implements `TengriHandleAware` and asks its handle for the proxy:
+
+```java
+EmbeddedComponent.of("consumer", Api.class, null, List.of(dependencyEntry), false, true, config -> new Consumer(config));
+// in Consumer, which implements TengriHandleAware:
+public void attach(TengriHandle handle) {
+  greeter = handle.dependency("dep", Greeter.class);   // the entry name and the contract of the entry
+}
+```
+
+- `dependency(entry, contract)` gives the proxy of the instance that the entry names in the current config, whether the
+  caller gave the value or the host filled it. Read it in `attach` or later, never in the factory.
+- It raises `TengriInvalidCallException` for a name that is not an `instance` entry of the component, and for a class that
+  is not the contract of the entry. It gives null for an entry that has no value in the config.
+- After a `reconfigure` it gives the proxy of the new value. An object that takes its config in place
+  (`TengriReconfigurable`) asks again; one that the factory makes again gets `attach` with the new config.
+- The handle takes the proxy of each `instance` entry that has a value when the host binds the config to it, before
+  `attach` and before a `reconfigure`, and `dependency` gives that proxy until the next bind. A provider that stops later
+  still gives its proxy, and the next call through it raises `IllegalStateException`, the error of an instance that is gone.
+
+The test `DependencyHandleTest` in `tengri-java-integration-test` runs these cases with a consumer of this shim.
+
 ## A component with an any
 
 An `any` of the schema is an `Object` in Java (JH-D32). The embedded shim checks its tag on each call, so that an
@@ -268,8 +319,8 @@ stable proxy and closes the old one. The proxy does not implement `TengriReconfi
 
 The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side, and `EmbeddedShimSwapTest`
 (`jh_d41_*`, `jh_d42_*`) in `tengri-java-shim-embedded` runs the embedded shim: the same object after `restart` and
-`reconfigure`, a running call that finishes on the old object before it closes, `restart` that closes first and leaves no
-object when it fails, and `reconfigure` in place.
+`reconfigure`, a running call that finishes on the old object before it closes, `restart` that closes first and removes the
+instance when it fails (`jh_d69_*`), and `reconfigure` in place.
 
 ## Notes for a host and its tests
 

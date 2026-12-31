@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
 import com.diamondq.tengri.shim.http.lib.BoomChildException;
@@ -115,11 +116,15 @@ class HttpShimErrorNamesTest {
   }
 
   @Test
-  void jh_d46_a_file_with_a_short_contract_id_is_skipped() throws Exception {
+  void jh_d46_a_file_with_a_short_contract_id_makes_discover_raise() throws Exception {
     Files.writeString(mTemp.resolve("short.yaml"), "componentId: short\ncontractId: ImportedErrorsApi\nbinding: {}\n",
       StandardCharsets.UTF_8);
     Files.writeString(mTemp.resolve("full.yaml"), "componentId: full\ncontractId: " + ID + "\nbinding: {}\n",
       StandardCharsets.UTF_8);
+    com.diamondq.tengri.shim.DiscoverFailedException ex = assertThrows(com.diamondq.tengri.shim.DiscoverFailedException.class,
+      () -> mShim.discover(null));
+    assertTrue(ex.reason().contains("short.yaml") && !ex.reason().contains("full.yaml"), ex.reason());
+    Files.delete(mTemp.resolve("short.yaml"));
     var components = mShim.discover(null).components();
     assertEquals(1, components.size());
     assertEquals("full", components.get(0).componentId());

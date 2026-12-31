@@ -110,8 +110,38 @@ class ProcessShimCallTest {
     return printed.isEmpty() ? List.of() : List.of(printed.split("\u001f", -1));
   }
 
+  /** Whether the file is listed and a usable component: a broken file is listed, and its {@code describe} fails (EO-D47). */
+  /** Asserts that the file is a failing candidate: listed, with a {@code describe} and a {@code start} that fail (JX-D13). */
+  private void assertFailing(String id, String... reasonParts) throws Exception {
+    ComponentRef ref = null;
+    for (ComponentRef p : mShim.discover(null).components())
+      if (p.componentId().equals(id)) ref = p;
+    assertTrue(ref != null, "listed: " + id);
+    final ComponentRef found = ref;
+    com.diamondq.tengri.shim.ComponentFailedException described = assertThrows(
+      com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.describe(found));
+    com.diamondq.tengri.shim.ComponentFailedException started = assertThrows(
+      com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.start(found, new ComponentConfig(Map.of())));
+    for (com.diamondq.tengri.shim.ComponentFailedException ex : List.of(described, started)) {
+      assertEquals(id, ex.componentId());
+      assertTrue(ex.reason().contains(id + ".yaml"), ex.reason());
+      for (String part : reasonParts)
+        assertTrue(ex.reason().contains(part), ex.reason());
+    }
+  }
+
   private boolean loads(String id) throws Exception {
-    return mShim.discover(null).components().stream().anyMatch(p -> p.componentId().equals(id));
+    for (ComponentRef p : mShim.discover(null).components()) {
+      if (!p.componentId().equals(id)) continue;
+      try {
+        mShim.describe(p);
+        return true;
+      }
+      catch (com.diamondq.tengri.shim.ComponentFailedException ex) {
+        return false;
+      }
+    }
+    return false;
   }
 
   private static Map<String, String> envOf(String printed) {
@@ -167,7 +197,7 @@ class ProcessShimCallTest {
   }
 
   @Test
-  void ex_d5_a_placeholder_of_an_optional_parameter_outside_a_group_skips_the_file() throws Exception {
+  void ex_d5_a_placeholder_of_an_optional_parameter_outside_a_group_is_a_failing_candidate() throws Exception {
     // a Boolean and a Long are only made for an optional value
     write("opt1", javaInterface(), method("run", args("args", "\"{flag}\"")));
     write("opt2", javaInterface(), method("run", args("args", "\"--n={number}\"")));
@@ -180,13 +210,12 @@ class ProcessShimCallTest {
     write("good", javaInterface(), method("run", args("args", "{when: flag, args: [\"{first}\"]}", "{when: number, "
       + "args: [\"{number}\"]}")));
     for (String id : List.of("opt1", "opt2", "opt3", "opt4", "opt5"))
-      assertFalse(loads(id), id);
+      assertFailing(id, "optional");
     assertTrue(loads("good"));
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("opt1", "com.diamondq.tengri.test.Tool")));
   }
 
   @Test
-  void ex_d5_other_binding_errors_found_at_load_skip_the_file() throws Exception {
+  void ex_d5_other_binding_errors_found_at_load_are_failing_candidates() throws Exception {
     write("unknown", javaInterface(), method("ids", args("args", "\"{nope}\"")));
     write("port", javaInterface(), method("ids", args("args", "\"{port}\"")));
     write("group", javaInterface(), method("ids", args("args", "{when: nope, args: [x]}")));
@@ -199,7 +228,7 @@ class ProcessShimCallTest {
     write("fine", javaInterface(), method("ids", args("args", "\"{value}\"")));
     for (String id : List.of("unknown", "port", "group", "both", "number", "envname", "badstdin", "badresult",
       "badlimit"))
-      assertFalse(loads(id), id);
+      assertFailing(id);
     assertTrue(loads("fine"));
   }
 
@@ -286,9 +315,10 @@ class ProcessShimCallTest {
   }
 
   @Test
-  void ex_d2_a_cwd_from_a_parameter_skips_the_file() throws Exception {
+  void ex_d2_a_cwd_from_a_parameter_is_a_failing_candidate() throws Exception {
     write("paramcwd", javaInterface(), method("ids", args("args"), "cwd: \"{value}\""));
     assertFalse(loads("paramcwd"));
+    assertFailing("paramcwd", "cwdFromParameter");
   }
 
   // ---- JX-D6: cwdFromParameter ----
@@ -302,11 +332,11 @@ class ProcessShimCallTest {
   }
 
   @Test
-  void jx_d6_without_the_opt_in_the_file_is_skipped() throws Exception {
+  void jx_d6_without_the_opt_in_the_file_is_a_failing_candidate() throws Exception {
     write("noopt", javaInterface(), method("ids", args("cwd"), "cwd: \"{value}\""));
-    assertFalse(loads("noopt"));
-    write("false", javaInterface(), method("ids", args("cwd"), "cwd: \"{value}\"", "cwdFromParameter: false"));
-    assertFalse(loads("false"));
+    assertFailing("noopt", "cwdFromParameter");
+    write("nooptfalse", javaInterface(), method("ids", args("cwd"), "cwd: \"{value}\"", "cwdFromParameter: false"));
+    assertFailing("nooptfalse", "cwdFromParameter");
   }
 
   @Test

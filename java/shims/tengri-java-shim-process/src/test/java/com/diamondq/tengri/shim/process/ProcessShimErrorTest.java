@@ -93,8 +93,38 @@ class ProcessShimErrorTest {
     return (ToolApi) mShim.resolve(instance);
   }
 
+  /** Asserts that the file is a failing candidate: listed, with a {@code describe} and a {@code start} that fail (JX-D13). */
+  private void assertFailing(String id, String... reasonParts) throws Exception {
+    ComponentRef ref = null;
+    for (ComponentRef p : mShim.discover(null).components())
+      if (p.componentId().equals(id)) ref = p;
+    assertTrue(ref != null, "listed: " + id);
+    final ComponentRef found = ref;
+    com.diamondq.tengri.shim.ComponentFailedException described = assertThrows(
+      com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.describe(found));
+    com.diamondq.tengri.shim.ComponentFailedException started = assertThrows(
+      com.diamondq.tengri.shim.ComponentFailedException.class, () -> mShim.start(found, new ComponentConfig(Map.of())));
+    for (com.diamondq.tengri.shim.ComponentFailedException ex : List.of(described, started)) {
+      assertEquals(id, ex.componentId());
+      assertTrue(ex.reason().contains(id + ".yaml"), ex.reason());
+      for (String part : reasonParts)
+        assertTrue(ex.reason().contains(part), ex.reason());
+    }
+  }
+
+  /** Whether the file is listed and a usable component: a broken file is listed, and its {@code describe} fails (EO-D47). */
   private boolean loads(String id) throws Exception {
-    return mShim.discover(null).components().stream().anyMatch(p -> p.componentId().equals(id));
+    for (ComponentRef p : mShim.discover(null).components()) {
+      if (!p.componentId().equals(id)) continue;
+      try {
+        mShim.describe(p);
+        return true;
+      }
+      catch (com.diamondq.tengri.shim.ComponentFailedException ex) {
+        return false;
+      }
+    }
+    return false;
   }
 
   private static String fail(String code, String stderr) {
@@ -250,12 +280,12 @@ class ProcessShimErrorTest {
     write("extra2", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [], error: BadInput}"));
     write("good", method("failing", args("args", "x"), "stderr: {policy: error-if-nonempty, error: BadInput}"));
     for (String id : List.of("noerror", "extra", "extra2"))
-      assertFalse(loads(id), id);
+      assertFailing(id);
     assertTrue(loads("good"));
   }
 
   @Test
-  void ex_d9_a_match_that_is_not_portable_skips_the_file() throws Exception {
+  void ex_d9_a_match_that_is_not_portable_is_a_failing_candidate() throws Exception {
     List<String> bad = List.of("(unclosed", "(?<=a)b", "(?<!a)b", "(a)\\1", "(?>a+)b", "a++", "a*+", "a?+",
       "a{2,3}+", "(?<n>a)\\k<n>");
     int i = 0;
@@ -265,19 +295,19 @@ class ProcessShimErrorTest {
     write("good", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [{match: 'a+?b|[+]+\\+|"
       + "(?:x)+|(?i)y{2}|(?<n>z)', error: BadInput}]}"));
     for (int k = 0; k < bad.size(); k++)
-      assertFalse(loads("bad" + k), bad.get(k));
+      assertFailing("bad" + k);
     assertTrue(loads("good"));
   }
 
   @Test
-  void ex_d9_a_malformed_stderr_or_exit_codes_skips_the_file() throws Exception {
+  void ex_d9_a_malformed_stderr_or_exit_codes_is_a_failing_candidate() throws Exception {
     write("policy", method("failing", args("args", "x"), "stderr: {policy: shout}"));
     write("nomatch", method("failing", args("args", "x"), "stderr: {policy: patterns, patterns: [{error: BadInput}]}"));
     write("nopatterns", method("failing", args("args", "x"), "stderr: {policy: patterns}"));
     write("badcode", method("failing", args("args", "x"), "exitCodes: {errors: {seven: BadInput}}"));
     write("badname", method("failing", args("args", "x"), "exitCodes: {errors: {7: [BadInput]}}"));
     for (String id : List.of("policy", "nomatch", "nopatterns", "badcode", "badname"))
-      assertFalse(loads(id), id);
+      assertFailing(id);
   }
 
   // ---- JX-D7: the error classes ----
@@ -383,7 +413,7 @@ class ProcessShimErrorTest {
   }
 
   @Test
-  void ex_d13_an_invalid_path_or_a_message_with_another_policy_skips_the_file() throws Exception {
+  void ex_d13_an_invalid_path_or_a_message_with_another_policy_is_a_failing_candidate() throws Exception {
     write("badpath", method("failing", args("args", "x"), "stderr: {policy: error-if-nonempty, error: BadInput, "
       + "message: [a]}"));
     write("ignore", method("failing", args("args", "x"), "stderr: {policy: ignore, message: a}"));
@@ -391,12 +421,12 @@ class ProcessShimErrorTest {
     write("good", method("failing", args("args", "x"), "stderr: {policy: error-if-nonempty, error: BadInput, "
       + "message: a.b}"));
     for (String id : List.of("badpath", "ignore", "patterns"))
-      assertFalse(loads(id), id);
+      assertFailing(id);
     assertTrue(loads("good"));
   }
 
   @Test
-  void ex_d10_a_message_that_is_not_a_dotted_path_or_an_unknown_key_skips_the_file() throws Exception {
+  void ex_d10_a_message_that_is_not_a_dotted_path_or_an_unknown_key_is_a_failing_candidate() throws Exception {
     write("badpath", method("failing", args("args", "x"), "exitCodes: {errors: {7: {error: BadInput, message: [a]}}}"));
     write("badkey", method("failing", args("args", "x"), "exitCodes: {errors: {7: {error: BadInput, other: a}}}"));
     write("noname", method("failing", args("args", "x"), "exitCodes: {errors: {7: {message: a}}}"));
@@ -404,7 +434,7 @@ class ProcessShimErrorTest {
       + "error: BadInput, message: 5}]}"));
     write("good", method("failing", args("args", "x"), "exitCodes: {errors: {7: {error: BadInput, message: a.b}}}"));
     for (String id : List.of("badpath", "badkey", "noname", "badpatternpath"))
-      assertFalse(loads(id), id);
+      assertFailing(id);
     assertTrue(loads("good"));
   }
 

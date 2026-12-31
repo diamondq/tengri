@@ -340,7 +340,7 @@ Summary: JX-I22 Status: done Blocked By: Desc: In the commands of a handle, `{in
 
 ### JX-I23 The process shim runs the discovery command of a service
 
-Summary: JX-I23 Status: todo Blocked By: Desc: The process shim runs `discover` after the `ready` check of a service and fills `{found.<name>}` in its `exports`.
+Summary: JX-I23 Status: done Blocked By: Desc: The process shim runs `discover` after the `ready` check of a service and fills `{found.<name>}` in its `exports`.
 
 - *Covers:* `EX-D21`, `EX-D22`
 - *Deliverables:*
@@ -350,7 +350,71 @@ Summary: JX-I23 Status: todo Blocked By: Desc: The process shim runs `discover` 
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the process shim
 - *Implementation Item Dependencies:* `JX-I18`
-- *Evidence:*
+- *Evidence:* `BindingCheck.checkDiscover` in `java/shims/tengri-java-shim-process` checks `discover` (`args`, `env`, `cwd`, `timeoutSeconds`, `values` of exactly one of `match`, with a portable regex that has a capture group, and `path`) and lets `exports` use `{found.<name>}` of a name in `values` only (anywhere else it is refused, so the file is skipped); `ServiceProcess.discover` runs it with the resolved program after `ready` on each launch (also a restart and an `on-failure` relaunch), reads stdout by `match` or `path`, fails `start` with the tail for a non-zero exit, a timeout or a missing value, and fills `exports` afterwards. `ProcessShimDiscoverTest` (`ex_d21_*`, `ex_d22_*`) and the section "`discover`" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
+### JX-I24 A discover value name that YAML reads as a boolean is refused with a hint to quote it
+
+Summary: JX-I24 Status: done Blocked By: Desc: A name in `discover` `values` that YAML reads as a boolean (`on`, `off`, `yes`, `no`) makes the load warning say to write the name in quotes.
+
+- *Covers:* `EX-D22`
+- *Deliverables:*
+  - Code: `BindingCheck.checkDiscover` tells a non-text name from a name that is not plain, and says to quote it
+  - Unit tests: a bare `on`, `off`, `yes` and `no` is refused with the hint, and the quoted name loads (`ex_d22_*`)
+  - Manual: `manual/process-binding.md` tells the author to quote such a name
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I23`
+- *Evidence:* `BindingCheck.checkDiscover` refuses a `values` name that is not text and says that YAML reads it as a boolean and that the name is to be written in quotes; `ProcessShimDiscoverTest` has `ex_d22_a_value_name_that_yaml_reads_as_a_boolean_is_refused_with_a_hint_to_quote_it` (bare `on`, `off`, `yes`, `no` refused with the hint, the quoted name loads) and the section "`discover`" of `manual/process-binding.md` says to quote such a name; passed with `./mvnw.cmd -q install` for the process shim
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
+### JX-I27 The process shim keeps a broken file as a failing candidate
+
+Summary: JX-I27 Status: done Blocked By: Desc: The process shim lists a broken component file and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, and reports and rereads an unreadable file, in place of skipping and ignoring with a logged warning.
+
+- *Covers:* `JX-D13`, `EX-D23`, `EO-D47`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and is broken (no `binding` map with `methods` or `service`, both of them, a `cwd` placeholder that names a parameter without `cwdFromParameter`, a placeholder of an optional parameter outside a group, `error-if-nonempty` without `error`, a `match` that is not portable, a nested method with a parameter named `handle`, a `{found.<name>}` outside `exports` or a name that `values` lacks, a `report` beside `service`, a duplicate id that loses with another contract id) is listed, and `describe` and `start` raise `ComponentFailed` that names the file, the component and the fault; a file with no component id or contract id, and a `*.yaml` file with no descriptor, make `discover` raise `DiscoverFailed` that names the file; an unreadable file or folder goes to the listener (`JH-D54`) and is read again at the next scan
+  - Unit tests: each fault above (`jx_d13_*`, `ex_d23_*`); the existing tests of the shim that expect a skip or an ignore now expect a failing candidate or a raise (to list in the Evidence)
+  - Manual: `manual/process-binding.md` says that a broken file is a failing candidate, what makes `discover` raise, and that `report` beside `service` is refused
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JT-I13`, `JX-I23`
+- *Evidence:* `ProcessShim` keeps a `fault` text on a `ComponentDef` and keys components by component id and contract id (the seed too). A file that gives a valid component id and a full contract id and is broken (no `binding` map, both or neither of `methods` and `service`, and every fault that `BindingCheck` throws: a `cwd` placeholder of a parameter without `cwdFromParameter`, a placeholder of an optional parameter outside a group, `error-if-nonempty` without `error`, a `match` that is not portable, a nested method with a parameter named `handle`, a `{found.<name>}` outside `exports` or of a name that `values` lacks, a `report` beside `service` (now refused in `BindingCheck.check`, with the key `report` in the reason), a `defaults` or `capabilities` of the wrong form, capabilities that break a contract rule, a duplicate id that loses with another contract id) is listed, and `describe` and `start` raise `ComponentFailed` with a reason that names the file, the component and the fault. A file with no usable component id or contract id (also a short contract id), and a YAML file that is not valid, not a map or not UTF-8 text, are collected and make `discover` raise `DiscoverFailed` naming each file. A folder or file that throws `IOException` goes to `tengri.listener().unreadable` at `discover` (a logged warning with no Tengri attached), is not cached and is read again at the next scan. A duplicate with the same id and contract id was left to `P-C39` then and is now a failing candidate (`JX-I29`). Tests: the new `ProcessShimFaultTest` (`ex_d23_*`, `jx_d13_*`, `eo_d47_*`: each fault, `DiscoverFailed` for each unnamed file, a losing duplicate with another contract id, an unreadable file and an unreadable folder that become readable); and these tests now expect a failing candidate or a raise instead of a skip or an ignore (renamed where the name said skip): `ProcessShimTest.jh_d46_a_file_with_a_short_contract_id_is_skipped` (now `..._makes_discover_raise`), `jx_d1_a_malformed_file_is_skipped_and_the_others_stay` (now `jx_d13_a_file_with_a_component_and_a_contract_id_but_a_fault_is_a_failing_candidate` and `jx_d13_a_file_with_no_descriptor_or_no_component_or_contract_id_makes_discover_raise`), `jx_d1_two_files_with_one_id_the_first_folder_wins`, `jx_d1_two_files_with_one_id_in_one_folder_the_first_file_name_wins` (its short contract id `FromB` is now a full id), `jx_d1_a_file_that_becomes_malformed_is_removed` (now raises `DiscoverFailed`), `ex_d1_a_file_with_neither_methods_nor_service_is_not_a_component`, `jx_d5_a_file_with_both_methods_and_service_is_skipped`, `jx_d5_a_file_with_both_keys_where_one_is_not_a_map_is_skipped`, `jx_d5_a_file_that_gains_the_second_key_is_removed`, `ex_d1_a_file_without_the_binding_is_not_a_component`; `ProcessShimCallTest` (`ex_d5_a_placeholder_of_an_optional_parameter_outside_a_group_*`, `ex_d5_other_binding_errors_found_at_load_*`, `ex_d2_a_cwd_from_a_parameter_*`, `jx_d6_without_the_opt_in_*`); `ProcessShimErrorTest` (`ex_d9_*` three tests, `ex_d13_*`, `ex_d10_*`); `ProcessShimServiceTest` (`ex_d8_load_*` tests, and `ex_d16_a_service_binding_with_a_report_starts_and_gives_the_described_values`, now `ex_d16_a_service_binding_with_a_report_is_a_failing_candidate_that_names_the_key`); `ProcessShimDiscoverTest` (`ex_d22_load_*` two tests); `ProcessShimCapabilitiesTest` (`ex_d15_*_refused_at_load` two tests); `ProcessShimHandleTest.ex_d11_a_nested_method_with_a_placeholder_that_is_no_parameter_*`; `ProcessShimHandleParameterTest` (`ex_d14_*` two tests); `ProcessShimInstanceTest.jx_d2_a_file_with_malformed_defaults_*`; `ProcessShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_*`; `ProcessShimErrorNamesTest.ex_d18_a_file_with_a_short_contract_id_*`. `manual/process-binding.md` is updated. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
+### JX-I28 A component file whose capabilities break a contract rule is a failing candidate
+
+Summary: JX-I28 Status: done Blocked By: Desc: The process shim lists a component file whose capability values break a rule of the contract and fails its `describe` and `start`, in place of leaving it out with a logged warning.
+
+- *Covers:* `ES-D39`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and whose capabilities break a rule of the contract (`ES-D25` point 3) is listed, and `describe` and `start` raise `ComponentFailed` whose reason names the file, the component and the rule
+  - Unit tests: a file that breaks a capability rule is listed and fails `describe` and `start` (`es_d39_*`); the existing test that expects the file to be left out changes (to list in the Evidence)
+  - Manual: `manual/process-binding.md` says what a descriptor that breaks a capability rule does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I27`
+- *Evidence:* No code change was needed: `ProcessShim` already checks the capabilities of a file that gives a valid component id and a full contract id against the rules of the contract and lists a file that breaks one as a failing candidate (made with `JX-I27`), so `describe` and `start` raise `ComponentFailed` and the reason names the file, the component and the rule. The test `ProcessShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` is renamed `es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` and now checks that the reasons of both `describe` and `start` name the file, the component and the rule `ordered`; the section "A broken file" of `manual/process-binding.md` lists a capability that breaks a rule. `./mvnw.cmd -q install` passes from the root.
+- *Known gaps:*
+- *Manual:* `manual/process-binding.md`
+
+### JX-I29 A duplicate component id with the same contract id is a failing candidate
+
+Summary: JX-I29 Status: done Blocked By: Desc: The process shim lists a ref that two files define once, and `describe` and `start` of it raise `ComponentFailed` that names every file, in place of dropping the second file with a logged warning.
+
+- *Covers:* `EO-D52`
+- *Deliverables:*
+  - Code: a component id and contract id that two or more files give is listed once; `describe` and `start` of it raise `ComponentFailed` whose reason names every file that defines it, a broken one too; no file wins; the warning that drops the second file goes
+  - Unit tests: `eo_d52_*` in the process shim tests: two files, three files, a broken first file, and the same id with another contract id (a separate ref, as `EO-D47` says)
+  - Manual: `manual/process-binding.md` says what a duplicate does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the process shim
+- *Implementation Item Dependencies:* `JX-I27`
+- *Evidence:* `ProcessShim.scan` now collects every definition of a ref (component id and contract id) in the order of the folders and file names, a broken one too, and lists a ref with two or more definitions once, as a failing candidate whose reason names every file and says that none wins; the warning that dropped the second file is gone. The same component id with another contract id is still a separate ref (the loser of `JX-D13` point 3 stays a failing candidate). Tests in `ProcessShimFaultTest`: `eo_d52_two_files_with_one_id_and_one_contract_are_listed_once_and_fail` (both folder orders), `eo_d52_three_files_are_all_named`, `eo_d52_a_broken_first_file_is_named_too`, `eo_d52_the_same_id_with_another_contract_id_is_a_separate_ref`. `manual/process-binding.md` says what a duplicate does. The stale known gap of `JX-I27` is cleared. `./mvnw.cmd -q install` passes from the root.
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 
@@ -376,8 +440,12 @@ Coverage rows:
 
 | Decision | Item | Test names |
 |---|---|---|
+| `ES-D39` | `JX-I28` | `es_d39_*` |
+| `JX-D13` | `JX-I27` | `jx_d13_*` |
+| `EX-D23` | `JX-I27` | `ex_d23_*` |
+| `EO-D47` | `JX-I27` | `eo_d47_*` |
 | `EX-D21` | `JX-I23` | `ex_d21_*` |
-| `EX-D22` | `JX-I23` | `ex_d22_*` |
+| `EX-D22` | `JX-I23`, `JX-I24` | `ex_d22_*` |
 | `EO-D37` | `JX-I22` | `eo_d37_*` |
 | `EX-D20` | `JX-I22` | `ex_d20_*` |
 | `EO-D35` | `JX-I10`, `JX-I12`, `JX-I21` | `eo_d35_*` |
@@ -414,3 +482,5 @@ Coverage rows:
 | `EX-D14` | `JX-I15` | `ex_d14_*` |
 | `JH-D35` | `JX-I16` | `jh_d35_*` |
 | `JX-D12` | `JX-I26` | `jx_d12_*` |
+
+| `EO-D52` | `JX-I29` | `eo_d52_*` |

@@ -11,6 +11,7 @@ import com.diamondq.tengri.EmbeddedComponent;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.ComponentFinder;
@@ -230,12 +231,124 @@ class EmbeddedShimTest {
   }
 
   @Test
-  void je_d3_a_factory_that_returns_one_object_shares_it() throws Exception {
+  void je_d3_a_factory_that_returns_one_object_gives_it_to_one_instance_at_a_time() throws Exception {
     Greeter shared = () -> "shared";
     EmbeddedShim shim = configured(
       EmbeddedComponent.of("a", Greeter.class, null, null, false, false, c -> shared));
+    InstanceRef first = shim.start(ref("a"), null);
+    assertSame(shared, TengriProxy.unwrap(shim.resolve(first)));
+    // JE-D9 point 2: it was shared before; now a second instance is refused while the first runs
+    assertThrows(ComponentFailedException.class, () -> shim.start(ref("a"), null));
+    shim.stop(first);
     assertSame(shared, TengriProxy.unwrap(shim.resolve(shim.start(ref("a"), null))));
-    assertSame(shared, TengriProxy.unwrap(shim.resolve(shim.start(ref("a"), null))));
+  }
+
+  // ---- JE-D9: one object is behind one instance ----
+
+  @Test
+  void je_d9_an_object_registered_twice_is_refused_at_the_registration() throws Exception {
+    Greeter object = () -> "one";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    assertThrows(TengriInvalidCallException.class,
+      () -> shim.register(EmbeddedComponent.ofObject(Greeter.class, object, "b", null)));
+    assertEquals(1, shim.discover(null).components().size());
+    // another object is fine
+    shim.register(EmbeddedComponent.ofObject(Greeter.class, (Greeter) () -> "two", "c", null));
+    assertEquals(2, shim.discover(null).components().size());
+  }
+
+  @Test
+  void je_d9_a_factory_that_returns_a_shared_object_at_start_names_the_instance() throws Exception {
+    Greeter shared = () -> "shared";
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, true, c -> shared),
+      EmbeddedComponent.of("b", Greeter.class, null, null, false, true, c -> shared));
+    InstanceRef first = shim.start(ref("a"), null);
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> shim.start(ref("b"), null));
+    assertTrue(ex.reason().contains(first.instanceId()), ex.reason());
+    assertEquals(1, shim.running().size());
+  }
+
+  @Test
+  void je_d9_a_factory_that_returns_a_shared_object_at_restart_and_at_reconfigure_is_refused() throws Exception {
+    Greeter shared = () -> "shared";
+    Greeter own = () -> "own";
+    boolean[] share = {false};
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, false, c -> shared),
+      EmbeddedComponent.of("b", Greeter.class, null, null, false, false, c -> share[0] ? shared : own));
+    InstanceRef first = shim.start(ref("a"), null);
+    InstanceRef other = shim.start(ref("b"), null);
+    share[0] = true;
+    ComponentFailedException reconfigured = assertThrows(ComponentFailedException.class,
+      () -> shim.reconfigure(other, config("x", "y")));
+    assertTrue(reconfigured.reason().contains(first.instanceId()), reconfigured.reason());
+    // the old object stays behind the instance
+    assertEquals("own", ((Greeter) shim.resolve(other)).greet());
+    ComponentFailedException restarted = assertThrows(ComponentFailedException.class, () -> shim.restart(other));
+    assertTrue(restarted.reason().contains(first.instanceId()), restarted.reason());
+    // JH-D69: the failed restart removed the instance
+    assertEquals(1, shim.running().size());
+    // the first instance is untouched, and its own restart gives the same object back
+    shim.restart(first);
+    assertSame(shared, TengriProxy.unwrap(shim.resolve(first)));
+  }
+
+  @Test
+  void je_d9_the_second_start_of_an_exported_object_is_refused() throws Exception {
+    Greeter object = () -> "exported";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    assertEquals(1, shim.running().size());
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> shim.start(ref("a"), null));
+    assertTrue(ex.reason().contains(shim.running().get(0).instanceId()), ex.reason());
+    assertEquals(1, shim.running().size());
+  }
+
+  // ---- JE-D10: stopping the instance of an exported object ends the export ----
+
+  @Test
+  void je_d10_start_after_the_stop_of_an_exported_object_raises_not_found() throws Exception {
+    Greeter object = () -> "exported";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    shim.stop(shim.running().get(0));
+    assertTrue(shim.running().isEmpty());
+    assertThrows(ComponentNotFoundException.class, () -> shim.start(ref("a"), null));
+    assertTrue(shim.discover(null).components().isEmpty());
+  }
+
+  @Test
+  void je_d10_the_same_object_exported_again_after_the_stop_runs() throws Exception {
+    Greeter object = () -> "exported";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    shim.stop(shim.running().get(0));
+    shim.register(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    assertEquals(1, shim.running().size());
+    assertSame(object, TengriProxy.unwrap(shim.resolve(shim.running().get(0))));
+  }
+
+  @Test
+  void je_d10_stop_of_the_instance_of_a_factory_component_keeps_the_component() throws Exception {
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, false, c -> (Greeter) () -> "a"));
+    shim.stop(shim.start(ref("a"), null));
+    assertEquals(1, shim.discover(null).components().size());
+    assertTrue(shim.running().isEmpty());
+    shim.start(ref("a"), null);
+    assertEquals(1, shim.running().size());
+  }
+
+  @Test
+  void je_d10_the_refusal_names_the_component_the_object_and_the_holding_instance() throws Exception {
+    Greeter shared = () -> "shared";
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, true, c -> shared),
+      EmbeddedComponent.of("b", Greeter.class, null, null, false, true, c -> shared));
+    InstanceRef first = shim.start(ref("a"), null);
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> shim.start(ref("b"), null));
+    assertTrue(ex.getMessage().contains("b"), ex.getMessage());
+    assertTrue(ex.getMessage().contains(shared.getClass().getName()), ex.getMessage());
+    assertTrue(ex.getMessage().contains(first.instanceId()), ex.getMessage());
+    assertFalse(ex.getMessage().equals(ComponentFailedException.MESSAGE));
   }
 
   @Test
@@ -411,20 +524,77 @@ class EmbeddedShimTest {
   }
 
   @Test
-  void je_d3_a_failing_auto_start_is_a_warning_and_the_registration_stands() throws Exception {
+  void je_d8_a_constructor_that_throws_at_the_auto_start_is_a_failing_candidate() throws Exception {
+    IllegalStateException boom = new IllegalStateException("boom");
     EmbeddedComponent failing = EmbeddedComponent.of("auto", Greeter.class, null, null, true, false, c -> {
-      throw new IllegalStateException("boom");
+      throw boom;
     });
     EmbeddedShim shim = new EmbeddedShim();
     shim.register(failing);
     shim.configShim(new ShimConfig(Map.of()));
     assertTrue(shim.running().isEmpty());
     assertEquals(List.of(ref("auto")), shim.discover(null).components());
+    ComponentFailedException d = assertThrows(ComponentFailedException.class, () -> shim.describe(ref("auto")));
+    assertTrue(d.reason().contains("boom"));
+    assertSame(boom, d.getCause());
+    ComponentFailedException s = assertThrows(ComponentFailedException.class, () -> shim.start(ref("auto"), null));
+    assertSame(boom, s.getCause());
+    // registered later, with the shim configured
     shim.register(EmbeddedComponent.of("auto2", Greeter.class, null, null, true, false, c -> {
       throw new IllegalStateException("boom");
     }));
     assertTrue(shim.running().isEmpty());
     assertEquals(2, shim.discover(null).components().size());
+    assertThrows(ComponentFailedException.class, () -> shim.describe(ref("auto2")));
+    // a healthy component beside it is not touched
+    shim.register(greeter("ok"));
+    assertEquals("ok", shim.describe(ref("ok")).component().componentId());
+    // removing the component clears the fault
+    shim.remove("auto");
+    shim.register(EmbeddedComponent.of("auto", Greeter.class, null, null, false, false, c -> (Greeter) () -> "fixed"));
+    assertEquals("auto", shim.describe(ref("auto")).component().componentId());
+  }
+
+  @Test
+  void je_d8_an_invalid_config_at_the_auto_start_is_a_failing_candidate() throws Exception {
+    List<ConfigEntryDescription> entries = List.of(new ConfigEntryDescription("name", "A name", ConfigEntryKind.text,
+      true, false, null, null, null, null));
+    EmbeddedShim shim = new EmbeddedShim();
+    shim.register(EmbeddedComponent.of("auto", Greeter.class, null, entries, true, false, c -> (Greeter) () -> "a"));
+    shim.configShim(new ShimConfig(Map.of()));
+    assertTrue(shim.running().isEmpty());
+    assertEquals(List.of(ref("auto")), shim.discover(null).components());
+    ComponentFailedException d = assertThrows(ComponentFailedException.class, () -> shim.describe(ref("auto")));
+    assertTrue(d.reason().contains("name"));
+    assertThrows(ComponentFailedException.class,
+      () -> shim.start(ref("auto"), new ComponentConfig(Map.of("name", "x"))));
+  }
+
+  @Test
+  void je_d8_an_io_failure_at_the_auto_start_warns_and_the_next_start_tries_again() throws Exception {
+    int[] calls = {0};
+    EmbeddedShim shim = new EmbeddedShim();
+    shim.register(EmbeddedComponent.of("auto", Greeter.class, null, null, true, false, c -> {
+      if (++calls[0] == 1) throw new java.io.UncheckedIOException(new java.io.IOException("port busy"));
+      return (Greeter) () -> "up";
+    }));
+    shim.configShim(new ShimConfig(Map.of()));
+    assertEquals(1, calls[0]);
+    assertTrue(shim.running().isEmpty());
+    assertEquals("auto", shim.describe(ref("auto")).component().componentId());
+    InstanceRef started = shim.start(ref("auto"), null);
+    assertEquals(2, calls[0]);
+    assertEquals("up", ((Greeter) shim.resolve(started)).greet());
+  }
+
+  @Test
+  void je_d8_a_registration_whose_capabilities_break_the_contract_raises() throws Exception {
+    Map<String, CapabilityValue> broken = Map.of("low", new CapabilityValue(null, 5L, null, null), "high",
+      new CapabilityValue(null, 1L, null, null));
+    EmbeddedShim shim = configured();
+    assertThrows(com.diamondq.tengri.TengriInvalidCallException.class,
+      () -> shim.register(EmbeddedComponent.of("a", RuleApi.class, broken, null, false, false, c -> new Object())));
+    assertTrue(shim.discover(null).components().isEmpty());
   }
 
   // ---- removal ----

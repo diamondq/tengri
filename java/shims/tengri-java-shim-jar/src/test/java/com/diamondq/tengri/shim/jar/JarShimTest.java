@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.InstanceEntry;
+import com.diamondq.tengri.TengriHandleControl;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.common.ConfigEntryDescription;
@@ -380,18 +381,51 @@ class JarShimTest {
   }
 
   @Test
-  void jt_d10_a_duplicate_id_that_loses_is_a_failing_candidate() throws Exception {
+  void eo_d52_two_jars_with_the_same_ref_list_it_once_and_it_fails_naming_both() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"), greeterHeaders("x", "A")));
+    jar("b.jar", compile(sources("B", greeter("B", "second"))), cat(components("x"), greeterHeaders("x", "B")));
+    shim();
+    assertEquals(List.of(greeterRef("x")), mShim.discover(null).components());
+    assertFailsNaming(greeterRef("x"), "a.jar", "b.jar");
+  }
+
+  @Test
+  void eo_d52_a_third_jar_is_named_too() throws Exception {
+    for (String n : new String[] {"a", "b", "c"})
+      jar(n + ".jar", compile(sources("A", greeter("A", n))), cat(components("x"), greeterHeaders("x", "A")));
+    shim();
+    assertEquals(List.of(greeterRef("x")), mShim.discover(null).components());
+    assertFailsNaming(greeterRef("x"), "a.jar", "b.jar", "c.jar");
+  }
+
+  @Test
+  void eo_d52_a_broken_first_jar_is_named_and_the_other_does_not_win() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"),
+      componentHeaders("x", Greeter.class.getName(), "com.diamondq.tengri.test.Greeter", "NoSuchClass")));
+    jar("b.jar", compile(sources("B", greeter("B", "second"))), cat(components("x"), greeterHeaders("x", "B")));
+    shim();
+    assertEquals(List.of(greeterRef("x")), mShim.discover(null).components());
+    assertFailsNaming(greeterRef("x"), "a.jar", "b.jar");
+  }
+
+  @Test
+  void eo_d52_the_same_id_with_another_contract_id_is_a_separate_ref() throws Exception {
     jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"), greeterHeaders("x", "A")));
     jar("b.jar", compile(sources("B", namer("B", "second"))), cat(components("x"),
       componentHeaders("x", Namer.class.getName(), "com.diamondq.tengri.test.Namer", "B")));
     shim();
-    DiscoverResult found = mShim.discover(null);
-    assertEquals(List.of(greeterRef("x"), new ComponentRef("x", "com.diamondq.tengri.test.Namer")), found.components());
+    ComponentRef other = new ComponentRef("x", "com.diamondq.tengri.test.Namer");
+    assertEquals(List.of(greeterRef("x"), other), mShim.discover(null).components());
     assertEquals("first", startAndGreet("x"));
-    ComponentRef loser = new ComponentRef("x", "com.diamondq.tengri.test.Namer");
-    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(loser));
-    assertTrue(ex.reason().contains("b.jar") && ex.reason().contains("'x'") && ex.reason().contains("a.jar"), ex.reason());
-    assertThrows(ComponentFailedException.class, () -> mShim.start(loser, settings()));
+    assertEquals(other, mShim.describe(other).component());
+    assertEquals("second", ((Namer) mShim.resolve(mShim.start(other, settings()))).name());
+  }
+
+  private void assertFailsNaming(ComponentRef ref, String... jars) {
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref));
+    for (String j : jars)
+      assertTrue(ex.reason().contains("'" + j + "'"), ex.reason());
+    assertThrows(ComponentFailedException.class, () -> mShim.start(ref, settings()));
   }
 
   @Test
@@ -490,13 +524,13 @@ class JarShimTest {
   // ---- JT-D4 ----
 
   @Test
-  void jt_d4_the_first_jar_by_file_name_wins_for_one_component_id() throws Exception {
+  void jt_d4_no_jar_wins_for_one_ref_and_it_fails() throws Exception {
     jar("b.jar", compile(sources("B", greeter("B", "second"))), cat(components("x"), greeterHeaders("x", "B")));
     jar("a.jar", compile(sources("A", greeter("A", "first"))), cat(components("x"), greeterHeaders("x", "A")));
     shim();
     DiscoverResult found = mShim.discover(null);
     assertEquals(List.of("x"), ids(found));
-    assertEquals("first", startAndGreet("x"));
+    assertThrows(ComponentFailedException.class, () -> mShim.start(greeterRef("x"), settings()));
   }
 
   @Test
@@ -559,7 +593,7 @@ class JarShimTest {
     Map<String, byte[]> classes = compile(sources("A", greeter("A", "a")));
     jar("i.jar", classes, cat(components("with,without,other"),
       greeterHeaders("with", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d",
-        "Config-x-ContractId", " com.acme.Store "),
+        "Config-x-ContractId", " com.diamondq.tengri.test.Namer ", "Config-x-Interface", Namer.class.getName()),
       greeterHeaders("without", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d"),
       greeterHeaders("other", "A", "Config", "x", "Config-x-Kind", "text", "Config-x-Description", "d",
         "Config-x-ContractId", "com.acme.Store")));
@@ -567,9 +601,21 @@ class JarShimTest {
     assertEquals(List.of("other", "with", "without"), ids(mShim.discover(null)));
     assertTrue(broken("without").reason().contains("ContractId"));
     assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.instance, false, false, null,
-      "com.acme.Store", null, null)), mShim.describe(greeterRef("with")).entries());
+      "com.diamondq.tengri.test.Namer", null, null)), mShim.describe(greeterRef("with")).entries());
     assertEquals(List.of(new ConfigEntryDescription("x", "d", ConfigEntryKind.text, false, false, null, null, null, null)),
       mShim.describe(greeterRef("other")).entries());
+  }
+
+  @Test
+  void jt_d14_an_instance_entry_without_an_interface_fails_only_that_component() throws Exception {
+    jar("i.jar", compile(sources("A", greeter("A", "a"))), cat(components("ok,noif"),
+      greeterHeaders("ok", "A"),
+      greeterHeaders("noif", "A", "Config", "x", "Config-x-Kind", "instance", "Config-x-Description", "d",
+        "Config-x-ContractId", "com.diamondq.tengri.test.Namer")));
+    shim();
+    assertEquals(List.of("noif", "ok"), ids(mShim.discover(null)));
+    assertTrue(broken("noif").reason().contains("no Interface"));
+    assertEquals("a", startAndGreet("ok"));
   }
 
   @Test
@@ -601,13 +647,45 @@ class JarShimTest {
   }
 
   @Test
-  void jt_d5_an_auto_start_that_fails_leaves_the_component_discoverable_and_config_shim_succeeds() throws Exception {
+  void jt_d13_an_auto_start_whose_constructor_throws_is_a_failing_candidate() throws Exception {
     jar("a.jar", compile(sources("A", failing("A"))), cat(components("bad"), greeterHeaders("bad", "A", "AutoStart",
       "true")));
     shim();
     assertTrue(mShim.running().isEmpty());
     assertEquals(List.of("bad"), ids(mShim.discover(null)));
     assertEquals(0, mShim.openLoaders());
+    ComponentFailedException ex = broken("bad");
+    assertTrue(ex.reason().contains("a.jar"), ex.reason());
+    assertTrue(ex.reason().contains("never"), ex.reason());
+  }
+
+  @Test
+  void jt_d13_an_auto_start_with_an_invalid_config_is_a_failing_candidate() throws Exception {
+    jar("a.jar", compile(sources("A", greeter("A", "a"))), cat(components("bad"), greeterHeaders("bad", "A",
+      "AutoStart", "true", "Config", "host", "Config-host-Kind", "text", "Config-host-Description", "The host",
+      "Config-host-Required", "true")));
+    shim();
+    assertTrue(mShim.running().isEmpty());
+    assertEquals(List.of("bad"), ids(mShim.discover(null)));
+    ComponentFailedException ex = broken("bad");
+    assertTrue(ex.reason().contains("host"), ex.reason());
+  }
+
+  @Test
+  void jt_d13_an_io_failure_at_the_auto_start_is_retried_by_the_next_start() throws Exception {
+    jar("a.jar", compile(sources("A", counter("A"))), cat(components("a"), greeterHeaders("a", "A", "AutoStart",
+      "true")));
+    mShim = new JarShim();
+    mShim.mOpener = (urls, parent) -> {
+      throw new IOException("disk gone");
+    };
+    mShim.configShim(config(mFolder));
+    assertTrue(mShim.running().isEmpty());
+    assertEquals(List.of("a"), ids(mShim.discover(null)));
+    assertEquals(greeterRef("a"), mShim.describe(greeterRef("a")).component());
+    mShim.mOpener = (urls, parent) -> new java.net.URLClassLoader(urls, parent);
+    InstanceRef started = mShim.start(greeterRef("a"), settings());
+    assertEquals(List.of(started), mShim.running());
   }
 
   @Test
@@ -893,7 +971,7 @@ class JarShimTest {
   }
 
   @Test
-  void jh_d42_a_failed_restart_leaves_the_instance_with_no_object_until_it_is_stopped() throws Exception {
+  void jh_d69_a_restart_whose_constructor_fails_removes_the_instance() throws Exception {
     events();
     jar("a.jar", compile(sources("A", logged("A"))), cat(components("a"), greeterHeaders("a", "A")));
     shim();
@@ -902,13 +980,104 @@ class JarShimTest {
     System.setProperty("jt.fail", "yes");
     assertThrows(ComponentFailedException.class, () -> mShim.restart(inst));
     assertEquals(List.of("make:bob", "close:bob"), mEvents);
-    assertEquals(1, mShim.running().size());
-    assertSame(object, mShim.resolve(inst));
-    assertThrows(IllegalStateException.class, object::greet);
-    mShim.stop(inst);
-    assertTrue(mShim.running().isEmpty());
+    assertGone(inst, object);
     assertEquals(0, mShim.openLoaders());
+    // the way back is a new instance
+    System.clearProperty("jt.fail");
+    InstanceRef fresh = mShim.start(greeterRef("a"), settings("who", "bob"));
+    assertEquals("l:bob", ((Greeter) mShim.resolve(fresh)).greet());
+    assertEquals(1, mShim.running().size());
+  }
+
+  /** The instance is not in running, its proxy raises, restart and reconfigure find no instance, and stop raises nothing. */
+  private void assertGone(InstanceRef inst, Greeter object) throws Exception {
+    assertTrue(mShim.running().isEmpty());
     assertThrows(IllegalStateException.class, object::greet);
+    assertThrows(InstanceNotFoundException.class, () -> mShim.resolve(inst));
+    assertThrows(InstanceNotFoundException.class, () -> mShim.restart(inst));
+    assertThrows(InstanceNotFoundException.class, () -> mShim.reconfigure(inst, settings("who", "x")));
+    mShim.stop(inst);
+  }
+
+  /** A greeter that needs a handle, and whose attach fails while the system property jt.fail is set. */
+  private static String handled(String cls) {
+    return PRE + cls + " implements com.diamondq.tengri.shim.jar.Greeter, com.diamondq.tengri.TengriHandleAware { public "
+      + cls + "(ComponentConfig c) { } public void attach(com.diamondq.tengri.TengriHandle h) { if (System.getProperty("
+      + "\"jt.fail\") != null) throw new IllegalStateException(\"no handle\"); } public String greet() { return \"h\"; } }";
+  }
+
+  /** A Tengri object that makes handles whose closes are counted. */
+  private static Tengri tengriWithHandles(int[] closed) {
+    TengriHandleControl control = (TengriHandleControl) java.lang.reflect.Proxy.newProxyInstance(
+      Tengri.class.getClassLoader(), new Class<?>[] {TengriHandleControl.class}, (proxy, method, args) -> {
+        if (method.getName().equals("close")) closed[0]++;
+        return null;
+      });
+    return (Tengri) java.lang.reflect.Proxy.newProxyInstance(Tengri.class.getClassLoader(), new Class<?>[] {Tengri.class},
+      (proxy, method, args) -> {
+        if (method.getName().equals("newHandle")) return control;
+        throw new UnsupportedOperationException(method.getName());
+      });
+  }
+
+  @Test
+  void jh_d69_a_restart_whose_handle_fails_removes_the_instance_and_closes_the_handle() throws Exception {
+    jar("a.jar", compile(sources("A", handled("A"))), cat(components("a"), greeterHeaders("a", "A")));
+    shim();
+    int[] closed = new int[1];
+    mShim.attach(tengriWithHandles(closed));
+    InstanceRef inst = mShim.start(greeterRef("a"), settings());
+    Greeter object = (Greeter) mShim.resolve(inst);
+    System.setProperty("jt.fail", "yes");
+    assertThrows(ComponentFailedException.class, () -> mShim.restart(inst));
+    assertGone(inst, object);
+    assertEquals(1, closed[0]);
+    assertEquals(0, mShim.openLoaders());
+    System.clearProperty("jt.fail");
+    assertEquals("h", ((Greeter) mShim.resolve(mShim.start(greeterRef("a"), settings()))).greet());
+  }
+
+  /** A greeter whose greet() waits for the latch in the system property jt.release, after it has counted down jt.entered. */
+  private static String slow(String cls) {
+    return PRE + cls + " implements com.diamondq.tengri.shim.jar.Greeter, AutoCloseable { public " + cls
+      + "(ComponentConfig c) { } public String greet() { ((java.util.concurrent.CountDownLatch) System"
+      + ".getProperties().get(\"jt.entered\")).countDown(); try { ((java.util.concurrent.CountDownLatch) System"
+      + ".getProperties().get(\"jt.release\")).await(); } catch (InterruptedException e) { throw new "
+      + "IllegalStateException(e); } return \"slow\"; } public void close() { System.setProperty(\"jt.closed\", \"yes\"); } }";
+  }
+
+  @Test
+  void jh_d69_running_calls_that_do_not_finish_keep_the_old_object_and_the_instance() throws Exception {
+    java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+    System.getProperties().put("jt.entered", entered);
+    System.getProperties().put("jt.release", release);
+    try {
+      jar("a.jar", compile(sources("A", slow("A"))), cat(components("a"), greeterHeaders("a", "A")));
+      shim();
+      InstanceRef inst = mShim.start(greeterRef("a"), settings());
+      Greeter object = (Greeter) mShim.resolve(inst);
+      TengriProxy.handle(object).orElseThrow().waitLimit(java.time.Duration.ofMillis(200));
+      String[] result = new String[1];
+      Thread caller = new Thread(() -> result[0] = object.greet());
+      caller.start();
+      assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
+      assertThrows(ComponentFailedException.class, () -> mShim.restart(inst));
+      release.countDown();
+      caller.join(10_000);
+      assertEquals("slow", result[0]);
+      // the old object was not closed, and the instance stays and works
+      assertEquals(null, System.getProperty("jt.closed"));
+      assertEquals(1, mShim.running().size());
+      assertEquals("slow", object.greet());
+      mShim.restart(inst);
+      assertEquals(1, mShim.running().size());
+    }
+    finally {
+      System.getProperties().remove("jt.entered");
+      System.getProperties().remove("jt.release");
+      System.clearProperty("jt.closed");
+    }
   }
 
   @Test

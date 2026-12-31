@@ -339,10 +339,62 @@ Summary: JP-I22 Status: blocked Blocked By: JH-I83 Desc: `folders` is read with 
 Coverage rows:
 | `JP-D18` | `JP-I22` | `jp_d18_*` |
 
+### JP-I23 The HTTP shim keeps a broken file as a failing candidate
+
+Summary: JP-I23 Status: done Blocked By: Desc: The HTTP shim lists a broken component file and fails its `describe` and `start`, raises `DiscoverFailed` when no component can be named, and reports and rereads an unreadable file, in place of skipping and ignoring with a logged warning.
+
+- *Covers:* `JP-D19`, `EH-D13`, `EO-D47`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and is broken (no `binding` map, a bare `release`, a nested method with a parameter named `handle`, a name in `defaults` that is no entry, a duplicate id that loses with another contract id) is listed, and `describe` and `start` raise `ComponentFailed` that names the file, the component and the fault; a file with no component id or contract id, and a `*.yaml` file with no descriptor, make `discover` raise `DiscoverFailed` that names the file; an unreadable file or folder goes to the listener (`JH-D54`) and is read again at the next scan
+  - Unit tests: each fault above (`jp_d19_*`, `eh_d13_*`); the existing tests of the shim that expect a skip or an ignore now expect a failing candidate or a raise (to list in the Evidence)
+  - Manual: `manual/http-binding.md` says that a broken file is a failing candidate and what makes `discover` raise
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+- *Implementation Item Dependencies:* `JT-I13`
+- *Evidence:* `HttpShim` keeps a `fault` text on a `ComponentDef` and keys components by component id and contract id (the seed too). A file that gives a valid component id and a full contract id and is broken (no `binding` map, a bare or non-map `release` and a nested method with a parameter named `handle` through `BindingCheck`, a `defaults`, `capabilities`, `requires`, `javaInterface` or `adapter` of the wrong form, capabilities that break a contract rule, a name in `defaults` that is no config entry with the name in the reason, a duplicate id that loses with another contract id) is listed, and `describe` and `start` raise `ComponentFailed` with a reason that names the file, the component and the fault. A file with no usable component id or contract id (also a short contract id), a YAML file that is not valid, not a map or not UTF-8 text, and a duplicate YAML key are collected and make `discover` raise `DiscoverFailed` naming each file; `describe` and `start` do not raise it. A folder or file that throws `IOException` (the read failure that the YAML reader wraps is unwrapped) goes to `tengri.listener().unreadable` at `discover` (a logged warning with no Tengri attached), is not cached and is read again at the next scan. A duplicate with the same id and contract id keeps the first with a logged warning (P-C39). The old `warnUnknownDefaults` is removed. Tests: `HttpShimTest` (`jp_d19_*`, `eo_d47_*`, `eh_d13_a_file_without_the_binding_is_a_failing_candidate`: each fault, `DiscoverFailed` for each unnamed file, a file that is not UTF-8, a losing duplicate with another contract id, an unreadable file and an unreadable folder that become readable), `HttpShimReleaseFormTest` (`eh_d13_*`), `HttpShimFolderRulesTest` (`eh_d13_*`), and these tests now expect a failing candidate or a raise instead of a skip: `HttpShimTest.jp_d1_a_malformed_file_is_skipped_and_the_others_stay` (now `jp_d19_a_broken_file_with_an_id_and_a_contract_is_a_failing_candidate` and `jp_d19_a_file_with_no_component_id_or_no_contract_id_makes_discover_raise`), `jp_d1_two_files_with_one_id_the_first_folder_wins` (now `jp_d19_two_files_with_one_id_and_two_contracts_the_loser_is_a_failing_candidate`, with `jp_d1_two_files_with_one_id_and_one_contract_the_first_folder_wins`), `jp_d1_a_file_that_becomes_malformed_is_removed`, `eh_d1_a_file_without_the_binding_is_not_a_component`, `HttpShimFolderRulesTest.eh_d5_*` (two tests), `HttpShimReleaseFormTest.eh_d9_*` (four tests), `HttpShimErrorNamesTest.jh_d46_a_file_with_a_short_contract_id_is_skipped`, `HttpShimCallTest.jp_d7_a_key_that_is_not_text_makes_the_file_skipped`, `HttpShimInstanceTest.jp_d5_a_default_that_is_no_entry_is_ignored` and `jp_d5_malformed_defaults_make_a_malformed_file`, `HttpShimRequiresTest.jp_d14_a_requires_class_that_is_missing_* (renamed to say a failing candidate)`, and `HttpShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_not_offered`. `manual/http-binding.md` is updated. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
+### JP-I24 A component file whose capabilities break a contract rule is a failing candidate
+
+Summary: JP-I24 Status: done Blocked By: Desc: The HTTP shim lists a component file whose capability values break a rule of the contract and fails its `describe` and `start`, in place of leaving it out with a logged warning.
+
+- *Covers:* `ES-D39`
+- *Deliverables:*
+  - Code: a file that gives a component id and a contract id and whose capabilities break a rule of the contract (`ES-D25` point 3) is listed, and `describe` and `start` raise `ComponentFailed` whose reason names the file, the component and the rule
+  - Unit tests: a file that breaks a capability rule is listed and fails `describe` and `start` (`es_d39_*`); the existing test that expects the file to be left out changes (to list in the Evidence)
+  - Manual: `manual/http-binding.md` says what a descriptor that breaks a capability rule does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+- *Implementation Item Dependencies:* `JP-I23`
+- *Evidence:* No code change was needed: `HttpShim.readFile` already checks the capabilities of a file that gives a valid component id and a full contract id with `ComponentCapabilities.check` and lists a file that breaks a rule of the contract as a failing candidate (made with `JP-I23`), so `describe` and `start` raise `ComponentFailed` and the reason names the file, the component and the rule. The test `HttpShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` is renamed `es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` and now checks that the reasons of both `describe` and `start` name the file, the component and the rule `ordered`; the section "A broken file" of `manual/http-binding.md` lists a capability that breaks a rule. `./mvnw.cmd -q install` passes from the root.
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
+### JP-I25 A duplicate component id with the same contract id is a failing candidate
+
+Summary: JP-I25 Status: done Blocked By: Desc: The HTTP shim lists a ref that two files define once, and `describe` and `start` of it raise `ComponentFailed` that names every file, in place of dropping the second file with a logged warning.
+
+- *Covers:* `EO-D52`
+- *Deliverables:*
+  - Code: a component id and contract id that two or more files give is listed once; `describe` and `start` of it raise `ComponentFailed` whose reason names every file that defines it, a broken one too; no file wins; the warning that drops the second file goes
+  - Unit tests: `eo_d52_*` in the HTTP shim tests: two files, three files, a broken first file, and the same id with another contract id (a separate ref, as `EO-D47` says)
+  - Manual: `manual/http-binding.md` says what a duplicate does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the HTTP shim
+- *Implementation Item Dependencies:* `JP-I23`
+- *Evidence:* `HttpShim.scan` collects every definition of a ref (component id and contract id) and lists a ref with two or more files once, as a failing candidate whose fault names every file, a broken one too; `describe` and `start` raise `ComponentFailed`. No file wins, whatever the order of the folders. The logged warning that dropped the second file is gone. The same id with another contract id stays a separate ref (a failing loser, EO-D47). Tests in `HttpShimTest`: `eo_d52_two_files_with_one_id_and_one_contract_are_listed_once_and_fail` (both folder orders), `eo_d52_two_files_in_one_folder_fail`, `eo_d52_three_files_are_all_named`, `eo_d52_a_broken_first_file_is_named_too`, `eo_d52_the_same_id_with_another_contract_is_a_separate_ref`; they replace `jp_d1_two_files_with_one_id_and_one_contract_the_first_folder_wins` and `jp_d1_two_files_with_one_id_in_one_folder_the_first_file_name_wins`. `manual/http-binding.md` is updated. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/http-binding.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `ES-D39` | `JP-I24` | `es_d39_*` |
+| `JP-D19` | `JP-I23` | `jp_d19_*` |
+| `EH-D13` | `JP-I23` | `eh_d13_*` |
+| `EO-D47` | `JP-I23` | `eo_d47_*` |
 | `EO-D37` | `JP-I21` | `eo_d37_*` |
 | `EO-D35` | `JP-I10`, `JP-I11`, `JP-I20` | `eo_d35_*` |
 | `EO-D36` | `JP-I20` | `eo_d36_*` |
@@ -381,3 +433,5 @@ Coverage rows:
 | `EH-D9` | `JP-I15` | `eh_d9_*` |
 | `ES-D15` | `JP-I14` | `es_d15_*` |
 | `JP-D18` | `JP-I22` | `jp_d18_*` |
+
+| `EO-D52` | `JP-I25` | `eo_d52_*` |

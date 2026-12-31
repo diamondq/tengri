@@ -115,11 +115,12 @@ class ExportTest {
       Maker maker = rig.makers().acquire(DeclaredRig.componentOf(shim + "-maker"), StartPolicy.ALWAYS)
         .orElseThrow()
         .instance();
-      Greeter greeter = maker.make(DeclaredRig.originOf("exported"));
-      assertEquals("host 1", greeter.greet());
-      assertEquals(1, object.calls.get());
-      // the maker acquired with ALWAYS, so the second instance over the same object is its own (JE-D6 point 2)
-      assertEquals(2, rig.greeters().find(DeclaredRig.originOf("exported")).size());
+      // the maker acquires with ALWAYS: the export has one instance (JE-D9 point 3), so a second start is refused
+      assertThrows(TengriException.class, () -> maker.make(DeclaredRig.originOf("exported")));
+      assertEquals(0, object.calls.get());
+      List<InstanceEntry<Greeter>> found = rig.greeters().find(DeclaredRig.originOf("exported"));
+      assertEquals(1, found.size());
+      assertEquals("host 1", found.get(0).instance().greet());
     }
   }
 
@@ -161,21 +162,38 @@ class ExportTest {
   // ---- row 6: ALWAYS shares one object ----
 
   @Test
-  void je_d6_acquire_always_makes_instances_that_share_one_object_which_the_host_keeps(@TempDir Path folder)
-    throws IOException {
+  void je_d10_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_a_stop_ends_the_export(
+    @TempDir Path folder) throws IOException {
     try (DeclaredRig rig = new DeclaredRig(folder, null)) {
       HostGreeter object = new HostGreeter("host");
       rig.tengri.export(Greeter.class, object, "exported-greeter", origin("exported"));
-      InstanceEntry<Greeter> first = rig.greeters().acquire(DeclaredRig.originOf("exported"), StartPolicy.ALWAYS)
-        .orElseThrow();
-      InstanceEntry<Greeter> second = rig.greeters().acquire(DeclaredRig.originOf("exported"), StartPolicy.ALWAYS)
-        .orElseThrow();
-      assertNotEquals(first.ref().instanceId(), second.ref().instanceId());
+      assertThrows(TengriException.class,
+        () -> rig.greeters().acquire(DeclaredRig.originOf("exported"), StartPolicy.ALWAYS));
+      InstanceEntry<Greeter> first = rig.greeters().find(DeclaredRig.originOf("exported")).get(0);
       assertEquals("host 1", first.instance().greet());
-      assertEquals("host 2", second.instance().greet(), "both instances call the one object");
       rig.greeters().stop(first);
-      rig.greeters().stop(second);
       assertFalse(object.closed, "the host owns the object, so a stop does not close it");
+      // JE-D10: the end of the instance ends the export, so nothing is left to acquire
+      assertTrue(rig.greeters().find(DeclaredRig.originOf("exported")).isEmpty());
+      assertTrue(rig.greeters().acquire(DeclaredRig.originOf("exported"), StartPolicy.ALWAYS).isEmpty());
+      // and the same object can be exported afresh, which runs
+      rig.tengri.export(Greeter.class, object, "exported-greeter", origin("exported"));
+      InstanceEntry<Greeter> again = rig.greeters().find(DeclaredRig.originOf("exported")).get(0);
+      assertNotEquals(first.ref().instanceId(), again.ref().instanceId());
+      assertEquals("host 2", again.instance().greet());
+    }
+  }
+
+  @Test
+  void je_d9_an_object_exported_twice_is_refused_at_the_registration_also_on_the_builder(@TempDir Path folder)
+    throws IOException {
+    HostGreeter object = new HostGreeter("host");
+    Tengri.Builder builder = Tengri.builder().jarShimConfig(new ShimConfig(Map.of("folder", folder.toString())));
+    builder.export(Greeter.class, object, "one", origin("one"));
+    assertThrows(TengriInvalidCallException.class, () -> builder.export(Greeter.class, object, "two", origin("two")));
+    try (Tengri tengri = builder.build()) {
+      assertThrows(TengriInvalidCallException.class, () -> tengri.export(Greeter.class, object, "three", origin("three")));
+      assertEquals(1, tengri.finder(Greeter.class).find("").size());
     }
   }
 

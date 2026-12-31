@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.diamondq.tengri.shim.ComponentConfig;
+import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ConfigInvalidException;
 import com.diamondq.tengri.shim.ShimConfig;
@@ -101,25 +103,34 @@ class HttpShimFolderRulesTest {
   }
 
   @Test
-  void eh_d5_a_file_with_no_binding_key_is_skipped_with_a_warning() throws Exception {
+  void eh_d13_a_file_with_no_binding_key_is_a_failing_candidate() throws Exception {
     Path folder = Files.createDirectory(mTemp.resolve("f"));
     Files.writeString(folder.resolve("nokey.yaml"), "componentId: nokey\ncontractId: com.diamondq.tengri.test.Greeter\n",
       StandardCharsets.UTF_8);
-    assertEquals(List.of(), ids(folder.toString()));
-    assertTrue(mWarnings.stream().anyMatch(w -> w.contains("nokey.yaml") && w.contains("binding")),
-      mWarnings.toString());
+    assertEquals(List.of("nokey"), ids(folder.toString()));
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(new ComponentRef("nokey", "com.diamondq.tengri.test.Greeter")));
+    assertTrue(ex.reason().contains("nokey.yaml") && ex.reason().contains("'nokey'") && ex.reason().contains("binding"),
+      ex.reason());
+    assertThrows(ComponentFailedException.class, () -> mShim.start(new ComponentRef("nokey",
+      "com.diamondq.tengri.test.Greeter"), new ComponentConfig(Map.of("baseUrl", "http://localhost:1"))));
   }
 
   @Test
-  void eh_d5_a_file_whose_binding_is_not_a_map_is_skipped_with_a_warning_and_the_others_stay() throws Exception {
+  void eh_d13_a_file_whose_binding_is_not_a_map_is_a_failing_candidate_and_the_others_stay() throws Exception {
     Path folder = folder("f", "good");
     Files.writeString(folder.resolve("text.yaml"), "componentId: text\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: text\n",
       StandardCharsets.UTF_8);
     Files.writeString(folder.resolve("list.yaml"), "componentId: list\ncontractId: com.diamondq.tengri.test.Greeter\nbinding: [a]\n",
       StandardCharsets.UTF_8);
-    assertEquals(List.of("good"), ids(folder.toString()));
-    assertTrue(mWarnings.stream().anyMatch(w -> w.contains("text.yaml")), mWarnings.toString());
-    assertTrue(mWarnings.stream().anyMatch(w -> w.contains("list.yaml")), mWarnings.toString());
+    assertEquals(List.of("good", "list", "text"), ids(folder.toString()));
+    assertEquals("good", mShim.describe(new ComponentRef("good", "com.diamondq.tengri.test.Greeter")).component()
+      .componentId());
+    for (String id : List.of("text", "list")) {
+      ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+        () -> mShim.describe(new ComponentRef(id, "com.diamondq.tengri.test.Greeter")));
+      assertTrue(ex.reason().contains(id + ".yaml"), ex.reason());
+    }
   }
 
   @Test

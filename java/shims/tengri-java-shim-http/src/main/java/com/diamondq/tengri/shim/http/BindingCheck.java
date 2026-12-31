@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * The checks of the nested bindings of a component file that the shim makes when it loads the file (EH-D9): a file that
- * breaks them is skipped with a logged warning. A {@code release} has one form, {@code {request, ok}}, and a method of
+ * breaks them is a failing candidate (EH-D13). A {@code release} has one form, {@code {request, ok}}, and a method of
  * a nested binding whose method in the contract has a parameter named {@code handle} is refused, so that no value is
  * shadowed ({@code {handle}} always stands for the handle).
  */

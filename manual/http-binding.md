@@ -1,4 +1,4 @@
-<!-- covers: JP-I21, EO-D37, JP-I20, EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12, EO-D36 -->
+<!-- covers: JP-I21, EO-D37, JP-I20, EH-I1, JP-I5, EH-D1, EH-D2, EH-D3, EH-D4, EH-D5, EH-D6, JP-D7, JP-D8, JP-D9, JP-D10, JP-D11, JP-D12, JP-D13, JP-D14, JP-I6, EH-I2, EH-D7, EH-D8, JP-I11, EO-D35, JP-I13, EO-D30, JP-I14, ES-D15, JP-I15, EH-D9, JP-I16, JH-D35, EH-I3, EH-D10, JP-I18, EH-D11, JH-D45, JH-I68, JH-D46, ES-D30, JP-I19, EH-D12, EO-D36, JP-I23, JP-D19, EH-D13, EO-D47, JP-I24, ES-D39, EO-D52, JP-I25 -->
 # Writing a component as a server (the HTTP binding)
 
 A component can be a server that a host reaches over HTTP(S), such as a text-to-speech server. The component is one YAML file,
@@ -11,7 +11,7 @@ file is declarative: it is data, not a script. A server that it cannot describe 
 | Key | Meaning |
 |---|---|
 | `componentId` | required: the component id (letters, digits, `.`, `_` and `-`) |
-| `contractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a file with another form, such as a short name, is skipped with a logged warning |
+| `contractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a file with another form, such as a short name, makes `discover` raise `DiscoverFailed` (see "A broken file") |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
 | `requires` | optional: the services that the server needs, see "A server that a service starts" |
@@ -19,8 +19,29 @@ file is declarative: it is data, not a script. A server that it cannot describe 
 | `javaInterface` | optional, for the Java shim only: the fully qualified name of the Java interface |
 | `adapter` | optional, for the Java shim only: the fully qualified name of an adapter class |
 
-A file with no `binding` key, or with a `binding` that is not a map, is not a component: the shim skips it with a logged
-warning. A file does not hold the base URL or a credential; those are config entries of the component.
+A file with no `binding` key, or with a `binding` that is not a map, is a broken file (see "A broken file"). A file does
+not hold the base URL or a credential; those are config entries of the component.
+
+### A broken file
+
+A broken file is a failing candidate, and the shim no longer skips it (`JP-D19`, `EH-D13`, `EO-D47`):
+
+- A file that gives a component id and a contract id and is broken is still listed by `discover`. `describe` and `start`
+  of it raise `ComponentFailed`, and the reason names the file, the component and what is wrong. A file is broken when it
+  has no `binding` map, has a bare `release`, has a nested method whose method in the interface has a parameter named
+  `handle`, has a name in `defaults` that is no config entry (the reason names the name), has a `defaults`,
+  `capabilities`, `requires`, `javaInterface` or `adapter` of the wrong form, has `capabilities` that break a rule of the
+  contract (`capabilityRules`, ES-D25, ES-D39; the reason names the rule), or has a component id that another file
+  with another contract id already holds (the first by the order of `folders` and then by file name wins).
+- Two or more files that give the same component id and the same contract id are one ref, listed once (`EO-D52`).
+  `describe` and `start` of it raise `ComponentFailed`, and the reason names every file that defines it, a broken one
+  too. No file wins, whatever the order of `folders`. The same component id with another contract id is another ref.
+  Remove or rename all but one file.
+- A file that gives no component id or no usable contract id, a `*.yaml` file with no descriptor (a file that is not
+  YAML, is not a map, or has none of the keys), and a file that is not UTF-8 text make `discover` raise `DiscoverFailed`,
+  and the reason names the file. Remove or repair the file.
+- A folder or a file that cannot be read now (it may be being copied) is reported to the listener of the host
+  (`unreadable`) and read again at the next scan. Nothing raises.
 
 The Java shim needs the Java interface to make an object. With `javaInterface`, it loads that contract (which must carry
 `@Contract` with the `contractId` of the file) and makes a proxy that makes the calls. With `adapter` (and no
@@ -34,7 +55,7 @@ An instance is started with a config. The entries are `baseUrl` (required: an ab
 `trustStore` (optional: the path of a trust store file for TLS), `trustStorePassword` (optional, secret: the password of
 the trust store file; with none, the store is read with none), `timeoutSeconds` (a positive whole number, 30 by default)
 and each name that the binding writes as `{config.name}`. An entry that only appears in the headers of requests is
-secret. A name in `defaults` that is no entry is ignored with a warning. A trust store that the password does not open,
+secret. A name in `defaults` that is no entry makes the file a broken file. A trust store that the password does not open,
 or that holds no certificate (such as a PKCS12 store of `keytool` read with no password), is a `ConfigInvalid` for
 `trustStore` when the instance starts or is reconfigured.
 
@@ -57,7 +78,7 @@ the service is stopped. `shared: false` gives the instance its own process of th
 service has the same config use one process, which ends with the last of them. The service stops when the instance
 stops or the shim is closed, and `restart` starts it again if it no longer runs. The shim needs the Tengri object
 (`TengriAware`), which the host gives it; a file with a `javaInterface` that is not found, or not a `Service` contract,
-is skipped as malformed.
+is a broken file.
 
 ## The methods
 
@@ -220,13 +241,13 @@ withModel:
   an instance may do it again.
 - `{handle}` is a placeholder in the path, a query, a header or a body of the methods of the nested binding and of its
   `release`, and stands for the handle text. A method of the nested binding whose method in the contract has a parameter
-  named `handle` is refused (the file is skipped with a logged warning), so that no value is shadowed (EH-D9). It is
+  named `handle` is refused (the file is a broken file), so that no value is shadowed (EH-D9). It is
   percent-encoded in a path or a query, as any placeholder is. The instance sends its requests to the base URL and
   with the config of the instance that returned the handle, so `{config.name}` works there.
 - `release` is optional and is a request that frees the handle when the instance for it stops. The form of the page is
   the same as `health`: `{request: {...}, ok: ...}`. `ok` is a status or a list of statuses; without it any 2xx status
   counts as released. A bare request in place of the pair (`release: {verb: DELETE, path: "/models/{handle}"}`) is not
-  allowed: a file with one is skipped with a logged warning (EH-D9). The request is sent once, when the instance stops,
+  allowed: a file with one is a broken file (EH-D9, EH-D13). The request is sent once, when the instance stops,
   to the transport that the instance has then; and a status that is not released, or a failure to send it, is logged and
   is no error for the caller. With no `release`, nothing is sent. A `{config.name}` that only appears in the headers of
   a `release` is secret, as in any request.

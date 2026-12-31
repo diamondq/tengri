@@ -1376,6 +1376,83 @@ Summary: JH-I88 Status: blocked Blocked By: JH-I84, JH-I87 Desc: `ComponentConfo
 Coverage rows:
 | `JH-D67` | `JH-I88` | `jh_d67_*` |
 
+### JH-I89 A failed discover fails the call that lists the candidates
+
+Summary: JH-I89 Status: done Blocked By: Desc: A shim whose `discover` raises `DiscoverFailed` fails the `find` or `acquire` call with an error that names the shim, and the host does not skip the shim or go on to the next one.
+
+- *Covers:* `EO-D50`
+- *Deliverables:*
+  - Code: the host lets the `DiscoverFailed` of a shim fail the `find` or `acquire` call that lists the candidates, wrapped in an error that names the shim and has the `DiscoverFailed` as its cause; where the host now skips the shim and reports it, that goes
+  - Unit tests: a shim whose `discover` raises `DiscoverFailed` fails `find` and `acquire`, the error names the shim and carries the cause, and a second shim is not asked (`eo_d50_*`); the existing test that expects the shim to be skipped changes (to list in the Evidence)
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the host
+- *Implementation Item Dependencies:* `JH-I76`
+- *Evidence:* `TengriImpl.candidates()` (used by `acquire`) already wraps the `DiscoverFailed` of a shim in a `TengriException` that names the shim and has it as the cause, and stops at the first failing shim; there was no skip-and-report path and no test that expected one, so no code and no existing test changed. New `DiscoverFailedTest` in `tengri-java-impl` (`eo_d50_*`): `acquire` with `ALWAYS`, `IF_NONE` and with a config fails with the shim name and the cause, and the second shim gets no `discover`, `describe` or `start`; `find` does not call `discover`. `./mvnw.cmd -q install` passes.
+- *Known gaps:*
+- *Manual:* none: the manual pages of the shims already say that `discover` raises for a fault
+
+### JH-I90 A failed start releases what it took, and reconfigure fills dependencies
+
+Summary: JH-I90 Status: done Blocked By: Desc: The host stops an instance that fails the check of its contract class, stops the providers it started for a consumer whose start fails, and fills a declared dependency on `reconfigure` as it does on `start`.
+
+- *Covers:* `EO-D51`
+- *Deliverables:*
+  - Code: an instance that started but is refused by the check of `JH-D55` is stopped before the error is raised and is not left in `running()`; when a component fails to start, the providers that the host started to fill its declared dependencies for that start are stopped and the ones that already ran stay; `reconfigure` fills a declared dependency that the new config leaves out as `start` does, a value of the caller wins, and a failure keeps the old object and config
+  - Unit tests: `eo_d51_*`: the refused instance is not in `running()`; a consumer whose start fails stops the providers it started and not one that already ran; `reconfigure` fills an entry, keeps a value of the caller, raises `ConfigInvalid` for a missing provider and keeps the old object and config
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the host
+- *Implementation Item Dependencies:* `JH-I77`, `JH-I78`
+- *Evidence:* in `TengriImpl` (`java/tengri-java-impl`): `startReserved` stops the providers that `fillDependencies` started when the config check, the shim start or a filter mismatch fails, and the instance that `resultOf` refuses (JH-D55) is stopped through `stopInstance` before the error is raised; `reconfigureInstance` now calls `fillDependencies`, records the new edges, and stops the providers that it started when it fails before the shim accepts the config; `stopProviders` stops them last started first. A provider counts as started by the call when the acquire says it started it (`Acquired.started`), not by comparing start orders. A start that gives no instance (a failing shim start, a filter mismatch or the refused instance) ends the handles that it made. New `FailedStartTest` (`eo_d51_*`, 10 tests) and a `wrong`/`failReconfigure` option in `DepShim` of `DeclaredDependencyTest`. The existing `jh_d55_a_contract_class_of_another_loader_*` test in `ContractLoaderTest` (`tengri-java-integration-test`) expected the refused instance to stay running and `find` to meet the mismatch; it now expects `find` to return an empty list. `./mvnw.cmd -q install` passes.
+- *Known gaps:*
+- *Manual:* none: the cleanup of a failed start changes no documented behaviour
+
+### JH-I91 A component gets the proxy of a declared dependency from its handle
+
+Summary: JH-I91 Status: done Blocked By: Desc: `TengriHandle` has `dependency(entry, Class)`, which gives the proxy of the instance that an `instance` entry of the current config names.
+
+- *Covers:* `JH-D68`
+- *Deliverables:*
+  - Code: `<T> T dependency(String entry, Class<T> contract)` on `TengriHandle` and its implementation, which reads the current config of the instance of the handle (the value of the caller or the one the host filled, `EO-D42`), raises `TengriInvalidCallException` for an entry that is not an `instance` entry of the component or a class that is not its contract, and gives the proxy of the new value after a `reconfigure`; the value in `ComponentConfig` stays the instance id as text
+  - Unit tests: `jh_d68_*`: the proxy of a value of the caller and of a filled one, the two invalid calls, a `reconfigure` that changes the value, a stopped provider whose next call raises the error of an instance that is gone; a consumer of the jar shim and one of the embedded shim read it in `attach` (in `tengri-java-integration-test`)
+  - Manual: `manual/jar-components.md` and `manual/embedded-components.md` say how a component gets the proxy of a dependency
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I77`
+- *Evidence:* `TengriHandle.dependency(entry, contract)` in `java/tengri-java-api`, implemented by `HandleState` in `TengriImpl`: it reads the entries and the config that the shim gave the handle through the new `TengriHandleControl.bind(entries, config)`, checks the entry (an `instance` entry of the component) and the class (an interface whose `@Contract` is the `contractId` of the entry) and raises `TengriInvalidCallException` otherwise, and gives the proxy from `instanceById` (an instance that is gone raises `IllegalStateException`; an entry with no value gives null). `JarShim` and `EmbeddedShim` call `bind` before `attach`, before `reconfigure` in place, and go back to the old config (`rebind`) when a reconfigure or restart does not commit. Tests: `jh_d68_*` in `DeclaredDependencyTest` (`tengri-java-impl`, 7 tests) and `DependencyHandleTest` in `tengri-java-integration-test` (6 tests: a jar and an embedded consumer read it in `attach`, a value of the caller, a reconfigure in place and one that makes a new object, a stopped provider), with the consumers `ProxyConsumer` and `InPlaceProxyConsumer`. Manual sections in `manual/jar-components.md` and `manual/embedded-components.md`. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`, `manual/embedded-components.md`
+
+### JH-I92 The temp folders of ComponentJars are outside the folder that the JAR shim scans
+
+Summary: JH-I92 Status: done Blocked By: Desc: `ComponentJars` makes its temporary folders outside the jar folder, so that the Tengri JAR shim does not scan them.
+
+- *Covers:* none (a defect of the test helper, with no decision behind it; found as point 9 of `P-C39`)
+- *Deliverables:*
+  - Code: `ComponentJars` in `tengri-java-test-support` puts its temporary folders beside the jar folder and not inside it
+  - Unit tests: a test that builds a component JAR and checks that the jar folder holds only JAR files
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I80`
+- *Evidence:* `ComponentJars` now creates its `src` and `out` folders in the parent of the jar folder (the system temp folder when the jar folder has no parent); the test `ComponentJarsTest.jarFolderHoldsOnlyJars` (new `junit5` profile marker in `tengri-java-test-support`) builds a JAR and checks that the jar folder holds only that JAR; `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* none: a test helper
+
+### JH-I93 The handle resolves a dependency when the config is bound
+
+Summary: JH-I93 Status: done Blocked By: Desc: The handle takes the proxy of each valued `instance` entry when the config is bound, so a provider that stops later still gives its proxy, and an entry with no value gives null.
+
+- *Covers:* `JH-D70`
+- *Deliverables:*
+  - Code: `TengriHandleControl.bind` resolves the proxy of every `instance` entry that has a value, while the provider runs, and `dependency` gives that proxy until the next bind; the lookup at the call of `dependency` goes; an entry with no value gives null; the javadoc of `dependency` and `manual/jar-components.md` and `manual/embedded-components.md` say so
+  - Unit tests: `jh_d70_*`: a provider that stops before the first `dependency` call still gives its proxy and the next call raises the error of an instance that is gone; an entry with no value gives null; a rebind after a `reconfigure` gives the proxy of the new value; the existing `jh_d68_*` test of a stopped provider changes (to list in the Evidence)
+  - Manual: `manual/jar-components.md` and `manual/embedded-components.md`
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the whole reactor
+- *Implementation Item Dependencies:* `JH-I91`
+- *Evidence:* `HandleState.bind` in `TengriImpl` resolves the proxy of each valued `instance` entry (a provider already gone gives a marker that raises the gone error) and `dependency` reads it; `DeclaredDependencyTest` `jh_d70_a_provider_that_stopped_before_the_first_call_still_gives_its_proxy` (replaces `jh_d68_a_provider_that_has_stopped_is_an_instance_that_is_gone`), `jh_d70_an_entry_with_no_value_gives_null`, `jh_d70_a_rebind_after_a_reconfigure_gives_the_proxy_of_the_new_value`; the error of the next call through the proxy is checked by `DependencyHandleTest` `jh_d68_a_stopped_provider_raises_the_error_of_an_instance_that_is_gone_on_the_next_call`; `./mvnw.cmd -q install` passes for the whole reactor
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`, `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
@@ -1511,3 +1588,10 @@ Coverage rows:
 | `EO-D45` | `JH-I86` | `eo_d45_*` |
 | `EO-D46` | `JH-I85` | `eo_d46_*` |
 | `JH-D67` | `JH-I87`, `JH-I88` | `jh_d67_*` |
+
+| `EO-D50` | `JH-I89` | `eo_d50_*` |
+| `EO-D52` | `JT-I19`, `JP-I25`, `JX-I29` | `eo_d52_*` |
+| `EO-D51` | `JH-I90` | `eo_d51_*` |
+| `JH-D68` | `JH-I91` | `jh_d68_*` |
+| `JH-D69` | `JE-I18`, `JT-I20` | `jh_d69_*` |
+| `JH-D70` | `JH-I93` | `jh_d70_*` |

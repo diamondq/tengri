@@ -1,4 +1,4 @@
-<!-- covers: JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21 -->
+<!-- covers: JX-I29, EO-D52, JX-I24, JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22, JX-I27, JX-D13, EX-D23, EO-D47, JX-I28, ES-D39 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -10,21 +10,46 @@ process. It has no wrappers (no `docker` or `firejail` of its own): a `docker ru
 
 The shim is configured with one entry, `folders`: one folder on each line. It reads the `*.yaml` files of each folder, not
 those of its sub-folders. When two files have one component id, the first by the order of `folders` and then by file name
-wins. A file that breaks a rule of this page is not a component: the shim skips it with a logged warning.
+wins. A file that breaks a rule of this page is a failing candidate and is not skipped (see "A broken file").
 
 ## The component file
 
 | Key | Meaning |
 |---|---|
 | `componentId` | required: the component id (letters, digits, `.`, `_` and `-`) |
-| `contractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a file with another form, such as a short name, is skipped with a logged warning |
+| `contractId` | required: the full id of the YAML contract that the component implements, the namespace and the name (`com.diamondq.tengri.shim.Shim`, `ES-D30`); a file with another form, such as a short name, makes `discover` raise `DiscoverFailed` (see "A broken file") |
 | `capabilities` | optional: a map of names to a boolean, a whole number, a text or a list of texts |
 | `defaults` | optional: default values of config entries (a text, a whole number or a boolean) |
 | `binding` | required: a map with `program`, optional `health` and `report`, and either `methods` or `service` |
 | `javaInterface` | optional, for the Java shim only: the fully qualified name of the Java interface |
 | `adapter` | optional, for the Java shim only: the fully qualified name of an adapter class |
 
-A `binding` that has both `methods` and `service`, or neither, is skipped. The Java interface is compiled with
+### A broken file
+
+A broken file is a failing candidate, and the shim no longer skips it with a logged warning (`JX-D13`, `EX-D23`, `EO-D47`):
+
+- A file that gives a component id and a contract id and is broken is still listed by `discover`. `describe` and `start`
+  of it raise `ComponentFailed`, and the reason names the file, the component and what is wrong. A file is broken when
+  it has no `binding` map with `methods` or `service`, has both of them, has a `cwd` placeholder that names a parameter
+  with no `cwdFromParameter: true`, has the placeholder of an optional parameter outside a group, has
+  `error-if-nonempty` with no `error`, has a `match` that is not portable, has a nested method with a parameter named
+  `handle`, has a `{found.<name>}` outside `exports` or of a name that `values` lacks, has a `report` beside `service`
+  (refused, and the reason names the key `report`), has a `defaults` or `capabilities` of the wrong form, has
+  `capabilities` that break a rule of the contract (`capabilityRules`, `ES-D25`, `ES-D39`; the reason names the rule), or has a
+  component id that another file with another contract id already holds (the first by the order of `folders` and then by
+  file name wins).
+- A file that gives no component id or no usable contract id, and a `*.yaml` file with no descriptor (a file that is not
+  YAML, is not a map, or has none of the keys), make `discover` raise `DiscoverFailed`, and the reason names the file.
+  Remove or repair the file.
+- A folder or a file that cannot be read now (it may be being copied) is reported to the listener of the host
+  (`unreadable`) and read again at the next scan. Nothing raises.
+
+A ref that two or more files define (the same component id and the same contract id) is listed once by `discover`, and
+`describe` and `start` of it raise `ComponentFailed`, whose reason names every file that defines it, a broken one too. No
+file wins, whatever the order of the folders (`EO-D52`). The same component id with another contract id is a separate ref,
+as above.
+
+The Java interface is compiled with
 `-parameters`, because the placeholders and groups name the parameters of a method by their Java names. A method component that
 names neither `javaInterface` nor `adapter` has no Java object. A service component must name `javaInterface`: the `Service`
 class that the host generated from `tengri-schemas`.
@@ -51,7 +76,7 @@ The shim runs the `report` command with the described values after `start` (befo
 answer leaves them). The contract has no method for it, so the entry is not listed in `methods`, and a method
 `capabilities` in `methods` is an ordinary method and is not asked. A binding with no `report` gives no answer, and the
 described values stand. A `report` whose result is not `json`, or one that takes a parameter other than `described`,
-makes the file be skipped with a logged warning. A `report` that fails (the program fails, or its answer does not fit the
+makes the file a broken file. A `report` that fails (the program fails, or its answer does not fit the
 typed record of the contract) fails the call with `ComponentFailed` (EO-D30). A failed `start` releases the instance it
 made. A failed `restart` or `reconfigure` keeps the old config, the old capability values and, for a service, a process
 of the old config, so the instance still answers calls; it stops no other instance.
@@ -61,9 +86,10 @@ shim sends in `described`, and what a host reads until an answer replaces them. 
 (see below) may have its own `report`, which sits in the `result` of the method that returns the handle, beside
 `encoding`, `methods` and `release` (EX-D17), and which the shim asks with the described values of the contract (EO-D36 point 4).
 
-A service binding has no working `report` (EX-D16). A `report` beside `service` is ignored with a logged warning: the
-file still loads, nothing in the entry is checked, no command runs, and the instance keeps the described values. How a
-service reports values that it only learns at run time, such as a dynamic port, is not designed yet (P-C29).
+A service binding has no working `report`. A `report` beside `service` is refused: the file is a broken file, and the
+reason names the key `report` (EX-D23). How a
+service finds values that it only learns at run time, such as a port that the program chooses, is the `discover` command
+of the service (EX-D21, see "`discover`" below).
 
 ## The program and its resolution
 
@@ -108,7 +134,7 @@ fail. A binding with no `health` only needs the program to resolve.
 ## The placeholders and the groups of `args`
 
 An argument is a text, or a group. **A number in `args` must be quoted** (`"3"`, not `3`), because an item is a text or a
-group, and a file with an unquoted number is skipped. Write a port or a count as `"8080"`.
+group, and a file with an unquoted number is a broken file. Write a port or a count as `"8080"`.
 
 A placeholder is `{name}` and is filled inside one argument. It never splits the argument, so a value that holds spaces,
 quotes or `--` stays one argument. A name starts with a letter, so `{{.Server.Version}}` of a `docker --format` is not a
@@ -141,7 +167,7 @@ these entries, never the environment of the host. An entry whose value uses an a
 The working directory is the `cwd` of the method, else the `workDir` entry of the instance, else a fresh temporary
 directory of the call, which is `{tempDir}` and is deleted after the call. The working directory of the host is never
 inherited. A `cwd` must be an absolute folder after its placeholders are filled. A `cwd` may name a parameter only when the
-method sets `cwdFromParameter: true`; a file without it, whose `cwd` names a parameter, is skipped.
+method sets `cwdFromParameter: true`; a file without it, whose `cwd` names a parameter, is a broken file.
 
 ## `stdin`
 
@@ -201,7 +227,7 @@ declares. `stderr` has a `policy`:
 
 The order: after a failure (an exit code not in `ok`), the patterns are checked first and win over `errors`; after a
 success, `error-if-nonempty` is checked. A `match` must be a valid regex in the portable subset of Java, Python and Rust
-`regex`: a look-behind, a back-reference, an atomic group or a possessive quantifier skips the file.
+`regex`: a look-behind, a back-reference, an atomic group or a possessive quantifier makes the file a broken file.
 
 A failure that nothing maps is a `ProcessShimFailureException` of the shim itself, with the exit code (if any) and the tail
 of stderr: a non-zero exit, a launch failure, a timeout, a passed limit and a missing file.
@@ -213,7 +239,7 @@ may have the same `message` key (`{match: <regex>, error: Name, message: path}`)
 `error-if-nonempty` takes `error` and may have the same `message` (the text at that path of the JSON on stderr is the
 message; with no `message`, or when the path does not lead to text, the message is stderr or the declared one, as below);
 no other policy allows `message`. An entry with a key other than `error` and `message`, with no
-`error`, or with a `message` that is not a dotted path of plain names (`text`, `info.reason`), makes the file be skipped.
+`error`, or with a `message` that is not a dotted path of plain names (`text`, `info.reason`), makes the file a broken file.
 
 ```yaml
 exitCodes:
@@ -234,7 +260,7 @@ name. The `Contract.Name` form (`Lib.Boom`) is not read. The shim resolves the n
 the file: for a bare name the class is `<Name>Exception` among the exception types that the method lists (otherwise in the
 package of the contract), and for a full id it is `<id>Exception`, which the shim loads from the id and does not search
 for. A name that matches no class is a `ProcessShimFailureException` that says the error cannot be made. The `contractId` of the file is the full id
-of the contract (`ES-D30`), as in `com.diamondq.tengri.test.Tool`; a file with a short id is skipped with a logged warning.
+of the contract (`ES-D30`), as in `com.diamondq.tengri.test.Tool`; a file with a short id makes `discover` raise `DiscoverFailed`.
 
 A declared error reaches the caller as the generated class `<Name>Exception` of the contract that declares it. The
 shim makes it with the public constructor that the schema generator writes: its fields, then a message and a cause. A
@@ -295,7 +321,7 @@ withModel:
   `{config.name}` of the instance that made it, with the same resolved program, so every other rule of this page holds
   there: the groups, `exitCodes`, `stderr`, the limits and the results.
 - A parameter named `handle` is refused: a method of the nested `methods`, at any depth, whose method in the contract has
-  a parameter named `handle` makes the file be skipped with a logged warning, so that `{handle}` never shadows a value
+  a parameter named `handle` makes the file a broken file, so that `{handle}` never shadows a value
   (EX-D14). A method of the component itself may have such a parameter.
 - `release` is optional, and is shaped like a method, with `args`, `env`, `cwd`, `stdin`, `timeoutSeconds` and `exitCodes`.
   It frees the handle when the instance stops. It runs once, when the instance is stopped (by its `stop`, or by the close
@@ -556,6 +582,7 @@ text to text.
 | `launch` | required: `args` (required), `env` and `cwd` |
 | `ready` | what to wait for before the start returns (below) |
 | `stop` | optional: `args`, a command run with the resolved program, and `graceSeconds` (10) |
+| `discover` | optional: a command that finds values at run time, run after `ready` (below) |
 | `exports` | a map of text to text with placeholders: what `endpoints()` returns |
 | `restartPolicy` | `never` (the default) or `on-failure` |
 
@@ -577,6 +604,42 @@ launch, which the `ready` check shows as a failure.
 A service with no `ready` is started without a wait. The `http` check is plain HTTP: a `url` must start with `http://`, and a service that needs TLS uses `health` or `tcp`. A
 check that does not succeed in `timeoutSeconds`, or a process that exits first, makes `start` fail with the tail of the output
 of the process. The shim keeps the last 200 lines of stdout and stderr for that.
+
+### `discover`
+
+A service may know a value only when it runs: a port that the program chooses, an address. `discover` is a command of the
+resolved program that the shim runs after the `ready` check passes and before `start` returns (EX-D21). It has `args`
+(required), `env` and `cwd` as in a launch (the `cwd` is that of the launch when absent), `timeoutSeconds` (10) and
+`values` (required), a map from a name to exactly one of:
+
+| Form | The value is |
+|---|---|
+| `{match: <regex>}` | the first capture group of the first match in stdout (the portable subset; the regex needs a group) |
+| `{path: <dotted path>}` | the text, number or boolean at that path of the JSON on stdout |
+
+```yaml
+service:
+  launch: {args: [run, --name, "{instanceId}", -P]}
+  ready: {tcp: {port: "{port}"}}
+  discover:
+    args: [port, "{instanceId}", "8080/tcp"]
+    values:
+      hostPort: {match: ":(\\d+)$"}
+  exports:
+    baseUrl: "http://127.0.0.1:{found.hostPort}"
+```
+
+**Quote a name that YAML reads as a boolean.** A bare `on`, `off`, `yes`, `no`, `y` or `n` as a name in `values` is a
+boolean to the YAML parser, not text, so the file is a broken file, and the reason says to write the name in quotes
+(`"on": {path: state}`).
+
+A value is the placeholder `{found.<name>}`, allowed in `exports` only; `discover` itself may use `{port}`, `{instanceId}`
+and `{config.name}`. A `{found.<name>}` anywhere else, or a name that `values` lacks, makes the file a
+broken file. A non-zero exit, a timeout, or a value that is not found fails `start` with the tail of the output of the
+command, as a failed `ready` does. The shim runs it again after each launch, including the launch of a restart and of an
+`on-failure` restart, and `endpoints()` gives the values of the last run; a value that changes while the process runs is
+not seen. The values are shown through `endpoints()` only, and are no capabilities. A `report` beside `service` is
+refused (EX-D23).
 
 ### Stop, restart and shared processes
 

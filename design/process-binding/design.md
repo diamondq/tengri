@@ -42,7 +42,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
      the last releases it; `shared: false` in the requirer gives it its own process.
   4. How an HTTP component declares and uses a service (`requires`) is not settled here (`P-C10`).
 
-- **EX-D5** *(approved; settles EX-Q1)* **The command of a method: program, args and groups.**
+- **EX-D5** *(approved; settles EX-Q1; modified by EX-D23)* **The command of a method: program, args and groups.**
   This completes `EX-D1` and `EX-D3`. The findings are in `EX-R1`.
   1. `binding.program` is `{name, config}` (`EX-D3`). A method has `args`, a list that does not hold the program, so a
      binding cannot name another executable. An item is a text, or a group `{when: <param>, args: [...]}` or
@@ -99,7 +99,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   5. `restartPolicy`: `never` (the default) or `on-failure`. A process that exits while the instance runs fails the
      next call with the tail of its output. A JVM shutdown hook ends the services that the shim started.
 
-- **EX-D9** *(approved; modified by EX-D13)* **The error of `error-if-nonempty` and the regex subset.**
+- **EX-D9** *(approved; modified by EX-D13, EX-D23)* **The error of `error-if-nonempty` and the regex subset.**
   This completes `EX-D7` points 2 and 3.
   1. A `stderr` of policy `error-if-nonempty` has `error`, the declared error (`ES-D4`) that a non-empty stderr after
      a success (an exit code in `ok`) raises, with stderr as its message. The `error` is required for this policy, and
@@ -141,7 +141,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   message is as before: stderr (`EX-D9` point 1) for no `message`, and the declared message for a path that fails. The
   key is not allowed with another policy, as `error` is not (`EX-D9` point 1).
 
-- **EX-D14** *(approved; modifies EX-D11; settles JP-Q3)* **A method with a parameter named handle is refused.**
+- **EX-D14** *(approved; modifies EX-D11; settles JP-Q3; modified by EX-D23)* **A method with a parameter named handle is refused.**
   `{handle}` always stands for the handle in the nested binding (`EX-D11` point 2). A method of the nested binding whose
   method in the contract has a parameter named `handle` makes the file be skipped with a logged warning, so that no
   value is shadowed (`P-C16`, as `EH-D9` point 2 does for the HTTP binding).
@@ -158,7 +158,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   3. A nested binding of a returned instance (`EX-D11`) may have its own `report`, which is asked with its own described
      values (`EO-D36` point 4).
 
-- **EX-D16** *(approved; modifies EX-D15)* **A service binding has no working report in this version.**
+- **EX-D16** *(approved; modifies EX-D15; modified by EX-D23)* **A service binding has no working report in this version.**
   The user decided this during `P-C28`. A service has nothing specific to a kind of program, so how it reports values
   that it only learns at run time needs a design of its own (`P-C29`). Until then:
   1. The shim gives the described values back unchanged for a service binding, and does not run a `report` command
@@ -188,7 +188,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
   `instanceId` of the instance that the shim made for that handle (`EO-D36` point 3), and not the id of the instance
   whose method returned the handle. `{handle}` stays the handle (`EX-D11` point 2).
 
-- **EX-D21** *(approved; modifies EX-D8)* **A service finds run-time values with a discovery command.**
+- **EX-D21** *(approved; modifies EX-D8; modified by EX-D23)* **A service finds run-time values with a discovery command.**
   This settles `P-C29`. A service may know a value only when it runs (a port that the program chooses, an address):
   1. `binding.service` may have `discover`, a command of the resolved program (`EX-D3`) that the shim runs after the
      `ready` check passes and before `start` returns. It gives named values that `exports` uses as placeholders.
@@ -198,7 +198,7 @@ instance. It is kept in one file with the descriptor of the component. Every lan
      such a value as a capability is left for a later change, if a case for filtering on it appears.
   3. `EX-D16` stands: a `report` beside `service` is still ignored with a logged warning.
 
-- **EX-D22** *(approved)* **The form of the discovery command.**
+- **EX-D22** *(approved; modified by EX-D23)* **The form of the discovery command.**
   This is the format that `EX-D21` leaves open:
   1. `discover` has `args`, `env` and `cwd` as in `EX-D5`, a `timeoutSeconds` (10) and `values`, a map from a name to
      either `{match: <regex>}` (the first capture group of the first match in stdout, in the portable subset of
@@ -210,6 +210,17 @@ instance. It is kept in one file with the descriptor of the component. Every lan
      failed `ready` does (`EX-D8` point 2).
   4. The shim runs it again after each launch, including a restart after a failure (`EX-D8` point 5), and
      `endpoints()` gives the values of the last run. A value that changes while the process runs is not seen.
+
+- **EX-D23** *(approved; modifies EX-D5, EX-D9, EX-D14, EX-D16, EX-D21, EX-D22)* **A broken process binding file is a failing candidate.**
+  This replaces the skips and the ignore with a logged warning of these decisions, as `EO-D47` says (`P-C36`):
+  1. These make a file a broken component file: a placeholder of an optional parameter outside a group (`EX-D5` point 3),
+     `error-if-nonempty` without `error` and a `match` that is not portable (`EX-D9`), a nested method with a
+     parameter named `handle` (`EX-D14`), and a `{found.<name>}` outside `exports` or a name that `values` lacks
+     (`EX-D22` point 2). The reason names the method or the key.
+  2. A `report` beside `service` is refused the same way, and the reason names the key. This replaces `EX-D16` point 2
+     and `EX-D21` point 3: the choice to ignore it did not outlast `P-C29`.
+  3. A shim that reads the file keeps a broken file with a component id and a contract id as a failing candidate, and
+     raises on `discover` for one with neither (`EO-D47` points 1 and 2).
 
 ## Questions
 

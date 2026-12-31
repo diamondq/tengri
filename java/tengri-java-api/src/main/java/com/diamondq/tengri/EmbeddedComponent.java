@@ -23,10 +23,30 @@ import java.util.function.Function;
  * @param factory makes the instance from the config of an instance; the object implements the contract
  * @param componentContract the contract class, which the shim uses to check the rules of the capabilities
  *        (ES-D25 point 3), or null when it is not known
+ * @param heldObject the object that an export holds ({@link #ofObject}), which the shim keeps behind one instance at most
+ *        (JE-D9), or null when the component makes its objects with the factory
  */
 public record EmbeddedComponent(String componentId, String contractId, Map<String, CapabilityValue> capabilities,
   List<ConfigEntryDescription> entries, boolean autoStart, boolean ownsObject, Function<ComponentConfig, Object> factory,
-  Class<?> componentContract) {
+  Class<?> componentContract, Object heldObject) {
+
+  /**
+   * Makes an embedded component that holds no object.
+   *
+   * @param componentId the id of the component
+   * @param contractId the contract id
+   * @param capabilities the capability values
+   * @param entries the config entries
+   * @param autoStart whether the shim starts an instance by itself
+   * @param ownsObject whether the shim closes an {@link AutoCloseable} object
+   * @param factory makes the instance
+   * @param componentContract the contract class, or null
+   */
+  public EmbeddedComponent(String componentId, String contractId, Map<String, CapabilityValue> capabilities,
+    List<ConfigEntryDescription> entries, boolean autoStart, boolean ownsObject, Function<ComponentConfig, Object> factory,
+    Class<?> componentContract) {
+    this(componentId, contractId, capabilities, entries, autoStart, ownsObject, factory, componentContract, null);
+  }
 
   /**
    * Makes an embedded component whose interface class is not known, so that the shim cannot check the rules of the
@@ -114,7 +134,9 @@ public record EmbeddedComponent(String componentId, String contractId, Map<Strin
     if (!contract.isInstance(object)) {
       throw new TengriInvalidCallException("The object to export as " + id + " does not implement " + contract.getName());
     }
-    return of(id, contract, capabilities, null, true, false, config -> object);
+    EmbeddedComponent made = of(id, contract, capabilities, null, true, false, config -> object);
+    return new EmbeddedComponent(made.componentId(), made.contractId(), made.capabilities(), made.entries(), true, false,
+      made.factory(), contract, object);
   }
 
   /**

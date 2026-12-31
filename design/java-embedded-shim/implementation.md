@@ -223,10 +223,76 @@ Summary: JE-I14 Status: todo Blocked By: Desc: `restart` of an embedded instance
 Coverage rows:
 | `EO-D44` | `JE-I14` | `eo_d44_*` |
 
+### JE-I15 The embedded shim raises the fault of a component
+
+Summary: JE-I15 Status: done Blocked By: Desc: An embedded component with `autoStart` that does not start with an empty config is a failing candidate, and registering a component whose capabilities break the contract raises, in place of a logged warning.
+
+- *Covers:* `JE-D8`
+- *Deliverables:*
+  - Code: a failed auto start for a reason that is not an I/O failure keeps the component registered and listed, `configShim` and `build()` succeed, and `describe` and `start` of it raise `ComponentFailed` with the cause; an I/O failure warns and the next start tries again; `register` of a component whose capabilities break the contract raises the invalid call error
+  - Unit tests: a constructor that throws at the auto start, an invalid config at the auto start, an I/O failure that is retried, and a registration that breaks the contract (`je_d8_*`); the existing tests that expect the logged warning change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says what a failed auto start does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I13`
+- *Evidence:* `EmbeddedShim`: a failed auto start that is not an I/O failure (no `IOException` or `UncheckedIOException` in the causes) is kept in `mAutoFaults`, and `describe` and `start` raise `ComponentFailed` with its reason and cause until `remove`; an I/O failure warns and leaves the component as it is, so the next `start` tries again; `register` raises `TengriInvalidCallException` for capabilities that break the contract. Tests in `EmbeddedShimTest` (`je_d8_*`): a constructor that throws (at `configShim` and at a later registration), an invalid config, an I/O failure that is retried, and a broken registration. Changed tests: `EmbeddedShimTest.je_d3_a_failing_auto_start_is_a_warning_and_the_registration_stands` (now `je_d8_a_constructor_that_throws_at_the_auto_start_is_a_failing_candidate`) and `EmbeddedShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_not_offered` (now `es_d25_a_descriptor_that_breaks_a_rule_raises_at_the_registration`). `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
+### JE-I16 One object is behind one instance
+
+Summary: JE-I16 Status: done Blocked By: Desc: The embedded shim refuses to register an object that another registration holds, and refuses a `start`, `restart` or `reconfigure` that would put one object behind two running instances.
+
+- *Covers:* `JE-D9`
+- *Deliverables:*
+  - Code: `export(Class, Object)` of an object that another registration holds raises the invalid call error at the registration; a `start`, `restart` or `reconfigure` whose factory returns an object that is already behind another running instance raises `ComponentFailed` naming that instance and makes no new instance; a second `start` of an exported object raises `ComponentFailed`
+  - Unit tests: `je_d9_*`: the object registered twice, a factory that returns a shared object at `start`, at `restart` and at `reconfigure`, and the second `start` of an exported object; the existing tests of `JE-D6` that start an exported object twice change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says that an object has one instance
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I15`
+- *Evidence:* `EmbeddedComponent` has a new last part `heldObject` (the object of `ofObject`, else null; the 8-part constructor stays and gives null). `EmbeddedShim.register` and the builder's `exportComponent` (`TengriImpl`) raise `TengriInvalidCallException` for an object that another registration holds. `EmbeddedShim.startInternal`, `replace` (reconfigure) and `restartInstance` call `checkNotHeld` right after the factory, and `startInternal` again under the lock before it adds the instance: an object that is the target of another running instance raises `ComponentFailed` that names that instance, and the shared object is never closed or kept. Tests `je_d9_*` in `EmbeddedShimTest` (the object registered twice, a shared object at `start`, at `restart` and at `reconfigure`, the second `start` of an exported object) and in `ExportTest` (acquire ALWAYS of an exported object, the object exported twice on the builder and on the Tengri object). Changed tests: `EmbeddedShimTest.je_d3_a_factory_that_returns_one_object_shares_it` (now `je_d3_a_factory_that_returns_one_object_gives_it_to_one_instance_at_a_time`), `ExportTest.je_d6_acquire_always_makes_instances_that_share_one_object_which_the_host_keeps` (now `je_d9_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_the_host_keeps_the_object`) and the maker step of `ExportTest.je_d6_row_1_a_consumer_that_acquires_finds_an_exported_object`. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
+### JE-I17 Stopping the instance of an exported object ends the export
+
+Summary: JE-I17 Status: done Blocked By: Desc: `stop` of the instance of an exported object removes the component, so it cannot be started again and the object can be exported afresh, and the refusals of `JE-D9` carry a message that names the object and the instance that holds it.
+
+- *Covers:* `JE-D10`
+- *Deliverables:*
+  - Code: `stop` of the instance of a component made by `export(Class, Object)` also removes the component, as `removeEmbeddedComponent` does, so a later `start` raises `ComponentNotFoundException` and a later `export` of the same object makes a fresh component under a free id; the `ComponentFailedException` of a refused shared object (`JE-D9` points 2 and 3) is made with a message of its own, in place of the declared one, that names the component, the object and the running instance that holds it
+  - Unit tests: `je_d10_*`: `start` after the `stop` raises `ComponentNotFoundException`; the same object exported again after the `stop` works and runs; `stop` of the instance of a factory component keeps the component; the message of a refusal names the holding instance; the existing `je_d9_*` tests that expect a second `start` after a `stop` to work change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says that the end of the instance of an exported object ends the export
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I16`
+- *Evidence:* `EmbeddedShim.stop` of an instance whose component has a `heldObject` (made by `export(Class, Object)`) also takes the component out of the registry through the new `unregister` (shared with `remove`), so a later `start` raises `ComponentNotFoundException` and the id is free again; the stop of an instance of a factory component keeps the component. `heldBy` makes the `ComponentFailedException` of a refused shared object with its own message naming the component, the object (class and identity) and the holding instance (the `reason` is unchanged). `TengriImpl` no longer keeps its own list of embedded ids (it would have gone stale after such a stop and refused the fresh export as already registered): the shim is the only record, it refuses a taken id itself, and `removeEmbeddedComponent` of an unknown id is ignored by the shim. Tests `je_d10_*` in `EmbeddedShimTest` (`start` after the stop, the same object exported again runs, a factory component is kept, the message of a refusal). Changed tests: `ExportTest.je_d9_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_the_host_keeps_the_object` (now `je_d10_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_a_stop_ends_the_export`: after the stop nothing is left to acquire, and exporting the object again runs); `EmbeddedComponentHostTest`: its fake registry now refuses a taken id like the real shim, and `je_d1_removal_stops_the_running_instances_of_that_component_first` expects `remove none` to reach the registry for an unknown id. The `je_d9_*` tests of `EmbeddedShimTest` needed no change. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
+### JE-I18 A failed restart removes the instance
+
+Summary: JE-I18 Status: done Blocked By: Desc: A `restart` of the embedded shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
+
+- *Covers:* `JH-D69`
+- *Deliverables:*
+  - Code: in `EmbeddedShim`, a `restart` that fails after the old object is closed (the factory throws or returns no object, the object is held by another instance, `capabilities` fails, the handle fails) raises `ComponentFailed` and removes the instance as `stop` does: it leaves `running()`, its proxy is stopped, and its handle and children are closed; `restart` and `reconfigure` of its `InstanceRef` raise `InstanceNotFound` and `stop` raises no error; a `restart` that fails before the old object is closed keeps the old object and the instance; the comments of `restartInstance` and of the proxy state cite `JH-D69`
+  - Unit tests: `jh_d69_*` in `EmbeddedShimTest`: each failure above leaves no instance, a call through the old proxy raises the error of an instance that is gone, `stop` raises nothing, and a fresh `start` works; the running calls that do not finish keep the instance; the existing `jh_d42_*` tests that expect an instance with no object after a failed `restart` change (to list in the Evidence)
+  - Manual: `manual/embedded-components.md` says what a failed `restart` does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the embedded shim
+- *Implementation Item Dependencies:* `JE-I8`
+- *Builds On:* `JE-I17`
+- *Evidence:* `EmbeddedShim.restartInstance` removes the instance when it fails after the old object is closed: the new `removeAfterFailedRestart` detaches it as `stop` does (through the new `detachWithExport`, shared with `stop`, so it leaves `running()`, its proxy is stopped, an exported object ends its export, and the handle control is closed), closes the stray new object, and raises the original `ComponentFailed`; an instance that a `stop` removed during the call is left to that stop. A failure before the old object is closed (the running calls do not finish) keeps the old object and the instance, as before. The comments of `restartInstance` and of `Instance.target` cite `JH-D69`; the comment of `TengriProxy.Handle.install` no longer cites `JH-D42` point 4. Tests `jh_d69_*` in `EmbeddedShimSwapTest` (the factory throws, returns no object, the object is held by another instance, the handle fails, the running calls do not finish) and `EmbeddedShimRulesTest` (`capabilities` breaks a rule); each failure leaves no instance, a call raises `IllegalStateException`, `resolve`, `restart` and `reconfigure` raise `InstanceNotFound`, `stop` raises nothing and a fresh `start` works. Changed tests: `EmbeddedShimSwapTest.jh_d42_a_failed_restart_leaves_an_instance_with_no_object_and_stop_removes_it` (now `jh_d69_a_failed_restart_removes_the_instance`), `EmbeddedShimRulesTest.es_d25_an_answer_that_breaks_a_rule_fails_a_restart_and_keeps_the_old_values` (now `jh_d69_an_answer_that_breaks_a_rule_fails_a_restart_and_removes_the_instance`), and `EmbeddedShimTest.je_d9_a_factory_that_returns_a_shared_object_at_restart_and_at_reconfigure_is_refused` (the failed `restart` leaves one instance). `manual/embedded-components.md` says what a failed `restart` does. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/embedded-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `JE-D8` | `JE-I15` | `je_d8_*` |
 | `EO-D35` | `JE-I4`, `JE-I5`, `JE-I11` | `eo_d35_*` |
 | `EO-D36` | `JE-I11` | `eo_d36_*` |
 | `JH-D49` | `JE-I11` | `jh_d49_*` |
@@ -244,3 +310,7 @@ Coverage rows:
 | `JH-D41` | `JE-I8` | `jh_d41_*` |
 | `JH-D42` | `JE-I8` | `jh_d42_*` |
 | `EO-D44` | `JE-I14` | `eo_d44_*` |
+
+| `JE-D9` | `JE-I16` | `je_d9_*` |
+| `JE-D10` | `JE-I17` | `je_d10_*` |
+| `JH-D69` | `JE-I18`, `JT-I20` | `jh_d69_*` |

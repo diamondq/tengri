@@ -100,6 +100,9 @@ public final class JarShim
 
   private boolean mAutoStartDone;
 
+  /** The faults of the auto starts that failed (JT-D13 point 2), by the key of the JAR and of the component. */
+  private final Map<String, String> mAutoFaults = new HashMap<>();
+
   private final Map<String, JarLoad> mJarCache = new HashMap<>();
 
   private final Map<String, Loader> mLoaders = new HashMap<>();
@@ -187,11 +190,39 @@ public final class JarShim
       try {
         startInternal(def, new ComponentConfig(Map.of()));
       }
-      catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
+      catch (IoFailure ex) {
+        // JT-D13 point 3: an I/O failure is transient, so the component stays as it is and the next start tries again
         LOG.log(Level.WARNING, "The component " + def.id + " did not auto start: " + describe(ex));
+      }
+      catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
+        // JT-D13 point 2: any other failure is a fault of the component: it stays listed, and describe and start raise
+        String text = faultText(def.jar, def.id, "it did not auto start: " + describe(ex));
+        synchronized (mLock) {
+          mAutoFaults.put(def.jar.key() + "|" + def.key(), text);
+        }
+        LOG.log(Level.WARNING, text);
       }
     }
   }
+
+  /** A failure to open the JAR, which JT-D13 point 3 calls transient. */
+  private static final class IoFailure extends ComponentFailedException {
+
+    private static final long serialVersionUID = 1L;
+
+    IoFailure(String componentId, String reason, Throwable cause) {
+      super(componentId, reason, null, cause);
+    }
+  }
+
+  /** The class loader of a JAR; a test replaces it to make the open fail. */
+  @FunctionalInterface
+  interface LoaderOpener {
+
+    URLClassLoader open(URL[] urls, ClassLoader parent) throws IOException;
+  }
+
+  volatile LoaderOpener mOpener = (urls, parent) -> new URLClassLoader(urls, parent);
 
   private static String describe(Exception ex) {
     if (ex instanceof ComponentFailedException pf) return pf.reason();
@@ -275,7 +306,7 @@ public final class JarShim
     files.sort((a, b) -> a.getFileName().toString().compareTo(b.getFileName().toString()));
     Scan result = new Scan();
     Set<String> keys = new LinkedHashSet<>();
-    Map<String, ComponentDef> byId = new HashMap<>();
+    Map<String, List<ComponentDef>> definitions = new LinkedHashMap<>();
     for (Path file : files) {
       JarInfo info;
       JarLoad load;
@@ -294,21 +325,29 @@ public final class JarShim
       result.jars.put(info.name(), info);
       keys.add(info.key());
       result.errors.addAll(load.errors);
-      for (ComponentDef def : load.defs) {
-        ComponentDef first = byId.putIfAbsent(def.id, def);
-        ComponentDef kept = def;
-        if (first != null && first != def) {
-          // JT-D10 point 1: the JAR that loses a duplicate component id is a failing candidate
-          if (def.fault == null) kept = def.withFault(faultText(info, def.id, "the component id is already defined by the JAR '"
-            + first.jar.name() + "', which wins"));
-          if (def.key().equals(first.key())) {
-            if (discovering) warn(file, "the component id '" + def.id + "' is already defined by the JAR " + first.jar.name()
-              + ", which wins");
-            continue;
-          }
-        }
-        result.components.putIfAbsent(kept.key(), kept);
+      for (ComponentDef def : load.defs)
+        definitions.computeIfAbsent(def.key(), k -> new ArrayList<>()).add(def);
+    }
+    for (List<ComponentDef> defs : definitions.values()) {
+      ComponentDef head = defs.get(0);
+      if (defs.size() == 1) {
+        result.components.put(head.key(), head);
+        continue;
       }
+      // EO-D52: a ref that two or more JARs define is listed once and fails, naming every JAR (a broken one too); none
+      // wins. The same component id with another contract id is another ref and is not in this list.
+      StringBuilder names = new StringBuilder();
+      int hash = 0;
+      for (ComponentDef d : defs) {
+        if (names.length() > 0) names.append(", ");
+        names.append('\'').append(d.jar.name()).append('\'');
+        hash = 31 * hash + d.jar.key().hashCode();
+      }
+      // the seed key of the one listed ref changes when any of the JARs changes
+      JarInfo all = new JarInfo(head.jar.name(), head.jar.path(), hash, defs.size());
+      result.components.put(head.key(), new ComponentDef(head.id, head.contractId, null, null, Map.of(), List.of(), Map.of(),
+        false, all, "The component '" + head.id + "' with the contract '" + head.contractId + "' is defined by " + defs.size()
+          + " JARs, " + names + ", and none of them wins"));
     }
     mJarCache.keySet().retainAll(keys);
     return result;
@@ -474,7 +513,8 @@ public final class JarShim
       boolean required = bool(main.getValue(p + "Required"), name, "Required");
       boolean secret = bool(main.getValue(p + "Secret"), name, "Secret");
       String def = main.getValue(p + "Default");
-      // JT-D9: the ContractId header is required for the kind instance and ignored for any other kind
+      // JT-D9: the ContractId header is required for the kind instance and ignored for any other kind; JT-D13 point 1:
+      // a missing one makes the component a failing candidate (the exception below is turned into its fault), not a skip
       String entryContractId = null;
       String filter = null;
       Boolean shared = null;
@@ -483,8 +523,11 @@ public final class JarShim
         if (entryContractId == null)
           throw new IllegalArgumentException("the config entry '" + name + "' is of kind instance and has no ContractId");
         // JT-D11 point 1: the Java contract class, the filter and the shared flag (true when absent) of a dependency
+        // JT-D14: -Interface is required for an instance entry; a missing one is a malformed header (a failing candidate)
         String iface = trimmed(main.getValue(p + "Interface"));
-        if (iface != null) entryClasses.put(name, iface);
+        if (iface == null)
+          throw new IllegalArgumentException("the config entry '" + name + "' is of kind instance and has no Interface");
+        entryClasses.put(name, iface);
         filter = trimmed(main.getValue(p + "Filter"));
         if (trimmed(main.getValue(p + "Shared")) != null) shared = bool(main.getValue(p + "Shared"), name, "Shared");
       }
@@ -506,10 +549,6 @@ public final class JarShim
     if (s == null) return null;
     String t = s.trim();
     return t.isEmpty() ? null : t;
-  }
-
-  private static void warn(Path jar, String message) {
-    LOG.log(Level.WARNING, "Component JAR {0}: {1}", new Object[] {jar, message});
   }
 
   /**
@@ -631,6 +670,9 @@ public final class JarShim
     if (def == null) throw new ComponentNotFoundException(component.componentId());
     // JT-D10 point 1: a broken component is listed, and describe and start of it fail
     if (def.fault != null) throw new ComponentFailedException(def.id, def.fault);
+    // JT-D13 point 2: an auto start that failed is a fault of the component
+    String auto = mAutoFaults.get(def.jar.key() + "|" + def.key());
+    if (auto != null) throw new ComponentFailedException(def.id, auto);
     return def;
   }
 
@@ -730,10 +772,10 @@ public final class JarShim
     Loader l = mLoaders.get(jar.key());
     if (l == null) {
       try {
-        l = new Loader(new URLClassLoader(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader()));
+        l = new Loader(mOpener.open(new URL[] {jar.path().toUri().toURL()}, JarShim.class.getClassLoader()));
       }
       catch (IOException ex) {
-        throw new ComponentFailedException(null, "Cannot open the component JAR " + jar.path() + ": " + ex);
+        throw new IoFailure(null, "Cannot open the component JAR " + jar.path() + ": " + ex, ex);
       }
       mLoaders.put(jar.key(), l);
     }
@@ -762,8 +804,9 @@ public final class JarShim
    *
    * @return the control of the handle of the instance, or null while no object has needed one
    */
-  private TengriHandleControl attachHandle(String id, Object object, TengriHandleControl existing)
-    throws ComponentFailedException {
+  private TengriHandleControl attachHandle(ComponentDef def, Object object, TengriHandleControl existing,
+    ComponentConfig config) throws ComponentFailedException {
+    String id = def.id;
     if (!(TengriProxy.unwrap(object) instanceof TengriHandleAware aware)) return existing;
     TengriHandleControl control = existing;
     if (control == null) {
@@ -772,6 +815,8 @@ public final class JarShim
         throw new ComponentFailedException(id, "The component needs a handle, and the shim has no Tengri object");
       control = tengri.newHandle();
     }
+    // JH-D68: the object reads its dependencies from the config that it is made with
+    control.bind(def.entries, config);
     try {
       aware.attach(control.handle());
     }
@@ -780,6 +825,11 @@ public final class JarShim
       throw new ComponentFailedException(id, ex.toString());
     }
     return control;
+  }
+
+  /** JH-D68: the handle reads the config of the instance again, after a change that did not commit. */
+  private static void rebind(Instance inst) {
+    if (inst.control != null) inst.control.bind(inst.def.entries, inst.config);
   }
 
   private Object construct(ComponentDef def, Loader loader, ComponentConfig config) throws ComponentFailedException {
@@ -817,7 +867,7 @@ public final class JarShim
     TengriHandleControl control = null;
     try {
       // JH-D51 point 2: the object gets its handle before start returns
-      control = attachHandle(def.id, object, null);
+      control = attachHandle(def, object, null, cfg);
       // EO-D23 point 1: the object answers before start returns
       caps = ComponentCapabilities.ask(def.id, object, def.capabilities);
     }
@@ -1000,15 +1050,19 @@ public final class JarShim
   private void reconfigureInPlace(Instance inst, TengriReconfigurable object, ComponentConfig cfg)
     throws ComponentFailedException {
     Map<String, CapabilityValue> caps;
+    // JH-D68: the object reads its dependencies from the new config while it takes it
+    if (inst.control != null) inst.control.bind(inst.def.entries, cfg);
     try {
       object.reconfigure(cfg);
       // EO-D23 point 1: the object answers after a reconfigure
       caps = ComponentCapabilities.ask(inst.def.id, inst.target, inst.def.capabilities);
     }
     catch (ComponentFailedException ex) {
+      rebind(inst);
       throw ex;
     }
     catch (Exception ex) {
+      rebind(inst);
       throw new ComponentFailedException(inst.def.id, ex.toString());
     }
     synchronized (mLock) {
@@ -1028,11 +1082,12 @@ public final class JarShim
     TengriHandleControl control = inst.control;
     try {
       // JH-D51 point 3: a new object gets the same handle
-      control = attachHandle(inst.def.id, made, inst.control);
+      control = attachHandle(inst.def, made, inst.control, cfg);
       // EO-D23 point 1: the new object answers after a restart and a reconfigure, from the described values
       caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
     }
     catch (ComponentFailedException | RuntimeException ex) {
+      rebind(inst);
       closeObject(made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw ex;
@@ -1044,6 +1099,7 @@ public final class JarShim
       handle.beginSwap();
       if (!handle.awaitDrained()) {
         handle.install(old);
+        rebind(inst);
         closeObject(made, inst.id);
         throw new ComponentFailedException(inst.def.id, "The running calls did not finish within " + handle.waitLimit());
       }
@@ -1060,6 +1116,7 @@ public final class JarShim
     }
     if (gone) {
       // the instance was stopped while the new object was made, and its stop closed the old object
+      rebind(inst);
       closeObject(made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw new ComponentFailedException(inst.def.id, "The instance was stopped during the call");
@@ -1077,9 +1134,9 @@ public final class JarShim
   /**
    * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
    * and the new one is made with the config of the instance, answers {@code reported}, and is installed. It stops no other
-   * instance (EO-D35 point 3). A failure leaves the instance in {@code running()} with no object, and the proxy raises
-   * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
-   * do not finish in time) keeps it.
+   * instance (EO-D35 point 3). A failure after the old object is closed removes the instance as {@code stop} does
+   * (JH-D69 point 1), and its proxy raises {@link IllegalStateException}. A failure before the old object is closed (the
+   * running calls do not finish in time) keeps the old object and the instance (JH-D69 point 3).
    */
   private void restartInstance(Instance inst) throws ComponentFailedException {
     TengriProxy.Handle handle = inst.handle;
@@ -1097,7 +1154,7 @@ public final class JarShim
       Loader loader = loaderOf(inst.def);
       made = construct(inst.def, loader, inst.config);
       // JH-D51 point 3: the new object gets the same handle
-      TengriHandleControl control = attachHandle(inst.def.id, made, inst.control);
+      TengriHandleControl control = attachHandle(inst.def, made, inst.control, inst.config);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.def.id, made, inst.def.capabilities);
       boolean gone;
@@ -1114,9 +1171,23 @@ public final class JarShim
     }
     catch (ComponentFailedException | RuntimeException ex) {
       if (made != null) closeObject(made, inst.id);
-      if (handle != null) handle.install(null);
+      removeAfterFailedRestart(inst);
       throw ex;
     }
+  }
+
+  /**
+   * Removes the instance of a restart that failed after the old object was closed, as {@code stop} does (JH-D69 point 1):
+   * it leaves {@code running()}, its proxy is stopped, and its handle and children are closed. An instance that a
+   * {@code stop} has removed already is left to that stop.
+   */
+  private void removeAfterFailedRestart(Instance inst) {
+    synchronized (mLock) {
+      if (inst.stopped) return;
+      detach(inst);
+    }
+    // JH-D52 point 1: close() runs outside the lock; inst.target is null, so only the handle and the jar are released
+    finishQuietly(inst);
   }
 
   @Override

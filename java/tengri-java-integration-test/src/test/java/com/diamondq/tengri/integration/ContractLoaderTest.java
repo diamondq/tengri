@@ -106,10 +106,8 @@ class ContractLoaderTest {
       assertTrue(started.getMessage().contains(Greeter.class.getName()), started.getMessage());
       assertTrue(started.getMessage().contains("com.diamondq.tengri.test.Greeter"), started.getMessage());
       assertTrue(started.getMessage().contains("loader"), started.getMessage());
-      // the instance is running now, so running() meets the same mismatch
-      TengriException listed = assertThrows(TengriException.class, () -> finder.find(""));
-      assertTrue(listed.getMessage().contains(Greeter.class.getName()), listed.getMessage());
-      assertTrue(listed.getMessage().contains("loader"), listed.getMessage());
+      // EO-D51 point 1: the refused instance was stopped, so it is not in running() and find meets no mismatch
+      assertTrue(finder.find("").isEmpty());
     }
     finally {
       tengri.close();

@@ -368,7 +368,7 @@
      `RequesterKind`) is in `com.diamondq.tengri.configsource`, where it was in `com.diamondq.tengri.configuration`,
      with no alias (`EO-D22`). The manual says the same.
 
-- **JH-D51** *(approved; modifies JH-D40)* **A component gets a handle of its own.**
+- **JH-D51** *(approved; modifies JH-D40; modified by JH-D68)* **A component gets a handle of its own.**
   This is the Java side of `EO-D41` (`P-C23`):
   1. The core API has `TengriHandle` (the name is to confirm) with `finder(Class)`, which gives the `ComponentFinder`
      of a contract, and `handOver(Object instance)`. It has no `close`, no embedded registration, and no
@@ -529,6 +529,39 @@
      works with a call that is running (`EO-D44`), a call after `stop` fails (`EO-D34` point 4), and a component
      that has a handle stops only what it started (`EO-D41`).
 
+- **JH-D68** *(approved; modifies JH-D51; modified by JH-D70)* **A component gets the proxy of a declared dependency from its handle.**
+  This is how component code gets the proxy that `ES-D36` point 2 promises, for point 8 of `P-C39`:
+  1. `ComponentConfig` stays text (`EO-D15` point 4): the value of an `instance` entry that the constructor reads is
+     the instance id. The shims do not put a proxy into it.
+  2. `TengriHandle` has `<T> T dependency(String entry, Class<T> contract)`. It returns the proxy of the instance that
+     the entry names in the current config of this instance, whether the caller gave it or the host filled it
+     (`EO-D42`). It raises `TengriInvalidCallException` when `entry` is not an `instance` entry of this component or
+     `contract` is not its contract. After a `reconfigure` it gives the proxy of the new value.
+  3. The handle arrives by `attach` (`JH-D51` point 2), after the constructor. A component reads its dependency in
+     `attach` or later, never in its constructor.
+  4. A provider that has stopped still gives its proxy, and the next call through it raises the error of an instance
+     that is gone (`ES-D36` point 4, `EO-D34` point 4). The HTTP and process shims are not Tengri aware and have no
+     handle.
+
+- **JH-D69** *(approved; modifies JH-D41, JH-D42)* **A restart that fails after the old object closed removes the instance.**
+  This replaces the end of `JH-D42` point 4, for the jar and embedded shims (`P-C39`):
+  1. A `restart` that fails after the old object is closed raises `ComponentFailed` and removes the instance as `stop`
+     does: it is no longer in `running()`, its proxy is stopped (a call raises the error of an instance that is gone,
+     `EO-D34` point 4), and its handle and children are closed. `restart` and `reconfigure` of its `InstanceRef` raise
+     `InstanceNotFound`, and `stop` of it raises no error (`EO-D14` point 4).
+  2. The only way back is to fix the cause and acquire a new instance. There is no instance with no object, so the
+     words "or on an instance with no object (`JH-D42` point 4)" of `JH-D41` point 6 no longer apply.
+  3. A `restart` that fails before the old object is closed (the running calls do not finish in time) keeps the old
+     object and the instance, as `JH-D42` point 4 says.
+
+- **JH-D70** *(approved; modifies JH-D68)* **The handle resolves a dependency when the config is bound.**
+  This states what `JH-D68` leaves open (`P-C39`):
+  1. The handle resolves the proxy of each `instance` entry that has a value when the shim binds the config to it
+     (before `attach` and before a `reconfigure`), while the host knows that the instance runs. `dependency` gives
+     that proxy for as long as the config stays. A provider that stops later still gives it, and the next call through
+     it raises the error of an instance that is gone (`JH-D68` point 4, `EO-D34` point 4).
+  2. An `instance` entry that has no value (an optional entry with no filter, `EO-D42` point 3) gives null.
+
 ## Questions
 
 - **JH-Q1** *(done; by EO-D35)* **Restart of a parent component and its children.**
@@ -598,7 +631,7 @@
      of its contract that the host knows, a child included. `Tengri.instanceOf` and `Tengri.knownInstance` stay.
   5. `Tengri.requireMethod` is deleted, with its test: no code calls it.
 
-- **JH-D41** *(approved; modifies JH-D31, JH-D35; modified by JH-D52; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
+- **JH-D41** *(approved; modifies JH-D31, JH-D35; modified by JH-D52, JH-D69; revised 2026-12-30)* **The instance of an in-JVM instance is one stable proxy.**
   This is the Java side of `P-C25` for the jar and embedded shims. It modifies `JH-D31` and `JH-D35`:
   1. They make one proxy per instance at `start`, for every contract, marked or not, with an `any` or without.
      It implements the contract only. It keeps the handling of the marked methods and of an `any` (`JH-D31`
@@ -612,7 +645,7 @@
   6. A call on a stopped proxy (a child too) or on an instance with no object (`JH-D42` point 4) raises
      `IllegalStateException` at once (`EO-D34` point 4).
 
-- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30; modified by JH-D49; revised 2026-12-30)* **A reconfigure may be in place, and a restart closes first.**
+- **JH-D42** *(approved; modifies JT-D7, JE-D3, EO-D14, EO-D30; modified by JH-D49, JH-D69; revised 2026-12-30)* **A reconfigure may be in place, and a restart closes first.**
   This is the Java side of `P-C25`, for the jar and embedded shims. It modifies `JT-D7`, `JE-D3`, `EO-D14` and `EO-D30`:
   1. The core API has `TengriReconfigurable` with `void reconfigure(ComponentConfig config) throws Exception`, which a
      instance may implement.

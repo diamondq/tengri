@@ -10,7 +10,7 @@ import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.InstanceRef;
-import com.diamondq.tengri.shim.ComponentNotFoundException;
+import java.util.List;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
 import com.sun.net.httpserver.HttpServer;
@@ -91,10 +91,15 @@ class HttpShimRulesTest {
   }
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_not_offered() throws Exception {
-    assertEquals(1, mShim.discover(null).components().size());
-    assertEquals("good", mShim.discover(null).components().get(0).componentId());
-    assertThrows(ComponentNotFoundException.class, () -> mShim.describe(new ComponentRef("bad", "com.diamondq.tengri.test.RuleApi")));
+  void es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate() throws Exception {
+    assertEquals(List.of("bad", "good"), mShim.discover(null).components().stream().map(ComponentRef::componentId).sorted()
+      .toList());
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class,
+      () -> mShim.describe(new ComponentRef("bad", "com.diamondq.tengri.test.RuleApi")));
+    assertTrue(ex.reason().contains("bad.yaml") && ex.reason().contains("'bad'") && ex.reason().contains("ordered"), ex.reason());
+    ComponentFailedException started = assertThrows(ComponentFailedException.class, () -> start("bad"));
+    assertTrue(started.reason().contains("bad.yaml") && started.reason().contains("'bad'") && started.reason().contains("ordered"),
+      started.reason());
     assertEquals(values(1, 5, null), mShim.describe(new ComponentRef("good", "com.diamondq.tengri.test.RuleApi")).capabilities());
   }
 

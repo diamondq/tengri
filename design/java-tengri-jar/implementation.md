@@ -257,10 +257,85 @@ Summary: JT-I16 Status: blocked Blocked By: JH-I83 Desc: A manifest entry of kin
 Coverage rows:
 | `JT-D12` | `JT-I16` | `jt_d12_*` |
 
+### JT-I17 The JAR shim raises the fault of an auto start and of an instance entry
+
+Summary: JT-I17 Status: done Blocked By: Desc: A JAR component with `AutoStart` that does not start with an empty config is a failing candidate, and the words of the instance-entry rule say what the code already does.
+
+- *Covers:* `JT-D13`
+- *Deliverables:*
+  - Code: a failed auto start for a reason that is not an I/O failure keeps the component listed, `configShim` succeeds, and `describe` and `start` of it raise `ComponentFailed` with the cause; an I/O failure warns and the next start tries again; the comment of `parseEntries` cites `JT-D13` for the missing `-ContractId`
+  - Unit tests: a constructor that throws at the auto start, an invalid config at the auto start, an I/O failure that is retried (`jt_d13_*`); the existing test of `JT-D5` that expects the logged warning changes (to list in the Evidence); `jt_d9_*` stays as it is
+  - Manual: `manual/jar-components.md` says what a failed auto start does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I13`
+- *Evidence:* `./mvnw.cmd -q install` from the repository root passes. New tests in `JarShimTest`:
+  `jt_d13_an_auto_start_whose_constructor_throws_is_a_failing_candidate`,
+  `jt_d13_an_auto_start_with_an_invalid_config_is_a_failing_candidate` and
+  `jt_d13_an_io_failure_at_the_auto_start_is_retried_by_the_next_start`. Changed test: the `JT-D5` test
+  `jt_d5_an_auto_start_that_fails_leaves_the_component_discoverable_and_config_shim_succeeds` (it expected the logged
+  warning) became the first of those; `jt_d9_*` is unchanged.
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
+### JT-I18 A JAR component whose capabilities break a contract rule is a failing candidate
+
+Summary: JT-I18 Status: done Blocked By: Desc: The Tengri JAR shim lists a component whose capability values break a rule of the contract, which it already keeps as a failing candidate under `JT-D10`, and the words of the decisions say so.
+
+- *Covers:* `ES-D39`
+- *Deliverables:*
+  - Code: check that a component whose capabilities break a rule of the contract (`ES-D25` point 3) is listed and that `describe` and `start` of it raise `ComponentFailed` that names the JAR, the component and the rule, and change the code and its comments where it still leaves the component out with a logged warning
+  - Unit tests: `es_d39_*` in `JarShimRulesTest`, beside the existing `es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` (to list in the Evidence)
+  - Manual: `manual/jar-components.md` says what a descriptor that breaks a capability rule does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I17`
+- *Evidence:* `./mvnw.cmd -q install` from the repository root passes. The code already kept such a component as a
+  failing candidate (`JarShim.check`, `JT-D10` point 1) and needed no change. The test
+  `es_d25_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` in `JarShimRulesTest` became
+  `es_d39_a_descriptor_that_breaks_a_rule_is_a_failing_candidate` and now checks that the reasons of `describe` and
+  `start` name the JAR, the component and the rule.
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
+### JT-I19 A duplicate component id is a failing candidate, and an instance entry needs an Interface
+
+Summary: JT-I19 Status: done Blocked By: Desc: The Tengri JAR shim lists a ref that two or more JARs define once as a failing candidate, and an `instance` entry without `-Interface` makes the component one.
+
+- *Covers:* `EO-D52`, `JT-D14`
+- *Deliverables:*
+  - Code: a component id and contract id that two or more JARs give is listed once, and `describe` and `start` of it raise `ComponentFailed` whose reason names every JAR that defines it, a broken one too, where the shim now drops the later one with a logged warning; no JAR wins; an `instance` entry with no `-Interface` is a malformed header, a failing candidate under `JT-D10` point 1; the comments cite `JT-D14`
+  - Unit tests: `eo_d52_*` for the duplicate (two JARs, three, a broken first one, and the same id with another contract id, which is a separate ref) and `jt_d14_*` for the missing `-Interface` in `JarShimDependencyTest` and `JarShimRulesTest`; the existing test that expects the duplicate to be dropped changes (to list in the Evidence)
+  - Manual: `manual/jar-components.md` says that `-Interface` is required and what a duplicate does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I13`, `JT-I14`
+- *Evidence:* `JarShim.scan` collects every definition of a ref (component id and contract id) and lists a ref with two or more JARs once, as a failing candidate whose fault names every JAR, a broken one too; `describe` and `start` raise `ComponentFailed`. No JAR wins. The logged warning that dropped the second JAR is gone, and the same id with another contract id is now a plain separate ref (it was a failing loser). The seed key of the listed ref combines the JARs, so a change of any of them lists it again. An `instance` config entry with no `-Interface` is a malformed header (`JT-D14`), so the component is a failing candidate. Tests: `JarShimTest` `eo_d52_two_jars_with_the_same_ref_list_it_once_and_it_fails_naming_both`, `eo_d52_a_third_jar_is_named_too`, `eo_d52_a_broken_first_jar_is_named_and_the_other_does_not_win`, `eo_d52_the_same_id_with_another_contract_id_is_a_separate_ref`, `jt_d14_an_instance_entry_without_an_interface_fails_only_that_component`; `JarShimDependencyTest` `jt_d14_an_instance_entry_without_an_interface_is_a_failing_candidate`, `jt_d14_an_entry_of_another_kind_needs_no_interface`. Changed: `jt_d10_a_duplicate_id_that_loses_is_a_failing_candidate` is replaced by the `eo_d52_*` tests, `jt_d4_the_first_jar_by_file_name_wins_for_one_component_id` became `jt_d4_no_jar_wins_for_one_ref_and_it_fails`, and `jt_d9_an_instance_entry_has_a_contract_id` now gives the `with` entry an `-Interface`. `JarShimRulesTest` has no instance entries, so it has no `jt_d14_*` test. `manual/jar-components.md` is updated. `./mvnw.cmd -q install` passes for the whole reactor.
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
+### JT-I20 A failed restart removes the instance
+
+Summary: JT-I20 Status: done Blocked By: Desc: A `restart` of the Tengri JAR shim that fails after the old object is closed removes the instance as `stop` does, in place of leaving it in `running()` with no object.
+
+- *Covers:* `JH-D69`
+- *Deliverables:*
+  - Code: in `JarShim`, a `restart` that fails after the old object is closed (the constructor throws, `capabilities` fails, the handle fails) raises `ComponentFailed` and removes the instance as `stop` does: it leaves `running()`, its proxy is stopped, and its handle and children are closed; `restart` and `reconfigure` of its `InstanceRef` raise `InstanceNotFound` and `stop` raises no error; a `restart` that fails before the old object is closed keeps the old object and the instance; the comments cite `JH-D69`
+  - Unit tests: `jh_d69_*` in `JarShimTest`: each failure above leaves no instance, a call through the old proxy raises the error of an instance that is gone, `stop` raises nothing, and a fresh `start` works; the running calls that do not finish keep the instance; the existing `jh_d42_*` tests that expect an instance with no object after a failed `restart` change (to list in the Evidence)
+  - Manual: `manual/jar-components.md` says what a failed `restart` does
+- *Done when:*
+  - `./mvnw.cmd -q install` passes for the Tengri JAR shim
+- *Implementation Item Dependencies:* `JT-I8`
+- *Evidence:* `JarShim.restartInstance` calls the new `removeAfterFailedRestart` (detach under the lock, then `finishQuietly` outside it, as `stop` does; an instance that a concurrent `stop` removed is left to that stop) when the constructor, the handle or the capabilities call fails after the old object is closed; a failure before the old object is closed keeps the old object and the instance; tests `jh_d69_*` in `JarShimTest` (constructor fails and a fresh `start` works, handle fails and its control is closed once, running calls that do not finish keep the instance) and in `JarShimCapabilitiesTest` (capabilities call fails); changed tests: `JarShimTest.jh_d42_a_failed_restart_leaves_the_instance_with_no_object_until_it_is_stopped` became `jh_d69_a_restart_whose_constructor_fails_removes_the_instance`, and `JarShimRulesTest.es_d25_an_answer_that_breaks_a_rule_fails_restart` (now `..._and_removes_the_instance`) expects no instance after the failed restart; `manual/jar-components.md` says what a failed `restart` does; `./mvnw.cmd -q install` from the root passed
+- *Known gaps:*
+- *Manual:* `manual/jar-components.md`
+
 ## Coverage
 
 | Decision | Item | Test names |
 |---|---|---|
+| `ES-D39` | `JT-I18` | `es_d39_*` |
+| `JT-D13` | `JT-I17` | `jt_d13_*` |
 | `JT-D9` | `JT-I12` | `jt_d9_*` |
 | `JT-D10` | `JT-I13` | `jt_d10_*` |
 | `JT-D11` | `JT-I14` | `jt_d11_*` |
@@ -283,3 +358,7 @@ Coverage rows:
 | `JH-D42` | `JT-I8` | `jh_d42_*` |
 | `EO-D44` | `JT-I15` | `eo_d44_*` |
 | `JT-D12` | `JT-I16` | `jt_d12_*` |
+
+| `EO-D52` | `JT-I19` | `eo_d52_*` |
+| `JT-D14` | `JT-I19` | `jt_d14_*` |
+| `JH-D69` | `JT-I20` | `jh_d69_*` |

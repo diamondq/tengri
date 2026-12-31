@@ -138,13 +138,13 @@ class ProcessShimCapabilitiesTest {
   }
 
   @Test
-  void ex_d15_a_report_whose_result_is_not_json_is_refused_at_load() throws Exception {
-    assertThrows(ComponentNotFoundException.class, () -> start("textual"));
+  void ex_d15_a_report_whose_result_is_not_json_is_a_failing_candidate() throws Exception {
+    assertThrows(com.diamondq.tengri.shim.ComponentFailedException.class, () -> start("textual"));
   }
 
   @Test
-  void ex_d15_a_report_that_names_a_parameter_other_than_described_is_refused_at_load() throws Exception {
-    assertThrows(ComponentNotFoundException.class, () -> start("nodescribed"));
+  void ex_d15_a_report_that_names_a_parameter_other_than_described_is_a_failing_candidate() throws Exception {
+    assertThrows(com.diamondq.tengri.shim.ComponentFailedException.class, () -> start("nodescribed"));
   }
 
   @Test

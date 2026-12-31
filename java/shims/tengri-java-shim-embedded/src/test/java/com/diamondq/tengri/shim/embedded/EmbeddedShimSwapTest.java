@@ -41,7 +41,7 @@ class EmbeddedShimSwapTest {
   private final List<String> events = Collections.synchronizedList(new ArrayList<>());
 
   /** An object that says its name and logs its close. */
-  private final class Named
+  private class Named
     implements Greeter, AutoCloseable {
 
     final String name;
@@ -228,7 +228,7 @@ class EmbeddedShimSwapTest {
   }
 
   @Test
-  void jh_d42_a_failed_restart_leaves_an_instance_with_no_object_and_stop_removes_it() throws Exception {
+  void jh_d69_a_failed_restart_removes_the_instance() throws Exception {
     int[] calls = new int[1];
     EmbeddedShim shim = shim(EmbeddedComponent.of("a", Greeter.class, null, null, false, true, c -> {
       if (++calls[0] > 1) throw new IllegalStateException("no object");
@@ -238,16 +238,112 @@ class EmbeddedShimSwapTest {
     Greeter object = (Greeter) shim.resolve(instance);
     assertThrows(ComponentFailedException.class, () -> shim.restart(instance));
     assertEquals(List.of("close one"), events);
-    // it stays in running, with no object: a call raises at once, and the same proxy is still the object
-    assertEquals(1, shim.running().size());
-    assertSame(object, shim.resolve(instance));
-    assertThrows(IllegalStateException.class, object::greet);
-    // a restart that works gives it an object again
+    assertGone(shim, instance, object);
+    // the way back is a new instance
     calls[0] = 0;
-    shim.restart(instance);
-    assertEquals("one", object.greet());
-    shim.stop(instance);
+    InstanceRef fresh = shim.start(ref(), config("one"));
+    assertEquals("one", ((Greeter) shim.resolve(fresh)).greet());
+    assertEquals(1, shim.running().size());
+  }
+
+  /** The instance is not in running, its proxy raises, restart and reconfigure find no instance, and stop raises nothing. */
+  private static void assertGone(EmbeddedShim shim, InstanceRef instance, Greeter object) throws Exception {
     assertTrue(shim.running().isEmpty());
+    assertThrows(IllegalStateException.class, object::greet);
+    assertThrows(InstanceNotFoundException.class, () -> shim.resolve(instance));
+    assertThrows(InstanceNotFoundException.class, () -> shim.restart(instance));
+    assertThrows(InstanceNotFoundException.class, () -> shim.reconfigure(instance, config("x")));
+    shim.stop(instance);
+  }
+
+  @Test
+  void jh_d69_a_factory_that_returns_no_object_at_restart_removes_the_instance() throws Exception {
+    boolean[] none = new boolean[1];
+    EmbeddedShim shim = shim(EmbeddedComponent.of("a", Greeter.class, null, null, false, true,
+      c -> none[0] ? null : new Named("one")));
+    InstanceRef instance = shim.start(ref(), config("one"));
+    Greeter object = (Greeter) shim.resolve(instance);
+    none[0] = true;
+    assertThrows(ComponentFailedException.class, () -> shim.restart(instance));
+    assertGone(shim, instance, object);
+    none[0] = false;
+    assertEquals("one", ((Greeter) shim.resolve(shim.start(ref(), config("one")))).greet());
+  }
+
+  @Test
+  void jh_d69_an_object_that_another_instance_holds_at_restart_removes_the_instance() throws Exception {
+    Greeter shared = () -> "shared";
+    Greeter own = () -> "own";
+    boolean[] share = new boolean[1];
+    EmbeddedShim shim = new EmbeddedShim();
+    shim.register(EmbeddedComponent.of("a", Greeter.class, null, null, false, false, c -> shared));
+    shim.register(EmbeddedComponent.of("b", Greeter.class, null, null, false, false,
+      c -> share[0] ? shared : own));
+    shim.configShim(new ShimConfig(Map.of()));
+    InstanceRef first = shim.start(new ComponentRef("a", "com.diamondq.tengri.test.Greeter"), null);
+    InstanceRef other = shim.start(new ComponentRef("b", "com.diamondq.tengri.test.Greeter"), null);
+    Greeter object = (Greeter) shim.resolve(other);
+    share[0] = true;
+    assertThrows(ComponentFailedException.class, () -> shim.restart(other));
+    assertThrows(InstanceNotFoundException.class, () -> shim.resolve(other));
+    assertThrows(IllegalStateException.class, object::greet);
+    shim.stop(other);
+    // the instance that holds the object is untouched
+    assertEquals(1, shim.running().size());
+    assertEquals("shared", ((Greeter) shim.resolve(first)).greet());
+  }
+
+  /** An object that needs a handle, which the shim has no Tengri object to make. */
+  private final class NeedsHandle
+    extends Named
+    implements com.diamondq.tengri.TengriHandleAware {
+
+    NeedsHandle() {
+      super("handle");
+    }
+
+    @Override
+    public void attach(com.diamondq.tengri.TengriHandle handle) {
+    }
+  }
+
+  @Test
+  void jh_d69_a_handle_that_fails_at_restart_removes_the_instance() throws Exception {
+    boolean[] aware = new boolean[1];
+    EmbeddedShim shim = shim(EmbeddedComponent.of("a", Greeter.class, null, null, false, true,
+      c -> aware[0] ? new NeedsHandle() : new Named("one")));
+    InstanceRef instance = shim.start(ref(), config("one"));
+    Greeter object = (Greeter) shim.resolve(instance);
+    aware[0] = true;
+    assertThrows(ComponentFailedException.class, () -> shim.restart(instance));
+    // the new object is closed too
+    assertEquals(List.of("close one", "close handle"), events);
+    assertGone(shim, instance, object);
+  }
+
+  @Test
+  void jh_d69_running_calls_that_do_not_finish_keep_the_old_object_and_the_instance() throws Exception {
+    CountDownLatch entered = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    EmbeddedShim shim = shim(EmbeddedComponent.of("a", Greeter.class, null, null, false, true,
+      c -> new Slow(entered, release)));
+    InstanceRef instance = shim.start(ref(), config("x"));
+    Greeter object = (Greeter) shim.resolve(instance);
+    TengriProxy.handle(object).orElseThrow().waitLimit(java.time.Duration.ofMillis(200));
+    String[] result = new String[1];
+    Thread caller = new Thread(() -> result[0] = object.greet());
+    caller.start();
+    assertTrue(entered.await(5, TimeUnit.SECONDS));
+    assertThrows(ComponentFailedException.class, () -> shim.restart(instance));
+    release.countDown();
+    caller.join(10_000);
+    assertEquals("slow", result[0]);
+    // the old object was not closed, the instance stays and works
+    assertEquals(List.of("slow end"), events);
+    assertEquals(1, shim.running().size());
+    assertEquals("slow", object.greet());
+    shim.restart(instance);
+    assertEquals(1, shim.running().size());
   }
 
   @Test

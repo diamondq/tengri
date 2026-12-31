@@ -1,4 +1,4 @@
-<!-- covers: JT-I12, JT-D9, JT-I11, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30 -->
+<!-- covers: JT-I12, JT-D9, JT-I11, JT-I17, JT-D13, EO-D36, JH-D49, JT-I1, JT-I2, JT-I3, JT-I4, JT-I5, JT-D1, JT-D3, JT-D4, JT-D5, JT-D6, JT-D7, JT-D8, EO-D23, EO-D35, EO-D26, JH-I44, JT-I6, JH-D35, JH-I56, JT-I8, JH-D41, JH-D42, JH-I55, JH-D40, JT-I9, EO-D33, JH-D43, JH-I68, JH-D46, ES-D30, JT-I18, ES-D39, JH-I91, JH-D68, JH-I93, JH-D70, JT-I19, EO-D52, JT-D14, JT-I20, JH-D69 -->
 # Writing a component as a JAR
 
 The Tengri JAR shim (`tengri-java-shim-jar`) loads the component JARs of a folder and gives their components to a host. A JAR
@@ -18,9 +18,9 @@ path.
 | `Tengri-Component-<id>-Config` | optional: a comma-separated list of the names of the config entries of the component |
 | `Tengri-Component-<id>-AutoStart` | optional: `true` starts one instance when the shim is configured |
 
-The component id of the component is the `<id>`. When two JARs list the same `<id>`, the first JAR by file name wins and the
-other is a failing candidate (its `describe` and `start` raise `ComponentFailed`) when its contract id differs, and is
-dropped with a logged warning when it is the same ref.
+The component id of the component is the `<id>`. When two or more JARs give the same `<id>` and the same contract id (the
+same ref), the ref is listed once and fails: its `describe` and `start` raise `ComponentFailed`, whose reason names every
+JAR that defines it, a broken one too. No JAR wins (EO-D52). The same `<id>` with another contract id is another ref.
 
 A capability value is `true` or `false` (a boolean), an integer, or else text; with no header the component has no
 capabilities. A long line is wrapped at 72 bytes with the standard manifest continuation (a new line that starts with one
@@ -49,7 +49,7 @@ Tengri-Component-small-AutoStart: true
 |---|---|
 | `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text`, `texts` or `instance` |
 | `Tengri-Component-<id>-Config-<n>-ContractId` | the id of the contract of the instance that the entry takes; required for the kind `instance` (a component without it is a failing candidate), ignored for any other kind |
-| `Tengri-Component-<id>-Config-<n>-Interface` | for the kind `instance`: the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
+| `Tengri-Component-<id>-Config-<n>-Interface` | required for the kind `instance` (a missing one makes the component a failing candidate, JT-D14): the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
 | `Tengri-Component-<id>-Config-<n>-Filter` | for the kind `instance`: the capability filter of the dependency; with no value of the caller, the host starts or finds a matching instance first (EO-D42) |
 | `Tengri-Component-<id>-Config-<n>-Shared` | for the kind `instance`: `true` (when absent) takes a running instance, `false` always starts a new one |
 | `Tengri-Component-<id>-Config-<n>-Description` | required: what the entry is |
@@ -68,9 +68,12 @@ used, and a class that has only that is a failing candidate. `start` makes a new
 call; `restart` closes the old object first and then makes a new one with the config that the instance had; `reconfigure`
 makes a new object with the new config under the same instance id, unless the object takes the config in place (see "A
 component that takes its config in place"). Both swap the object behind the stable proxy, so the host keeps the same instance (see "The stable proxy"). If the constructor fails in `reconfigure`, the instance keeps its old object and config
-and the call fails. If it fails in `restart`, the old object is already closed: the call fails with `ComponentFailed`, the
-instance stays in `running()` with no object (a call on its instance raises `IllegalStateException` at once), and
-`stop` removes it. A component that starts automatically gets an empty `ComponentConfig`, so the defaults of its entries must
+and the call fails. If it fails in `restart`, the old object is already closed: the call fails with `ComponentFailed` and the
+instance is removed as `stop` does (JH-D69): it leaves `running()`, a call on its proxy raises `IllegalStateException`
+at once, its handle and children are closed, `restart` and `reconfigure` of its `InstanceRef` raise
+`InstanceNotFoundException`, and `stop` of it raises nothing. The way back is to fix the cause and start a new instance.
+If the running calls do not finish in time, the `restart` fails before the old object is closed and the old object and the
+instance stay. A component that starts automatically gets an empty `ComponentConfig`, so the defaults of its entries must
 be enough. An object that implements `AutoCloseable` is closed when it is replaced or stopped.
 
 ## Capabilities of an instance
@@ -85,13 +88,16 @@ replaces the whole set of the values of the instance, with no merge; `running()`
 see the answer. When the method returns `null`, or the object does not implement the interface, the values of the
 header stand, also after an earlier answer. The host adds `componentId` itself, so an answer
 never holds it. If the call throws, `start` fails with `ComponentFailedException` and no instance is made, and a failed
-`reconfigure` keeps the old object, config and values (a failed `restart` leaves the instance with no object, see "The
+`reconfigure` keeps the old object, config and values (a failed `restart` removes the instance, see "The
 entry class").
 
 ## Auto start
 
 A component whose `AutoStart` is `true` is started once, when the shim is configured for the first time, with an empty
-config. Its instance is in `running()`. If it does not start, a warning is logged and the component stays discoverable. Any
+config. Its instance is in `running()`. If it does not start because of a fault of the component (its constructor throws, or an empty config is not valid), the
+component stays listed and `configShim` still succeeds, but `describe` and `start` of it raise `ComponentFailedException`
+with the cause, as for any broken component. If it does not start because the JAR cannot be opened (an I/O failure), a
+warning is logged, the component stays as it is and the next `start` tries again. Any
 other value, or no header, means no auto start, and so does a JAR that a later `discover` finds.
 
 ## What the shim skips or reports
@@ -103,9 +109,10 @@ other value, or no header, means no auto start, and so does a JAR that a later `
 ## What a broken component does
 
 - A component whose `ContractId` is given but that is broken (no `Interface` or `Class`, an unknown class, a class that
-  does not implement the contract or has no `ComponentConfig` constructor, a malformed capability or config entry, a
-  contract class that the JAR defines in its own loader, or the JAR that loses a duplicate component id) is still listed
-  by `discover`. Its `describe` and `start` raise `ComponentFailed`, whose reason names the JAR, the component and the
+  does not implement the contract or has no `ComponentConfig` constructor, a malformed capability or config entry,
+  `Capabilities` values that break a rule of the contract (`capabilityRules`, ES-D25, ES-D39; the reason names the rule), a
+  contract class that the JAR defines in its own loader, or an `instance` config entry with no `-Interface`, JT-D14) is
+  still listed by `discover`. A ref that two JARs define is listed once and fails the same way. Its `describe` and `start` raise `ComponentFailed`, whose reason names the JAR, the component and the
   fault, so `acquire` goes on to the next candidate.
 - A malformed list of ids in `Tengri-Components` (a malformed or repeated id), or a component with no `ContractId` or one
   that is not a full id, makes `discover` raise `DiscoverFailed`, whose reason names the JAR. The other components of the
@@ -167,6 +174,35 @@ finder.stop(finder.instanceOf(french).orElseThrow());      // the creator stops 
 
 The test `JarShimResultTest` in `tengri-java-shim-jar` runs these cases.
 
+## A component gets the proxy of a declared dependency
+
+The value of an `instance` entry in the `ComponentConfig` that the constructor reads is the instance id, as text (JH-D68).
+To use the provider, the component implements `TengriHandleAware` and asks its handle for the proxy:
+
+```java
+public class Consumer implements Api, TengriHandleAware {
+  private Greeter greeter;
+  public Consumer(ComponentConfig config) { }
+  @Override
+  public void attach(TengriHandle handle) {
+    greeter = handle.dependency("dep", Greeter.class);   // the entry name and the contract of the entry
+  }
+}
+```
+
+- `dependency(entry, contract)` gives the proxy of the instance that the entry names in the current config, whether the
+  caller gave the value or the host filled it from the `filter` of the entry. Read it in `attach` or later, never in the
+  constructor, because the handle arrives after it.
+- It raises `TengriInvalidCallException` for a name that is not an `instance` entry of the component, and for a class that
+  is not the contract of the entry. It gives null for an entry that has no value in the config.
+- After a `reconfigure` it gives the proxy of the new value. A component that takes its config in place
+  (`TengriReconfigurable`) asks again; one that is made again gets `attach` with the new config.
+- The handle takes the proxy of each `instance` entry that has a value when the host binds the config to it, before
+  `attach` and before a `reconfigure`, and `dependency` gives that proxy until the next bind. A provider that stops later
+  still gives its proxy, and the next call through it raises `IllegalStateException`, the error of an instance that is gone.
+
+The test `DependencyHandleTest` in `tengri-java-integration-test` runs these cases with a consumer of this shim.
+
 ## A component with an any
 
 An `any` of the schema is an `Object` in Java (JH-D32). The Tengri JAR shim checks its tag on each call, so that a JAR
@@ -224,5 +260,5 @@ proxy and closes the old one. The proxy does not implement `TengriReconfigurable
 
 The tests `TengriProxyTest` (`jh_d42_*`) in `tengri-java-api` run the core API side, and `JarShimTest`
 (`jh_d41_*`, `jh_d42_*`) in `tengri-java-shim-jar` runs the Tengri JAR shim: the same object after `restart` and
-`reconfigure`, a `restart` that closes first and leaves no object when it fails, a stopped instance whose proxy raises,
+`reconfigure`, a `restart` that closes first and removes the instance when it fails (`jh_d69_*`), a stopped instance whose proxy raises,
 and `reconfigure` in place.

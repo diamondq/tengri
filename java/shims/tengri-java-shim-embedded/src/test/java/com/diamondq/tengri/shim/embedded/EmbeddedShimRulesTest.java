@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.InstanceNotFoundException;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ComponentNotFoundException;
 import com.diamondq.tengri.shim.ComponentRef;
@@ -77,10 +78,13 @@ class EmbeddedShimRulesTest {
   private static final ComponentRef REF = new ComponentRef("a", "com.diamondq.tengri.test.RuleApi");
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_not_offered() throws Exception {
+  void es_d25_a_descriptor_that_breaks_a_rule_raises_at_the_registration() throws Exception {
     Map<String, CapabilityValue> broken = Map.of("low", new CapabilityValue(null, 5L, null, null), "high",
       new CapabilityValue(null, 1L, null, null));
-    EmbeddedShim shim = shim(instance("a", broken), instance("ok", values(1, 5, null)));
+    EmbeddedShim shim = new EmbeddedShim();
+    assertThrows(com.diamondq.tengri.TengriInvalidCallException.class, () -> shim.register(instance("a", broken)));
+    shim.register(instance("ok", values(1, 5, null)));
+    shim.configShim(new ShimConfig(Map.of()));
     assertEquals(1, shim.discover(null).components().size());
     assertEquals("ok", shim.discover(null).components().get(0).componentId());
     assertThrows(ComponentNotFoundException.class, () -> shim.describe(REF));
@@ -113,14 +117,20 @@ class EmbeddedShimRulesTest {
   }
 
   @Test
-  void es_d25_an_answer_that_breaks_a_rule_fails_a_restart_and_keeps_the_old_values() throws Exception {
+  void jh_d69_an_answer_that_breaks_a_rule_fails_a_restart_and_removes_the_instance() throws Exception {
     boolean[] broken = {false};
     EmbeddedComponent p = EmbeddedComponent.of("a", RuleApi.class, values(1, 5, null), null, false, false, c -> new Breaking(broken));
     EmbeddedShim shim = shim(p);
     InstanceRef started = shim.start(REF, new ComponentConfig(Map.of()));
     broken[0] = true;
     assertThrows(ComponentFailedException.class, () -> shim.restart(started));
-    assertEquals(values(2, 3, "x"), shim.running().get(0).capabilities());
+    assertTrue(shim.running().isEmpty());
+    assertThrows(InstanceNotFoundException.class, () -> shim.restart(started));
+    assertThrows(InstanceNotFoundException.class, () -> shim.reconfigure(started, new ComponentConfig(Map.of())));
+    shim.stop(started);
+    broken[0] = false;
+    shim.start(REF, new ComponentConfig(Map.of()));
+    assertEquals(1, shim.running().size());
   }
 
   /** An object whose answer breaks the rule once the test says so. */

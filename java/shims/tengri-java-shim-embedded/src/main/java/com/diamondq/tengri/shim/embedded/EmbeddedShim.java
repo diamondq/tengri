@@ -30,6 +30,9 @@ import com.diamondq.tengri.shim.ShimConfig;
 import com.diamondq.tengri.shim.ShimConfigDescription;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
 import java.util.ArrayList;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,6 +77,12 @@ public final class EmbeddedShim
 
   /** The ids of the components that were auto started (or tried), so that a second {@code configShim} starts none. */
   private final Set<String> mAutoStarted = new HashSet<>();
+
+  /** The faults of the auto starts that failed (JE-D8 point 1), by component id. */
+  private final Map<String, Fault> mAutoFaults = new HashMap<>();
+
+  private record Fault(String reason, Throwable cause) {
+  }
 
   private final Map<String, Instance> mInstances = new LinkedHashMap<>();
 
@@ -135,13 +144,19 @@ public final class EmbeddedShim
     synchronized (mLock) {
       if (mComponents.containsKey(component.componentId()))
         throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
-      // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
-      String broken = ComponentCapabilities.check(component.componentContract(), component.capabilities());
-      if (broken != null) {
-        LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " is not offered, its capabilities break "
-          + "the contract: " + broken);
-        return;
+      // JE-D9 point 1: an object is held by one registration
+      if (component.heldObject() != null) {
+        for (EmbeddedComponent other : mComponents.values()) {
+          if (other.heldObject() == component.heldObject())
+            throw new TengriInvalidCallException("The object of the embedded component " + component.componentId()
+              + " is already held by the embedded component " + other.componentId());
+        }
       }
+      // JE-D8 point 3, ES-D25 point 3: a descriptor that breaks a rule of the capabilities is a fault of the host's code
+      String broken = ComponentCapabilities.check(component.componentContract(), component.capabilities());
+      if (broken != null)
+        throw new TengriInvalidCallException("The embedded component " + component.componentId()
+          + " has capabilities that break the contract: " + broken);
       mComponents.put(component.componentId(), component);
       mChanges.add(new Change(++mVersion, ref(component), true));
       configured = mConfigured;
@@ -154,19 +169,30 @@ public final class EmbeddedShim
   public void remove(String componentId) {
     List<Instance> gone = new ArrayList<>();
     synchronized (mLock) {
-      EmbeddedComponent component = mComponents.remove(componentId);
+      EmbeddedComponent component = mComponents.get(componentId);
       if (component == null) return;
-      mChanges.add(new Change(++mVersion, ref(component), false));
-      mAutoStarted.remove(componentId);
-      for (Instance inst : new ArrayList<>(mInstances.values())) {
-        if (inst.component == component) {
-          detach(inst);
-          gone.add(inst);
-        }
-      }
+      unregister(component, gone);
     }
     for (Instance inst : gone)
       finishQuietly(inst);
+  }
+
+  /**
+   * Takes a component out of the registry and detaches its instances into {@code gone} (JE-D1 point 2). Call it with the
+   * lock, and then {@link #finishQuietly} the instances outside it.
+   */
+  private void unregister(EmbeddedComponent component, List<Instance> gone) {
+    String componentId = component.componentId();
+    mComponents.remove(componentId);
+    mChanges.add(new Change(++mVersion, ref(component), false));
+    mAutoStarted.remove(componentId);
+    mAutoFaults.remove(componentId);
+    for (Instance inst : new ArrayList<>(mInstances.values())) {
+      if (inst.component == component) {
+        detach(inst);
+        gone.add(inst);
+      }
+    }
   }
 
   private static ComponentRef ref(EmbeddedComponent component) {
@@ -206,8 +232,27 @@ public final class EmbeddedShim
       startInternal(component, new ComponentConfig(Map.of()));
     }
     catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
-      LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " did not auto start: " + describe(ex));
+      String text = "it did not auto start: " + describe(ex);
+      if (isIoFailure(ex)) {
+        // JE-D8 point 2: an I/O failure is transient, so the component stays as it is and the next start tries again
+        LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " " + text);
+        return;
+      }
+      // JE-D8 point 1: any other failure is a fault of the component: it stays listed, and describe and start raise
+      synchronized (mLock) {
+        if (mComponents.get(component.componentId()) == component) mAutoFaults.put(component.componentId(), new Fault(text, ex.getCause() != null ? ex.getCause() : ex));
+      }
+      LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " " + text);
     }
+  }
+
+  /** A failure that the shim can tell apart as an I/O failure: an {@link IOException} in the chain of causes. */
+  private static boolean isIoFailure(Throwable ex) {
+    for (Throwable t = ex; t != null; t = t.getCause()) {
+      if (t instanceof IOException || t instanceof UncheckedIOException) return true;
+      if (t.getCause() == t) break;
+    }
+    return false;
   }
 
   private static String describe(Exception ex) {
@@ -271,12 +316,19 @@ public final class EmbeddedShim
   }
 
   @Override
-  public ComponentDescription describe(ComponentRef component) throws ComponentNotFoundException {
+  public ComponentDescription describe(ComponentRef component) throws ComponentNotFoundException, ComponentFailedException {
     synchronized (mLock) {
       configured();
       EmbeddedComponent found = find(component);
+      checkFault(found);
       return new ComponentDescription(ref(found), List.copyOf(found.entries()), new LinkedHashMap<>(found.capabilities()));
     }
+  }
+
+  /** JE-D8 point 1: a component whose auto start failed raises the fault. Call it with the lock. */
+  private void checkFault(EmbeddedComponent component) throws ComponentFailedException {
+    Fault fault = mAutoFaults.get(component.componentId());
+    if (fault != null) throw new ComponentFailedException(component.componentId(), fault.reason(), null, fault.cause());
   }
 
   // ---- instances (JE-D3 points 2 and 3) ----
@@ -289,7 +341,7 @@ public final class EmbeddedShim
 
     ComponentConfig config;
 
-    /** The real instance, which the factory made; null after a failed restart (JH-D42 point 4). */
+    /** The real instance, which the factory made; null while a restart has closed the old one (a failed one removes the instance, JH-D69). */
     volatile Object target;
 
     /** The object that the host gets: the stable proxy (JH-D41), which never changes. */
@@ -358,8 +410,9 @@ public final class EmbeddedShim
    *
    * @return the control of the handle of the instance, or null while no object has needed one
    */
-  private TengriHandleControl attachHandle(String id, Object object, TengriHandleControl existing)
-    throws ComponentFailedException {
+  private TengriHandleControl attachHandle(EmbeddedComponent component, Object object, TengriHandleControl existing,
+    ComponentConfig config) throws ComponentFailedException {
+    String id = component.componentId();
     if (!(TengriProxy.unwrap(object) instanceof TengriHandleAware aware)) return existing;
     TengriHandleControl control = existing;
     if (control == null) {
@@ -368,6 +421,8 @@ public final class EmbeddedShim
         throw new ComponentFailedException(id, "The component needs a handle, and the shim has no Tengri object");
       control = tengri.newHandle();
     }
+    // JH-D68: the object reads its dependencies from the config that it is made with
+    control.bind(component.entries(), config);
     try {
       aware.attach(control.handle());
     }
@@ -378,13 +433,45 @@ public final class EmbeddedShim
     return control;
   }
 
+  /** JH-D68: the handle reads the config of the instance again, after a change that did not commit. */
+  private static void rebind(Instance inst) {
+    if (inst.control != null) inst.control.bind(inst.component.entries(), inst.config);
+  }
+
+  /**
+   * JE-D9 points 2 and 3: the instance that an object is already behind, other than {@code self}, or null. Call it with
+   * the lock.
+   */
+  private Instance holder(Object object, Instance self) {
+    for (Instance other : mInstances.values())
+      if (other != self && other.target == object) return other;
+    return null;
+  }
+
+  /** JE-D10 point 3 of the message: it names the component, the object and the running instance that holds it. */
+  private static ComponentFailedException heldBy(EmbeddedComponent component, Object object, Instance other) {
+    String reason = "The object is already behind the running instance " + other.id;
+    String message = "The component " + component.componentId() + " did not start: its object "
+      + object.getClass().getName() + "@" + Integer.toHexString(System.identityHashCode(object))
+      + " is already behind the running instance " + other.id;
+    return new ComponentFailedException(component.componentId(), reason, message, null);
+  }
+
+  /** JE-D9 points 2 and 3: refuses an object that is behind another running instance. */
+  private void checkNotHeld(EmbeddedComponent component, Object object, Instance self) throws ComponentFailedException {
+    synchronized (mLock) {
+      Instance other = holder(object, self);
+      if (other != null) throw heldBy(component, object, other);
+    }
+  }
+
   private static Object construct(EmbeddedComponent component, ComponentConfig config) throws ComponentFailedException {
     Object made;
     try {
       made = component.factory().apply(config);
     }
     catch (RuntimeException | LinkageError ex) {
-      throw new ComponentFailedException(component.componentId(), ex.toString());
+      throw new ComponentFailedException(component.componentId(), ex.toString(), null, ex);
     }
     if (made == null) throw new ComponentFailedException(component.componentId(), "The factory returned no object");
     return made;
@@ -395,11 +482,13 @@ public final class EmbeddedShim
     ComponentConfig cfg = normalize(config);
     validate(component, cfg);
     Object object = construct(component, cfg);
+    // JE-D9: the object is not ours to close when another instance holds it
+    checkNotHeld(component, object, null);
     Map<String, CapabilityValue> caps;
     TengriHandleControl control = null;
     try {
       // JH-D51 point 2: the object gets its handle before start returns
-      control = attachHandle(component.componentId(), object, null);
+      control = attachHandle(component, object, null, cfg);
       // EO-D23 point 1: the object answers before start returns
       caps = ComponentCapabilities.ask(component.componentId(), object, component.capabilities());
     }
@@ -411,6 +500,12 @@ public final class EmbeddedShim
     Instance inst;
     synchronized (mLock) {
       // the component may have been removed while its code ran
+      Instance other = holder(object, null);
+      if (other != null) {
+        // another start made the same object behind it in the meantime
+        if (control != null) control.close();
+        throw heldBy(component, object, other);
+      }
       if (mComponents.get(component.componentId()) == component) {
         inst = new Instance("i" + (++mCounter), component, cfg, object, caps);
         inst.control = control;
@@ -433,6 +528,17 @@ public final class EmbeddedShim
     mInstances.remove(inst.id);
     inst.stopped = true;
     if (inst.handle != null) inst.handle.stop();
+  }
+
+  /**
+   * Detaches an instance as {@code stop} does: the end of the instance of an exported object ends the export, as removing
+   * the component does (JE-D10 point 1), and the other instances of it go into {@code others}. Call it with the lock.
+   */
+  private void detachWithExport(Instance inst, List<Instance> others) {
+    detach(inst);
+    EmbeddedComponent component = inst.component;
+    if (component.heldObject() != null && mComponents.get(component.componentId()) == component)
+      unregister(component, others);
   }
 
   /** Closes the object of a detached instance, which runs component code, so call it without the lock. */
@@ -508,6 +614,7 @@ public final class EmbeddedShim
     synchronized (mLock) {
       configured();
       found = find(component);
+      checkFault(found);
     }
     // JH-D52 point 1: the constructor, attach and reported run outside the lock
     return startInternal(found, config).toInstance();
@@ -516,14 +623,21 @@ public final class EmbeddedShim
   @Override
   public void stop(InstanceRef instance) throws ComponentFailedException {
     Instance inst;
+    List<Instance> others = new ArrayList<>();
     synchronized (mLock) {
       configured();
       inst = instance == null ? null : mInstances.get(instance.instanceId());
       if (inst == null) return;
-      detach(inst);
+      detachWithExport(inst, others);
     }
     // JH-D52 point 1: close() of the object runs outside the lock
-    finish(inst);
+    try {
+      finish(inst);
+    }
+    finally {
+      for (Instance other : others)
+        finishQuietly(other);
+    }
   }
 
   @Override
@@ -572,15 +686,19 @@ public final class EmbeddedShim
   private void reconfigureInPlace(Instance inst, TengriReconfigurable object, ComponentConfig cfg)
     throws ComponentFailedException {
     Map<String, CapabilityValue> caps;
+    // JH-D68: the object reads its dependencies from the new config while it takes it
+    if (inst.control != null) inst.control.bind(inst.component.entries(), cfg);
     try {
       object.reconfigure(cfg);
       // EO-D23 point 1: the object answers after a reconfigure
       caps = ComponentCapabilities.ask(inst.component.componentId(), inst.target, inst.component.capabilities());
     }
     catch (ComponentFailedException ex) {
+      rebind(inst);
       throw ex;
     }
     catch (Exception ex) {
+      rebind(inst);
       throw new ComponentFailedException(inst.component.componentId(), ex.toString());
     }
     synchronized (mLock) {
@@ -595,15 +713,17 @@ public final class EmbeddedShim
    */
   private void replace(Instance inst, ComponentConfig cfg) throws ComponentFailedException {
     Object made = construct(inst.component, cfg);
+    checkNotHeld(inst.component, made, inst);
     Map<String, CapabilityValue> caps;
     TengriHandleControl control = inst.control;
     try {
       // JH-D51 point 3: a new object gets the same handle
-      control = attachHandle(inst.component.componentId(), made, inst.control);
+      control = attachHandle(inst.component, made, inst.control, cfg);
       // EO-D23 point 1: the new object answers after a restart and a reconfigure
       caps = ComponentCapabilities.ask(inst.component.componentId(), made, inst.component.capabilities());
     }
     catch (ComponentFailedException | RuntimeException ex) {
+      rebind(inst);
       if (made != inst.target) closeObject(inst.component, made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw ex;
@@ -615,6 +735,7 @@ public final class EmbeddedShim
       handle.beginSwap();
       if (!handle.awaitDrained()) {
         handle.install(old);
+        rebind(inst);
         if (made != old) closeObject(inst.component, made, inst.id);
         throw new ComponentFailedException(inst.component.componentId(),
           "The running calls did not finish within " + handle.waitLimit());
@@ -632,6 +753,7 @@ public final class EmbeddedShim
     }
     if (gone) {
       // the instance was stopped while the new object was made, and its stop closed the old object
+      rebind(inst);
       if (made != old) closeObject(inst.component, made, inst.id);
       if (control != null && inst.control == null) control.close();
       throw new ComponentFailedException(inst.component.componentId(), "The instance was stopped during the call");
@@ -649,9 +771,10 @@ public final class EmbeddedShim
 
   /**
    * Restarts an instance (JH-D42 point 4): the proxy is set swapping, the running calls finish, the old object is closed,
-   * and the new one is made with the config of the instance, answers {@code reported}, and is installed. A failure leaves the instance in {@code running()} with no object, and the proxy raises
-   * {@link IllegalStateException}; {@code stop} removes it. A failure before the old object is closed (the running calls
-   * do not finish in time) keeps it.
+   * and the new one is made with the config of the instance, answers {@code reported}, and is installed. A failure after
+   * the old object is closed removes the instance as {@code stop} does (JH-D69 point 1), and its proxy raises
+   * {@link IllegalStateException}. A failure before the old object is closed (the running calls do not finish in time)
+   * keeps the old object and the instance (JH-D69 point 3).
    */
   private void restartInstance(Instance inst) throws ComponentFailedException {
     TengriProxy.Handle handle = inst.handle;
@@ -668,9 +791,12 @@ public final class EmbeddedShim
     inst.target = null;
     Object made = null;
     try {
-      made = construct(inst.component, inst.config);
+      Object built = construct(inst.component, inst.config);
+      // JE-D9 point 2: an object that another instance holds is not ours to close, so it is not kept in made
+      checkNotHeld(inst.component, built, inst);
+      made = built;
       // JH-D51 point 3: the new object gets the same handle
-      TengriHandleControl control = attachHandle(inst.component.componentId(), made, inst.control);
+      TengriHandleControl control = attachHandle(inst.component, made, inst.control, inst.config);
       // EO-D23 point 1: the new object answers after a restart
       Map<String, CapabilityValue> caps = ComponentCapabilities.ask(inst.component.componentId(), made,
         inst.component.capabilities());
@@ -688,9 +814,26 @@ public final class EmbeddedShim
     }
     catch (ComponentFailedException | RuntimeException ex) {
       if (made != null && made != old) closeObject(inst.component, made, inst.id);
-      if (handle != null) handle.install(null);
+      removeAfterFailedRestart(inst);
       throw ex;
     }
+  }
+
+  /**
+   * Removes the instance of a restart that failed after the old object was closed, as {@code stop} does (JH-D69 point 1):
+   * it leaves {@code running()}, its proxy is stopped, and its handle and children are closed. An instance that a
+   * {@code stop} has removed already is left to that stop.
+   */
+  private void removeAfterFailedRestart(Instance inst) {
+    List<Instance> others = new ArrayList<>();
+    synchronized (mLock) {
+      if (inst.stopped) return;
+      detachWithExport(inst, others);
+    }
+    // JH-D52 point 1: close() runs outside the lock
+    finishQuietly(inst);
+    for (Instance other : others)
+      finishQuietly(other);
   }
 
   @Override

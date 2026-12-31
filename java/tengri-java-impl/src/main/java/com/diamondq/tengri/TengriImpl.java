@@ -81,9 +81,6 @@ public final class TengriImpl
   /** The embedded shim, or null when this object has none (the embedded shim is not on the class path). */
   private final Shim embedded;
 
-  /** The ids of the embedded components that are registered now, guarded by itself. */
-  private final java.util.Set<String> embeddedIds;
-
   /** Whether the host fills config from the ConfigSource stores (JH-D21 point 2). */
   private final boolean configurationLookup;
 
@@ -170,13 +167,12 @@ public final class TengriImpl
     return listener;
   }
 
-  private TengriImpl(Map<String, Shim> shims, Shim embedded, java.util.Set<String> embeddedIds,
+  private TengriImpl(Map<String, Shim> shims, Shim embedded,
     boolean configurationLookup, Duration waitLimit, TengriListener listener) {
     this.listener = new SafeListener(listener == null ? LOGGING_LISTENER : listener);
     this.shims = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(shims));
     this.embedded = embedded;
     this.configurationLookup = configurationLookup;
-    this.embeddedIds = new java.util.LinkedHashSet<>(embeddedIds);
     this.waitLimit = waitLimit;
   }
 
@@ -259,17 +255,10 @@ public final class TengriImpl
       throw new TengriInvalidCallException("The embedded component is null");
     }
     EmbeddedComponentRegistry registry = registry();
-    // JH-D52 point 1: the lock covers bookkeeping only. register may auto start the component, so it runs outside the
-    // lock; the shim refuses a second registration of the same id by itself.
-    synchronized (embeddedIds) {
-      if (embeddedIds.contains(component.componentId())) {
-        throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
-      }
-    }
+    // JH-D52 point 1: register may auto start the component, so no lock of this object is held. The shim is the only
+    // record of the registrations: it refuses a taken id by itself, and the stop of the instance of an exported object
+    // removes the component there (JE-D10), so this object keeps no list of ids that could go stale.
     registry.register(component);
-    synchronized (embeddedIds) {
-      embeddedIds.add(component.componentId());
-    }
   }
 
   /**
@@ -286,11 +275,6 @@ public final class TengriImpl
       throw new TengriInvalidCallException("The component id is null");
     }
     EmbeddedComponentRegistry registry = registry();
-    synchronized (embeddedIds) {
-      if (!embeddedIds.contains(componentId)) {
-        return;
-      }
-    }
     // JH-D52 point 1: stop closes component code, so it runs outside the lock
     try {
       for (InstanceRef instance : embedded.shim().running()) {
@@ -303,9 +287,6 @@ public final class TengriImpl
       throw new TengriException("The instances of the embedded component " + componentId + " were not stopped", e);
     }
     registry.remove(componentId);
-    synchronized (embeddedIds) {
-      embeddedIds.remove(componentId);
-    }
   }
 
   private EmbeddedComponentRegistry registry() {
@@ -369,11 +350,23 @@ public final class TengriImpl
     if (located == null) {
       throw new TengriException("The instance " + instance.instanceId() + " is not found");
     }
+    List<String> providers = new ArrayList<>();
+    List<String> startedProviders = new ArrayList<>();
+    boolean reconfigured = false;
     try {
       ComponentDescription description = located.shim.shim().describe(located.instance.component());
       ComponentConfig filled = fill(located.instance.component(), description.entries(), config);
+      // EO-D51 point 3: a declared dependency that the new config leaves out is filled as a start does (EO-D42 point 1)
+      filled = fillDependencies(description.entries(), filled, providers, startedProviders);
       checkConfig(description.entries(), filled.settings());
       located.shim.shim().reconfigure(located.instance, filled);
+      if (providers.isEmpty()) {
+        dependencies.remove(instance.instanceId());
+      }
+      else {
+        dependencies.put(instance.instanceId(), List.copyOf(providers));
+      }
+      reconfigured = true;
     }
     catch (ConfigInvalidException e) {
       throw invalid(e);
@@ -384,6 +377,12 @@ public final class TengriImpl
     catch (ShimNotConfiguredException | ComponentNotFoundException | ComponentFailedException | NotRestartableException
       | AuthenticationFailedException e) {
       throw new TengriException("The instance " + instance.instanceId() + " was not reconfigured", e);
+    }
+    finally {
+      if (!reconfigured) {
+        // EO-D51 point 3: the instance keeps its old object and config, and the providers that this call started stop
+        stopProviders(startedProviders, null);
+      }
     }
   }
 
@@ -435,6 +434,10 @@ public final class TengriImpl
     return result == null ? List.of() : List.copyOf(result);
   }
 
+  /** The result of an acquire: the instance, and whether this call started it (EO-D51 point 2). */
+  private record Acquired<T>(Optional<InstanceEntry<T>> entry, boolean started) {
+  }
+
   /**
    * The state of one handle (JH-D51): it works until its control is closed, and then every call raises an
    * {@link IllegalStateException} (JH-D51 point 4, EO-D34 point 4).
@@ -478,6 +481,76 @@ public final class TengriImpl
       handedOver.add(id);
     }
 
+    /** The entries of the instance, which the shim gives (JH-D68). */
+    private volatile List<ConfigEntryDescription> entries = List.of();
+
+    /** What the config gave for one valued {@code instance} entry: the value, and the proxy or null when it was gone. */
+    private record Resolved(String value, Object proxy) {
+    }
+
+    /** The valued {@code instance} entries of the bound config, by name (JH-D70 point 1). */
+    private volatile Map<String, Resolved> resolved = Map.of();
+
+    void bind(List<ConfigEntryDescription> newEntries, ComponentConfig newConfig) {
+      List<ConfigEntryDescription> boundEntries = newEntries == null ? List.of() : List.copyOf(newEntries);
+      ComponentConfig boundConfig = newConfig == null ? new ComponentConfig(Map.of()) : newConfig;
+      Map<String, String> settings = boundConfig.settings() == null ? Map.of() : boundConfig.settings();
+      Map<String, Resolved> found = new java.util.HashMap<>();
+      for (ConfigEntryDescription each : boundEntries) {
+        if (each.kind() != ConfigEntryKind.instance) {
+          continue;
+        }
+        String value = settings.get(each.name());
+        if (value == null) {
+          value = each.defaultValue();
+        }
+        if (value != null) {
+          Optional<InstanceEntry<Object>> provider = instanceById(value);
+          found.put(each.name(), new Resolved(value, provider.isEmpty() ? null : provider.get().instance()));
+        }
+      }
+      entries = boundEntries;
+      resolved = Map.copyOf(found);
+    }
+
+    @Override
+    public <T> T dependency(String entry, Class<T> contract) {
+      live();
+      if (entry == null || contract == null) {
+        throw new TengriInvalidCallException("The entry or the contract is null");
+      }
+      ConfigEntryDescription described = null;
+      for (ConfigEntryDescription each : entries) {
+        if (entry.equals(each.name())) {
+          described = each;
+          break;
+        }
+      }
+      if (described == null || described.kind() != ConfigEntryKind.instance) {
+        throw new TengriInvalidCallException("The entry " + entry + " is not an instance entry of this component");
+      }
+      Contract annotation = contract.isInterface() ? contract.getAnnotation(Contract.class) : null;
+      if (annotation == null || !annotation.value().equals(described.contractId())) {
+        throw new TengriInvalidCallException(contract.getName() + " is not the contract " + described.contractId()
+          + " of the entry " + entry);
+      }
+      Resolved bound = resolved.get(entry);
+      if (bound == null) {
+        return null;
+      }
+      String value = bound.value();
+      Object proxy = bound.proxy();
+      if (proxy == null) {
+        throw new IllegalStateException("The instance " + value + " of the entry " + entry + " is gone");
+      }
+      if (!contract.isInstance(proxy)) {
+        throw new ContractMismatchException("The instance " + value + " of the contract " + described.contractId()
+          + " is not an instance of " + contract.getName() + " (loader " + describe(contract.getClassLoader())
+          + "). A contract that components share is a class of the host class path (JH-D55 point 1)");
+      }
+      return contract.cast(proxy);
+    }
+
     /** EO-D41 point 1: an instance that this handle started, or one that was handed over. */
     boolean controls(String instanceId) {
       return startedBy.get(instanceId) == this || handedOver.contains(instanceId);
@@ -502,6 +575,11 @@ public final class TengriImpl
       @Override
       public TengriHandle handle() {
         return state;
+      }
+
+      @Override
+      public void bind(List<ConfigEntryDescription> entries, ComponentConfig config) {
+        state.bind(entries, config);
       }
 
       @Override
@@ -862,7 +940,7 @@ public final class TengriImpl
    * @throws TengriException for a provider that fails to start, with the failures of EO-D39, and for a cycle (EO-D40)
    */
   private ComponentConfig fillDependencies(List<ConfigEntryDescription> entries, ComponentConfig config,
-    List<String> providers) throws ConfigInvalidException {
+    List<String> providers, List<String> started) throws ConfigInvalidException {
     if (entries == null) {
       return config;
     }
@@ -879,14 +957,16 @@ public final class TengriImpl
           + " is of kind instance and does not give the contract id of the instance");
       }
       StartPolicy policy = entry.shared() == null || entry.shared() ? StartPolicy.IF_NONE : StartPolicy.ALWAYS;
-      Optional<InstanceEntry<Object>> provider;
+      Acquired<Object> acquired;
       try {
-        provider = new ShimProvider<>(Object.class, entry.contractId(), null).acquire(entry.filter(), policy);
+        acquired = new ShimProvider<>(Object.class, entry.contractId(), null).acquireTracked(entry.filter(), policy,
+          new ComponentConfig(Map.of()));
       }
       catch (TengriInvalidCallException e) {
         throw new ConfigInvalidException(entry.name(), "The filter " + entry.filter() + " of the entry " + entry.name()
           + " is not valid: " + e.getMessage());
       }
+      Optional<InstanceEntry<Object>> provider = acquired.entry();
       if (provider.isEmpty()) {
         throw new ConfigInvalidException(entry.name(), "No component of the contract " + entry.contractId()
           + " matches the filter " + entry.filter() + " of the entry " + entry.name());
@@ -898,9 +978,34 @@ public final class TengriImpl
         }
       }
       result.put(entry.name(), provider.get().ref().instanceId());
-      providers.add(provider.get().ref().instanceId());
+      String providerId = provider.get().ref().instanceId();
+      providers.add(providerId);
+      // EO-D51 point 2: a provider that this call started is the one that a failure stops; one that already ran stays
+      if (acquired.started()) {
+        started.add(providerId);
+      }
     }
     return result == null ? config : new ComponentConfig(result);
+  }
+
+  /**
+   * Stops the providers that a failed start or reconfigure started (EO-D51 points 2 and 3), the last started first, as the
+   * creator stops what it made (EO-D35). A provider that fails to stop is added as suppressed to the failure.
+   */
+  private void stopProviders(List<String> started, Throwable failure) {
+    for (int i = started.size() - 1; i >= 0; i--) {
+      try {
+        stopInstance(new InstanceRef(started.get(i), null, Map.of()));
+      }
+      catch (RuntimeException e) {
+        if (failure != null) {
+          failure.addSuppressed(e);
+        }
+        else {
+          LOG.log(System.Logger.Level.WARNING, "A provider that a start made did not stop: " + started.get(i), e);
+        }
+      }
+    }
   }
 
   /** The running ConfigSource instances, the highest priority first and in the order found for equal priority. */
@@ -1100,6 +1205,11 @@ public final class TengriImpl
         if (other.componentId().equals(id)) {
           throw new TengriInvalidCallException("The embedded component " + id + " is registered twice");
         }
+        // JE-D9 point 1: an object is held by one registration
+        if (component.heldObject() != null && other.heldObject() == component.heldObject()) {
+          throw new TengriInvalidCallException("The object of the embedded component " + id
+            + " is already held by the embedded component " + other.componentId());
+        }
       }
       embeddedComponents.add(component);
       return new TengriExport(id, () -> {
@@ -1204,7 +1314,7 @@ public final class TengriImpl
           registry.register(component);
         }
       }
-      TengriImpl tengri = new TengriImpl(made, embeddedShim, byId.keySet(), configurationLookup, waitLimit, listener);
+      TengriImpl tengri = new TengriImpl(made, embeddedShim, configurationLookup, waitLimit, listener);
       synchronized (this) {
         built.add(tengri);
       }
@@ -1309,7 +1419,7 @@ public final class TengriImpl
 
     @Override
     public Optional<InstanceEntry<T>> acquire(String filter, StartPolicy policy, ComponentConfig config) {
-      Optional<InstanceEntry<T>> result = acquireInstance(filter, policy, config);
+      Optional<InstanceEntry<T>> result = acquireTracked(filter, policy, config).entry();
       if (owner != null && result.isPresent()) {
         // JH-D53 point 2: the edge from the instance of the handle to the provider, also one that already ran
         owner.acquired.add(result.get().ref().instanceId());
@@ -1317,7 +1427,8 @@ public final class TengriImpl
       return result;
     }
 
-    private Optional<InstanceEntry<T>> acquireInstance(String filter, StartPolicy policy, ComponentConfig config) {
+    /** An acquire that also says whether this call started the instance, so a failure can stop what it made (EO-D51). */
+    private Acquired<T> acquireTracked(String filter, StartPolicy policy, ComponentConfig config) {
       live();
       CapabilityFilter parsed = parse(filter);
       if (policy == null || config == null) {
@@ -1326,11 +1437,11 @@ public final class TengriImpl
       if (policy != StartPolicy.ALWAYS) {
         List<InstanceEntry<T>> running = running(parsed);
         if (!running.isEmpty()) {
-          return Optional.of(running.get(0));
+          return new Acquired<>(Optional.of(running.get(0)), false);
         }
       }
       if (policy == StartPolicy.NEVER) {
-        return Optional.empty();
+        return new Acquired<>(Optional.empty(), false);
       }
       return start(parsed, config, policy == StartPolicy.IF_NONE);
     }
@@ -1563,7 +1674,7 @@ public final class TengriImpl
       }
     }
 
-    private Optional<InstanceEntry<T>> start(CapabilityFilter filter, ComponentConfig config, boolean ifNone) {
+    private Acquired<T> start(CapabilityFilter filter, ComponentConfig config, boolean ifNone) {
       // EO-D39 point 3: the failures that were passed over, in the order of the candidates
       List<TengriException> passedOver = new ArrayList<>();
       List<String> passedOverIds = new ArrayList<>();
@@ -1587,7 +1698,7 @@ public final class TengriImpl
           Optional<InstanceEntry<T>> existing = reserve(reservation, filter, ifNone);
           if (existing.isPresent()) {
             report(passedOver, passedOverIds);
-            return existing;
+            return new Acquired<>(existing, false);
           }
           Optional<InstanceEntry<T>> started;
           try {
@@ -1602,7 +1713,7 @@ public final class TengriImpl
             continue;
           }
           report(passedOver, passedOverIds);
-          return started;
+          return new Acquired<>(started, true);
         }
         catch (ConfigInvalidException e) {
           // EO-D39 point 4: the next candidate would refuse the same config
@@ -1633,7 +1744,7 @@ public final class TengriImpl
         }
         throw result;
       }
-      return Optional.empty();
+      return new Acquired<>(Optional.empty(), false);
     }
 
     /** Reports each failure that the call passed over to the listener (EO-D39 point 3, JH-D54 point 1). */
@@ -1650,11 +1761,51 @@ public final class TengriImpl
       ComponentConfig filled = fill(component, description.entries(), config);
       // EO-D42 point 1: a declared dependency is acquired, so it starts before the component does
       List<String> providers = new ArrayList<>();
-      filled = fillDependencies(description.entries(), filled, providers);
-      checkConfig(description.entries(), filled.settings());
+      // EO-D51 point 2: the providers that this start made, which a failure of the start stops
+      List<String> startedProviders = new ArrayList<>();
+      try {
+        filled = fillDependencies(description.entries(), filled, providers, startedProviders);
+        checkConfig(description.entries(), filled.settings());
+        Optional<InstanceEntry<T>> result = startFilled(shim, component, filter, filled, providers);
+        if (result.isEmpty()) {
+          stopProviders(startedProviders, null);
+        }
+        return result;
+      }
+      catch (Exception e) {
+        stopProviders(startedProviders, e);
+        throw e;
+      }
+    }
+
+    private Optional<InstanceEntry<T>> startFilled(Shim shim, ComponentRef component, CapabilityFilter filter,
+      ComponentConfig filled, List<String> providers) throws ConfigInvalidException, ShimNotConfiguredException, ComponentNotFoundException,
+      ComponentFailedException, AuthenticationFailedException, InstanceNotFoundException {
       List<HandleState> previousHandles = handlesMade.get();
       List<HandleState> madeHandles = new ArrayList<>();
       handlesMade.set(madeHandles);
+      boolean finished = false;
+      try {
+        Optional<InstanceEntry<T>> result = startMade(shim, component, filter, filled, providers, previousHandles,
+          madeHandles);
+        finished = result.isPresent();
+        return result;
+      }
+      finally {
+        if (!finished) {
+          // a start that did not give an instance leaves no handle open (EO-D51)
+          for (HandleState handle : madeHandles) {
+            handle.ended = true;
+            openHandles.remove(handle);
+          }
+        }
+      }
+    }
+
+    private Optional<InstanceEntry<T>> startMade(Shim shim, ComponentRef component, CapabilityFilter filter,
+      ComponentConfig filled, List<String> providers, List<HandleState> previousHandles, List<HandleState> madeHandles)
+      throws ConfigInvalidException, ShimNotConfiguredException, ComponentNotFoundException, ComponentFailedException,
+      AuthenticationFailedException, InstanceNotFoundException {
       InstanceRef made;
       try {
         made = shim.shim().start(component, filled);
@@ -1674,6 +1825,20 @@ public final class TengriImpl
       }
       Object object = resolveWithLimit(shim, made);
       InstanceRef qualified = qualify(shim, made);
+      T typed;
+      try {
+        typed = resultOf(object, made);
+      }
+      catch (ContractMismatchException e) {
+        // EO-D51 point 1: an instance that the check of JH-D55 refuses is stopped, and is not left in running()
+        try {
+          stopInstance(qualified);
+        }
+        catch (RuntimeException stopFailure) {
+          e.addSuppressed(stopFailure);
+        }
+        throw e;
+      }
       startOrder.put(qualified.instanceId(), startCounter.incrementAndGet());
       for (HandleState handle : madeHandles) {
         handle.ownerId = qualified.instanceId();
@@ -1686,7 +1851,7 @@ public final class TengriImpl
         // EO-D41 point 1: the handle records what it starts
         startedBy.put(qualified.instanceId(), owner);
       }
-      return Optional.of(new InstanceEntry<>(qualified, resultOf(object, made)));
+      return Optional.of(new InstanceEntry<>(qualified, typed));
     }
   }
 }

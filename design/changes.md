@@ -6,24 +6,21 @@ Every change, by the year of its `Created:` date and then by status. The id link
 
 ## 2026
 
-### open (4)
+### open (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C1](changes/2026/P-C1-component-ecosystem-concepts.md) | Component ecosystem: concepts and direction | project | 2026-12-27 |  |  |
 | [P-C35](changes/2026/P-C35-a-remote-host-joins-as-one-distributable-system.md) | A remote host joins as one distributable system | project | 2026-12-30 |  |  |
-| [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  |  |
-| [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  |  |
 
-### accepted (3)
+### accepted (2)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
 | [P-C18](changes/2026/P-C18-test-support-config-forms-listing-and-restart.md) | Test support, config forms, a list of available components and a host restart | project | 2026-12-28 |  | `ES-D38`, `EO-D43`, `EO-D44`, `EO-D45`, `EO-D46`, `JH-D66`, `JH-D67`, `JT-D12`, `JP-D18`, `JX-D12`, `JH-I83`, `JH-I84`, `JH-I85`, `JH-I86`, `JH-I87`, `JH-I88`, `JT-I15`, `JT-I16`, `JE-I14`, `JP-I22`, `JX-I26` |
 | [P-C22](changes/2026/P-C22-style-and-lint-in-the-build.md) | A style guide and linters in the build | JH | 2026-12-28 |  | `JH-D61`, `JH-D62`, `JH-D63`, `JH-D64`, `JH-D65`, `JH-I81`, `JH-I82` |
-| [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  | `EX-D21`, `EX-D22`, `JX-I23` |
 
-### done (30)
+### done (33)
 
 | Change | Title | Scope | Created | Source | Spawned |
 |---|---|---|---|---|---|
@@ -52,8 +49,11 @@ Every change, by the year of its `Created:` date and then by status. The id link
 | [P-C26](changes/2026/P-C26-revisit-returned-components-as-children.md) | Revisit whether a returned instance is a child that is tied to its producer | EO | 2026-12-29 |  | `EO-D34`, `EO-D35`, `EO-D36`, `ES-D36`, `JH-D49`, `JH-I73`, `JE-I11`, `JT-I11`, `JP-I20`, `JX-I21` |
 | [P-C27](changes/2026/P-C27-rename-plugin-to-component-and-settle-the-core-vocabulary.md) | Rename plugin to component and settle the core vocabulary | project | 2026-12-29 |  | `EO-D32`, `ES-D27`, `JH-I57`, `JH-I58`, `JH-I59` |
 | [P-C28](changes/2026/P-C28-report-capabilities-through-an-optional-java-interface.md) | Report capabilities through an optional Java interface | project | 2026-12-29 |  | `ES-D28`, `EO-D33`, `JH-D43`, `EH-D10`, `EX-D15`, `JH-I60`, `JH-I61`, `JE-I9`, `JT-I9`, `JP-I17`, `JX-I17`, `EH-I3`, `EX-I3` |
+| [P-C29](changes/2026/P-C29-how-a-service-reports-capabilities-known-at-run-time.md) | How a service reports capabilities that it only knows at run time | project | 2026-12-29 |  | `EX-D21`, `EX-D22`, `JX-I23`, `JX-I24` |
 | [P-C30](changes/2026/P-C30-jar-shim-reads-config-entry-kind-by-generated-name.md) | The Tengri JAR shim reads a config entry kind by its generated name | project | 2026-12-29 |  | `JT-I10` |
 | [P-C31](changes/2026/P-C31-test-and-manual-nits-from-the-namespace-work.md) | Test name and manual package name left over from the namespace work | project | 2026-12-29 |  | `JH-D48`, `JH-I70`, `JH-I72` |
 | [P-C32](changes/2026/P-C32-overloads-of-two-imported-types-with-one-simple-name.md) | Overloads of two imported types that have one simple name | project | 2026-12-29 |  | `JH-I71` |
 | [P-C33](changes/2026/P-C33-shims-find-a-family-error-in-more-than-the-listed-package.md) | The HTTP and process shims find a family error outside the packages they search | project | 2026-12-29 |  | `EH-D12`, `EX-D19`, `JP-I19`, `JX-I20` |
 | [P-C34](changes/2026/P-C34-open-points-from-the-instance-handle-work.md) | Open points from the work on instances without children | project | 2026-12-30 |  | `EO-D37`, `EX-D20`, `JT-D9`, `JT-I12`, `JX-I22`, `JP-I21` |
+| [P-C36](changes/2026/P-C36-review-the-skip-with-warning-decisions-against-the-error-rule.md) | Review the skip-with-warning decisions against the error rule | project | 2026-12-30 |  | `EO-D47`, `JP-D19`, `EH-D13`, `JX-D13`, `EX-D23`, `JE-D8`, `JT-D13`, `JP-I23`, `JX-I27`, `JE-I15`, `JT-I17`, `ES-D39`, `EO-D48`, `JP-I24`, `JX-I28`, `JT-I18` |
+| [P-C39](changes/2026/P-C39-gaps-found-while-implementing-p-c23.md) | Gaps found while implementing P-C23 | project | 2026-12-30 |  | `EO-D50`, `EO-D51`, `JT-D14`, `JE-D9`, `JH-D68`, `JH-I89`, `JH-I90`, `JH-I91`, `JH-I92`, `JT-I19`, `JE-I16`, `JP-I25`, `JX-I29`, `JE-D10`, `JE-I17`, `JH-D69`, `JE-I18`, `JT-I20`, `JH-D70`, `JH-I93`, `EO-D52` |

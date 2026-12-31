@@ -156,10 +156,16 @@ class ProcessShimInstanceTest {
   }
 
   @Test
-  void jx_d2_a_file_with_malformed_defaults_is_skipped() throws Exception {
+  void jx_d2_a_file_with_malformed_defaults_is_a_failing_candidate() throws Exception {
     instance("bad", "defaults: [a, b]", "binding:", "  program: {name: tool, config: tool}", "  methods: {}");
     instance("bad2", "defaults: {a: [1]}", "binding:", "  program: {name: tool, config: tool}", "  methods: {}");
-    assertTrue(mShim.discover(null).components().isEmpty());
+    assertEquals(2, mShim.discover(null).components().size());
+    for (String id : List.of("bad", "bad2")) {
+      ComponentRef ref = new ComponentRef(id, mShim.discover(null).components().stream().filter(c -> c.componentId().equals(id))
+        .findFirst().orElseThrow().contractId());
+      ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> mShim.describe(ref));
+      assertTrue(ex.reason().contains("default"), ex.reason());
+    }
   }
 
   @Test
