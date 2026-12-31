@@ -1266,7 +1266,7 @@ Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled mo
 
 ### JH-I89 A failed discover fails the call that lists the candidates
 
-Summary: JH-I89 Status: todo Blocked By: Desc: A shim whose `discover` raises `DiscoverFailed` fails the `find` or `acquire` call with an error that names the shim, and the host does not skip the shim or go on to the next one.
+Summary: JH-I89 Status: done Blocked By: Desc: A shim whose `discover` raises `DiscoverFailed` fails the `find` or `acquire` call with an error that names the shim, and the host does not skip the shim or go on to the next one.
 
 - *Covers:* `EO-D50`
 - *Deliverables:*
@@ -1275,8 +1275,8 @@ Summary: JH-I89 Status: todo Blocked By: Desc: A shim whose `discover` raises `D
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the host
 - *Implementation Item Dependencies:* `JH-I76`
-- *Evidence:*
-- *Known gaps:*
+- *Evidence:* `TengriImpl.candidates()` (used by `acquire`) already wraps the `DiscoverFailed` of a shim in a `TengriException` that names the shim and has it as the cause, and stops at the first failing shim; there was no skip-and-report path and no test that expected one, so no code and no existing test changed. New `DiscoverFailedTest` in `tengri-java-impl` (`eo_d50_*`): `acquire` with `ALWAYS`, `IF_NONE` and with a config fails with the shim name and the cause, and the second shim gets no `discover`, `describe` or `start`; `find` does not call `discover`. `./mvnw.cmd -q install` passes.
+- *Known gaps:* [accepted: EO-D50 point 2 applies to the call that lists the candidates, and `find` lists none] `find` lists only running instances (`running()`) and never calls `discover`, so a failed `discover` does not fail `find`; the item and EO-D50 say "`find` or `acquire`", but `find` lists no candidates.
 - *Manual:* none: the manual pages of the shims already say that `discover` raises for a fault
 
 ### JH-I90 A failed start releases what it took, and reconfigure fills dependencies
