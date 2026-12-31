@@ -91,4 +91,58 @@ public record EmbeddedComponent(String componentId, String contractId, Map<Strin
     return new EmbeddedComponent(componentId, annotation.value(), capabilities, entries, autoStart, ownsObject, factory,
       componentContract);
   }
+
+  /**
+   * Makes the embedded component of an object that the host already has (JE-D6 points 1 and 2): {@code autoStart} is true
+   * so that {@code find} sees it, {@code ownsObject} is false because the host owns the object, there are no config
+   * entries, and the factory returns the object, so that every instance shares it.
+   *
+   * @param contract the contract, which carries {@link Contract}
+   * @param object the object, which implements the contract
+   * @param name the component id, or null for the contract id (JE-D6 point 2)
+   * @param capabilities the capability values that tell apart two exports of one contract (EO-D17), or null for none
+   * @return the component
+   * @throws TengriInvalidCallException when the contract is null or has no {@link Contract}, or the object is null or
+   *         does not implement the contract, or the name is empty
+   */
+  public static EmbeddedComponent ofObject(Class<?> contract, Object object, String name,
+    Map<String, CapabilityValue> capabilities) {
+    String id = exportId(contract, name);
+    if (object == null) {
+      throw new TengriInvalidCallException("The object to export as " + id + " is null");
+    }
+    if (!contract.isInstance(object)) {
+      throw new TengriInvalidCallException("The object to export as " + id + " does not implement " + contract.getName());
+    }
+    return of(id, contract, capabilities, null, true, false, config -> object);
+  }
+
+  /**
+   * Makes the embedded component of an object that is made for each user (JE-D6 point 3): each {@code start} calls the
+   * factory, {@code autoStart} is false and {@code ownsObject} is true. The component id is the contract id.
+   *
+   * @param contract the contract, which carries {@link Contract}
+   * @param factory makes the object from the config of an instance
+   * @param entries the config entries, or null for none
+   * @return the component
+   * @throws TengriInvalidCallException when the contract is null or has no {@link Contract}, or the factory is null
+   */
+  public static EmbeddedComponent ofFactory(Class<?> contract, Function<ComponentConfig, Object> factory,
+    List<ConfigEntryDescription> entries) {
+    return of(exportId(contract, null), contract, null, entries, false, true, factory);
+  }
+
+  private static String exportId(Class<?> contract, String name) {
+    if (contract == null) {
+      throw new TengriInvalidCallException("The contract to export is null");
+    }
+    Contract annotation = contract.getAnnotation(Contract.class);
+    if (annotation == null) {
+      throw new TengriInvalidCallException(contract.getName() + " has no @Contract annotation");
+    }
+    if (name != null && name.isEmpty()) {
+      throw new TengriInvalidCallException("The name of an export of " + contract.getName() + " is empty");
+    }
+    return name == null ? annotation.value() : name;
+  }
 }

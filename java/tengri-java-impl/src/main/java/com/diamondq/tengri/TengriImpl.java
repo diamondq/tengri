@@ -649,6 +649,9 @@ public final class TengriImpl
       return Optional.empty();
     }
     Object real = TengriProxy.unwrap(component);
+    // JE-D6 point 2: instances of an exported object share one real object, so the proxy that the caller holds wins over
+    // the first instance with the same real object
+    InstanceEntry<Object> sameReal = null;
     for (Shim shim : shims.values()) {
       List<InstanceRef> instances;
       try {
@@ -660,8 +663,11 @@ public final class TengriImpl
       for (InstanceRef instance : instances) {
         try {
           Object object = resolveWithLimit(shim, instance);
-          if (object == component || TengriProxy.unwrap(object) == real) {
+          if (object == component) {
             return Optional.of(new InstanceEntry<>(qualify(shim, instance), object));
+          }
+          if (sameReal == null && TengriProxy.unwrap(object) == real) {
+            sameReal = new InstanceEntry<>(qualify(shim, instance), object);
           }
         }
         catch (InstanceNotFoundException e) {
@@ -669,7 +675,7 @@ public final class TengriImpl
         }
       }
     }
-    return Optional.empty();
+    return Optional.ofNullable(sameReal);
   }
   private static void requireInstance(InstanceRef instance) {
     if (instance == null) {

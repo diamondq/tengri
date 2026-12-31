@@ -175,7 +175,7 @@ Summary: JE-I11 Status: done Blocked By: Desc: The embedded shim stops registeri
 
 ### JE-I12 An object is exported in one call
 
-Summary: JE-I12 Status: todo Blocked By: Desc: `export` on the builder and the Tengri object, in both forms, as an embedded component with the defaults of `JE-D6`.
+Summary: JE-I12 Status: done Blocked By: Desc: `export` on the builder and the Tengri object, in both forms, as an embedded component with the defaults of `JE-D6`.
 
 - *Covers:* `JE-D6`
 - *Deliverables:*
@@ -186,11 +186,12 @@ Summary: JE-I12 Status: todo Blocked By: Desc: `export` on the builder and the T
   - `./mvnw.cmd -q install` passes for the whole reactor, with the rows above
 - *Implementation Item Dependencies:* `JH-I74`, `JH-I77`, `JH-I80`
 - *Builds On:* `P-C24`, `JE-I2`
+- *Evidence:* `EmbeddedComponent.ofObject` and `ofFactory` (made on `of`) and the default methods `export` on `Tengri` and on `Tengri.Builder` in `tengri-java-api` (the 2-argument and 4-argument forms with the optional name and capability map, and the factory form), so the implementation needed no change for them. `TengriImpl.knownInstance` now returns the instance whose proxy the caller holds before one that only shares its real object, because instances over one exported object share it (without it, `instanceOf` of the proxy that a maker made named the autostarted instance and the maker could not stop it). Tests in `tengri-java-integration-test`: `ExportTest` (`je_d6_*`: a JAR and an embedded consumer by a declared entry, a jar and an embedded maker by `acquire`, two exports of one contract, an `ALWAYS` acquire that shares one object, the factory form, the builder form, a taken id and a plain interface). `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* `manual/embedded-components.md`
 
 ### JE-I13 An export checks its object and can be withdrawn
 
-Summary: JE-I13 Status: blocked Blocked By: JE-I12 Desc: The checks of `export` at the call, the `TengriExport` that it returns, and the manual note on the close order.
+Summary: JE-I13 Status: todo Blocked By: Desc: The checks of `export` at the call, the `TengriExport` that it returns, and the manual note on the close order.
 
 - *Covers:* `JE-D7`
 - *Deliverables:*

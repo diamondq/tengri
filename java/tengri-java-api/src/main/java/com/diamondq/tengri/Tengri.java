@@ -1,8 +1,14 @@
 package com.diamondq.tengri;
 
+import com.diamondq.tengri.common.ConfigEntryDescription;
+import com.diamondq.tengri.shim.CapabilityValue;
+import com.diamondq.tengri.shim.ComponentConfig;
 import com.diamondq.tengri.shim.InstanceRef;
 import com.diamondq.tengri.shim.ShimConfig;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * The object that a Java host builds with {@link #builder()} and passes around (JH-D6). It holds no global state: two
@@ -37,6 +43,51 @@ public interface Tengri
    *         embedded shim
    */
   void embeddedComponent(EmbeddedComponent component);
+
+  /**
+   * Exports an object that the host already has as an embedded component, with no wrapper (JE-D6 points 1 and 2). It is
+   * started, owned by the host and shared by every instance; its component id is the contract id.
+   *
+   * @param <T> the contract
+   * @param contract the contract, which carries {@link Contract}
+   * @param object the object
+   * @throws TengriInvalidCallException when the contract has no {@link Contract}, or an argument is null
+   * @throws TengriException when the component id is already registered, or when this object has no embedded shim
+   */
+  default <T> void export(Class<T> contract, T object) {
+    export(contract, object, null, null);
+  }
+
+  /**
+   * Exports an object as an embedded component with a name and capability values (JE-D6 point 2).
+   *
+   * @param <T> the contract
+   * @param contract the contract, which carries {@link Contract}
+   * @param object the object
+   * @param name the component id, or null for the contract id
+   * @param capabilities the capability values that tell apart two exports of one contract (EO-D17), or null for none
+   * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the object is null
+   * @throws TengriException when the component id is already registered, or when this object has no embedded shim
+   */
+  default <T> void export(Class<T> contract, T object, String name, Map<String, CapabilityValue> capabilities) {
+    embeddedComponent(EmbeddedComponent.ofObject(contract, object, name, capabilities));
+  }
+
+  /**
+   * Exports an object that is made for each user as an embedded component (JE-D6 point 3): each start calls the factory,
+   * the component is not started by itself and the shim owns the object.
+   *
+   * @param <T> the contract
+   * @param contract the contract, which carries {@link Contract}
+   * @param factory makes the object from the config of an instance
+   * @param entries the config entries, or null for none
+   * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the factory is null
+   * @throws TengriException when the contract id is already registered, or when this object has no embedded shim
+   */
+  default <T> void export(Class<T> contract, Function<ComponentConfig, Object> factory,
+    List<ConfigEntryDescription> entries) {
+    embeddedComponent(EmbeddedComponent.ofFactory(contract, factory, entries));
+  }
 
   /**
    * Removes an embedded component (JE-D1 point 2). The running instances of the component are stopped first, and then the
@@ -143,6 +194,49 @@ public interface Tengri
      * @throws TengriInvalidCallException when the component is null
      */
     Builder embeddedComponent(EmbeddedComponent component);
+
+    /**
+     * Exports an object as an embedded component (JE-D6 points 1 and 2), as {@link Tengri#export(Class, Object)} does.
+     *
+     * @param <T> the contract
+     * @param contract the contract, which carries {@link Contract}
+     * @param object the object
+     * @return this builder
+     * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the object is null
+     */
+    default <T> Builder export(Class<T> contract, T object) {
+      return export(contract, object, null, null);
+    }
+
+    /**
+     * Exports an object with a name and capability values (JE-D6 point 2).
+     *
+     * @param <T> the contract
+     * @param contract the contract, which carries {@link Contract}
+     * @param object the object
+     * @param name the component id, or null for the contract id
+     * @param capabilities the capability values that tell apart two exports of one contract, or null for none
+     * @return this builder
+     * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the object is null
+     */
+    default <T> Builder export(Class<T> contract, T object, String name, Map<String, CapabilityValue> capabilities) {
+      return embeddedComponent(EmbeddedComponent.ofObject(contract, object, name, capabilities));
+    }
+
+    /**
+     * Exports an object that is made for each user (JE-D6 point 3), as {@link Tengri#export(Class, Function, List)} does.
+     *
+     * @param <T> the contract
+     * @param contract the contract, which carries {@link Contract}
+     * @param factory makes the object from the config of an instance
+     * @param entries the config entries, or null for none
+     * @return this builder
+     * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the factory is null
+     */
+    default <T> Builder export(Class<T> contract, Function<ComponentConfig, Object> factory,
+      List<ConfigEntryDescription> entries) {
+      return embeddedComponent(EmbeddedComponent.ofFactory(contract, factory, entries));
+    }
 
     /**
      * Sets the config of the Tengri JAR shim, whose {@code folder} entry names the folder of the component JARs (JH-D19
