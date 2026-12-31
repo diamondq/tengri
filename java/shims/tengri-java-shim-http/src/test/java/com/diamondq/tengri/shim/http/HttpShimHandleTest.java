@@ -134,7 +134,7 @@ class HttpShimHandleTest {
   @BeforeEach
   void setUp() throws Exception {
     // the host knows the instances of the shim, so that a handle is turned into the proxy of its instance (JH-D49 point 1)
-    mTengri = TestHost.host("http", mShim, new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.toString())));
+    mTengri = TestHost.host("http", mShim, new ShimConfig(Map.of(HttpShim.ENTRY_FOLDERS, mTemp.toString().replace('\\', '/'))));
     mServer = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     mServer.createContext("/", ex -> {
       String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);

@@ -116,7 +116,7 @@ class ShimChangesTest {
     Schema common = TengriSchemas.read("Common");
     com.diamondq.tengri.schema.generator.model.EnumDecl kind = (com.diamondq.tengri.schema.generator.model.EnumDecl) common
       .types().stream().filter(t -> t.name().equals("ConfigEntryKind")).findFirst().orElseThrow();
-    assertEquals(List.of("flag", "number", "text", "texts", "instance"), kind.values());
+    assertEquals(List.of("flag", "number", "text", "texts", "instance", "decimal"), kind.values());
     FieldDecl contract = record(common, "ConfigEntryDescription").fields().stream()
       .filter(f -> f.name().equals("contractId")).findFirst().orElseThrow();
     assertEquals("text?", contract.type());

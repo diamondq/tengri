@@ -755,16 +755,7 @@ public final class JarShim
           throw new ConfigInvalidException(e.name(), "The entry is required and has no default");
         continue;
       }
-      if (e.kind() == ConfigEntryKind.flag && !v.equals("true") && !v.equals("false"))
-        throw new ConfigInvalidException(e.name(), "Not true or false: " + v);
-      if (e.kind() == ConfigEntryKind.number) {
-        try {
-          Long.parseLong(v.trim());
-        }
-        catch (NumberFormatException ex) {
-          throw new ConfigInvalidException(e.name(), "Not a whole number: " + v);
-        }
-      }
+      // EO-D43 point 1: the host checks the kind of every value, so the shim does not
     }
   }
 

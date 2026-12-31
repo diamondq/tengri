@@ -241,7 +241,7 @@ Coverage rows:
 
 ### JT-I16 The manifest takes the decimal kind
 
-Summary: JT-I16 Status: blocked Blocked By: JH-I83 Desc: A manifest entry of kind `decimal` is read, and a default of a `texts` entry is in the list encoding.
+Summary: JT-I16 Status: todo Blocked By: Desc: A manifest entry of kind `decimal` is read, and a default of a `texts` entry is in the list encoding.
 
 - *Covers:* `JT-D12`
 - *Deliverables:*

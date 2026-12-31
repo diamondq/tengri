@@ -323,7 +323,7 @@ Summary: JP-I21 Status: done Blocked By: Desc: The HTTP shim restarts and reconf
 
 ### JP-I22 The folders of the HTTP shim use ConfigTexts
 
-Summary: JP-I22 Status: blocked Blocked By: JH-I83 Desc: `folders` is read with `ConfigTexts.decode`, a Windows path is written with a forward slash or a doubled backslash, and the manual, tests and examples change with it.
+Summary: JP-I22 Status: todo Blocked By: Desc: `folders` is read with `ConfigTexts.decode`, a Windows path is written with a forward slash or a doubled backslash, and the manual, tests and examples change with it.
 
 - *Covers:* `JP-D18`, `EO-D43`
 - *Deliverables:*

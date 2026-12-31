@@ -420,7 +420,7 @@ Summary: JX-I29 Status: done Blocked By: Desc: The process shim lists a ref that
 
 ### JX-I26 The folder lists of the process shim use ConfigTexts
 
-Summary: JX-I26 Status: blocked Blocked By: JH-I83 Desc: `folders` and `programSearchPath` are read with `ConfigTexts.decode`, and the manual, tests and examples change with it.
+Summary: JX-I26 Status: todo Blocked By: Desc: `folders` and `programSearchPath` are read with `ConfigTexts.decode`, and the manual, tests and examples change with it.
 
 - *Covers:* `JX-D12`, `EO-D43`
 - *Deliverables:*

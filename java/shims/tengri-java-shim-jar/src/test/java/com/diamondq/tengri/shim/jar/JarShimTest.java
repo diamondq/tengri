@@ -1133,15 +1133,11 @@ class JarShimTest {
       "Config-f-Description", "F", "Config-r-Kind", "text", "Config-r-Description", "R", "Config-r-Required",
       "true")));
     shim();
-    assertEquals("n", assertThrows(ConfigInvalidException.class,
-      () -> mShim.start(greeterRef("a"), settings("r", "x", "n", "abc"))).entry());
-    assertEquals("f", assertThrows(ConfigInvalidException.class,
-      () -> mShim.start(greeterRef("a"), settings("r", "x", "f", "maybe"))).entry());
+    // EO-D43 point 1: the host checks the kind of a value (eo_d43_*), so the shim checks only that a required entry has one
     assertEquals("r", assertThrows(ConfigInvalidException.class, () -> mShim.start(greeterRef("a"), settings()))
       .entry());
     assertEquals(0, mShim.openLoaders());
     InstanceRef ok = mShim.start(greeterRef("a"), settings("r", "x", "n", "5", "f", "true"));
-    assertEquals("n", assertThrows(ConfigInvalidException.class,
-      () -> mShim.reconfigure(ok, settings("r", "x", "n", "z"))).entry());
+    assertEquals("r", assertThrows(ConfigInvalidException.class, () -> mShim.reconfigure(ok, settings())).entry());
   }
 }

@@ -835,6 +835,49 @@ public final class TengriImpl
       if (entry.kind() == ConfigEntryKind.instance) {
         checkInstanceEntry(entry, value == null ? entry.defaultValue() : value);
       }
+      else if (value != null) {
+        checkKind(entry, value);
+      }
+    }
+  }
+
+  /** The decimal of ES-D38 point 2: an optional sign, digits and an optional decimal point, with no exponent. */
+  private static final java.util.regex.Pattern DECIMAL = java.util.regex.Pattern.compile("[+-]?(\\d+(\\.\\d*)?|\\.\\d+)");
+
+  /** EO-D43 point 1: a value reads as the kind of its entry, or the host raises ConfigInvalid that names the entry. */
+  private static void checkKind(ConfigEntryDescription entry, String value) throws ConfigInvalidException {
+    switch (entry.kind()) {
+      case flag -> {
+        if (!value.equals("true") && !value.equals("false"))
+          throw new ConfigInvalidException(entry.name(), "Not true or false: " + value);
+      }
+      case number -> {
+        try {
+          Long.parseLong(value.trim());
+        }
+        catch (NumberFormatException ex) {
+          throw new ConfigInvalidException(entry.name(), "Not a whole number: " + value);
+        }
+      }
+      case decimal -> {
+        try {
+          if (!DECIMAL.matcher(value).matches()) throw new NumberFormatException();
+          new java.math.BigDecimal(value);
+        }
+        catch (NumberFormatException ex) {
+          throw new ConfigInvalidException(entry.name(), "Not a decimal number: " + value);
+        }
+      }
+      case texts -> {
+        try {
+          ConfigTexts.decode(value);
+        }
+        catch (TengriInvalidCallException ex) {
+          throw new ConfigInvalidException(entry.name(), "Not a list of texts: " + ex.getMessage());
+        }
+      }
+      default -> {
+      }
     }
   }
 

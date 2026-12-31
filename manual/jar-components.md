@@ -47,7 +47,7 @@ Tengri-Component-small-AutoStart: true
 
 | Header | Meaning |
 |---|---|
-| `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text`, `texts` or `instance` |
+| `Tengri-Component-<id>-Config-<n>-Kind` | required: `flag`, `number`, `text`, `texts`, `instance` or `decimal` |
 | `Tengri-Component-<id>-Config-<n>-ContractId` | the id of the contract of the instance that the entry takes; required for the kind `instance` (a component without it is a failing candidate), ignored for any other kind |
 | `Tengri-Component-<id>-Config-<n>-Interface` | required for the kind `instance` (a missing one makes the component a failing candidate, JT-D14): the fully qualified name of the Java contract class of the instance; a class that is not found, is not an interface with `@Contract`, or has another contract id than the `-ContractId` makes the component a failing candidate (JT-D11) |
 | `Tengri-Component-<id>-Config-<n>-Filter` | for the kind `instance`: the capability filter of the dependency; with no value of the caller, the host starts or finds a matching instance first (EO-D42) |
@@ -57,8 +57,8 @@ Tengri-Component-small-AutoStart: true
 | `Tengri-Component-<id>-Config-<n>-Secret` | `true` or `false` (`false` when absent) |
 | `Tengri-Component-<id>-Config-<n>-Default` | the default, as text (none when absent) |
 
-With no `Config` header the component has no entries. The shim checks the value of an entry that is given (a `flag` is
-`true` or `false`, a `number` is a whole number) and that a required entry with no default has a value; a failure is a
+With no `Config` header the component has no entries. The host checks the value of an entry that is given against its kind (EO-D43; see
+`contract-schema-mappings.md`), and the shim checks that a required entry with no default has a value; a failure is a
 `ConfigInvalid` that names the entry.
 
 ## The entry class

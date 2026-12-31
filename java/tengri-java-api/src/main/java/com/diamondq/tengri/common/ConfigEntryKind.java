@@ -8,7 +8,8 @@ public enum ConfigEntryKind {
   number,
   text,
   texts,
-  instance;
+  instance,
+  decimal;
 
   /**
    * Reads a value by its name, which is case sensitive (ES-D34).

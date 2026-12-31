@@ -213,7 +213,7 @@ class ProcessShimHandleTest {
   void setUp() throws Exception {
     mFolder = Files.createDirectory(mTemp.resolve("components"));
     // the host knows the instances of the shim, so that a handle is turned into the proxy of its instance (JH-D49 point 1)
-    mTengri = TestHost.host("process", mShim, new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mFolder.toString())));
+    mTengri = TestHost.host("process", mShim, new ShimConfig(Map.of(ProcessShim.ENTRY_FOLDERS, mFolder.toString().replace('\\', '/'))));
     write("handles", HANDLES);
     write("ids", IDS);
     write("checked", CHECKED);

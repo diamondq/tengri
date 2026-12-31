@@ -1,4 +1,4 @@
-<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70, JH-I73, EO-D34, EO-D36, ES-D36, JH-D49, JH-I77, EO-D42, ES-D37 -->
+<!-- covers: JH-I12, JH-I16, JH-I20, ES-D10, ES-D13, EO-D14, EO-D15, EO-D16, EO-D17, JH-I21, JH-I22, JH-D15, JH-D20, JH-I34, JH-D26, JH-I37, ES-D19, JH-D30, JH-I38, ES-D21, ES-D22, JH-D33, JH-I32, ES-D15, JH-D25, JH-I41, ES-D18, JH-D29, JH-I60, ES-D28, JH-D43, JH-I40, ES-D23, JH-D32, JH-I42, ES-D24, EO-D35, JH-I44, ES-D20, EO-D26, JH-D31, JH-I36, ES-D16, ES-D17, JH-D28, JH-I45, JH-D34, JH-I46, JH-D35, JH-I23, ES-D14, JH-I49, ES-D25, ES-D26, JH-I56, JH-D41, JH-D42, JH-I62, ES-D30, JH-I63, ES-D29, ES-D31, JH-D45, JH-I64, ES-D32, ES-D33, JH-I65, ES-D34, JH-D47, JH-I66, ES-D35, JH-D48, JH-I70, JH-I73, EO-D34, EO-D36, ES-D36, JH-D49, JH-I77, EO-D42, ES-D37, ES-D38, EO-D43, JH-I83 -->
 # How the first contracts map to OpenAPI and to Protobuf
 
 The first version of the contract schema is proved by the shim contract (EO-D10, ES-D10). It is written in the
@@ -496,6 +496,29 @@ imports:
 `Common` has types and no methods (ES-D31 point 3), so it has no service, no `rpc` and no path of its own: it has no
 document, and its types appear only in the documents of the contracts that import them.
 
+## The kinds of a config value and the list encoding
+
+The settings of a config are text, and the `ConfigEntryKind` of an entry says how the host reads it (EO-D43, ES-D38).
+The host checks every value of a `ComponentConfig` against its kind for every shim, and a value that does not read is
+`ConfigInvalid`, which names the entry:
+
+| Kind | The value |
+|---|---|
+| `flag` | `true` or `false` |
+| `number` | a whole number |
+| `decimal` | a decimal number: digits with an optional sign and an optional decimal point, with no locale, no thousands separator and no exponent; `NaN` and `Infinity` are not decimals. The host reads it as a `BigDecimal` |
+| `text` | the text itself |
+| `texts` | a list, one item on each line, as below |
+| `instance` | the `instanceId` of a running instance (ES-D36) |
+
+A `texts` value has one item on each line. A newline in an item is `\n`, a carriage return is `\r` and a backslash is
+`\\`; a backslash before any other character is an error. An item ends with a newline when it is written, so the empty
+list is the empty text and a list of one empty item is a single newline. A reader accepts `\r\n` and `\r` as a line end
+and a last item with no newline, and a final newline is not an extra empty item. A path in a `texts` entry may use a
+forward slash on every system, and a backslash in a path is written doubled. In Java, `ConfigTexts.encode(List<String>)`
+and `ConfigTexts.decode(String)` of `tengri-java-api` write and read it, and `decode` raises
+`TengriInvalidCallException` for a bad escape (JH-D66 point 1).
+
 ## Shim
 
 Schema: `Shim.yaml` (EO-D14, EO-D15, ES-D13). Its types are `ComponentRef`, `InstanceRef`, `ComponentConfig`,
@@ -511,7 +534,7 @@ and a field of the form `T?` is not in `required` in OpenAPI and is `optional` i
 
 | Type | OpenAPI | Protobuf |
 |---|---|---|
-| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts`, `instance` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; instance = 5; }` |
+| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts`, `instance`, `decimal` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; instance = 5; decimal = 6; }` |
 | `ComponentRef` (`componentId`, `contractId`, both `text`) | object, both properties `string` and required | `message ComponentRef { string componentId = 1; string contractId = 2; }` |
 | `InstanceRef` (`instanceId` `text`, `component` `ComponentRef`, `capabilities` `{text: CapabilityValue}`, EO-D17) | object, `instanceId` a `string`, `component` a `$ref` to `ComponentRef` and `capabilities` an object with `additionalProperties` a `$ref` to `CapabilityValue`, all required; `capabilities` holds the values of that instance, which can differ from the values of its component | `message InstanceRef { string instanceId = 1; ComponentRef component = 2; map<string, CapabilityValue> capabilities = 3; }` |
 | `ComponentConfig` (`settings`, `{text: text}`) | object, `settings` an object with `additionalProperties` of `string`, required | `message ComponentConfig { map<string, string> settings = 1; }` |
@@ -578,7 +601,7 @@ is `lookup`. The Java package of the contract is `com.diamondq.tengri.configsour
 |---|---|---|
 | `RequesterKind` | `type: string` with the `enum` `shim`, `component` | `enum RequesterKind { REQUESTER_KIND_UNSPECIFIED = 0; shim = 1; component = 2; }` |
 | `Requester` (`kind` `RequesterKind`, `id` `text`) | object, `kind` a `$ref` to `RequesterKind` and `id` a `string`, both required | `message Requester { RequesterKind kind = 1; string id = 2; }` |
-| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts`, `instance` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; instance = 5; }` |
+| `ConfigEntryKind` | `type: string` with the `enum` `flag`, `number`, `text`, `texts`, `instance`, `decimal` | `enum ConfigEntryKind { CONFIG_ENTRY_KIND_UNSPECIFIED = 0; flag = 1; number = 2; text = 3; texts = 4; instance = 5; decimal = 6; }` |
 | `ConfigEntryDescription` (`name`, `description`, `kind`, `required`, `secret`, `defaultValue` `text?`, `contractId` `text?`, `filter` `text?`, `shared` `bool?`) | object, `name` and `description` a `string`, `kind` a `$ref` to `ConfigEntryKind`, `required` and `secret` a `boolean`, all required, and `defaultValue`, `contractId` and `filter` a `string` and `shared` a `boolean`, none of the four required | `message ConfigEntryDescription { string name = 1; string description = 2; ConfigEntryKind kind = 3; bool required = 4; bool secret = 5; optional string defaultValue = 6; optional string contractId = 7; optional string filter = 8; optional bool shared = 9; }` |
 
 ### Methods

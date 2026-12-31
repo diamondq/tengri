@@ -1266,7 +1266,7 @@ Summary: JH-I82 Status: blocked Blocked By: JH-I81 Desc: Each tool is enabled mo
 
 ### JH-I83 The decimal kind, the list encoding and the check of a config value
 
-Summary: JH-I83 Status: todo Blocked By: Desc: `ConfigEntryKind` has `decimal`, `ConfigTexts` is in the API, and the host checks every config value against its kind.
+Summary: JH-I83 Status: done Blocked By: Desc: `ConfigEntryKind` has `decimal`, `ConfigTexts` is in the API, and the host checks every config value against its kind.
 
 - *Covers:* `ES-D38`, `EO-D43`, `JH-D66`
 - *Deliverables:*
@@ -1277,6 +1277,7 @@ Summary: JH-I83 Status: todo Blocked By: Desc: `ConfigEntryKind` has `decimal`, 
   - `./mvnw.cmd -q install` passes for the whole reactor
 - *Implementation Item Dependencies:* 
 - *Known gaps:*
+- *Evidence:* `decimal` is the last value of `ConfigEntryKind` in `Common.yaml` and in the generated `ConfigEntryKind` (so the Protobuf number of `instance` stays 5, and `decimal` is 6); `ConfigTexts` in `java/tengri-java-api/src/main/java/com/diamondq/tengri/ConfigTexts.java`, with `ConfigTextsTest` (`jh_d66_*`, `eo_d43_*`, 7 tests); `TengriImpl.checkKind` checks `flag`, `number`, `decimal` and `texts` after the check of the required entries, and `ConfigKindCheckTest` (`es_d38_*`, `eo_d43_*`, 7 tests) in `java/tengri-java-impl`; the kind checks of `EmbeddedShim.validate` and `JarShim.validate` are gone (`JarShimTest` `jt_d7_*` keeps the required check). `HttpShimHandleTest` and `ProcessShimHandleTest` give the folder with forward slashes, which the host now needs for a Windows path (`JP-I22` and `JX-I26` make the shims read the lists with `ConfigTexts`). `./mvnw.cmd -q install` passes for the whole reactor.
 - *Manual:* `manual/contract-schema-mappings.md`
 
 Coverage rows:
