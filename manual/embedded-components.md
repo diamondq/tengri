@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8, JE-I16, JE-D9, JE-I17, JE-D10 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -117,8 +117,11 @@ tengri.export(Greeter.class, config -> new PerUserGreeter(config), List.of(entry
 - The first two forms are `autoStart` (so that `find` sees the export), with `ownsObject` false (the host owns the object
   and a stop never closes it) and no config entries. The factory returns the object.
 - An object has one instance (`JE-D9`). The export is started by itself, so a second `start` of it, such as an `acquire`
-  with `StartPolicy.ALWAYS`, raises `ComponentFailed` that names the running instance, and no instance is made. After
-  the instance is stopped, the object can be started again. Exporting an object that another export already holds raises
+  with `StartPolicy.ALWAYS`, raises `ComponentFailed` that names the component, the object and the running instance, and
+  no instance is made. The end of the instance of an exported object ends the export (`JE-D10`): the component is
+  removed as `removeEmbeddedComponent` removes it, so a later `start` of it raises `ComponentNotFound`, and the same
+  object can be exported afresh under its id, which is free again. The stop of an instance of a factory component keeps
+  the component. Exporting an object that another export already holds raises
   `TengriInvalidCallException` at the call, on the builder and on the Tengri object. The same rule holds for a factory of
   any component: a `start`, a `restart` or a `reconfigure` whose factory returns an object that is behind another running
   instance raises `ComponentFailed` that names that instance (a failed `restart` leaves the instance as any failed

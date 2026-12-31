@@ -235,13 +235,11 @@ Summary: JE-I16 Status: done Blocked By: Desc: The embedded shim refuses to regi
 - *Implementation Item Dependencies:* `JE-I15`
 - *Evidence:* `EmbeddedComponent` has a new last part `heldObject` (the object of `ofObject`, else null; the 8-part constructor stays and gives null). `EmbeddedShim.register` and the builder's `exportComponent` (`TengriImpl`) raise `TengriInvalidCallException` for an object that another registration holds. `EmbeddedShim.startInternal`, `replace` (reconfigure) and `restartInstance` call `checkNotHeld` right after the factory, and `startInternal` again under the lock before it adds the instance: an object that is the target of another running instance raises `ComponentFailed` that names that instance, and the shared object is never closed or kept. Tests `je_d9_*` in `EmbeddedShimTest` (the object registered twice, a shared object at `start`, at `restart` and at `reconfigure`, the second `start` of an exported object) and in `ExportTest` (acquire ALWAYS of an exported object, the object exported twice on the builder and on the Tengri object). Changed tests: `EmbeddedShimTest.je_d3_a_factory_that_returns_one_object_shares_it` (now `je_d3_a_factory_that_returns_one_object_gives_it_to_one_instance_at_a_time`), `ExportTest.je_d6_acquire_always_makes_instances_that_share_one_object_which_the_host_keeps` (now `je_d9_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_the_host_keeps_the_object`) and the maker step of `ExportTest.je_d6_row_1_a_consumer_that_acquires_finds_an_exported_object`. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
-  - A start of an exported object is refused only while its instance runs; after `stop` the object can be started again. [accepted: JE-D9 point 3 speaks of a second `start` while the first instance exists, and a stopped instance is gone]
-  - A failed `restart` that is refused for a shared object leaves the instance with no object, as every failed `restart` does. [accepted: JH-D42 point 4 settles the state after a failed restart]
 - *Manual:* `manual/embedded-components.md`
 
 ### JE-I17 Stopping the instance of an exported object ends the export
 
-Summary: JE-I17 Status: todo Blocked By: Desc: `stop` of the instance of an exported object removes the component, so it cannot be started again and the object can be exported afresh, and the refusals of `JE-D9` carry a message that names the object and the instance that holds it.
+Summary: JE-I17 Status: done Blocked By: Desc: `stop` of the instance of an exported object removes the component, so it cannot be started again and the object can be exported afresh, and the refusals of `JE-D9` carry a message that names the object and the instance that holds it.
 
 - *Covers:* `JE-D10`
 - *Deliverables:*
@@ -251,7 +249,7 @@ Summary: JE-I17 Status: todo Blocked By: Desc: `stop` of the instance of an expo
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the embedded shim
 - *Implementation Item Dependencies:* `JE-I16`
-- *Evidence:*
+- *Evidence:* `EmbeddedShim.stop` of an instance whose component has a `heldObject` (made by `export(Class, Object)`) also takes the component out of the registry through the new `unregister` (shared with `remove`), so a later `start` raises `ComponentNotFoundException` and the id is free again; the stop of an instance of a factory component keeps the component. `heldBy` makes the `ComponentFailedException` of a refused shared object with its own message naming the component, the object (class and identity) and the holding instance (the `reason` is unchanged). `TengriImpl` no longer keeps its own list of embedded ids (it would have gone stale after such a stop and refused the fresh export as already registered): the shim is the only record, it refuses a taken id itself, and `removeEmbeddedComponent` of an unknown id is ignored by the shim. Tests `je_d10_*` in `EmbeddedShimTest` (`start` after the stop, the same object exported again runs, a factory component is kept, the message of a refusal). Changed tests: `ExportTest.je_d9_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_the_host_keeps_the_object` (now `je_d10_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_a_stop_ends_the_export`: after the stop nothing is left to acquire, and exporting the object again runs); `EmbeddedComponentHostTest`: its fake registry now refuses a taken id like the real shim, and `je_d1_removal_stops_the_running_instances_of_that_component_first` expects `remove none` to reach the registry for an unknown id. The `je_d9_*` tests of `EmbeddedShimTest` needed no change. `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* `manual/embedded-components.md`
 

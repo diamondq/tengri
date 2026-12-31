@@ -169,20 +169,30 @@ public final class EmbeddedShim
   public void remove(String componentId) {
     List<Instance> gone = new ArrayList<>();
     synchronized (mLock) {
-      EmbeddedComponent component = mComponents.remove(componentId);
+      EmbeddedComponent component = mComponents.get(componentId);
       if (component == null) return;
-      mChanges.add(new Change(++mVersion, ref(component), false));
-      mAutoStarted.remove(componentId);
-      mAutoFaults.remove(componentId);
-      for (Instance inst : new ArrayList<>(mInstances.values())) {
-        if (inst.component == component) {
-          detach(inst);
-          gone.add(inst);
-        }
-      }
+      unregister(component, gone);
     }
     for (Instance inst : gone)
       finishQuietly(inst);
+  }
+
+  /**
+   * Takes a component out of the registry and detaches its instances into {@code gone} (JE-D1 point 2). Call it with the
+   * lock, and then {@link #finishQuietly} the instances outside it.
+   */
+  private void unregister(EmbeddedComponent component, List<Instance> gone) {
+    String componentId = component.componentId();
+    mComponents.remove(componentId);
+    mChanges.add(new Change(++mVersion, ref(component), false));
+    mAutoStarted.remove(componentId);
+    mAutoFaults.remove(componentId);
+    for (Instance inst : new ArrayList<>(mInstances.values())) {
+      if (inst.component == component) {
+        detach(inst);
+        gone.add(inst);
+      }
+    }
   }
 
   private static ComponentRef ref(EmbeddedComponent component) {
@@ -430,16 +440,20 @@ public final class EmbeddedShim
     return null;
   }
 
-  private static ComponentFailedException heldBy(EmbeddedComponent component, Instance other) {
-    return new ComponentFailedException(component.componentId(),
-      "The object is already behind the running instance " + other.id);
+  /** JE-D10 point 3 of the message: it names the component, the object and the running instance that holds it. */
+  private static ComponentFailedException heldBy(EmbeddedComponent component, Object object, Instance other) {
+    String reason = "The object is already behind the running instance " + other.id;
+    String message = "The component " + component.componentId() + " did not start: its object "
+      + object.getClass().getName() + "@" + Integer.toHexString(System.identityHashCode(object))
+      + " is already behind the running instance " + other.id;
+    return new ComponentFailedException(component.componentId(), reason, message, null);
   }
 
   /** JE-D9 points 2 and 3: refuses an object that is behind another running instance. */
   private void checkNotHeld(EmbeddedComponent component, Object object, Instance self) throws ComponentFailedException {
     synchronized (mLock) {
       Instance other = holder(object, self);
-      if (other != null) throw heldBy(component, other);
+      if (other != null) throw heldBy(component, object, other);
     }
   }
 
@@ -482,7 +496,7 @@ public final class EmbeddedShim
       if (other != null) {
         // another start made the same object behind it in the meantime
         if (control != null) control.close();
-        throw heldBy(component, other);
+        throw heldBy(component, object, other);
       }
       if (mComponents.get(component.componentId()) == component) {
         inst = new Instance("i" + (++mCounter), component, cfg, object, caps);
@@ -590,14 +604,25 @@ public final class EmbeddedShim
   @Override
   public void stop(InstanceRef instance) throws ComponentFailedException {
     Instance inst;
+    List<Instance> others = new ArrayList<>();
     synchronized (mLock) {
       configured();
       inst = instance == null ? null : mInstances.get(instance.instanceId());
       if (inst == null) return;
       detach(inst);
+      // JE-D10 point 1: the end of the instance of an exported object ends the export, as removing the component does
+      EmbeddedComponent component = inst.component;
+      if (component.heldObject() != null && mComponents.get(component.componentId()) == component)
+        unregister(component, others);
     }
     // JH-D52 point 1: close() of the object runs outside the lock
-    finish(inst);
+    try {
+      finish(inst);
+    }
+    finally {
+      for (Instance other : others)
+        finishQuietly(other);
+    }
   }
 
   @Override

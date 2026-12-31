@@ -303,6 +303,53 @@ class EmbeddedShimTest {
     assertEquals(1, shim.running().size());
   }
 
+  // ---- JE-D10: stopping the instance of an exported object ends the export ----
+
+  @Test
+  void je_d10_start_after_the_stop_of_an_exported_object_raises_not_found() throws Exception {
+    Greeter object = () -> "exported";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    shim.stop(shim.running().get(0));
+    assertTrue(shim.running().isEmpty());
+    assertThrows(ComponentNotFoundException.class, () -> shim.start(ref("a"), null));
+    assertTrue(shim.discover(null).components().isEmpty());
+  }
+
+  @Test
+  void je_d10_the_same_object_exported_again_after_the_stop_runs() throws Exception {
+    Greeter object = () -> "exported";
+    EmbeddedShim shim = configured(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    shim.stop(shim.running().get(0));
+    shim.register(EmbeddedComponent.ofObject(Greeter.class, object, "a", null));
+    assertEquals(1, shim.running().size());
+    assertSame(object, TengriProxy.unwrap(shim.resolve(shim.running().get(0))));
+  }
+
+  @Test
+  void je_d10_stop_of_the_instance_of_a_factory_component_keeps_the_component() throws Exception {
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, false, c -> (Greeter) () -> "a"));
+    shim.stop(shim.start(ref("a"), null));
+    assertEquals(1, shim.discover(null).components().size());
+    assertTrue(shim.running().isEmpty());
+    shim.start(ref("a"), null);
+    assertEquals(1, shim.running().size());
+  }
+
+  @Test
+  void je_d10_the_refusal_names_the_component_the_object_and_the_holding_instance() throws Exception {
+    Greeter shared = () -> "shared";
+    EmbeddedShim shim = configured(
+      EmbeddedComponent.of("a", Greeter.class, null, null, false, true, c -> shared),
+      EmbeddedComponent.of("b", Greeter.class, null, null, false, true, c -> shared));
+    InstanceRef first = shim.start(ref("a"), null);
+    ComponentFailedException ex = assertThrows(ComponentFailedException.class, () -> shim.start(ref("b"), null));
+    assertTrue(ex.getMessage().contains("b"), ex.getMessage());
+    assertTrue(ex.getMessage().contains(shared.getClass().getName()), ex.getMessage());
+    assertTrue(ex.getMessage().contains(first.instanceId()), ex.getMessage());
+    assertFalse(ex.getMessage().equals(ComponentFailedException.MESSAGE));
+  }
+
   @Test
   void je_d3_start_of_an_unknown_component_and_a_failing_factory_are_errors() throws Exception {
     EmbeddedShim shim = configured(

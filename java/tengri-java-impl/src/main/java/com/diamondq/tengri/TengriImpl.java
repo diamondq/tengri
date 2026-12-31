@@ -81,9 +81,6 @@ public final class TengriImpl
   /** The embedded shim, or null when this object has none (the embedded shim is not on the class path). */
   private final Shim embedded;
 
-  /** The ids of the embedded components that are registered now, guarded by itself. */
-  private final java.util.Set<String> embeddedIds;
-
   /** Whether the host fills config from the ConfigSource stores (JH-D21 point 2). */
   private final boolean configurationLookup;
 
@@ -170,13 +167,12 @@ public final class TengriImpl
     return listener;
   }
 
-  private TengriImpl(Map<String, Shim> shims, Shim embedded, java.util.Set<String> embeddedIds,
+  private TengriImpl(Map<String, Shim> shims, Shim embedded,
     boolean configurationLookup, Duration waitLimit, TengriListener listener) {
     this.listener = new SafeListener(listener == null ? LOGGING_LISTENER : listener);
     this.shims = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(shims));
     this.embedded = embedded;
     this.configurationLookup = configurationLookup;
-    this.embeddedIds = new java.util.LinkedHashSet<>(embeddedIds);
     this.waitLimit = waitLimit;
   }
 
@@ -259,17 +255,10 @@ public final class TengriImpl
       throw new TengriInvalidCallException("The embedded component is null");
     }
     EmbeddedComponentRegistry registry = registry();
-    // JH-D52 point 1: the lock covers bookkeeping only. register may auto start the component, so it runs outside the
-    // lock; the shim refuses a second registration of the same id by itself.
-    synchronized (embeddedIds) {
-      if (embeddedIds.contains(component.componentId())) {
-        throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
-      }
-    }
+    // JH-D52 point 1: register may auto start the component, so no lock of this object is held. The shim is the only
+    // record of the registrations: it refuses a taken id by itself, and the stop of the instance of an exported object
+    // removes the component there (JE-D10), so this object keeps no list of ids that could go stale.
     registry.register(component);
-    synchronized (embeddedIds) {
-      embeddedIds.add(component.componentId());
-    }
   }
 
   /**
@@ -286,11 +275,6 @@ public final class TengriImpl
       throw new TengriInvalidCallException("The component id is null");
     }
     EmbeddedComponentRegistry registry = registry();
-    synchronized (embeddedIds) {
-      if (!embeddedIds.contains(componentId)) {
-        return;
-      }
-    }
     // JH-D52 point 1: stop closes component code, so it runs outside the lock
     try {
       for (InstanceRef instance : embedded.shim().running()) {
@@ -303,9 +287,6 @@ public final class TengriImpl
       throw new TengriException("The instances of the embedded component " + componentId + " were not stopped", e);
     }
     registry.remove(componentId);
-    synchronized (embeddedIds) {
-      embeddedIds.remove(componentId);
-    }
   }
 
   private EmbeddedComponentRegistry registry() {
@@ -1258,7 +1239,7 @@ public final class TengriImpl
           registry.register(component);
         }
       }
-      TengriImpl tengri = new TengriImpl(made, embeddedShim, byId.keySet(), configurationLookup, waitLimit, listener);
+      TengriImpl tengri = new TengriImpl(made, embeddedShim, configurationLookup, waitLimit, listener);
       synchronized (this) {
         built.add(tengri);
       }

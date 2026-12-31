@@ -162,7 +162,7 @@ class ExportTest {
   // ---- row 6: ALWAYS shares one object ----
 
   @Test
-  void je_d9_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_the_host_keeps_the_object(
+  void je_d10_acquire_always_of_an_exported_object_is_refused_while_it_runs_and_a_stop_ends_the_export(
     @TempDir Path folder) throws IOException {
     try (DeclaredRig rig = new DeclaredRig(folder, null)) {
       HostGreeter object = new HostGreeter("host");
@@ -173,8 +173,12 @@ class ExportTest {
       assertEquals("host 1", first.instance().greet());
       rig.greeters().stop(first);
       assertFalse(object.closed, "the host owns the object, so a stop does not close it");
-      InstanceEntry<Greeter> again = rig.greeters().acquire(DeclaredRig.originOf("exported"), StartPolicy.ALWAYS)
-        .orElseThrow();
+      // JE-D10: the end of the instance ends the export, so nothing is left to acquire
+      assertTrue(rig.greeters().find(DeclaredRig.originOf("exported")).isEmpty());
+      assertTrue(rig.greeters().acquire(DeclaredRig.originOf("exported"), StartPolicy.ALWAYS).isEmpty());
+      // and the same object can be exported afresh, which runs
+      rig.tengri.export(Greeter.class, object, "exported-greeter", origin("exported"));
+      InstanceEntry<Greeter> again = rig.greeters().find(DeclaredRig.originOf("exported")).get(0);
       assertNotEquals(first.ref().instanceId(), again.ref().instanceId());
       assertEquals("host 2", again.instance().greet());
     }
