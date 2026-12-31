@@ -302,8 +302,9 @@ that is behind a proxy now.
 The proxy is running, swapping or stopped (`TengriProxy.State`), and the shim sets it through the `TengriProxy.Handle`
 that `TengriProxy.handle(object)` gives:
 
-- A call that has begun when a swap starts finishes on the object it began on, and the shim closes that object after its
-  running calls (`beginSwap`, `awaitDrained`, then `install`; `swap` does the three).
+- A call that has begun when a swap starts finishes on the object it began on. In a `reconfigure` the shim closes that
+  object after its running calls (`beginSwap`, `awaitDrained`, then `install`; `swap` does the three). A `restart` does
+  not wait: the shim calls `beginSwap` and closes the old object at once, with the running calls still on it.
 - A call on a swapping proxy waits until the new object is in place, and raises `IllegalStateException` when the wait
   passes the limit, 5 seconds unless the host sets another (`Handle.waitLimit`).
 - A call on a stopped proxy, or on an instance that has no object, raises `IllegalStateException` at once.

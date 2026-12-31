@@ -10,6 +10,7 @@ import com.diamondq.tengri.TengriHostApiTest.Greeter;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ComponentDescription;
 import com.diamondq.tengri.shim.ComponentFailedException;
+import com.diamondq.tengri.shim.ComponentNotFoundException;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.DiscoverFailedException;
 import com.diamondq.tengri.shim.DiscoverResult;
@@ -35,24 +36,19 @@ class ComponentsListTest {
     }
 
     @Override
-    public DiscoverResult discover(String seed) {
+    public DiscoverResult discover(String seed) throws DiscoverFailedException {
       if (failDiscover) {
-        // the checked error of the Shim interface, which the test fake does not declare
-        DescribeShim.<RuntimeException>sneaky(new DiscoverFailedException("bad source"));
+        throw new DiscoverFailedException("bad source");
       }
       return super.discover(seed);
     }
 
-    @SuppressWarnings("unchecked")
-    private static <E extends Throwable> void sneaky(Throwable error) throws E {
-      throw (E) error;
-    }
-
     @Override
-    public ComponentDescription describe(ComponentRef component) {
+    public ComponentDescription describe(ComponentRef component)
+        throws ComponentNotFoundException, ComponentFailedException {
       if (failing.contains(component.componentId())) {
         calls.add("describe");
-        DescribeShim.<RuntimeException>sneaky(new ComponentFailedException(component.componentId(), "cannot describe"));
+        throw new ComponentFailedException(component.componentId(), "cannot describe");
       }
       return super.describe(component);
     }

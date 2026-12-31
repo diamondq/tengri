@@ -80,10 +80,11 @@ public final class TengriProxy {
    * {@link TengriProxy#handle}.
    *
    * <p>
-   * A swap goes in steps: {@link #beginSwap()}, {@link #awaitDrained()}, the shim closes the old object (which it gets
-   * from {@link #target()}) and makes the new one, then {@link #install(Object)}. {@link #swap(Object)} does the
-   * steps that need no work in between. A thread that is itself running a call of the proxy must not wait for the
-   * drain.
+   * A swap of a {@code reconfigure} goes in steps: {@link #beginSwap()}, {@link #awaitDrained()}, the shim closes the
+   * old object (which it gets from {@link #target()}) and makes the new one, then {@link #install(Object)}.
+   * {@link #swap(Object)} does the steps that need no work in between. A {@code restart} does not wait (EO-D44): the
+   * shim calls {@link #beginSwap()} and closes the old object at once, with the calls still running on it, and does not
+   * call {@link #awaitDrained()}. A thread that is itself running a call of the proxy must not wait for the drain.
    */
   public static final class Handle {
 

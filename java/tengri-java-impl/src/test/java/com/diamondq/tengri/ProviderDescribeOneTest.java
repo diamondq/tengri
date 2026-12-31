@@ -10,6 +10,7 @@ import com.diamondq.tengri.TengriHostApiTest.FakeShim;
 import com.diamondq.tengri.TengriHostApiTest.Greeter;
 import com.diamondq.tengri.shim.CapabilityValue;
 import com.diamondq.tengri.shim.ComponentDescription;
+import com.diamondq.tengri.shim.ComponentFailedException;
 import com.diamondq.tengri.shim.ComponentNotFoundException;
 import com.diamondq.tengri.shim.ComponentRef;
 import com.diamondq.tengri.shim.ShimConfig;
@@ -29,18 +30,13 @@ class ProviderDescribeOneTest {
     }
 
     @Override
-    public ComponentDescription describe(ComponentRef component) {
+    public ComponentDescription describe(ComponentRef component)
+        throws ComponentNotFoundException, ComponentFailedException {
       if ("bad".equals(component.componentId())) {
-        // FakeShim.describe declares no checked error, so the error is thrown without the declaration
-        ProviderDescribeOneTest.<RuntimeException>sneaky(new ComponentNotFoundException(component.componentId()));
+        throw new ComponentNotFoundException(component.componentId());
       }
       return super.describe(component);
     }
-  }
-
-  @SuppressWarnings("unchecked")
-  private static <E extends Throwable> void sneaky(Throwable e) throws E {
-    throw (E) e;
   }
 
   private static CapabilityValue flag(boolean value) {

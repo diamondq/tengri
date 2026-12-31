@@ -116,13 +116,14 @@ class TengriHostApiTest {
     }
 
     @Override
-    public DiscoverResult discover(String seed) {
+    public DiscoverResult discover(String seed) throws com.diamondq.tengri.shim.DiscoverFailedException {
       calls.add("discover");
       return new DiscoverResult("s", List.copyOf(components), List.of(), true);
     }
 
     @Override
-    public ComponentDescription describe(ComponentRef component) {
+    public ComponentDescription describe(ComponentRef component)
+        throws com.diamondq.tengri.shim.ComponentNotFoundException, ComponentFailedException {
       calls.add("describe");
       return new ComponentDescription(component, componentEntries, componentValues.getOrDefault(component.componentId(), NO_VALUES));
     }

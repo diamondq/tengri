@@ -25,17 +25,10 @@ class DiscoverFailedTest {
     }
 
     @Override
-    public DiscoverResult discover(String seed) {
+    public DiscoverResult discover(String seed) throws DiscoverFailedException {
       calls.add("discover");
-      // FakeShim.discover declares no checked error, so the error is thrown without the declaration
-      DiscoverFailedTest.<RuntimeException>sneaky(new DiscoverFailedException("the folder cannot be read"));
-      return null;
+      throw new DiscoverFailedException("the folder cannot be read");
     }
-  }
-
-  @SuppressWarnings("unchecked")
-  private static <E extends Throwable> void sneaky(Throwable e) throws E {
-    throw (E) e;
   }
 
   private static Tengri host(FakeShim first, FakeShim second) {
