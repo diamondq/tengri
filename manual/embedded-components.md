@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -93,7 +93,9 @@ A host that already has an object registers it in one call, with no wrapper. The
 `@Contract`; a plain interface is not exported (`TengriInvalidCallException`):
 
 ```java
-Tengri tengri = Tengri.builder().export(Greeter.class, greeter).build();
+Tengri.Builder builder = Tengri.builder();
+TengriExport export = builder.export(Greeter.class, greeter);
+Tengri tengri = builder.build();
 
 tengri.export(Greeter.class, otherGreeter, "other", Map.of("origin", new CapabilityValue(null, null, "other", null)));
 tengri.export(Greeter.class, config -> new PerUserGreeter(config), List.of(entry));
@@ -109,6 +111,17 @@ tengri.export(Greeter.class, config -> new PerUserGreeter(config), List.of(entry
   `embeddedComponent` directly.
 - The result is an ordinary embedded component: `find` and `acquire` see it, a declared entry (`EO-D42`) can name it, and a
   consumer gets a proxy of it. Nothing is scanned.
+- `export` checks at the call, as a fault of the host's code: a contract without `@Contract`, an object that is not an
+  instance of the contract, an empty name and a taken id each raise `TengriInvalidCallException`. The result of a factory
+  is checked at each `start`, which raises `ComponentFailed`.
+- `export` (on the builder and on the Tengri object) returns a `TengriExport` with the `componentId()` and a `close()` that raises no checked error. `close()`
+  removes the component: it stops the running instances first, so a consumer that holds a proxy gets the error of an
+  instance that is gone. It does not close the object of the first form, which the host owns. A second call does nothing.
+  On the builder, `close()` takes the component out of the list before `build()`, and after it withdraws the component from
+  each Tengri object that the builder made.
+- A consumer cannot stop an export: only the host, which holds the `TengriExport`, stops what it started.
+- Close the Tengri object before the resources that were exported. A consumer's `close()` may still call an export, and
+  the host registers no order, so closing an exported object first would leave that call with a closed object.
 
 ## The order of the shims
 

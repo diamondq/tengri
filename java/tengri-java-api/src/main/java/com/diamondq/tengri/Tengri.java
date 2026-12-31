@@ -51,11 +51,13 @@ public interface Tengri
    * @param <T> the contract
    * @param contract the contract, which carries {@link Contract}
    * @param object the object
-   * @throws TengriInvalidCallException when the contract has no {@link Contract}, or an argument is null
-   * @throws TengriException when the component id is already registered, or when this object has no embedded shim
+   * @return the export, whose {@code close()} withdraws it (JE-D7 point 2)
+   * @throws TengriInvalidCallException when the contract has no {@link Contract}, the object is null or not an instance of
+   *         the contract, or the component id is already registered (JE-D7 point 1)
+   * @throws TengriException when this object has no embedded shim
    */
-  default <T> void export(Class<T> contract, T object) {
-    export(contract, object, null, null);
+  default <T> TengriExport export(Class<T> contract, T object) {
+    return export(contract, object, null, null);
   }
 
   /**
@@ -66,11 +68,24 @@ public interface Tengri
    * @param object the object
    * @param name the component id, or null for the contract id
    * @param capabilities the capability values that tell apart two exports of one contract (EO-D17), or null for none
-   * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the object is null
-   * @throws TengriException when the component id is already registered, or when this object has no embedded shim
+   * @return the export, whose {@code close()} withdraws it (JE-D7 point 2)
+   * @throws TengriInvalidCallException when the contract has no {@link Contract}, the object is null or not an instance of
+   *         the contract, the name is empty, or the component id is already registered (JE-D7 point 1)
+   * @throws TengriException when this object has no embedded shim
    */
-  default <T> void export(Class<T> contract, T object, String name, Map<String, CapabilityValue> capabilities) {
-    embeddedComponent(EmbeddedComponent.ofObject(contract, object, name, capabilities));
+  default <T> TengriExport export(Class<T> contract, T object, String name, Map<String, CapabilityValue> capabilities) {
+    return register(EmbeddedComponent.ofObject(contract, object, name, capabilities));
+  }
+
+  /**
+   * Registers a component and returns the export that withdraws it (JE-D7 point 2).
+   *
+   * @param component the component
+   * @return the export
+   */
+  private TengriExport register(EmbeddedComponent component) {
+    embeddedComponent(component);
+    return new TengriExport(component.componentId(), () -> removeEmbeddedComponent(component.componentId()));
   }
 
   /**
@@ -81,12 +96,14 @@ public interface Tengri
    * @param contract the contract, which carries {@link Contract}
    * @param factory makes the object from the config of an instance
    * @param entries the config entries, or null for none
-   * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the factory is null
-   * @throws TengriException when the contract id is already registered, or when this object has no embedded shim
+   * @return the export, whose {@code close()} withdraws it (JE-D7 point 2)
+   * @throws TengriInvalidCallException when the contract has no {@link Contract}, the factory is null, or the contract id
+   *         is already registered (JE-D7 point 1)
+   * @throws TengriException when this object has no embedded shim
    */
-  default <T> void export(Class<T> contract, Function<ComponentConfig, Object> factory,
+  default <T> TengriExport export(Class<T> contract, Function<ComponentConfig, Object> factory,
     List<ConfigEntryDescription> entries) {
-    embeddedComponent(EmbeddedComponent.ofFactory(contract, factory, entries));
+    return register(EmbeddedComponent.ofFactory(contract, factory, entries));
   }
 
   /**
@@ -201,10 +218,10 @@ public interface Tengri
      * @param <T> the contract
      * @param contract the contract, which carries {@link Contract}
      * @param object the object
-     * @return this builder
+     * @return the export, whose {@code close()} withdraws it (JE-D7 point 2)
      * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the object is null
      */
-    default <T> Builder export(Class<T> contract, T object) {
+    default <T> TengriExport export(Class<T> contract, T object) {
       return export(contract, object, null, null);
     }
 
@@ -216,11 +233,12 @@ public interface Tengri
      * @param object the object
      * @param name the component id, or null for the contract id
      * @param capabilities the capability values that tell apart two exports of one contract, or null for none
-     * @return this builder
+     * @return the export, whose {@code close()} withdraws it (JE-D7 point 2)
      * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the object is null
      */
-    default <T> Builder export(Class<T> contract, T object, String name, Map<String, CapabilityValue> capabilities) {
-      return embeddedComponent(EmbeddedComponent.ofObject(contract, object, name, capabilities));
+    default <T> TengriExport export(Class<T> contract, T object, String name,
+      Map<String, CapabilityValue> capabilities) {
+      return exportComponent(EmbeddedComponent.ofObject(contract, object, name, capabilities));
     }
 
     /**
@@ -230,13 +248,24 @@ public interface Tengri
      * @param contract the contract, which carries {@link Contract}
      * @param factory makes the object from the config of an instance
      * @param entries the config entries, or null for none
-     * @return this builder
+     * @return the export, whose {@code close()} withdraws it (JE-D7 point 2)
      * @throws TengriInvalidCallException when the contract has no {@link Contract}, or the factory is null
      */
-    default <T> Builder export(Class<T> contract, Function<ComponentConfig, Object> factory,
+    default <T> TengriExport export(Class<T> contract, Function<ComponentConfig, Object> factory,
       List<ConfigEntryDescription> entries) {
-      return embeddedComponent(EmbeddedComponent.ofFactory(contract, factory, entries));
+      return exportComponent(EmbeddedComponent.ofFactory(contract, factory, entries));
     }
+
+    /**
+     * Registers an embedded component and returns the export that withdraws it (JE-D7 point 2). Before {@code build()}
+     * the withdrawal takes the component out of the list; after it, it is {@link Tengri#removeEmbeddedComponent(String)}
+     * on each Tengri object that this builder made.
+     *
+     * @param component the component
+     * @return the export, whose {@code close()} withdraws the component
+     * @throws TengriInvalidCallException when the component is null
+     */
+    TengriExport exportComponent(EmbeddedComponent component);
 
     /**
      * Sets the config of the Tengri JAR shim, whose {@code folder} entry names the folder of the component JARs (JH-D19

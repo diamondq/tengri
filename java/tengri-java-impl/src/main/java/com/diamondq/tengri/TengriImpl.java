@@ -263,7 +263,7 @@ public final class TengriImpl
     // lock; the shim refuses a second registration of the same id by itself.
     synchronized (embeddedIds) {
       if (embeddedIds.contains(component.componentId())) {
-        throw new TengriException("The embedded component " + component.componentId() + " is already registered");
+        throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
       }
     }
     registry.register(component);
@@ -1008,6 +1008,8 @@ public final class TengriImpl
 
     private final List<EmbeddedComponent> embeddedComponents = new ArrayList<>();
 
+    private final List<TengriImpl> built = new ArrayList<>();
+
     private boolean configurationLookup = true;
 
     private Duration waitLimit = TengriProxy.DEFAULT_WAIT_LIMIT;
@@ -1079,6 +1081,42 @@ public final class TengriImpl
       }
       embeddedComponents.add(component);
       return this;
+    }
+
+    /**
+     * Registers the component and returns the export that withdraws it, before or after {@code build()} (JE-D7 point 2).
+     *
+     * @param component the component
+     * @return the export
+     * @throws TengriInvalidCallException when the component is null, or its id is already registered with this builder
+     */
+    @Override
+    public synchronized TengriExport exportComponent(EmbeddedComponent component) {
+      if (component == null) {
+        throw new TengriInvalidCallException("The embedded component is null");
+      }
+      String id = component.componentId();
+      for (EmbeddedComponent other : embeddedComponents) {
+        if (other.componentId().equals(id)) {
+          throw new TengriInvalidCallException("The embedded component " + id + " is registered twice");
+        }
+      }
+      embeddedComponents.add(component);
+      return new TengriExport(id, () -> {
+        List<TengriImpl> targets;
+        synchronized (this) {
+          embeddedComponents.remove(component);
+          targets = new ArrayList<>(built);
+        }
+        for (TengriImpl tengri : targets) {
+          try {
+            tengri.removeEmbeddedComponent(id);
+          }
+          catch (TengriException e) {
+            // already withdrawn from this object, or the object is closed
+          }
+        }
+      });
     }
 
     /**
@@ -1167,6 +1205,9 @@ public final class TengriImpl
         }
       }
       TengriImpl tengri = new TengriImpl(made, embeddedShim, byId.keySet(), configurationLookup, waitLimit, listener);
+      synchronized (this) {
+        built.add(tengri);
+      }
       // a shim that needs other components is given the object before configShim (JH-D24 point 1)
       for (Shim shim : made.values()) {
         if (shim.shim() instanceof TengriAware aware) {

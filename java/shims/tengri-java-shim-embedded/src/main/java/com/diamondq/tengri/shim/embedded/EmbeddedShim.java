@@ -9,6 +9,7 @@ import com.diamondq.tengri.TengriAware;
 import com.diamondq.tengri.TengriHandleAware;
 import com.diamondq.tengri.TengriHandleControl;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.Contract;
 import com.diamondq.tengri.TengriProxy;
 import com.diamondq.tengri.TengriReconfigurable;
@@ -133,7 +134,7 @@ public final class EmbeddedShim
     boolean configured;
     synchronized (mLock) {
       if (mComponents.containsKey(component.componentId()))
-        throw new TengriException("The embedded component " + component.componentId() + " is already registered");
+        throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
       // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
       String broken = ComponentCapabilities.check(component.componentContract(), component.capabilities());
       if (broken != null) {

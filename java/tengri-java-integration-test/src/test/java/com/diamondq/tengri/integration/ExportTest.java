@@ -12,6 +12,7 @@ import com.diamondq.tengri.InstanceEntry;
 import com.diamondq.tengri.StartPolicy;
 import com.diamondq.tengri.Tengri;
 import com.diamondq.tengri.TengriException;
+import com.diamondq.tengri.TengriExport;
 import com.diamondq.tengri.TengriInvalidCallException;
 import com.diamondq.tengri.common.ConfigEntryDescription;
 import com.diamondq.tengri.common.ConfigEntryKind;
@@ -210,7 +211,9 @@ class ExportTest {
     throws IOException {
     HostGreeter object = new HostGreeter("built");
     ShimConfig jar = new ShimConfig(Map.of("folder", folder.toString()));
-    try (Tengri tengri = Tengri.builder().jarShimConfig(jar).export(Greeter.class, object).build()) {
+    Tengri.Builder builder = Tengri.builder().jarShimConfig(jar);
+    builder.export(Greeter.class, object);
+    try (Tengri tengri = builder.build()) {
       assertEquals("built 1", tengri.finder(Greeter.class).find("").get(0).instance().greet());
       assertThrows(TengriException.class, () -> tengri.export(Greeter.class, new HostGreeter("again")),
         "the contract id is taken");
@@ -221,8 +224,155 @@ class ExportTest {
       assertThrows(TengriInvalidCallException.class, () -> tengri.export(Greeter.class, null));
       assertThrows(TengriInvalidCallException.class, () -> tengri.export(Greeter.class, new HostGreeter("e"), "", null));
     }
-    TengriException twice = assertThrows(TengriException.class,
-      () -> Tengri.builder().jarShimConfig(jar).export(Greeter.class, object).export(Greeter.class, object).build());
+    Tengri.Builder twiceBuilder = Tengri.builder().jarShimConfig(jar);
+    twiceBuilder.export(Greeter.class, object);
+    TengriException twice = assertThrows(TengriInvalidCallException.class,
+      () -> twiceBuilder.export(Greeter.class, object));
     assertTrue(twice.getMessage().contains(DeclaredRig.GREETER_ID), twice.getMessage());
+  }
+
+  @Test
+  void je_d7_the_builder_export_withdraws_before_and_after_the_build(@TempDir Path folder) throws IOException {
+    ShimConfig jar = new ShimConfig(Map.of("folder", folder.toString()));
+    Tengri.Builder builder = Tengri.builder().jarShimConfig(jar);
+    builder.export(Greeter.class, new HostGreeter("kept"), "kept", null);
+    TengriExport early = builder.export(Greeter.class, new HostGreeter("early"), "early", null);
+    assertEquals("early", early.componentId());
+    early.close();
+    TengriExport late = builder.export(Greeter.class, new HostGreeter("late"), "late", null);
+    try (Tengri tengri = builder.build()) {
+      assertEquals(2, tengri.finder(Greeter.class).find("").size(), "the early export was taken out before build");
+      late.close();
+      assertEquals(1, tengri.finder(Greeter.class).find("").size(), "the late export is withdrawn from the built object");
+      late.close();
+    }
+  }
+
+  // ---- JE-D7: the checks at the call, the withdrawal and the close order ----
+
+  /** A contract class without {@code @Contract}. */
+  public interface Plain {
+  }
+
+  @Test
+  @SuppressWarnings({"rawtypes", "unchecked"})
+  void je_d7_a_missing_contract_an_object_that_is_not_an_instance_and_a_duplicate_id_raise_at_the_call(
+    @TempDir Path folder) throws IOException {
+    ShimConfig jar = new ShimConfig(Map.of("folder", folder.toString()));
+    try (Tengri tengri = Tengri.builder().jarShimConfig(jar).build()) {
+      assertThrows(TengriInvalidCallException.class, () -> tengri.export(Plain.class, new Plain() {
+      }), "no @Contract");
+      assertThrows(TengriInvalidCallException.class, () -> tengri.export((Class) Greeter.class, "not a greeter"),
+        "not an instance of the contract");
+      assertThrows(TengriInvalidCallException.class, () -> tengri.export(Greeter.class, new HostGreeter("e"), "", null),
+        "an empty name");
+      assertThrows(TengriInvalidCallException.class, () -> tengri.export(Plain.class, config -> new Plain() {
+      }, null), "no @Contract on the factory form");
+      try (TengriExport first = tengri.export(Greeter.class, new HostGreeter("one"))) {
+        assertEquals(DeclaredRig.GREETER_ID, first.componentId());
+        assertThrows(TengriInvalidCallException.class, () -> tengri.export(Greeter.class, new HostGreeter("two")),
+          "the object form: the id is taken");
+        assertThrows(TengriInvalidCallException.class, () -> tengri.export(Greeter.class, config -> new HostGreeter("f"),
+          null), "the factory form: the id is taken");
+        assertEquals("one 1", tengri.finder(Greeter.class).find("").get(0).instance().greet(), "nothing was replaced");
+      }
+    }
+  }
+
+  @Test
+  void je_d7_a_withdrawal_stops_the_instances_gives_the_gone_error_and_does_not_close_the_object(@TempDir Path folder)
+    throws IOException {
+    try (DeclaredRig rig = new DeclaredRig(folder, null)) {
+      HostGreeter object = new HostGreeter("host");
+      TengriExport export = rig.tengri.export(Greeter.class, object, "exported-greeter", origin("exported"));
+      assertEquals("exported-greeter", export.componentId());
+      Greeter held = rig.greeters().find(DeclaredRig.originOf("exported")).get(0).instance();
+      assertEquals("host 1", held.greet());
+      export.close();
+      assertTrue(rig.greeters().find(DeclaredRig.originOf("exported")).isEmpty(), "the instances are stopped");
+      assertThrows(IllegalStateException.class, held::greet, "the holder of the proxy gets the error of an instance that is gone");
+      assertFalse(object.closed, "the host owns the object, so a withdrawal does not close it");
+      export.close();
+      // the id is free again, and a second close of the old export does not remove the new one
+      TengriExport again = rig.tengri.export(Greeter.class, new HostGreeter("again"), "exported-greeter",
+        origin("exported"));
+      export.close();
+      assertEquals("again 1", rig.greeters().find(DeclaredRig.originOf("exported")).get(0).instance().greet());
+      again.close();
+      assertTrue(rig.greeters().find(DeclaredRig.originOf("exported")).isEmpty());
+    }
+  }
+
+  @Test
+  void je_d7_the_factory_form_is_withdrawn_and_closes_what_it_made(@TempDir Path folder) throws IOException {
+    try (DeclaredRig rig = new DeclaredRig(folder, null)) {
+      java.util.List<HostGreeter> made = new java.util.concurrent.CopyOnWriteArrayList<>();
+      TengriExport export = rig.tengri.export(Greeter.class, config -> {
+        HostGreeter each = new HostGreeter("made");
+        made.add(each);
+        return each;
+      }, null);
+      rig.greeters().acquire(DeclaredRig.componentOf(DeclaredRig.GREETER_ID), StartPolicy.ALWAYS).orElseThrow();
+      export.close();
+      assertTrue(made.get(0).closed, "the shim owns what the factory made");
+      assertTrue(rig.greeters().find("").isEmpty());
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"jar", "embedded"})
+  void je_d7_eo_d41_a_consumer_cannot_stop_an_export(String shim, @TempDir Path folder) throws IOException {
+    try (DeclaredRig rig = new DeclaredRig(folder, null, Spec.of("c1", DeclaredRig.originOf("exported"), null))) {
+      HostGreeter object = new HostGreeter("host");
+      TengriExport export = rig.tengri.export(Greeter.class, object, "exported-greeter", origin("exported"));
+      rig.tengri.embeddedComponent(embeddedConsumer("embedded-consumer", DeclaredRig.originOf("exported")));
+      String consumerId = shim.equals("jar") ? "c1" : "embedded-consumer";
+      Consumer consumer = rig.consumers().acquire(DeclaredRig.componentOf(consumerId), StartPolicy.ALWAYS)
+        .orElseThrow().instance();
+      assertThrows(TengriInvalidCallException.class, consumer::stopDependency);
+      assertThrows(TengriInvalidCallException.class, consumer::reconfigureDependency);
+      assertEquals(1, rig.greeters().find(DeclaredRig.originOf("exported")).size(), "the export still runs");
+      export.close();
+      assertTrue(rig.greeters().find(DeclaredRig.originOf("exported")).isEmpty(), "the host withdrew it");
+    }
+  }
+
+  /** A consumer that calls an exported object when it is closed. */
+  public static final class ClosingConsumer
+    implements AutoCloseable, com.diamondq.tengri.TengriHandleAware {
+
+    private volatile com.diamondq.tengri.TengriHandle handle;
+
+    volatile String lastGreeting;
+
+    @Override
+    public void attach(com.diamondq.tengri.TengriHandle handle) {
+      this.handle = handle;
+    }
+
+    @Override
+    public void close() {
+      lastGreeting = handle.finder(Greeter.class).find("").get(0).instance().greet();
+    }
+  }
+
+  @Test
+  void je_d7_jh_d53_a_consumers_close_calls_an_export_when_the_host_closes_the_tengri_object_first(
+    @TempDir Path folder) throws IOException {
+    HostGreeter object = new HostGreeter("host");
+    ClosingConsumer consumer = new ClosingConsumer();
+    ShimConfig jar = new ShimConfig(Map.of("folder", folder.toString()));
+    Tengri.Builder builder = Tengri.builder().jarShimConfig(jar);
+    builder.export(Greeter.class, object);
+    Tengri tengri = builder.build();
+    tengri.embeddedComponent(new EmbeddedComponent("closing-consumer", "com.diamondq.tengri.test.ClosingConsumer", null, null,
+      true, true, config -> consumer));
+    assertNotEquals(null, consumer.handle, "the consumer is started and has its handle");
+    // the host closes the Tengri object first, then the resource that it exported
+    tengri.close();
+    assertEquals("host 1", consumer.lastGreeting, "the close of the consumer still reached the export");
+    assertFalse(object.closed, "the host closes its own object after the Tengri object");
+    object.close();
+    assertTrue(object.closed);
   }
 }
