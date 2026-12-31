@@ -30,6 +30,9 @@ import com.diamondq.tengri.shim.ShimConfig;
 import com.diamondq.tengri.shim.ShimConfigDescription;
 import com.diamondq.tengri.shim.ShimNotConfiguredException;
 import java.util.ArrayList;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,6 +77,12 @@ public final class EmbeddedShim
 
   /** The ids of the components that were auto started (or tried), so that a second {@code configShim} starts none. */
   private final Set<String> mAutoStarted = new HashSet<>();
+
+  /** The faults of the auto starts that failed (JE-D8 point 1), by component id. */
+  private final Map<String, Fault> mAutoFaults = new HashMap<>();
+
+  private record Fault(String reason, Throwable cause) {
+  }
 
   private final Map<String, Instance> mInstances = new LinkedHashMap<>();
 
@@ -135,13 +144,11 @@ public final class EmbeddedShim
     synchronized (mLock) {
       if (mComponents.containsKey(component.componentId()))
         throw new TengriInvalidCallException("The embedded component " + component.componentId() + " is already registered");
-      // ES-D25 point 3: a descriptor that breaks a rule of the capabilities is not offered
+      // JE-D8 point 3, ES-D25 point 3: a descriptor that breaks a rule of the capabilities is a fault of the host's code
       String broken = ComponentCapabilities.check(component.componentContract(), component.capabilities());
-      if (broken != null) {
-        LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " is not offered, its capabilities break "
-          + "the contract: " + broken);
-        return;
-      }
+      if (broken != null)
+        throw new TengriInvalidCallException("The embedded component " + component.componentId()
+          + " has capabilities that break the contract: " + broken);
       mComponents.put(component.componentId(), component);
       mChanges.add(new Change(++mVersion, ref(component), true));
       configured = mConfigured;
@@ -158,6 +165,7 @@ public final class EmbeddedShim
       if (component == null) return;
       mChanges.add(new Change(++mVersion, ref(component), false));
       mAutoStarted.remove(componentId);
+      mAutoFaults.remove(componentId);
       for (Instance inst : new ArrayList<>(mInstances.values())) {
         if (inst.component == component) {
           detach(inst);
@@ -206,8 +214,27 @@ public final class EmbeddedShim
       startInternal(component, new ComponentConfig(Map.of()));
     }
     catch (ComponentFailedException | ConfigInvalidException | RuntimeException ex) {
-      LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " did not auto start: " + describe(ex));
+      String text = "it did not auto start: " + describe(ex);
+      if (isIoFailure(ex)) {
+        // JE-D8 point 2: an I/O failure is transient, so the component stays as it is and the next start tries again
+        LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " " + text);
+        return;
+      }
+      // JE-D8 point 1: any other failure is a fault of the component: it stays listed, and describe and start raise
+      synchronized (mLock) {
+        if (mComponents.get(component.componentId()) == component) mAutoFaults.put(component.componentId(), new Fault(text, ex.getCause() != null ? ex.getCause() : ex));
+      }
+      LOG.log(Level.WARNING, "The embedded component " + component.componentId() + " " + text);
     }
+  }
+
+  /** A failure that the shim can tell apart as an I/O failure: an {@link IOException} in the chain of causes. */
+  private static boolean isIoFailure(Throwable ex) {
+    for (Throwable t = ex; t != null; t = t.getCause()) {
+      if (t instanceof IOException || t instanceof UncheckedIOException) return true;
+      if (t.getCause() == t) break;
+    }
+    return false;
   }
 
   private static String describe(Exception ex) {
@@ -271,12 +298,19 @@ public final class EmbeddedShim
   }
 
   @Override
-  public ComponentDescription describe(ComponentRef component) throws ComponentNotFoundException {
+  public ComponentDescription describe(ComponentRef component) throws ComponentNotFoundException, ComponentFailedException {
     synchronized (mLock) {
       configured();
       EmbeddedComponent found = find(component);
+      checkFault(found);
       return new ComponentDescription(ref(found), List.copyOf(found.entries()), new LinkedHashMap<>(found.capabilities()));
     }
+  }
+
+  /** JE-D8 point 1: a component whose auto start failed raises the fault. Call it with the lock. */
+  private void checkFault(EmbeddedComponent component) throws ComponentFailedException {
+    Fault fault = mAutoFaults.get(component.componentId());
+    if (fault != null) throw new ComponentFailedException(component.componentId(), fault.reason(), null, fault.cause());
   }
 
   // ---- instances (JE-D3 points 2 and 3) ----
@@ -384,7 +418,7 @@ public final class EmbeddedShim
       made = component.factory().apply(config);
     }
     catch (RuntimeException | LinkageError ex) {
-      throw new ComponentFailedException(component.componentId(), ex.toString());
+      throw new ComponentFailedException(component.componentId(), ex.toString(), null, ex);
     }
     if (made == null) throw new ComponentFailedException(component.componentId(), "The factory returned no object");
     return made;
@@ -508,6 +542,7 @@ public final class EmbeddedShim
     synchronized (mLock) {
       configured();
       found = find(component);
+      checkFault(found);
     }
     // JH-D52 point 1: the constructor, attach and reported run outside the lock
     return startInternal(found, config).toInstance();

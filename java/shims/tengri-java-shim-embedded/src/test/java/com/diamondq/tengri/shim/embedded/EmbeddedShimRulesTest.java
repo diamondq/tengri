@@ -77,10 +77,13 @@ class EmbeddedShimRulesTest {
   private static final ComponentRef REF = new ComponentRef("a", "com.diamondq.tengri.test.RuleApi");
 
   @Test
-  void es_d25_a_descriptor_that_breaks_a_rule_is_not_offered() throws Exception {
+  void es_d25_a_descriptor_that_breaks_a_rule_raises_at_the_registration() throws Exception {
     Map<String, CapabilityValue> broken = Map.of("low", new CapabilityValue(null, 5L, null, null), "high",
       new CapabilityValue(null, 1L, null, null));
-    EmbeddedShim shim = shim(instance("a", broken), instance("ok", values(1, 5, null)));
+    EmbeddedShim shim = new EmbeddedShim();
+    assertThrows(com.diamondq.tengri.TengriInvalidCallException.class, () -> shim.register(instance("a", broken)));
+    shim.register(instance("ok", values(1, 5, null)));
+    shim.configShim(new ShimConfig(Map.of()));
     assertEquals(1, shim.discover(null).components().size());
     assertEquals("ok", shim.discover(null).components().get(0).componentId());
     assertThrows(ComponentNotFoundException.class, () -> shim.describe(REF));

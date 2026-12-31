@@ -2,7 +2,7 @@
 
 *Subsystem `JE` (Embedded Shim). Design: `design.md`. Implementation item IDs are `JE-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -207,7 +207,7 @@ Summary: JE-I13 Status: done Blocked By: Desc: The checks of `export` at the cal
 
 ### JE-I15 The embedded shim raises the fault of a component
 
-Summary: JE-I15 Status: todo Blocked By: Desc: An embedded component with `autoStart` that does not start with an empty config is a failing candidate, and registering a component whose capabilities break the contract raises, in place of a logged warning.
+Summary: JE-I15 Status: done Blocked By: Desc: An embedded component with `autoStart` that does not start with an empty config is a failing candidate, and registering a component whose capabilities break the contract raises, in place of a logged warning.
 
 - *Covers:* `JE-D8`
 - *Deliverables:*
@@ -217,7 +217,7 @@ Summary: JE-I15 Status: todo Blocked By: Desc: An embedded component with `autoS
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the embedded shim
 - *Implementation Item Dependencies:* `JE-I13`
-- *Evidence:*
+- *Evidence:* `EmbeddedShim`: a failed auto start that is not an I/O failure (no `IOException` or `UncheckedIOException` in the causes) is kept in `mAutoFaults`, and `describe` and `start` raise `ComponentFailed` with its reason and cause until `remove`; an I/O failure warns and leaves the component as it is, so the next `start` tries again; `register` raises `TengriInvalidCallException` for capabilities that break the contract. Tests in `EmbeddedShimTest` (`je_d8_*`): a constructor that throws (at `configShim` and at a later registration), an invalid config, an I/O failure that is retried, and a broken registration. Changed tests: `EmbeddedShimTest.je_d3_a_failing_auto_start_is_a_warning_and_the_registration_stands` (now `je_d8_a_constructor_that_throws_at_the_auto_start_is_a_failing_candidate`) and `EmbeddedShimRulesTest.es_d25_a_descriptor_that_breaks_a_rule_is_not_offered` (now `es_d25_a_descriptor_that_breaks_a_rule_raises_at_the_registration`). `./mvnw.cmd -q install` passes for the whole reactor.
 - *Known gaps:*
 - *Manual:* `manual/embedded-components.md`
 

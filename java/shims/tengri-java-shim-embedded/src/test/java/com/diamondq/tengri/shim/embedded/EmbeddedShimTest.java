@@ -411,20 +411,77 @@ class EmbeddedShimTest {
   }
 
   @Test
-  void je_d3_a_failing_auto_start_is_a_warning_and_the_registration_stands() throws Exception {
+  void je_d8_a_constructor_that_throws_at_the_auto_start_is_a_failing_candidate() throws Exception {
+    IllegalStateException boom = new IllegalStateException("boom");
     EmbeddedComponent failing = EmbeddedComponent.of("auto", Greeter.class, null, null, true, false, c -> {
-      throw new IllegalStateException("boom");
+      throw boom;
     });
     EmbeddedShim shim = new EmbeddedShim();
     shim.register(failing);
     shim.configShim(new ShimConfig(Map.of()));
     assertTrue(shim.running().isEmpty());
     assertEquals(List.of(ref("auto")), shim.discover(null).components());
+    ComponentFailedException d = assertThrows(ComponentFailedException.class, () -> shim.describe(ref("auto")));
+    assertTrue(d.reason().contains("boom"));
+    assertSame(boom, d.getCause());
+    ComponentFailedException s = assertThrows(ComponentFailedException.class, () -> shim.start(ref("auto"), null));
+    assertSame(boom, s.getCause());
+    // registered later, with the shim configured
     shim.register(EmbeddedComponent.of("auto2", Greeter.class, null, null, true, false, c -> {
       throw new IllegalStateException("boom");
     }));
     assertTrue(shim.running().isEmpty());
     assertEquals(2, shim.discover(null).components().size());
+    assertThrows(ComponentFailedException.class, () -> shim.describe(ref("auto2")));
+    // a healthy component beside it is not touched
+    shim.register(greeter("ok"));
+    assertEquals("ok", shim.describe(ref("ok")).component().componentId());
+    // removing the component clears the fault
+    shim.remove("auto");
+    shim.register(EmbeddedComponent.of("auto", Greeter.class, null, null, false, false, c -> (Greeter) () -> "fixed"));
+    assertEquals("auto", shim.describe(ref("auto")).component().componentId());
+  }
+
+  @Test
+  void je_d8_an_invalid_config_at_the_auto_start_is_a_failing_candidate() throws Exception {
+    List<ConfigEntryDescription> entries = List.of(new ConfigEntryDescription("name", "A name", ConfigEntryKind.text,
+      true, false, null, null, null, null));
+    EmbeddedShim shim = new EmbeddedShim();
+    shim.register(EmbeddedComponent.of("auto", Greeter.class, null, entries, true, false, c -> (Greeter) () -> "a"));
+    shim.configShim(new ShimConfig(Map.of()));
+    assertTrue(shim.running().isEmpty());
+    assertEquals(List.of(ref("auto")), shim.discover(null).components());
+    ComponentFailedException d = assertThrows(ComponentFailedException.class, () -> shim.describe(ref("auto")));
+    assertTrue(d.reason().contains("name"));
+    assertThrows(ComponentFailedException.class,
+      () -> shim.start(ref("auto"), new ComponentConfig(Map.of("name", "x"))));
+  }
+
+  @Test
+  void je_d8_an_io_failure_at_the_auto_start_warns_and_the_next_start_tries_again() throws Exception {
+    int[] calls = {0};
+    EmbeddedShim shim = new EmbeddedShim();
+    shim.register(EmbeddedComponent.of("auto", Greeter.class, null, null, true, false, c -> {
+      if (++calls[0] == 1) throw new java.io.UncheckedIOException(new java.io.IOException("port busy"));
+      return (Greeter) () -> "up";
+    }));
+    shim.configShim(new ShimConfig(Map.of()));
+    assertEquals(1, calls[0]);
+    assertTrue(shim.running().isEmpty());
+    assertEquals("auto", shim.describe(ref("auto")).component().componentId());
+    InstanceRef started = shim.start(ref("auto"), null);
+    assertEquals(2, calls[0]);
+    assertEquals("up", ((Greeter) shim.resolve(started)).greet());
+  }
+
+  @Test
+  void je_d8_a_registration_whose_capabilities_break_the_contract_raises() throws Exception {
+    Map<String, CapabilityValue> broken = Map.of("low", new CapabilityValue(null, 5L, null, null), "high",
+      new CapabilityValue(null, 1L, null, null));
+    EmbeddedShim shim = configured();
+    assertThrows(com.diamondq.tengri.TengriInvalidCallException.class,
+      () -> shim.register(EmbeddedComponent.of("a", RuleApi.class, broken, null, false, false, c -> new Object())));
+    assertTrue(shim.discover(null).components().isEmpty());
   }
 
   // ---- removal ----

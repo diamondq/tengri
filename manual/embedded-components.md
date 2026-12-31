@@ -1,4 +1,4 @@
-<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7 -->
+<!-- covers: JE-I2, JE-I3, JE-I4, JE-I5, JE-D1, JE-D2, JE-D3, JE-D4, EO-D23, EO-D35, EO-D26, JH-I44, JE-I6, JH-D35, JH-I27, EO-D21, JH-I56, JE-I8, JH-D41, JH-D42, JH-I55, JH-D40, JE-I9, EO-D33, JH-D43, JE-I10, JE-D5, JE-I11, EO-D36, JH-D49, JE-I12, JE-D6, JE-I13, JE-D7, JE-I15, JE-D8 -->
 # Embedded components
 
 An embedded component is a component that runs in the host process and that the host registers in code. Nothing is scanned: the
@@ -79,7 +79,19 @@ config and values (a failed `restart` leaves the instance with no object, see "T
 
 A component with `autoStart` is started once with an empty `ComponentConfig`, so the defaults of its entries must be enough:
 when the shim is configured at `build()`, or, for a component registered later, when it is registered. The instance is in
-`running()`. A factory that fails is a logged warning, and the component stays registered.
+`running()`.
+
+A failed auto start does not stop `build()`, and the component stays registered and listed. What happens next depends
+on the failure:
+
+- A fault, such as a factory that throws or a config that is not valid with the empty config, makes the component a failing
+  candidate. It is logged as a warning, and `describe` and `start` of it raise `ComponentFailed` with the cause. Remove
+  the component and register a fixed one to replace it.
+- An I/O failure (an `IOException` or an `UncheckedIOException` in the cause) is transient. It is logged as a warning,
+  the component stays as it is, and the next `start` tries again.
+
+`register` of a component whose capabilities break the rules of its contract raises `TengriInvalidCallException` at the
+registration, and the component is not registered.
 
 ## Closing the object
 
