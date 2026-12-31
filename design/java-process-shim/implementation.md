@@ -2,7 +2,7 @@
 
 *Subsystem `JX` (Process Shim). Design: `design.md`. Implementation item IDs are `JX-I<n>`.*
 
-*Status:* in progress
+*Status:* done
 
 ## Items
 
@@ -340,7 +340,7 @@ Summary: JX-I22 Status: done Blocked By: Desc: In the commands of a handle, `{in
 
 ### JX-I23 The process shim runs the discovery command of a service
 
-Summary: JX-I23 Status: todo Blocked By: Desc: The process shim runs `discover` after the `ready` check of a service and fills `{found.<name>}` in its `exports`.
+Summary: JX-I23 Status: done Blocked By: Desc: The process shim runs `discover` after the `ready` check of a service and fills `{found.<name>}` in its `exports`.
 
 - *Covers:* `EX-D21`, `EX-D22`
 - *Deliverables:*
@@ -350,7 +350,7 @@ Summary: JX-I23 Status: todo Blocked By: Desc: The process shim runs `discover` 
 - *Done when:*
   - `./mvnw.cmd -q install` passes for the process shim
 - *Implementation Item Dependencies:* `JX-I18`
-- *Evidence:*
+- *Evidence:* `BindingCheck.checkDiscover` in `java/shims/tengri-java-shim-process` checks `discover` (`args`, `env`, `cwd`, `timeoutSeconds`, `values` of exactly one of `match`, with a portable regex that has a capture group, and `path`) and lets `exports` use `{found.<name>}` of a name in `values` only (anywhere else it is refused, so the file is skipped); `ServiceProcess.discover` runs it with the resolved program after `ready` on each launch (also a restart and an `on-failure` relaunch), reads stdout by `match` or `path`, fails `start` with the tail for a non-zero exit, a timeout or a missing value, and fills `exports` afterwards. `ProcessShimDiscoverTest` (`ex_d21_*`, `ex_d22_*`) and the section "`discover`" of `manual/process-binding.md`; passed with `./mvnw.cmd -q install` (whole reactor)
 - *Known gaps:*
 - *Manual:* `manual/process-binding.md`
 

@@ -1,4 +1,4 @@
-<!-- covers: JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21 -->
+<!-- covers: JX-I22, EO-D37, EX-D20, EX-I1, EX-D1, EX-D2, EX-D3, EX-D4, EX-D5, EX-D6, EX-D7, EX-D8, EX-D9, EX-D10, EX-D11, EX-D13, EX-D14, JX-I15, JX-I16, JH-D35, EO-D35, JX-I11, JX-I12, JX-I13, EO-D30, JX-I14, ES-D15, EX-I2, JX-D1, JX-D2, JX-D3, JX-D4, JX-D5, JX-D6, JX-D7, JX-D8, EX-I3, EX-D15, JX-I17, EO-D33, EX-D16, EX-D17, JX-I18, JH-I68, JH-D46, ES-D30, EX-D18, JX-I19, JX-I20, EX-D19, EO-D36, JH-D49, JX-I21, JX-I23, EX-D21, EX-D22 -->
 # Writing a component as a local program (the process binding)
 
 A component can be a program that runs on the host, such as a Python script, a `docker run` or a container that serves a web
@@ -63,7 +63,8 @@ shim sends in `described`, and what a host reads until an answer replaces them. 
 
 A service binding has no working `report` (EX-D16). A `report` beside `service` is ignored with a logged warning: the
 file still loads, nothing in the entry is checked, no command runs, and the instance keeps the described values. How a
-service reports values that it only learns at run time, such as a dynamic port, is not designed yet (P-C29).
+service finds values that it only learns at run time, such as a port that the program chooses, is the `discover` command
+of the service (EX-D21, see "`discover`" below).
 
 ## The program and its resolution
 
@@ -556,6 +557,7 @@ text to text.
 | `launch` | required: `args` (required), `env` and `cwd` |
 | `ready` | what to wait for before the start returns (below) |
 | `stop` | optional: `args`, a command run with the resolved program, and `graceSeconds` (10) |
+| `discover` | optional: a command that finds values at run time, run after `ready` (below) |
 | `exports` | a map of text to text with placeholders: what `endpoints()` returns |
 | `restartPolicy` | `never` (the default) or `on-failure` |
 
@@ -577,6 +579,38 @@ launch, which the `ready` check shows as a failure.
 A service with no `ready` is started without a wait. The `http` check is plain HTTP: a `url` must start with `http://`, and a service that needs TLS uses `health` or `tcp`. A
 check that does not succeed in `timeoutSeconds`, or a process that exits first, makes `start` fail with the tail of the output
 of the process. The shim keeps the last 200 lines of stdout and stderr for that.
+
+### `discover`
+
+A service may know a value only when it runs: a port that the program chooses, an address. `discover` is a command of the
+resolved program that the shim runs after the `ready` check passes and before `start` returns (EX-D21). It has `args`
+(required), `env` and `cwd` as in a launch (the `cwd` is that of the launch when absent), `timeoutSeconds` (10) and
+`values` (required), a map from a name to exactly one of:
+
+| Form | The value is |
+|---|---|
+| `{match: <regex>}` | the first capture group of the first match in stdout (the portable subset; the regex needs a group) |
+| `{path: <dotted path>}` | the text, number or boolean at that path of the JSON on stdout |
+
+```yaml
+service:
+  launch: {args: [run, --name, "{instanceId}", -P]}
+  ready: {tcp: {port: "{port}"}}
+  discover:
+    args: [port, "{instanceId}", "8080/tcp"]
+    values:
+      hostPort: {match: ":(\\d+)$"}
+  exports:
+    baseUrl: "http://127.0.0.1:{found.hostPort}"
+```
+
+A value is the placeholder `{found.<name>}`, allowed in `exports` only; `discover` itself may use `{port}`, `{instanceId}`
+and `{config.name}`. A `{found.<name>}` anywhere else, or a name that `values` lacks, makes the shim skip the file with a
+logged warning. A non-zero exit, a timeout, or a value that is not found fails `start` with the tail of the output of the
+command, as a failed `ready` does. The shim runs it again after each launch, including the launch of a restart and of an
+`on-failure` restart, and `endpoints()` gives the values of the last run; a value that changes while the process runs is
+not seen. The values are shown through `endpoints()` only, and are no capabilities. A `report` beside `service` stays
+ignored (EX-D16).
 
 ### Stop, restart and shared processes
 

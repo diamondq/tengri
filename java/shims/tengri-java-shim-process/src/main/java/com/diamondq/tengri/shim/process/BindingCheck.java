@@ -138,6 +138,7 @@ final class BindingCheck {
       serviceTexts(where + " stop args", list, ports);
       positive(where + " stop", "graceSeconds", map.get("graceSeconds"));
     }
+    Set<String> found = checkDiscover(where, service.get("discover"), ports);
     Object exports = service.get("exports");
     if (exports != null) {
       if (!(exports instanceof Map<?, ?> map)) throw new IllegalArgumentException(where
@@ -145,12 +146,58 @@ final class BindingCheck {
       for (Map.Entry<?, ?> e : map.entrySet()) {
         if (!(e.getKey() instanceof String key) || key.isBlank() || !(e.getValue() instanceof String value))
           throw new IllegalArgumentException(where + " has exports that are not a map of text to text (EX-D8 point 4)");
-        serviceText(where + " export '" + key + "'", value, ports);
+        serviceText(where + " export '" + key + "'", value, ports, found);
       }
     }
     Object policy = service.get("restartPolicy");
     if (policy != null && !(policy instanceof String s && RESTART_POLICIES.contains(s))) throw new IllegalArgumentException(
       where + " has the restartPolicy '" + policy + "', which is not never or on-failure (EX-D8 point 5)");
+  }
+
+  /**
+   * Checks the {@code discover} of a service (EX-D21, EX-D22 points 1 and 2).
+   *
+   * @return the names of {@code values}, which {@code exports} may use as {@code {found.<name>}}
+   */
+  private static Set<String> checkDiscover(String where, Object discover, Set<String> ports) {
+    if (discover == null) return Set.of();
+    String at = where + " discover";
+    if (!(discover instanceof Map<?, ?> map)) throw new IllegalArgumentException(at + " is not a map (EX-D22 point 1)");
+    if (!(map.get("args") instanceof List<?> args)) throw new IllegalArgumentException(at
+      + " has no args list (EX-D22 point 1)");
+    serviceTexts(at + " args", args, ports);
+    serviceEnv(at, map.get("env"), ports);
+    if (map.get("cwd") != null) {
+      if (!(map.get("cwd") instanceof String cwd)) throw new IllegalArgumentException(at + " has a cwd that is not text");
+      serviceText(at + " cwd", cwd, ports);
+    }
+    positive(at, "timeoutSeconds", map.get("timeoutSeconds"));
+    if (!(map.get("values") instanceof Map<?, ?> values) || values.isEmpty()) throw new IllegalArgumentException(at
+      + " has values that are not a non-empty map (EX-D22 point 1)");
+    Set<String> names = new HashSet<>();
+    for (Map.Entry<?, ?> e : values.entrySet()) {
+      if (!(e.getKey() instanceof String name) || !PORT_NAME.matcher(name).matches()) throw new IllegalArgumentException(
+        at + " has a value name that is not a plain name (EX-D22 point 2)");
+      if (!(e.getValue() instanceof Map<?, ?> how) || how.size() != 1 || !(how.get("match") instanceof String
+        || how.get("path") instanceof String)) throw new IllegalArgumentException(at + " value '" + name
+          + "' is not exactly one of match and path, as text (EX-D22 point 1)");
+      if (how.get("match") instanceof String match) {
+        Pattern pattern;
+        try {
+          pattern = portablePattern(match);
+        }
+        catch (IllegalArgumentException ex) {
+          throw new IllegalArgumentException(at + " value '" + name + "' has a match '" + match + "' that is not "
+            + "portable (EX-D22 point 1): " + ex.getMessage());
+        }
+        if (pattern.matcher("").groupCount() < 1) throw new IllegalArgumentException(at + " value '" + name
+          + "' has a match with no capture group (EX-D22 point 1)");
+      }
+      else if (!((String) how.get("path")).matches("[^.\\s]+(\\.[^.\\s]+)*")) throw new IllegalArgumentException(at
+        + " value '" + name + "' has a path that is not a dotted path of plain names (EX-D22 point 1)");
+      names.add(name);
+    }
+    return names;
   }
 
   private static void checkReady(String where, Object ready, Set<String> ports) {
@@ -230,9 +277,19 @@ final class BindingCheck {
 
   /** Checks the placeholders of a text of a service: there are no parameters, and {@code {port.x}} needs x in ports. */
   private static void serviceText(String where, String text, Set<String> ports) {
+    serviceText(where, text, ports, null);
+  }
+
+  /** As above; {@code found} is null where {@code {found.x}} is not allowed, else the names of the discovery values. */
+  private static void serviceText(String where, String text, Set<String> ports, Set<String> found) {
     Matcher m = PLACEHOLDER.matcher(text);
     while (m.find()) {
       String p = m.group(1);
+      if (found != null && p.startsWith("found.")) {
+        if (!found.contains(p.substring("found.".length()))) throw new IllegalArgumentException(where + " uses '{" + p
+          + "}', but discover values does not name it (EX-D22 point 2)");
+        continue;
+      }
       if (isConfig(p) || p.equals("tempDir") || p.equals("instanceId") || p.equals("port")) continue;
       if (p.startsWith("port.")) {
         if (!ports.contains(p.substring("port.".length()))) throw new IllegalArgumentException(where + " uses '{" + p
